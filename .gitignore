@@ -1,0 +1,4 @@
+/stackboard
+/dist/
+*.test
+.DS_Store
