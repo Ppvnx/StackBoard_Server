@@ -13,13 +13,14 @@
 import Database from "better-sqlite3";
 import net from "node:net";
 import os from "node:os";
-import { api, DB_PATH, PTY_SOCK, REPO_ROOT } from "./host.mjs";
+import { api, DB_PATH, PTY_SOCK, SEED_REPO } from "./host.mjs";
 
 /** First line the fixture PTY emits — a stable anchor for buffer/replay tests. */
 export const PTY_READY_MARKER = "STACKBOARD_TEST_PTY_READY";
 
-/** Register a repo. Defaults to this checkout — a real git repo, no network. */
-export async function seedRepo(repoPath = REPO_ROOT) {
+/** Register a repo. Defaults to this checkout — a real git repo, no network
+ *  (SEED_REPO: the checkout on the TypeScript target, a throwaway repo on Go). */
+export async function seedRepo(repoPath = SEED_REPO) {
   return api("/api/v2/repos", {
     method: "POST",
     body: JSON.stringify({ path: repoPath }),

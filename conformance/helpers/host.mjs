@@ -36,16 +36,26 @@
  *                   another run's fixtures already in it. That is the 409 /
  *                   UNIQUE-constraint noise that reads like a real failure.
  * Unique dirs alone do not fix it: same port still means cross-run attachment.
+ *
+ * CONFORMANCE: one env decides which host this boots.
+ *   - default — the Go binary: `$STACKBOARD_BIN`, or `go build ./cmd/stackboard`
+ *     from this repo into the run dir. `stackboard serve` (no upstream),
+ *     `stackboard pty-daemon` and `stackboard https-proxy`, with the same
+ *     isolation env the TypeScript host gets.
+ *   - STACKBOARD_CONFORMANCE_TS=<checkout> — the TypeScript host, booted exactly
+ *     as its own harness boots it. `run.sh` lays this tree into a mirror of that
+ *     checkout as its `test/`, so REPO_ROOT below IS the (mirrored) checkout.
  */
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import https from "node:https";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { pruneTurbopackCache } from "../../lib/build_dir.mjs";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+/** Which host the suite runs against: "ts" or "go". */
+export const TARGET = process.env.STACKBOARD_CONFORMANCE_TS ? "ts" : "go";
 
 /**
  * The key that separates one `npm test` run from another, shared by every test
@@ -87,6 +97,9 @@ export const TLS_PORT = Number(process.env.STACKBOARD_TEST_TLS_PORT || DEFAULT_P
 export const BASE_URL = `http://127.0.0.1:${PORT}`;
 export const TLS_URL = `https://127.0.0.1:${TLS_PORT}`;
 export const DB_PATH = path.join(DIR, "db.sqlite");
+/** The process ledger: beside the database, as lib/paths.mjs `processesDir`
+ *  derives it from STACKBOARD_DB — a frozen on-disk location both hosts share. */
+export const PROCESSES_DIR = path.join(DIR, "processes");
 export const PTY_SOCK = path.join(DIR, "pty.sock");
 
 // Our own Next build dir, inside the project (distDir may not leave it) and so
@@ -112,8 +125,28 @@ const ME = () => path.join(CLIENTS, String(process.pid));
 
 // `next dev` compiles routes on demand, so a cold boot of this 149-route app is
 // minutes, not seconds. Generous, but still bounded — a hung host fails the run
-// instead of hanging it forever.
-const BOOT_TIMEOUT_MS = Number(process.env.STACKBOARD_TEST_BOOT_TIMEOUT_MS || 300_000);
+// instead of hanging it forever. The Go binary compiles nothing on demand.
+const BOOT_TIMEOUT_MS = Number(
+  process.env.STACKBOARD_TEST_BOOT_TIMEOUT_MS || (TARGET === "ts" ? 300_000 : 15_000)
+);
+
+/** The fixture repo `seedRepo()` registers by default. The TypeScript harness
+ *  registers its own checkout (a gate mirror: its own throwaway git repo). Go's
+ *  REPO_ROOT is this real repo, and a test that cuts a branch or adds a worktree
+ *  must not do it here — so the booter makes a throwaway repo in the run dir. */
+export const SEED_REPO = TARGET === "ts" ? REPO_ROOT : path.join(DIR, "seed-repo");
+
+/** The `stackboard` binary under test (Go target): the booter builds it here. */
+export const STACKBOARD_BIN = path.resolve(process.env.STACKBOARD_BIN || path.join(DIR, "stackboard"));
+
+/**
+ * How to run the CLI under test: [command, ...leading args]. The TypeScript CLI
+ * is `node cli/stackboard.mjs` (or `$STACKBOARD_CLI`); the Go one is the binary.
+ */
+export function cliCommand() {
+  if (TARGET === "go") return [STACKBOARD_BIN];
+  return [process.execPath, process.env.STACKBOARD_CLI || path.join(REPO_ROOT, "cli", "stackboard.mjs")];
+}
 const POLL_MS = 250;
 
 // ── small utilities ───────────────────────────────────────────────────────
@@ -335,15 +368,39 @@ export function reapAbandonedRuns(root = os.tmpdir()) {
       continue; // a finished run (lock removed) or not ours to judge
     }
     if (alive(lock.bootPid) || liveClients(path.join(dir, "clients")).length) continue;
+    // The TypeScript scripts, or the Go binary's subcommands.
     for (const [pid, script] of [
-      [lock.proxyPid, "https-proxy.mjs"],
-      [lock.hostPid, "dev-with-log.mjs"],
-      [lock.daemonPid, "pty-daemon.mjs"],
+      [lock.proxyPid, /https-proxy\.mjs|stackboard https-proxy\b/],
+      [lock.hostPid, /dev-with-log\.mjs|stackboard serve\b/],
+      [lock.daemonPid, /pty-daemon\.mjs|stackboard pty-daemon\b/],
     ]) {
       const info = alive(pid) ? psInfo(pid) : null;
-      if (info?.command.includes(script)) killGroup(info.pgid, "SIGTERM");
+      if (info && script.test(info.command)) killGroup(info.pgid, "SIGTERM");
     }
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Go target, booter only: build the binary under test (unless $STACKBOARD_BIN
+ * names one) and lay down SEED_REPO — `git init` and a staged tree, the shape
+ * of the gate mirror the TypeScript harness registers as its fixture repo.
+ */
+function prepareGoHost() {
+  if (!process.env.STACKBOARD_BIN) {
+    const r = spawnSync("go", ["build", "-o", STACKBOARD_BIN, "./cmd/stackboard"], {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+      stdio: ["ignore", "ignore", "pipe"],
+    });
+    if (r.status !== 0) throw new Error(`go build ./cmd/stackboard failed: ${r.error?.message ?? r.stderr}`);
+  }
+  fs.rmSync(SEED_REPO, { recursive: true, force: true });
+  fs.mkdirSync(SEED_REPO, { recursive: true });
+  fs.writeFileSync(path.join(SEED_REPO, "README.md"), "# conformance fixture repo\n");
+  for (const args of [["init", "-q"], ["add", "-A"]]) {
+    const r = spawnSync("git", args, { cwd: SEED_REPO, stdio: "ignore" });
+    if (r.status !== 0) throw new Error(`git ${args.join(" ")} failed in ${SEED_REPO}`);
   }
 }
 
@@ -458,15 +515,23 @@ async function attachOrBoot() {
 
   // Ours to boot — so clear the way before spawning anything.
   reapAbandonedRuns();
-  await reapLeakedHost();
-  // NEXT_DIST_DIR is kept stable so Turbopack's dev cache survives between runs
-  // (the ~45s above) — but that cache never compacts, and unattended it reached
-  // 26 GB here: 548 segments written in ONE session and never read again. The
-  // ceiling is what makes "stable" safe to keep; over it, the next run pays the
-  // 45s once and starts clean.
-  {
+  if (TARGET === "ts") {
+    await reapLeakedHost();
+    // NEXT_DIST_DIR is kept stable so Turbopack's dev cache survives between runs
+    // (the ~45s above) — but that cache never compacts, and unattended it reached
+    // 26 GB here: 548 segments written in ONE session and never read again. The
+    // ceiling is what makes "stable" safe to keep; over it, the next run pays the
+    // 45s once and starts clean.
+    const { pruneTurbopackCache } = await import(pathToFileURL(path.join(REPO_ROOT, "lib", "build_dir.mjs")).href);
     const freed = pruneTurbopackCache(path.join(REPO_ROOT, NEXT_DIST_DIR, "dev", "cache"));
     if (freed) console.log(`[host] dropped ${(freed / 1024 ** 3).toFixed(1)}GB of stale Turbopack cache`);
+  } else {
+    try {
+      prepareGoHost();
+    } catch (err) {
+      rm(LOCK);
+      throw err;
+    }
   }
 
   // Fresh DB every boot — WAL/SHM included, or the old pages come back with it.
@@ -525,43 +590,50 @@ async function attachOrBoot() {
     // (lib/forced_break.ts); off, so its test does not depend on whether
     // somebody is touching the laptop that runs the suite.
     STACKBOARD_FORCED_BREAK_HID: "0",
-    // The dev supervisor's RSS watchdog would recycle next-server mid-suite.
-    STACKBOARD_NEXT_RSS_LIMIT_MB: "0",
-    // Our own Next build dir — see NEXT_DIST_DIR.
-    NEXT_DIST_DIR,
     // And our own log dir. Both supervisors keep only the last 5 `dev-*.log`,
     // so a suite logging into the repo's own `logs/` rotated away the running
     // dev server's log — the one the developer reads to see what the host is
     // doing — within a single run.
     STACKBOARD_LOGS: path.join(DIR, "logs"),
   };
+  if (TARGET === "ts") {
+    // The dev supervisor's RSS watchdog would recycle next-server mid-suite.
+    env.STACKBOARD_NEXT_RSS_LIMIT_MB = "0";
+    // Our own Next build dir — see NEXT_DIST_DIR.
+    env.NEXT_DIST_DIR = NEXT_DIST_DIR;
+  } else {
+    // The Go host under test answers alone: nothing is forwarded to a
+    // TypeScript host, whatever the runner's environment says.
+    delete env.STACKBOARD_UPSTREAM;
+    delete env.STACKBOARD_LEGACY_ROOT;
+    delete env.STACKBOARD_ADDR;
+  }
 
   // The daemon is started eagerly (rather than lazily by next-server on first
   // PTY) so seed.mjs can spawn a fixture session over the socket without
   // racing next-server for who boots it — and so ONE teardown owns all three.
-  const daemon = spawnDetached(process.execPath, [path.join(REPO_ROOT, "scripts", "pty-daemon.mjs")], env, logFd);
-  // Spawn the supervisor DIRECTLY, like the daemon and the proxy either side of
-  // it — this was the one child that went through `npm run dev`, and npm does
-  // NOT put its own Node on PATH for a run-script (measured: nvm 22's npm runs
-  // `node scripts/dev-with-log.mjs` as Homebrew's v25). better-sqlite3 and
-  // node-pty are compiled for the even-major LTS that installed them, so the
-  // host booted under an odd major and every DB read answered
-  // `NODE_MODULE_VERSION 127 … requires 141` — the whole suite red, pointing at
-  // nothing. Same reasoning, same fix as `stackboard start` in cli/stackboard.mjs.
-  // Doing it ourselves means running npm's `predev` port-free hook ourselves too.
-  spawnSync(process.execPath, [path.join(REPO_ROOT, "scripts", "free-port.mjs")], { env, stdio: "ignore" });
-  const host = spawnDetached(
-    process.execPath,
-    [path.join(REPO_ROOT, "scripts", "dev-with-log.mjs")],
-    env,
-    logFd
-  );
-  const proxy = spawnDetached(
-    process.execPath,
-    [path.join(REPO_ROOT, "scripts", "https-proxy.mjs")],
-    { ...env, HTTPS_PORT: String(TLS_PORT), TARGET_PORT: String(PORT) },
-    logFd
-  );
+  let daemon, host, proxy;
+  const proxyEnv = { ...env, HTTPS_PORT: String(TLS_PORT), TARGET_PORT: String(PORT) };
+  if (TARGET === "go") {
+    // One binary, three subcommands, standing in for the three scripts below.
+    daemon = spawnDetached(STACKBOARD_BIN, ["pty-daemon"], env, logFd);
+    host = spawnDetached(STACKBOARD_BIN, ["serve", "--addr", `127.0.0.1:${PORT}`], env, logFd);
+    proxy = spawnDetached(STACKBOARD_BIN, ["https-proxy"], proxyEnv, logFd);
+  } else {
+    daemon = spawnDetached(process.execPath, [path.join(REPO_ROOT, "scripts", "pty-daemon.mjs")], env, logFd);
+    // Spawn the supervisor DIRECTLY, like the daemon and the proxy either side of
+    // it — this was the one child that went through `npm run dev`, and npm does
+    // NOT put its own Node on PATH for a run-script (measured: nvm 22's npm runs
+    // `node scripts/dev-with-log.mjs` as Homebrew's v25). better-sqlite3 and
+    // node-pty are compiled for the even-major LTS that installed them, so the
+    // host booted under an odd major and every DB read answered
+    // `NODE_MODULE_VERSION 127 … requires 141` — the whole suite red, pointing at
+    // nothing. Same reasoning, same fix as `stackboard start` in cli/stackboard.mjs.
+    // Doing it ourselves means running npm's `predev` port-free hook ourselves too.
+    spawnSync(process.execPath, [path.join(REPO_ROOT, "scripts", "free-port.mjs")], { env, stdio: "ignore" });
+    host = spawnDetached(process.execPath, [path.join(REPO_ROOT, "scripts", "dev-with-log.mjs")], env, logFd);
+    proxy = spawnDetached(process.execPath, [path.join(REPO_ROOT, "scripts", "https-proxy.mjs")], proxyEnv, logFd);
+  }
 
   const info = {
     bootPid: process.pid,
@@ -591,7 +663,14 @@ async function attachOrBoot() {
       BOOT_TIMEOUT_MS,
       `GET ${BASE_URL}/api/v2/version (see ${path.join(DIR, "host.log")})`
     );
-    await waitFor(tlsReady, 60_000, `GET ${TLS_URL}/api/v2/version (see ${path.join(DIR, "host.log")})`);
+    // ponytail: a Go binary that has no `https-proxy` yet exits at once — that
+    // fails the TLS checks, not every file. Strict again once the proxy is ported.
+    const proxyGone = () => TARGET === "go" && (proxy.exitCode !== null || proxy.signalCode !== null);
+    await waitFor(
+      () => proxyGone() || tlsReady(),
+      60_000,
+      `GET ${TLS_URL}/api/v2/version (see ${path.join(DIR, "host.log")})`
+    );
   } catch (err) {
     // A host that never came up is still three detached processes we spawned
     // — and the daemon and proxy outlive a supervisor that crash-loops and

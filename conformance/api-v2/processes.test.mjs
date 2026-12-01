@@ -14,8 +14,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
-import { BASE_URL, api, startHost, stopHost } from "../helpers/host.mjs";
-import { processesDir } from "../../lib/paths.mjs";
+import { BASE_URL, PROCESSES_DIR, api, startHost, stopHost } from "../helpers/host.mjs";
 
 let host;
 let dir;
@@ -23,7 +22,7 @@ const strays = [];
 
 before(async () => {
   host = await startHost();
-  dir = processesDir({ STACKBOARD_DB: host.dbPath });
+  dir = PROCESSES_DIR;
 });
 after(async () => {
   for (const c of strays) {

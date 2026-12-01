@@ -36,9 +36,10 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { after, before, describe, it } from "node:test";
-import { api, BASE_URL, REPO_ROOT, startHost, stopHost } from "../helpers/host.mjs";
+import { api, BASE_URL, cliCommand, REPO_ROOT, startHost, stopHost } from "../helpers/host.mjs";
 import {
   cleanupFixture,
   seedColumnTasks,
@@ -51,8 +52,9 @@ import { keepStructureAnd, normalize } from "./normalize.mjs";
 
 const execFileP = promisify(execFile);
 
-const GOLDEN_DIR = path.join(REPO_ROOT, "test", "cli-v2", "golden");
-const CLI = process.env.STACKBOARD_CLI || path.join(REPO_ROOT, "cli", "stackboard.mjs");
+const GOLDEN_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "golden");
+// `node cli/stackboard.mjs` on the TypeScript target, `$STACKBOARD_BIN` on Go (helpers/host.mjs).
+const [CLI_BIN, ...CLI_ARGS] = cliCommand();
 const RECORD = process.env.UPDATE_CLI_GOLDENS === "1";
 
 /** A task whose every rendered field is fixed, so its row pins the alignment. */
@@ -104,8 +106,8 @@ async function cli(args, { manager, expectFail = false, url = BASE_URL } = {}) {
   else delete env.STACKBOARD_MANAGER_ID;
   try {
     const { stdout, stderr } = await execFileP(
-      process.execPath,
-      [CLI, ...args, "--url", url],
+      CLI_BIN,
+      [...CLI_ARGS, ...args, "--url", url],
       { env, timeout: 60_000, maxBuffer: 8 * 1024 * 1024 }
     );
     assert.ok(!expectFail, `expected \`stackboard ${args.join(" ")}\` to fail, it exited 0`);
