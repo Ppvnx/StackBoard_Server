@@ -8,6 +8,8 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -395,5 +397,37 @@ func TestDeniedUpgrade(t *testing.T) {
 	body, _ := io.ReadAll(res.Body)
 	if res.StatusCode != 401 || upgraded || string(body) != denied {
 		t.Errorf("upgrade: %d upgraded=%v %s", res.StatusCode, upgraded, body)
+	}
+}
+
+// STRANGLER TRAP: the TypeScript host behind the proxy sees every request from loopback, so the
+// gate must stamp the real peer — overwriting whatever a client sent — on what is forwarded.
+func TestProxyStampsRealPeer(t *testing.T) {
+	_, tokens := fixture(t)
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, r.Header.Get(RemoteHeader))
+	}))
+	defer upstream.Close()
+	u, _ := url.Parse(upstream.URL)
+	front := Gate(tokens, httputil.NewSingleHostReverseProxy(u))
+
+	for _, c := range []struct{ peer, header, auth, want string }{
+		{"127.0.0.1:1", "", "", "127.0.0.1"},                                // this machine
+		{"127.0.0.1:1", "192.0.2.10", "Bearer " + plainA, "192.0.2.10"},     // via the LAN TLS proxy: passed through
+		{"198.51.100.7:1", "127.0.0.1", "Bearer " + plainA, "198.51.100.7"}, // a LAN client claiming loopback
+	} {
+		req := httptest.NewRequest("GET", "/api/v2/tasks", nil)
+		req.RemoteAddr = c.peer
+		if c.header != "" {
+			req.Header.Set(RemoteHeader, c.header)
+		}
+		if c.auth != "" {
+			req.Header.Set("Authorization", c.auth)
+		}
+		rec := httptest.NewRecorder()
+		front.ServeHTTP(rec, req)
+		if rec.Code != 200 || rec.Body.String() != c.want {
+			t.Errorf("%+v: upstream saw %d %q", c, rec.Code, rec.Body.String())
+		}
 	}
 }
