@@ -22,7 +22,7 @@ var (
 
 const errorPipeConnected = 535
 
-// listenPipe serves a named pipe: one inbound byte-mode instance per client. ponytail: synchronous
+// listenPipe serves a named pipe: one duplex byte-mode instance per client (the asking side opens it read-write). ponytail: synchronous
 // handles, so stop takes effect at the next connection — the supervisor only stops it at exit.
 func listenPipe(name string) (func() (io.ReadWriteCloser, error), func(), error) {
 	n, err := syscall.UTF16PtrFromString(name)
@@ -30,7 +30,7 @@ func listenPipe(name string) (func() (io.ReadWriteCloser, error), func(), error)
 		return nil, nil, err
 	}
 	create := func() (syscall.Handle, error) {
-		h, _, e := procCreateNamedPipe.Call(uintptr(unsafe.Pointer(n)), 0x1 /* PIPE_ACCESS_INBOUND */, 0, /* byte, wait */
+		h, _, e := procCreateNamedPipe.Call(uintptr(unsafe.Pointer(n)), 0x3 /* PIPE_ACCESS_DUPLEX, as Node serves a pipe */, 0, /* byte, wait */
 			255 /* unlimited instances */, 512, 512, 0, 0)
 		if syscall.Handle(h) == syscall.InvalidHandle {
 			return 0, e

@@ -158,6 +158,9 @@ func Supervise(cfg Config) int {
 		cmd := exec.Command(c.argv[0], c.argv[1:]...)
 		cmd.Dir, cmd.Env, cmd.Stdin = c.dir, c.env, os.Stdin
 		cmd.Stdout, cmd.Stderr = tee{os.Stdout, logf}, tee{os.Stderr, logf}
+		// A grandchild that inherited the output pipe must not hold the exit hostage: the exit is the
+		// child's, as Node's "exit" event is.
+		cmd.WaitDelay = time.Second
 		c.done = make(chan struct{})
 		if err := cmd.Start(); err != nil {
 			say("\n=== %s failed to spawn: %v ===\n", c.name, err)
