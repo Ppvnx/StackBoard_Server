@@ -42,8 +42,10 @@ var quitSignals = []os.Signal{os.Interrupt, syscall.SIGTERM}
 func forward(p *os.Process, sig os.Signal) { _ = p.Signal(sig) }
 
 // ignoreSigpipe: a supervisor whose terminal went away must keep supervising — a write to a closed
-// stdout must fail, not kill the process (Go's default for fds 1 and 2).
-func ignoreSigpipe() { signal.Ignore(syscall.SIGPIPE) }
+// stdout must fail, not kill the process (Go's default for fds 1 and 2). HANDLED, never
+// signal.Ignore: an ignored SIGPIPE survives exec into every child, and a shell started with it
+// ignored can never restore it (`yes | head` would spin forever in a session).
+func ignoreSigpipe() { signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE) }
 
 // termSignal is what a recycle sends the worker.
 var termSignal os.Signal = syscall.SIGTERM

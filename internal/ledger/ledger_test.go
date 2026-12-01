@@ -147,3 +147,25 @@ func TestCPUMsOfAndName(t *testing.T) {
 		}
 	}
 }
+
+func TestAnnounceBounce(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("STACKBOARD_PROCESSES", dir)
+	done := AnnounceBounce("restart")
+	file := filepath.Join(dir, fmt.Sprintf("bounce-%d.json", os.Getpid()))
+	st, err := os.Stat(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := st.ModTime().Add(-time.Minute)
+	_ = os.Chtimes(file, old, old)
+	time.Sleep(BounceHeartbeat + 500*time.Millisecond)
+	if st, _ := os.Stat(file); !st.ModTime().After(old) {
+		t.Error("the row is heartbeaten")
+	}
+	done()
+	done()
+	if _, err := os.Stat(file); !os.IsNotExist(err) {
+		t.Error("done removes the row")
+	}
+}

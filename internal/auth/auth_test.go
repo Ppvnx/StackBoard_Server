@@ -395,7 +395,9 @@ func TestDeniedUpgrade(t *testing.T) {
 		t.Fatal(err)
 	}
 	body, _ := io.ReadAll(res.Body)
-	if res.StatusCode != 401 || upgraded || string(body) != denied {
+	// scripts/host-gate.mjs's DENIED, byte for byte.
+	const tsDenied = `{"error":{"code":"unauthorized","message":"This StackBoard host needs a token for requests from another machine — sign in from the app, or run ` + "`stackboard token mint`" + ` on the host."}}`
+	if res.StatusCode != 401 || upgraded || string(body) != tsDenied || res.Header.Get("Www-Authenticate") != "Bearer" {
 		t.Errorf("upgrade: %d upgraded=%v %s", res.StatusCode, upgraded, body)
 	}
 }

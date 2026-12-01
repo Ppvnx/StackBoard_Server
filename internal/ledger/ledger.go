@@ -202,3 +202,29 @@ func Read(dir string) []Record {
 	}
 	return out
 }
+
+// BounceHeartbeat is how often a bounce row is rewritten; the client ignores one that went stale.
+const BounceHeartbeat = 2 * time.Second
+
+// AnnounceBounce registers a bounce row for `stackboard restart|rebuild|update` and heartbeats it
+// until done is called. Half of a bounce is a host that is DOWN, with no API to report it over, so
+// this is how a client that did not start it knows one is in flight; a CLI killed mid-bounce stops
+// heartbeating and its row goes stale in seconds instead of pinning the client's progress strip up.
+func AnnounceBounce(verb string) (done func()) {
+	h := RegisterProcess("bounce", Bounce{Verb: verb})
+	stop := make(chan struct{})
+	go func() {
+		t := time.NewTicker(BounceHeartbeat)
+		defer t.Stop()
+		for {
+			select {
+			case <-t.C:
+				h.Update(Bounce{Verb: verb})
+			case <-stop:
+				return
+			}
+		}
+	}()
+	var once sync.Once
+	return func() { once.Do(func() { close(stop); h.Unregister() }) }
+}
