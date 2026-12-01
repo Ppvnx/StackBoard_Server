@@ -129,7 +129,7 @@ func TestV2FramesMatchTypeScript(t *testing.T) {
 			continue
 		}
 		typed := ptr.Elem().Interface()
-		if !jsonEqual(mustMarshal(t, typed), raw) {
+		if !sameJSON(mustMarshal(t, typed), raw) {
 			continue
 		}
 		typedChecked++
@@ -141,7 +141,7 @@ func TestV2FramesMatchTypeScript(t *testing.T) {
 		for j := range got {
 			gotEv, gotData, _ := strings.Cut(string(got[j]), "\ndata: ")
 			wantEv, wantData, _ := strings.Cut(g.V2[j], "\ndata: ")
-			if gotEv != wantEv || !jsonEqual([]byte(gotData), []byte(wantData)) {
+			if gotEv != wantEv || !sameJSON([]byte(gotData), []byte(wantData)) {
 				t.Errorf("#%d %s typed frame %d:\n got %q\nwant %q", i, g.Event, j, got[j], g.V2[j])
 			}
 		}
@@ -246,11 +246,6 @@ func mustMarshal(t *testing.T, v any) []byte {
 		t.Fatal(err)
 	}
 	return b
-}
-
-func jsonEqual(a, b []byte) bool {
-	var x, y any
-	return json.Unmarshal(a, &x) == nil && json.Unmarshal(b, &y) == nil && reflect.DeepEqual(x, y)
 }
 
 func toStrings(bs [][]byte) []string {
