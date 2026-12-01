@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "forcedBreakBody": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "type": "string",
+          "enum": [
+            "typing",
+            "end_break"
+          ]
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "additionalProperties": false
+    },
+    "forcedBreakBody.input": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "type": "string",
+          "enum": [
+            "typing",
+            "end_break"
+          ]
+        }
+      },
+      "required": [
+        "event"
+      ]
+    },
+    "forcedBreakState": {
+      "type": "object",
+      "properties": {
+        "on_break": {
+          "type": "boolean"
+        },
+        "idle": {
+          "type": "boolean"
+        },
+        "elapsed_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "break_left_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "held": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "meeting",
+                "typing"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "work_ms": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "break_ms": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "on_break",
+        "idle",
+        "elapsed_ms",
+        "break_left_ms",
+        "held",
+        "work_ms",
+        "break_ms"
+      ],
+      "additionalProperties": false
+    },
+    "forcedBreakState.input": {
+      "type": "object",
+      "properties": {
+        "on_break": {
+          "type": "boolean"
+        },
+        "idle": {
+          "type": "boolean"
+        },
+        "elapsed_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "break_left_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "held": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "meeting",
+                "typing"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "work_ms": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "break_ms": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "on_break",
+        "idle",
+        "elapsed_ms",
+        "break_left_ms",
+        "held",
+        "work_ms",
+        "break_ms"
+      ]
+    }
+  }
+}

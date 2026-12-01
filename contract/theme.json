@@ -1,0 +1,200 @@
+{
+  "PRESETS": {
+    "dark": {
+      "bg": "#08090c",
+      "panel": "#0e1015",
+      "panel-2": "#15171f",
+      "border": "#22242d",
+      "line": "rgba(255, 255, 255, 0.06)",
+      "text": "#e8eaed",
+      "text-dim": "#80858f",
+      "accent": "#7c7cf0",
+      "violet": "#9b8bf2",
+      "blue": "#4f8ff0",
+      "green": "#3fb950",
+      "lime": "#a3cc52",
+      "cyan": "#54c4d6",
+      "teal": "#41c8b4",
+      "amber": "#e0a83b",
+      "orange": "#e0833b",
+      "red": "#e5534b",
+      "magenta": "#c98bf0",
+      "slate": "#737884",
+      "slate-deep": "#4b515e"
+    },
+    "light": {
+      "bg": "#f6f7f9",
+      "panel": "#ffffff",
+      "panel-2": "#fbfbfd",
+      "border": "#e4e6eb",
+      "line": "rgba(0, 0, 0, 0.07)",
+      "text": "#11131a",
+      "text-dim": "#5b616e",
+      "accent": "#5b5bd6",
+      "violet": "#7c5cda",
+      "blue": "#1f6feb",
+      "green": "#1a7f37",
+      "lime": "#6e9112",
+      "cyan": "#0a8aa0",
+      "teal": "#0d9488",
+      "amber": "#bf8700",
+      "orange": "#bc4c00",
+      "red": "#cf222e",
+      "magenta": "#8250df",
+      "slate": "#59636e",
+      "slate-deep": "#424a53"
+    }
+  },
+  "THEMES": [
+    {
+      "id": "dark",
+      "label": "Dark",
+      "icon": "🌙"
+    },
+    {
+      "id": "light",
+      "label": "Light",
+      "icon": "☀️"
+    }
+  ],
+  "THEME_TOKENS": [
+    "bg",
+    "panel",
+    "panel-2",
+    "border",
+    "line",
+    "text",
+    "text-dim",
+    "accent",
+    "violet",
+    "blue",
+    "green",
+    "lime",
+    "cyan",
+    "teal",
+    "amber",
+    "orange",
+    "red",
+    "magenta",
+    "slate",
+    "slate-deep"
+  ],
+  "THEME_TOKEN_GROUPS": [
+    {
+      "label": "Neutrals",
+      "hint": "Page, surfaces, borders, and text",
+      "tokens": [
+        {
+          "id": "bg",
+          "label": "Background",
+          "hint": "page background"
+        },
+        {
+          "id": "panel",
+          "label": "Panel",
+          "hint": "raised surfaces, buttons, inputs"
+        },
+        {
+          "id": "panel-2",
+          "label": "Card",
+          "hint": "cards, nested fields"
+        },
+        {
+          "id": "border",
+          "label": "Border"
+        },
+        {
+          "id": "line",
+          "label": "Divider line",
+          "hint": "hairline rules"
+        },
+        {
+          "id": "text",
+          "label": "Text"
+        },
+        {
+          "id": "text-dim",
+          "label": "Dim text",
+          "hint": "labels, secondary text"
+        }
+      ]
+    },
+    {
+      "label": "Brand",
+      "hint": "Links, focus, primary buttons",
+      "tokens": [
+        {
+          "id": "accent",
+          "label": "Accent",
+          "hint": "links, buttons, focus"
+        },
+        {
+          "id": "violet",
+          "label": "Violet",
+          "hint": "In Review lane"
+        }
+      ]
+    },
+    {
+      "label": "Lane & status hues",
+      "hint": "Shared across board lanes, stats, and badges",
+      "tokens": [
+        {
+          "id": "blue",
+          "label": "Blue",
+          "hint": "In Progress lane"
+        },
+        {
+          "id": "green",
+          "label": "Green",
+          "hint": "Done lane · success"
+        },
+        {
+          "id": "lime",
+          "label": "Lime",
+          "hint": "Pending Done lane"
+        },
+        {
+          "id": "cyan",
+          "label": "Cyan",
+          "hint": "In Testing lane"
+        },
+        {
+          "id": "teal",
+          "label": "Teal",
+          "hint": "misc accents (no lane)"
+        },
+        {
+          "id": "amber",
+          "label": "Amber",
+          "hint": "Awaiting Answers lane · warnings"
+        },
+        {
+          "id": "orange",
+          "label": "Orange",
+          "hint": "Obsolete · Blocked lanes"
+        },
+        {
+          "id": "red",
+          "label": "Red",
+          "hint": "Awaiting User Action lane · errors"
+        },
+        {
+          "id": "magenta",
+          "label": "Magenta",
+          "hint": "Epics lane"
+        },
+        {
+          "id": "slate",
+          "label": "Slate",
+          "hint": "Backlog lane"
+        },
+        {
+          "id": "slate-deep",
+          "label": "Slate deep",
+          "hint": "misc accents (no lane)"
+        }
+      ]
+    }
+  ]
+}

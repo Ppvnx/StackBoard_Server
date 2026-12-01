@@ -1,0 +1,1615 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "POST_api_v2_gmail_enqueue.body": {
+      "type": "object",
+      "properties": {
+        "cwd": {
+          "type": "string"
+        },
+        "thread": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "thread",
+        "text"
+      ]
+    },
+    "POST_api_v2_gmail_enqueue.response": {
+      "type": "object",
+      "properties": {
+        "queued": {
+          "type": "boolean"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "queued",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "POST_api_v2_gmail_threads_read-all.response": {
+      "type": "object",
+      "properties": {
+        "marked_read": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "marked_read"
+      ],
+      "additionalProperties": false
+    },
+    "POST_api_v2_pr-comments_enqueue.body": {
+      "type": "object",
+      "properties": {
+        "cwd": {
+          "type": "string"
+        },
+        "pr_url": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "side": {
+          "type": "string",
+          "enum": [
+            "RIGHT",
+            "LEFT"
+          ]
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "comment",
+            "reply",
+            "approve",
+            "request_changes",
+            "close",
+            "merge",
+            "resolve",
+            "edit",
+            "ready",
+            "draft",
+            "reopen"
+          ]
+        },
+        "approve": {
+          "type": "boolean"
+        }
+      }
+    },
+    "POST_api_v2_pr-comments_enqueue.response": {
+      "type": "object",
+      "properties": {
+        "queued": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "queued",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "POST_api_v2_prs_recheck.body": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    "POST_api_v2_prs_review.body": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    "POST_api_v2_prs_track.body": {
+      "type": "object",
+      "properties": {
+        "cwd": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    "POST_api_v2_prs_track.response": {
+      "type": "object",
+      "properties": {
+        "tracked": {
+          "type": "boolean"
+        },
+        "task_id": {
+          "type": "number"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tracked",
+        "task_id",
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "POST_api_v2_slack_conversations_read-all.response": {
+      "type": "object",
+      "properties": {
+        "marked_read": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "marked_read"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "routes": {
+    "POST /api/v2/action-items/{id}/accept": {
+      "body": "action_items.json#/$defs/actionItemAcceptBody.input",
+      "response": "action_items.json#/$defs/actionItemSchema"
+    },
+    "POST /api/v2/action-items/{id}/dismiss": {
+      "body": null,
+      "response": "action_items.json#/$defs/actionItemSchema"
+    },
+    "POST /api/v2/action-items/{id}/done": {
+      "body": null,
+      "response": "action_items.json#/$defs/actionItemSchema"
+    },
+    "POST /api/v2/action-items/{id}/link-suggestion": {
+      "body": null,
+      "response": "slack.json#/$defs/linkSuggestionSchema"
+    },
+    "PATCH /api/v2/action-items/{id}": {
+      "body": "action_items.json#/$defs/actionItemPatchBody.input",
+      "response": "action_items.json#/$defs/actionItemSchema"
+    },
+    "POST /api/v2/action-items/{id}/undismiss": {
+      "body": null,
+      "response": "action_items.json#/$defs/actionItemSchema"
+    },
+    "POST /api/v2/action-items/{id}/undone": {
+      "body": null,
+      "response": "action_items.json#/$defs/actionItemSchema"
+    },
+    "GET /api/v2/action-items": {
+      "body": null,
+      "response": "action_items.json#/$defs/actionItemsSchema"
+    },
+    "POST /api/v2/action-items": {
+      "body": "action_items.json#/$defs/actionItemsProposeBody.input",
+      "response": "action_items.json#/$defs/actionItemsSchema"
+    },
+    "GET /api/v2/agents/{id}": {
+      "body": null,
+      "response": "config.json#/$defs/agentSchema"
+    },
+    "PATCH /api/v2/agents/{id}": {
+      "body": "config.json#/$defs/updateAgentBody.input",
+      "response": "config.json#/$defs/agentSchema"
+    },
+    "DELETE /api/v2/agents/{id}": {
+      "body": null,
+      "response": "config.json#/$defs/deletedSchema"
+    },
+    "GET /api/v2/agents": {
+      "body": null,
+      "response": "config.json#/$defs/agentsSchema"
+    },
+    "POST /api/v2/agents": {
+      "body": "config.json#/$defs/createAgentBody.input",
+      "response": "config.json#/$defs/agentSchema"
+    },
+    "GET /api/v2/alerts": {
+      "body": null,
+      "response": "alerts.json#/$defs/alertsSchema"
+    },
+    "GET /api/v2/auth/hello": {
+      "body": null,
+      "response": "auth.json#/$defs/authHelloSchema"
+    },
+    "GET /api/v2/auth/requests/{id}": {
+      "body": null,
+      "response": "auth.json#/$defs/signInPollSchema"
+    },
+    "POST /api/v2/auth/requests/{id}": {
+      "body": "auth.json#/$defs/signInDecisionBody.input",
+      "response": "sessions.json#/$defs/okSchema"
+    },
+    "GET /api/v2/auth/requests": {
+      "body": null,
+      "response": "auth.json#/$defs/pendingSignInsSchema"
+    },
+    "POST /api/v2/auth/requests": {
+      "body": "auth.json#/$defs/signInRequestBody.input",
+      "response": "auth.json#/$defs/signInRequestCreatedSchema"
+    },
+    "DELETE /api/v2/auth/tokens/{id}": {
+      "body": null,
+      "response": "sessions.json#/$defs/okSchema"
+    },
+    "GET /api/v2/auth/tokens": {
+      "body": null,
+      "response": "auth.json#/$defs/authTokensSchema"
+    },
+    "POST /api/v2/auth/tokens": {
+      "body": "auth.json#/$defs/mintTokenBody.input",
+      "response": "auth.json#/$defs/mintedTokenSchema"
+    },
+    "POST /api/v2/aux-sessions/{id}/messages": {
+      "body": "sessions.json#/$defs/messageCreateSchema.input",
+      "response": "sessions.json#/$defs/okSchema"
+    },
+    "POST /api/v2/aux-sessions/{id}/resize": {
+      "body": "sessions.json#/$defs/resizeSchema.input",
+      "response": "sessions.json#/$defs/okSchema"
+    },
+    "POST /api/v2/aux-sessions/{id}/resume": {
+      "body": null,
+      "response": "sessions.json#/$defs/auxSessionSchema"
+    },
+    "GET /api/v2/aux-sessions/{id}": {
+      "body": null,
+      "response": "sessions.json#/$defs/auxSessionSchema"
+    },
+    "DELETE /api/v2/aux-sessions/{id}": {
+      "body": null,
+      "response": "sessions.json#/$defs/deletedSchema"
+    },
+    "POST /api/v2/aux-sessions/{id}/stop": {
+      "body": null,
+      "response": "sessions.json#/$defs/okSchema"
+    },
+    "POST /api/v2/aux-sessions/{id}/uploads": {
+      "body": null,
+      "response": "sessions.json#/$defs/uploadSchema"
+    },
+    "GET /api/v2/aux-sessions": {
+      "body": null,
+      "response": "sessions.json#/$defs/auxSessionsSchema"
+    },
+    "POST /api/v2/aux-sessions": {
+      "body": "sessions.json#/$defs/auxSessionCreateSchema.input",
+      "response": "sessions.json#/$defs/auxSessionSchema"
+    },
+    "PATCH /api/v2/cards/{id}/blockers/{index}": {
+      "body": "orchestrator.json#/$defs/clearBlockerBody.input",
+      "response": "orchestrator.json#/$defs/blockerFiledSchema"
+    },
+    "POST /api/v2/cards/{id}/blockers": {
+      "body": "orchestrator.json#/$defs/fileBlockerBody.input",
+      "response": "orchestrator.json#/$defs/blockerFiledSchema"
+    },
+    "POST /api/v2/chats/{id}/messages": {
+      "body": "sessions.json#/$defs/messageCreateSchema.input",
+      "response": "sessions.json#/$defs/okSchema"
+    },
+    "POST /api/v2/chats/{id}/resize": {
+      "body": "sessions.json#/$defs/resizeSchema.input",
+      "response": "sessions.json#/$defs/okSchema"
+    },
+    "POST /api/v2/chats/{id}/stop": {
+      "body": null,
+      "response": "sessions.json#/$defs/okSchema"
+    },
+    "POST /api/v2/chats/{id}/uploads": {
+      "body": null,
+      "response": "sessions.json#/$defs/uploadSchema"
+    },
+    "GET /api/v2/chats": {
+      "body": null,
+      "response": "sessions.json#/$defs/chatsSchema"
+    },
+    "POST /api/v2/chats": {
+      "body": "sessions.json#/$defs/chatCreateSchema.input",
+      "response": "sessions.json#/$defs/chatSchema"
+    },
+    "POST /api/v2/colab/connect": {
+      "body": null,
+      "response": "colab.json#/$defs/colabConnectResult"
+    },
+    "GET /api/v2/columns": {
+      "body": null,
+      "response": "tasks.json#/$defs/columnsSchema"
+    },
+    "GET /api/v2/costs": {
+      "body": null,
+      "response": "costs.json#/$defs/costsSchema"
+    },
+    "GET /api/v2/cron-jobs/{id}": {
+      "body": null,
+      "response": "config.json#/$defs/cronJobSchema"
+    },
+    "PATCH /api/v2/cron-jobs/{id}": {
+      "body": "config.json#/$defs/updateCronJobBody.input",
+      "response": "config.json#/$defs/cronJobSchema"
+    },
+    "DELETE /api/v2/cron-jobs/{id}": {
+      "body": null,
+      "response": "config.json#/$defs/deletedSchema"
+    },
+    "POST /api/v2/cron-jobs/{id}/run": {
+      "body": null,
+      "response": "config.json#/$defs/cronRunStartedSchema"
+    },
+    "GET /api/v2/cron-jobs": {
+      "body": null,
+      "response": "config.json#/$defs/cronJobsSchema"
+    },
+    "POST /api/v2/cron-jobs": {
+      "body": "config.json#/$defs/createCronJobBody.input",
+      "response": "config.json#/$defs/cronJobSchema"
+    },
+    "GET /api/v2/custom-tabs/{id}": {
+      "body": null,
+      "response": "config.json#/$defs/customTabSchema"
+    },
+    "PATCH /api/v2/custom-tabs/{id}": {
+      "body": "config.json#/$defs/updateCustomTabBody.input",
+      "response": "config.json#/$defs/customTabSchema"
+    },
+    "DELETE /api/v2/custom-tabs/{id}": {
+      "body": null,
+      "response": "config.json#/$defs/deletedSchema"
+    },
+    "GET /api/v2/custom-tabs": {
+      "body": null,
+      "response": "config.json#/$defs/customTabsSchema"
+    },
+    "POST /api/v2/custom-tabs": {
+      "body": "config.json#/$defs/createCustomTabBody.input",
+      "response": "config.json#/$defs/customTabSchema"
+    },
+    "GET /api/v2/events": {
+      "body": null,
+      "response": null,
+      "raw": true
+    },
+    "POST /api/v2/extensions/{id}/outbound/{ref}/approve": {
+      "body": null,
+      "response": "extensions.json#/$defs/extensionOutboundDecisionSchema"
+    },
+    "POST /api/v2/extensions/{id}/outbound/{ref}/cancel": {
+      "body": null,
+      "response": "extensions.json#/$defs/extensionOutboundDecisionSchema"
+    },
+    "GET /api/v2/extensions/{id}/pages/{page}": {
+      "body": null,
+      "response": "extensions.json#/$defs/extensionPageBodySchema"
+    },
+    "GET /api/v2/extensions/{id}": {
+      "body": null,
+      "response": "extensions.json#/$defs/extensionSchema"
+    },
+    "PATCH /api/v2/extensions/{id}": {
+      "body": "extensions.json#/$defs/updateExtensionBody.input",
+      "response": "extensions.json#/$defs/extensionSchema"
+    },
+    "DELETE /api/v2/extensions/{id}": {
+      "body": null,
+      "response": "extensions.json#/$defs/extensionDeletedSchema"
+    },
+    "GET /api/v2/extensions/{id}/routes/{path...}": {
+      "body": null,
+      "response": null,
+      "raw": true
+    },
+    "POST /api/v2/extensions/{id}/routes/{path...}": {
+      "body": null,
+      "response": null,
+      "raw": true
+    },
+    "PATCH /api/v2/extensions/{id}/routes/{path...}": {
+      "body": null,
+      "response": null,
+      "raw": true
+    },
+    "DELETE /api/v2/extensions/{id}/routes/{path...}": {
+      "body": null,
+      "response": null,
+      "raw": true
+    },
+    "OPTIONS /api/v2/extensions/{id}/routes/{path...}": {
+      "body": null,
+      "response": null,
+      "raw": true
+    },
+    "POST /api/v2/extensions/{id}/setup": {
+      "body": null,
+      "response": "extensions.json#/$defs/extensionSchema"
+    },
+    "POST /api/v2/extensions/{id}/tools/{name}": {
+      "body": "extensions.json#/$defs/callExtensionToolBody.input",
+      "response": "extensions.json#/$defs/extensionToolResultSchema"
+    },
+    "POST /api/v2/extensions/{id}/update": {
+      "body": null,
+      "response": "extensions.json#/$defs/extensionSchema"
+    },
+    "GET /api/v2/extensions/cards": {
+      "body": null,
+      "response": "extensions.json#/$defs/extensionCardsSchema"
+    },
+    "POST /api/v2/extensions/installs": {
+      "body": "extensions.json#/$defs/installExtensionBody.input",
+      "response": "extensions.json#/$defs/extensionSchema"
+    },
+    "GET /api/v2/extensions": {
+      "body": null,
+      "response": "extensions.json#/$defs/extensionsSchema"
+    },
+    "GET /api/v2/extensions/slots/{slot}": {
+      "body": null,
+      "response": "extensions.json#/$defs/extensionSlotSchema"
+    },
+    "GET /api/v2/extensions/tools": {
+      "body": null,
+      "response": "extensions.json#/$defs/extensionToolsSchema"
+    },
+    "POST /api/v2/extras/installs": {
+      "body": "config.json#/$defs/installExtraBody.input",
+      "response": "config.json#/$defs/extraInstallSchema"
+    },
+    "GET /api/v2/extras": {
+      "body": null,
+      "response": "config.json#/$defs/extrasCatalogSchema"
+    },
+    "GET /api/v2/files/{id}/content": {
+      "body": null,
+      "response": null,
+      "raw": true
+    },
+    "DELETE /api/v2/files/{id}": {
+      "body": null,
+      "response": "config.json#/$defs/deletedSchema"
+    },
+    "GET /api/v2/files": {
+      "body": null,
+      "response": "files.json#/$defs/reviewFilesSchema"
+    },
+    "POST /api/v2/files": {
+      "body": "files.json#/$defs/shareFileBody.input",
+      "response": "files.json#/$defs/reviewFileSchema"
+    },
+    "GET /api/v2/flows/{id}": {
+      "body": null,
+      "response": "config.json#/$defs/flowSchema"
+    },
+    "PATCH /api/v2/flows/{id}": {
+      "body": "config.json#/$defs/updateFlowBody.input",
+      "response": "config.json#/$defs/flowSchema"
+    },
+    "DELETE /api/v2/flows/{id}": {
+      "body": null,
+      "response": "config.json#/$defs/deletedSchema"
+    },
+    "POST /api/v2/flows/{id}/run": {
+      "body": null,
+      "response": "config.json#/$defs/flowRunSchema"
+    },
+    "GET /api/v2/flows": {
+      "body": null,
+      "response": "config.json#/$defs/flowsSchema"
+    },
+    "POST /api/v2/flows": {
+      "body": "config.json#/$defs/createFlowBody.input",
+      "response": "config.json#/$defs/flowSchema"
+    },
+    "GET /api/v2/folders/{id}": {
+      "body": null,
+      "response": "repos.json#/$defs/folderSchema"
+    },
+    "PATCH /api/v2/folders/{id}": {
+      "body": "repos.json#/$defs/updateFolderBody.input",
+      "response": "repos.json#/$defs/folderSchema"
+    },
+    "DELETE /api/v2/folders/{id}": {
+      "body": null,
+      "response": "repos.json#/$defs/deletedSchema"
+    },
+    "GET /api/v2/folders": {
+      "body": null,
+      "response": "repos.json#/$defs/foldersSchema"
+    },
+    "POST /api/v2/folders": {
+      "body": "repos.json#/$defs/createFolderBody.input",
+      "response": "repos.json#/$defs/folderSchema"
+    },
+    "GET /api/v2/forced-break": {
+      "body": null,
+      "response": "forced_break.json#/$defs/forcedBreakState"
+    },
+    "POST /api/v2/forced-break": {
+      "body": "forced_break.json#/$defs/forcedBreakBody.input",
+      "response": "forced_break.json#/$defs/forcedBreakState"
+    },
+    "GET /api/v2/github/viewer": {
+      "body": null,
+      "response": "integrations.json#/$defs/githubViewerSchema"
+    },
+    "GET /api/v2/gmail/connection": {
+      "body": null,
+      "response": "gmail.json#/$defs/gmailConnectionSchema"
+    },
+    "DELETE /api/v2/gmail/connection": {
+      "body": null,
+      "response": "gmail.json#/$defs/gmailConnectionSchema"
+    },
+    "POST /api/v2/gmail/connection/url": {
+      "body": null,
+      "response": "gmail.json#/$defs/gmailConnectUrlSchema"
+    },
+    "POST /api/v2/gmail/enqueue": {
+      "body": "routes.json#/$defs/POST_api_v2_gmail_enqueue.body",
+      "response": "routes.json#/$defs/POST_api_v2_gmail_enqueue.response"
+    },
+    "POST /api/v2/gmail/queue/{id}/approve": {
+      "body": null,
+      "response": "gmail.json#/$defs/gmailSentSchema"
+    },
+    "POST /api/v2/gmail/queue/{id}/cancel": {
+      "body": null,
+      "response": "gmail.json#/$defs/gmailSentSchema"
+    },
+    "GET /api/v2/gmail/queue": {
+      "body": null,
+      "response": "gmail.json#/$defs/gmailQueueSchema"
+    },
+    "GET /api/v2/gmail/sent": {
+      "body": null,
+      "response": "gmail.json#/$defs/gmailSentPageSchema"
+    },
+    "POST /api/v2/gmail/threads/{id}/replies": {
+      "body": "gmail.json#/$defs/createGmailReplyBody.input",
+      "response": "gmail.json#/$defs/gmailReplyResultSchema"
+    },
+    "GET /api/v2/gmail/threads/{id}": {
+      "body": null,
+      "response": "gmail.json#/$defs/gmailThreadSchema"
+    },
+    "PATCH /api/v2/gmail/threads/{id}": {
+      "body": "gmail.json#/$defs/updateGmailThreadBody.input",
+      "response": "gmail.json#/$defs/gmailThreadSchema"
+    },
+    "POST /api/v2/gmail/threads/fetch": {
+      "body": "gmail.json#/$defs/fetchGmailThreadsBody.input",
+      "response": "gmail.json#/$defs/gmailThreadsPageSchema"
+    },
+    "POST /api/v2/gmail/threads/read-all": {
+      "body": null,
+      "response": "routes.json#/$defs/POST_api_v2_gmail_threads_read-all.response"
+    },
+    "POST /api/v2/gmail/threads/refresh": {
+      "body": null,
+      "response": "gmail.json#/$defs/gmailThreadsPageSchema"
+    },
+    "GET /api/v2/gmail/threads": {
+      "body": null,
+      "response": "gmail.json#/$defs/gmailThreadsPageSchema"
+    },
+    "POST /api/v2/google-ai-studio/connect": {
+      "body": "google_ai_studio.json#/$defs/aiStudioConnectBody.input",
+      "response": "google_ai_studio.json#/$defs/aiStudioConnectResult"
+    },
+    "GET /api/v2/google-ai-studio/options": {
+      "body": null,
+      "response": "google_ai_studio.json#/$defs/aiStudioOptionsSchema"
+    },
+    "POST /api/v2/google-flow/images": {
+      "body": "google_flow.json#/$defs/googleFlowImageBody.input",
+      "response": "google_flow.json#/$defs/googleFlowImageResult"
+    },
+    "POST /api/v2/google-flow/login": {
+      "body": null,
+      "response": "google_flow.json#/$defs/googleFlowLoginResult"
+    },
+    "POST /api/v2/google/mcp-auth": {
+      "body": null,
+      "response": "gmail.json#/$defs/googleMcpAuthResult"
+    },
+    "POST /api/v2/grafana/connect": {
+      "body": "alerts.json#/$defs/grafanaConnectBody.input",
+      "response": "alerts.json#/$defs/grafanaConnectResult"
+    },
+    "GET /api/v2/hooks": {
+      "body": null,
+      "response": "config.json#/$defs/hooksSchema"
+    },
+    "POST /api/v2/host/restart": {
+      "body": "config.json#/$defs/restartHostBody.input",
+      "response": "config.json#/$defs/restartHostSchema"
+    },
+    "GET /api/v2/installed-tools": {
+      "body": null,
+      "response": "config.json#/$defs/installedToolsSchema"
+    },
+    "POST /api/v2/jira-updates/{id}/approve": {
+      "body": null,
+      "response": "jira_update.json#/$defs/jiraUpdateSchema"
+    },
+    "POST /api/v2/jira-updates/{id}/cancel": {
+      "body": null,
+      "response": "jira_update.json#/$defs/jiraUpdateSchema"
+    },
+    "POST /api/v2/jira-updates/approve-closed": {
+      "body": "jira_update.json#/$defs/jiraUpdateApproveClosedSchema.input",
+      "response": "jira_update.json#/$defs/jiraUpdateApprovedClosedSchema"
+    },
+    "POST /api/v2/jira/connection-test": {
+      "body": "integrations.json#/$defs/jiraConnectionTestBody.input",
+      "response": "integrations.json#/$defs/jiraConnectionTestSchema"
+    },
+    "GET /api/v2/jira/epics": {
+      "body": null,
+      "response": "jira_update.json#/$defs/jiraEpicsSchema"
+    },
+    "GET /api/v2/jira/issues": {
+      "body": null,
+      "response": "integrations.json#/$defs/jiraIssueSchema"
+    },
+    "POST /api/v2/jira/issues": {
+      "body": "integrations.json#/$defs/createJiraIssueBody.input",
+      "response": "integrations.json#/$defs/createdJiraIssueSchema"
+    },
+    "POST /api/v2/jira/propose": {
+      "body": "jira_update.json#/$defs/jiraProposeSchema.input",
+      "response": "jira_update.json#/$defs/jiraProposedSchema"
+    },
+    "GET /api/v2/jira/slack-link-backfill": {
+      "body": null,
+      "response": "integrations.json#/$defs/jiraSlackLinkCandidatesSchema"
+    },
+    "POST /api/v2/jira/slack-link-backfill": {
+      "body": null,
+      "response": "integrations.json#/$defs/jiraSlackLinkBackfillSchema"
+    },
+    "POST /api/v2/jira/sync": {
+      "body": null,
+      "response": "integrations.json#/$defs/jiraSyncSchema"
+    },
+    "GET /api/v2/lan-https": {
+      "body": null,
+      "response": "config.json#/$defs/lanHttpsSchema"
+    },
+    "GET /api/v2/launchers/{name}": {
+      "body": null,
+      "response": "config.json#/$defs/launcherSchema"
+    },
+    "PATCH /api/v2/launchers/{name}": {
+      "body": "config.json#/$defs/updateLauncherBody.input",
+      "response": "config.json#/$defs/launcherSchema"
+    },
+    "DELETE /api/v2/launchers/{name}": {
+      "body": null,
+      "response": "config.json#/$defs/deletedSchema"
+    },
+    "GET /api/v2/launchers": {
+      "body": null,
+      "response": "config.json#/$defs/launchersSchema"
+    },
+    "POST /api/v2/launchers": {
+      "body": "config.json#/$defs/createLauncherBody.input",
+      "response": "config.json#/$defs/launcherSchema"
+    },
+    "POST /api/v2/launchers/setup-token": {
+      "body": "config.json#/$defs/setupTokenBody.input",
+      "response": "config.json#/$defs/setupTokenSchema"
+    },
+    "GET /api/v2/manager-runs/{session}": {
+      "body": null,
+      "response": "sessions.json#/$defs/managerRunSchema"
+    },
+    "GET /api/v2/manager-runs/history": {
+      "body": null,
+      "response": "sessions.json#/$defs/managerRunHistorySchema"
+    },
+    "GET /api/v2/manager-runs": {
+      "body": null,
+      "response": "sessions.json#/$defs/managerRunSummariesSchema"
+    },
+    "POST /api/v2/manager/{id}/messages": {
+      "body": "sessions.json#/$defs/messageCreateSchema.input",
+      "response": "sessions.json#/$defs/okSchema"
+    },
+    "POST /api/v2/manager/{id}/resize": {
+      "body": "sessions.json#/$defs/resizeSchema.input",
+      "response": "sessions.json#/$defs/okSchema"
+    },
+    "GET /api/v2/manager/{id}": {
+      "body": null,
+      "response": "sessions.json#/$defs/managerSessionSchema"
+    },
+    "DELETE /api/v2/manager/{id}": {
+      "body": null,
+      "response": "sessions.json#/$defs/deletedSchema"
+    },
+    "GET /api/v2/manager": {
+      "body": null,
+      "response": "sessions.json#/$defs/managerPoolSchema"
+    },
+    "DELETE /api/v2/manager": {
+      "body": null,
+      "response": "sessions.json#/$defs/managerStoppedSchema"
+    },
+    "POST /api/v2/meet/autostart": {
+      "body": "integrations.json#/$defs/meetAutoStartBodySchema.input",
+      "response": "integrations.json#/$defs/meetAckSchema"
+    },
+    "POST /api/v2/meet/extension": {
+      "body": null,
+      "response": "integrations.json#/$defs/meetAckSchema"
+    },
+    "OPTIONS /api/v2/meet/extension": {
+      "body": null,
+      "response": null,
+      "raw": true
+    },
+    "GET /api/v2/meet/meetings/{id}": {
+      "body": null,
+      "response": "integrations.json#/$defs/meetMeetingSchema"
+    },
+    "GET /api/v2/meet/meetings": {
+      "body": null,
+      "response": "integrations.json#/$defs/meetMeetingsSchema"
+    },
+    "GET /api/v2/meet": {
+      "body": null,
+      "response": "integrations.json#/$defs/meetStateSchema"
+    },
+    "GET /api/v2/meet/script": {
+      "body": null,
+      "response": null,
+      "raw": true
+    },
+    "OPTIONS /api/v2/meet/script": {
+      "body": null,
+      "response": null,
+      "raw": true
+    },
+    "POST /api/v2/meet/suggestions": {
+      "body": "integrations.json#/$defs/meetSuggestionsBodySchema.input",
+      "response": "integrations.json#/$defs/meetAckSchema"
+    },
+    "POST /api/v2/meet/transcript": {
+      "body": "integrations.json#/$defs/meetTranscriptBodySchema.input",
+      "response": "integrations.json#/$defs/meetTranscriptAckSchema"
+    },
+    "OPTIONS /api/v2/meet/transcript": {
+      "body": null,
+      "response": null,
+      "raw": true
+    },
+    "POST /api/v2/mermaid": {
+      "body": "mermaid.json#/$defs/renderMermaidBody.input",
+      "response": "mermaid.json#/$defs/mermaidSchema"
+    },
+    "GET /api/v2/morning-warm/routines/{id}": {
+      "body": null,
+      "response": "config.json#/$defs/warmRoutineSchema"
+    },
+    "PATCH /api/v2/morning-warm/routines/{id}": {
+      "body": "config.json#/$defs/updateWarmRoutineBody.input",
+      "response": "config.json#/$defs/warmRoutineSchema"
+    },
+    "DELETE /api/v2/morning-warm/routines/{id}": {
+      "body": null,
+      "response": "config.json#/$defs/deletedSchema"
+    },
+    "GET /api/v2/morning-warm/routines": {
+      "body": null,
+      "response": "config.json#/$defs/morningWarmSchema"
+    },
+    "POST /api/v2/morning-warm/routines": {
+      "body": "config.json#/$defs/createWarmRoutineBody.input",
+      "response": "config.json#/$defs/morningWarmSchema"
+    },
+    "GET /api/v2/nag": {
+      "body": null,
+      "response": "integrations.json#/$defs/nagStateSchema"
+    },
+    "PATCH /api/v2/notes/{id}": {
+      "body": "notes.json#/$defs/updateNoteBody.input",
+      "response": "notes.json#/$defs/noteSchema"
+    },
+    "DELETE /api/v2/notes/{id}": {
+      "body": null,
+      "response": "config.json#/$defs/deletedSchema"
+    },
+    "GET /api/v2/notes": {
+      "body": null,
+      "response": "notes.json#/$defs/notesSchema"
+    },
+    "POST /api/v2/notes": {
+      "body": "notes.json#/$defs/createNoteBody.input",
+      "response": "notes.json#/$defs/noteSchema"
+    },
+    "GET /api/v2/notifications/devices": {
+      "body": null,
+      "response": "integrations.json#/$defs/fcmDevicesSchema"
+    },
+    "POST /api/v2/notifications/devices": {
+      "body": "integrations.json#/$defs/registerFcmDeviceBody.input",
+      "response": "integrations.json#/$defs/fcmDeviceSchema"
+    },
+    "DELETE /api/v2/notifications/devices": {
+      "body": "integrations.json#/$defs/deleteFcmDeviceBody.input",
+      "response": "integrations.json#/$defs/deletedSchema"
+    },
+    "GET /api/v2/notifications": {
+      "body": null,
+      "response": "integrations.json#/$defs/notificationsSchema"
+    },
+    "PATCH /api/v2/notifications": {
+      "body": "integrations.json#/$defs/patchNotificationsBody.input",
+      "response": "integrations.json#/$defs/unreadCountSchema"
+    },
+    "POST /api/v2/notifications/test": {
+      "body": "integrations.json#/$defs/notificationTestBody.input",
+      "response": "integrations.json#/$defs/notificationTestSchema"
+    },
+    "GET /api/v2/oneshot-runs": {
+      "body": null,
+      "response": "runs.json#/$defs/oneshotRunsSchema"
+    },
+    "POST /api/v2/outbound/cancel": {
+      "body": "outbound.json#/$defs/outboundCancelSchema.input",
+      "response": "outbound.json#/$defs/outboundItemSchema"
+    },
+    "GET /api/v2/outbound/history": {
+      "body": null,
+      "response": "outbound.json#/$defs/outboundHistorySchema"
+    },
+    "GET /api/v2/outbound/pending": {
+      "body": null,
+      "response": "outbound.json#/$defs/outboundPendingSchema"
+    },
+    "GET /api/v2/outbound": {
+      "body": null,
+      "response": "outbound.json#/$defs/outboundStatusSchema"
+    },
+    "GET /api/v2/people": {
+      "body": null,
+      "response": "people.json#/$defs/peopleSchema"
+    },
+    "POST /api/v2/pr-comments/enqueue": {
+      "body": "routes.json#/$defs/POST_api_v2_pr-comments_enqueue.body",
+      "response": "routes.json#/$defs/POST_api_v2_pr-comments_enqueue.response"
+    },
+    "POST /api/v2/pr-comments/queue/{id}/approve": {
+      "body": null,
+      "response": "pr_comment.json#/$defs/prCommentSchema"
+    },
+    "POST /api/v2/pr-comments/queue/{id}/cancel": {
+      "body": null,
+      "response": "pr_comment.json#/$defs/prCommentSchema"
+    },
+    "POST /api/v2/pr-comments/queue/approve": {
+      "body": "pr_comment.json#/$defs/prCommentGroupSchema.input",
+      "response": "pr_comment.json#/$defs/prCommentBulkSchema"
+    },
+    "POST /api/v2/pr-comments/queue/cancel": {
+      "body": "pr_comment.json#/$defs/prCommentGroupSchema.input",
+      "response": "pr_comment.json#/$defs/prCommentBulkSchema"
+    },
+    "GET /api/v2/pr-comments/queue": {
+      "body": null,
+      "response": "pr_comment.json#/$defs/prCommentQueueSchema"
+    },
+    "GET /api/v2/pr-comments/sent": {
+      "body": null,
+      "response": "pr_comment.json#/$defs/prCommentQueueSchema"
+    },
+    "POST /api/v2/priority/defer": {
+      "body": "priority.json#/$defs/priorityDeferBody.input",
+      "response": "priority.json#/$defs/prioritySchema"
+    },
+    "GET /api/v2/priority": {
+      "body": null,
+      "response": "priority.json#/$defs/prioritySchema"
+    },
+    "DELETE /api/v2/processes/{kind}/{pid}": {
+      "body": null,
+      "response": "processes.json#/$defs/stoppedProcessSchema"
+    },
+    "GET /api/v2/processes/activity": {
+      "body": null,
+      "response": "processes.json#/$defs/processActivitySchema"
+    },
+    "GET /api/v2/processes": {
+      "body": null,
+      "response": "processes.json#/$defs/processesSchema"
+    },
+    "GET /api/v2/projects/{id}/design": {
+      "body": null,
+      "response": "orchestrator.json#/$defs/projectDocSchema"
+    },
+    "POST /api/v2/projects/{id}/design": {
+      "body": null,
+      "response": "orchestrator.json#/$defs/sessionStartedSchema"
+    },
+    "POST /api/v2/projects/{id}/discovery": {
+      "body": null,
+      "response": "orchestrator.json#/$defs/sessionStartedSchema"
+    },
+    "POST /api/v2/projects/{id}/dissolve": {
+      "body": null,
+      "response": "orchestrator.json#/$defs/dissolvedSchema"
+    },
+    "GET /api/v2/projects/{id}/events": {
+      "body": null,
+      "response": "orchestrator.json#/$defs/orchestratorEventsSchema"
+    },
+    "GET /api/v2/projects/{id}/mission": {
+      "body": null,
+      "response": "orchestrator.json#/$defs/projectDocSchema"
+    },
+    "POST /api/v2/projects/{id}/mission": {
+      "body": "orchestrator.json#/$defs/docBody.input",
+      "response": "orchestrator.json#/$defs/docWrittenSchema"
+    },
+    "GET /api/v2/projects/{id}/phases/{phase}/doc": {
+      "body": null,
+      "response": "orchestrator.json#/$defs/projectDocSchema"
+    },
+    "POST /api/v2/projects/{id}/phases/{phase}/doc": {
+      "body": "orchestrator.json#/$defs/docBody.input",
+      "response": "orchestrator.json#/$defs/docWrittenSchema"
+    },
+    "POST /api/v2/projects/{id}/phases": {
+      "body": "orchestrator.json#/$defs/startPhaseBody.input",
+      "response": "orchestrator.json#/$defs/phaseStartedSchema"
+    },
+    "POST /api/v2/projects/{id}/plan": {
+      "body": null,
+      "response": "orchestrator.json#/$defs/sessionStartedSchema"
+    },
+    "POST /api/v2/projects/{id}/repos": {
+      "body": "orchestrator.json#/$defs/attachRepoBody.input",
+      "response": "orchestrator.json#/$defs/projectSchema"
+    },
+    "PATCH /api/v2/projects/{id}/repos": {
+      "body": "orchestrator.json#/$defs/primaryRepoBody.input",
+      "response": "orchestrator.json#/$defs/projectSchema"
+    },
+    "POST /api/v2/projects/{id}/resume": {
+      "body": null,
+      "response": "orchestrator.json#/$defs/resumeSchema"
+    },
+    "POST /api/v2/projects/{id}/review": {
+      "body": null,
+      "response": "orchestrator.json#/$defs/sessionStartedSchema"
+    },
+    "GET /api/v2/projects/{id}": {
+      "body": null,
+      "response": "orchestrator.json#/$defs/projectSchema"
+    },
+    "PATCH /api/v2/projects/{id}": {
+      "body": "orchestrator.json#/$defs/projectPatchBody.input",
+      "response": "orchestrator.json#/$defs/projectSchema"
+    },
+    "DELETE /api/v2/projects/{id}": {
+      "body": null,
+      "response": "orchestrator.json#/$defs/deletedSchema"
+    },
+    "POST /api/v2/projects/{id}/stop": {
+      "body": "orchestrator.json#/$defs/stopBody.input",
+      "response": "orchestrator.json#/$defs/stoppedSchema"
+    },
+    "GET /api/v2/projects": {
+      "body": null,
+      "response": "orchestrator.json#/$defs/projectsSchema"
+    },
+    "POST /api/v2/projects": {
+      "body": "orchestrator.json#/$defs/createProjectBody.input",
+      "response": "orchestrator.json#/$defs/projectSchema"
+    },
+    "POST /api/v2/prs/act": {
+      "body": "pr_comment.json#/$defs/prActRequestSchema.input",
+      "response": "pr_comment.json#/$defs/prActResultSchema"
+    },
+    "GET /api/v2/prs/involving": {
+      "body": null,
+      "response": "integrations.json#/$defs/involvingPrsSchema"
+    },
+    "POST /api/v2/prs/recheck": {
+      "body": "routes.json#/$defs/POST_api_v2_prs_recheck.body",
+      "response": "tasks.json#/$defs/taskSchema"
+    },
+    "POST /api/v2/prs/review": {
+      "body": "routes.json#/$defs/POST_api_v2_prs_review.body",
+      "response": "tasks.json#/$defs/taskSchema"
+    },
+    "GET /api/v2/prs": {
+      "body": null,
+      "response": "integrations.json#/$defs/prsSchema"
+    },
+    "POST /api/v2/prs": {
+      "body": null,
+      "response": "integrations.json#/$defs/prsSchema"
+    },
+    "POST /api/v2/prs/track": {
+      "body": "routes.json#/$defs/POST_api_v2_prs_track.body",
+      "response": "routes.json#/$defs/POST_api_v2_prs_track.response"
+    },
+    "GET /api/v2/repos/{id}/branches": {
+      "body": null,
+      "response": "repos.json#/$defs/repoBranchesSchema"
+    },
+    "GET /api/v2/repos/{id}": {
+      "body": null,
+      "response": "repos.json#/$defs/repoSchema"
+    },
+    "PATCH /api/v2/repos/{id}": {
+      "body": "repos.json#/$defs/updateRepoBody.input",
+      "response": "repos.json#/$defs/repoSchema"
+    },
+    "DELETE /api/v2/repos/{id}": {
+      "body": null,
+      "response": "repos.json#/$defs/deletedSchema"
+    },
+    "POST /api/v2/repos/{id}/sync": {
+      "body": null,
+      "response": "repos.json#/$defs/repoSyncSchema"
+    },
+    "GET /api/v2/repos": {
+      "body": null,
+      "response": "repos.json#/$defs/reposSchema"
+    },
+    "POST /api/v2/repos": {
+      "body": "repos.json#/$defs/createRepoBody.input",
+      "response": "repos.json#/$defs/repoSchema"
+    },
+    "POST /api/v2/repos/scan": {
+      "body": "repos.json#/$defs/scanReposBody.input",
+      "response": "repos.json#/$defs/repoScanSchema"
+    },
+    "GET /api/v2/runs/{id}/buffer": {
+      "body": null,
+      "response": "runs.json#/$defs/runBufferSchema"
+    },
+    "POST /api/v2/runs/{id}/feedback": {
+      "body": "runs.json#/$defs/feedbackBody.input",
+      "response": "runs.json#/$defs/acknowledged"
+    },
+    "POST /api/v2/runs/{id}/launcher-swap": {
+      "body": "runs.json#/$defs/launcherSwapBody.input",
+      "response": "runs.json#/$defs/launcherSwapSchema"
+    },
+    "GET /api/v2/runs/{id}/question": {
+      "body": null,
+      "response": "runs.json#/$defs/runQuestionSchema"
+    },
+    "POST /api/v2/runs/{id}/resize": {
+      "body": "runs.json#/$defs/resizeBody.input",
+      "response": "runs.json#/$defs/acknowledged"
+    },
+    "POST /api/v2/runs/{id}/restart": {
+      "body": null,
+      "response": "runs.json#/$defs/runSchema"
+    },
+    "GET /api/v2/runs/{id}": {
+      "body": null,
+      "response": "runs.json#/$defs/runSchema"
+    },
+    "POST /api/v2/runs/{id}/stop": {
+      "body": "runs.json#/$defs/stopBody.input",
+      "response": "runs.json#/$defs/acknowledged"
+    },
+    "POST /api/v2/runs/{id}/uploads": {
+      "body": null,
+      "response": "runs.json#/$defs/uploadsSchema"
+    },
+    "POST /api/v2/runs/restart-all": {
+      "body": null,
+      "response": "runs.json#/$defs/restartAllSchema"
+    },
+    "GET /api/v2/runs": {
+      "body": null,
+      "response": "runs.json#/$defs/runsPageSchema"
+    },
+    "POST /api/v2/runs": {
+      "body": "runs.json#/$defs/startRunBody.input",
+      "response": "runs.json#/$defs/runSchema"
+    },
+    "DELETE /api/v2/scheduled/{id}": {
+      "body": null,
+      "response": "config.json#/$defs/deletedSchema"
+    },
+    "GET /api/v2/scheduled": {
+      "body": null,
+      "response": "config.json#/$defs/scheduledMessagesSchema"
+    },
+    "POST /api/v2/scheduled": {
+      "body": "config.json#/$defs/createScheduledBody.input",
+      "response": "config.json#/$defs/scheduledMessageSchema"
+    },
+    "GET /api/v2/settings": {
+      "body": null,
+      "response": "config.json#/$defs/settingsSchema"
+    },
+    "PATCH /api/v2/settings": {
+      "body": "config.json#/$defs/updateSettingsBody.input",
+      "response": "config.json#/$defs/settingsSchema"
+    },
+    "POST /api/v2/setup/presets/{id}/apply": {
+      "body": null,
+      "response": "config.json#/$defs/settingsSchema"
+    },
+    "POST /api/v2/setup/presets/{id}/repos": {
+      "body": "config.json#/$defs/setupPresetRepoBody.input",
+      "response": "repos.json#/$defs/repoSchema"
+    },
+    "GET /api/v2/setup/presets": {
+      "body": null,
+      "response": "config.json#/$defs/setupPresetsSchema"
+    },
+    "POST /api/v2/slack/connection-test": {
+      "body": "slack.json#/$defs/connectionTestBody.input",
+      "response": "slack.json#/$defs/connectionTestSchema"
+    },
+    "GET /api/v2/slack/connection": {
+      "body": null,
+      "response": "slack.json#/$defs/slackConnectionSchema"
+    },
+    "POST /api/v2/slack/conversations/{id}/jira-issue": {
+      "body": "slack.json#/$defs/createJiraIssueBody.input",
+      "response": "slack.json#/$defs/jiraIssueResultSchema"
+    },
+    "POST /api/v2/slack/conversations/{id}/link-suggestion": {
+      "body": null,
+      "response": "slack.json#/$defs/linkSuggestionSchema"
+    },
+    "POST /api/v2/slack/conversations/{id}/refetch": {
+      "body": null,
+      "response": "slack.json#/$defs/slackConversationSchema"
+    },
+    "POST /api/v2/slack/conversations/{id}/replies": {
+      "body": "slack.json#/$defs/createReplyBody.input",
+      "response": "slack.json#/$defs/replyResultSchema"
+    },
+    "POST /api/v2/slack/conversations/{id}/reply-suggestion": {
+      "body": null,
+      "response": "slack.json#/$defs/replySuggestionSchema"
+    },
+    "GET /api/v2/slack/conversations/{id}": {
+      "body": null,
+      "response": "slack.json#/$defs/slackConversationSchema"
+    },
+    "PATCH /api/v2/slack/conversations/{id}": {
+      "body": "slack.json#/$defs/updateConversationBody.input",
+      "response": "slack.json#/$defs/slackConversationSchema"
+    },
+    "POST /api/v2/slack/conversations/{id}/title-suggestion": {
+      "body": null,
+      "response": "slack.json#/$defs/titleSuggestionSchema"
+    },
+    "POST /api/v2/slack/conversations/read-all": {
+      "body": null,
+      "response": "routes.json#/$defs/POST_api_v2_slack_conversations_read-all.response"
+    },
+    "POST /api/v2/slack/conversations/refresh": {
+      "body": null,
+      "response": "slack.json#/$defs/slackConversationsPageSchema"
+    },
+    "GET /api/v2/slack/conversations": {
+      "body": null,
+      "response": "slack.json#/$defs/slackConversationsPageSchema"
+    },
+    "GET /api/v2/slack/emoji": {
+      "body": null,
+      "response": "slack.json#/$defs/slackEmojisSchema"
+    },
+    "POST /api/v2/slack/queue/{id}/approve": {
+      "body": null,
+      "response": "slack.json#/$defs/slackSentSchema"
+    },
+    "POST /api/v2/slack/queue/{id}/cancel": {
+      "body": null,
+      "response": "slack.json#/$defs/slackSentSchema"
+    },
+    "GET /api/v2/slack/queue": {
+      "body": null,
+      "response": "slack.json#/$defs/slackQueueSchema"
+    },
+    "GET /api/v2/slack/sent": {
+      "body": null,
+      "response": "slack.json#/$defs/slackSentPageSchema"
+    },
+    "GET /api/v2/slack/users": {
+      "body": null,
+      "response": "slack.json#/$defs/slackUsersSchema"
+    },
+    "POST /api/v2/ssh-hosts/{host}/key": {
+      "body": "config.json#/$defs/installSshKeyBody.input",
+      "response": "config.json#/$defs/sshKeyInstallSchema"
+    },
+    "GET /api/v2/ssh-hosts/{host}": {
+      "body": null,
+      "response": "config.json#/$defs/sshHostSchema"
+    },
+    "POST /api/v2/ssh-hosts/{host}/tools": {
+      "body": null,
+      "response": "config.json#/$defs/sshToolInstallSchema"
+    },
+    "GET /api/v2/states": {
+      "body": null,
+      "response": "insight.json#/$defs/statesSchema"
+    },
+    "GET /api/v2/stats/concurrency": {
+      "body": null,
+      "response": "insight.json#/$defs/concurrencySchema"
+    },
+    "GET /api/v2/stats": {
+      "body": null,
+      "response": "insight.json#/$defs/statsSchema"
+    },
+    "GET /api/v2/status": {
+      "body": null,
+      "response": "insight.json#/$defs/statusSchema"
+    },
+    "GET /api/v2/status/usage": {
+      "body": null,
+      "response": "insight.json#/$defs/statusUsageSchema"
+    },
+    "GET /api/v2/tasks/{id}/background-tasks/log": {
+      "body": null,
+      "response": "tasks.json#/$defs/backgroundTaskLogSchema"
+    },
+    "GET /api/v2/tasks/{id}/background-tasks": {
+      "body": null,
+      "response": "tasks.json#/$defs/taskBackgroundTasksSchema"
+    },
+    "POST /api/v2/tasks/{id}/background-tasks/terminate": {
+      "body": "tasks.json#/$defs/backgroundTaskTerminateBody.input",
+      "response": "tasks.json#/$defs/backgroundTaskTerminatedSchema"
+    },
+    "GET /api/v2/tasks/{id}/ci": {
+      "body": null,
+      "response": "tasks.json#/$defs/taskCiSchema"
+    },
+    "GET /api/v2/tasks/{id}/decisions": {
+      "body": null,
+      "response": "tasks.json#/$defs/managerDecisionsSchema"
+    },
+    "POST /api/v2/tasks/{id}/decisions": {
+      "body": "tasks.json#/$defs/managerDecisionCreateSchema.input",
+      "response": "tasks.json#/$defs/managerDecisionSchema"
+    },
+    "DELETE /api/v2/tasks/{id}/dependencies/{dependsOnTaskId}": {
+      "body": null,
+      "response": "tasks.json#/$defs/dependenciesSchema"
+    },
+    "POST /api/v2/tasks/{id}/dependencies": {
+      "body": "tasks.json#/$defs/dependencyCreateSchema.input",
+      "response": "tasks.json#/$defs/dependenciesSchema"
+    },
+    "GET /api/v2/tasks/{id}/diff": {
+      "body": null,
+      "response": "tasks.json#/$defs/taskDiffSchema"
+    },
+    "POST /api/v2/tasks/{id}/documents/{docId}/copy": {
+      "body": null,
+      "response": "tasks.json#/$defs/taskDocumentCopySchema"
+    },
+    "PATCH /api/v2/tasks/{id}/documents/{docId}": {
+      "body": "tasks.json#/$defs/taskDocumentPermissionSchema.input",
+      "response": "tasks.json#/$defs/taskDocumentsSchema"
+    },
+    "GET /api/v2/tasks/{id}/documents": {
+      "body": null,
+      "response": "tasks.json#/$defs/taskDocumentsSchema"
+    },
+    "POST /api/v2/tasks/{id}/documents": {
+      "body": "tasks.json#/$defs/taskDocumentCreateSchema.input",
+      "response": "tasks.json#/$defs/taskDocumentsSchema"
+    },
+    "DELETE /api/v2/tasks/{id}/documents": {
+      "body": null,
+      "response": "tasks.json#/$defs/taskDocumentsSchema"
+    },
+    "POST /api/v2/tasks/{id}/duplicate": {
+      "body": null,
+      "response": "tasks.json#/$defs/taskSchema"
+    },
+    "GET /api/v2/tasks/{id}/files": {
+      "body": null,
+      "response": "tasks.json#/$defs/taskFilesSchema"
+    },
+    "POST /api/v2/tasks/{id}/github-label/backfill": {
+      "body": null,
+      "response": "tasks.json#/$defs/labelBackfillSchema"
+    },
+    "POST /api/v2/tasks/{id}/integration-pr": {
+      "body": null,
+      "response": "tasks.json#/$defs/integrationPrSchema"
+    },
+    "POST /api/v2/tasks/{id}/ire-summary/jira-comment": {
+      "body": null,
+      "response": "tasks.json#/$defs/jiraCommentPostedSchema"
+    },
+    "GET /api/v2/tasks/{id}/ire-summary": {
+      "body": null,
+      "response": "tasks.json#/$defs/ireSummarySchema"
+    },
+    "POST /api/v2/tasks/{id}/ire-summary": {
+      "body": null,
+      "response": "tasks.json#/$defs/ireSummarySchema"
+    },
+    "GET /api/v2/tasks/{id}/jira-comments": {
+      "body": null,
+      "response": "tasks.json#/$defs/jiraCommentsSchema"
+    },
+    "POST /api/v2/tasks/{id}/jira-comments": {
+      "body": "tasks.json#/$defs/jiraCommentCreateSchema.input",
+      "response": "tasks.json#/$defs/jiraCommentPostedSchema"
+    },
+    "POST /api/v2/tasks/{id}/jira-updates/approve": {
+      "body": null,
+      "response": "jira_update.json#/$defs/jiraUpdateBulkSchema"
+    },
+    "POST /api/v2/tasks/{id}/jira-updates/cancel": {
+      "body": null,
+      "response": "jira_update.json#/$defs/jiraUpdateBulkSchema"
+    },
+    "GET /api/v2/tasks/{id}/jira-updates": {
+      "body": null,
+      "response": "jira_update.json#/$defs/jiraUpdatesSchema"
+    },
+    "POST /api/v2/tasks/{id}/jira-updates": {
+      "body": "jira_update.json#/$defs/jiraUpdateManualSchema.input",
+      "response": "jira_update.json#/$defs/jiraUpdateProposalSchema"
+    },
+    "GET /api/v2/tasks/{id}/outbound": {
+      "body": null,
+      "response": "outbound.json#/$defs/outboundStatusSchema"
+    },
+    "GET /api/v2/tasks/{id}/pastebin": {
+      "body": null,
+      "response": "tasks.json#/$defs/taskPastebinSchema"
+    },
+    "PUT /api/v2/tasks/{id}/pastebin": {
+      "body": "tasks.json#/$defs/pastebinWriteSchema.input",
+      "response": "tasks.json#/$defs/taskPastebinSchema"
+    },
+    "POST /api/v2/tasks/{id}/pr-act": {
+      "body": "pr_comment.json#/$defs/prActRequestSchema.input",
+      "response": "pr_comment.json#/$defs/prActResultSchema"
+    },
+    "GET /api/v2/tasks/{id}/pr-diff": {
+      "body": null,
+      "response": "tasks.json#/$defs/prDiffSchema"
+    },
+    "POST /api/v2/tasks/{id}/prs": {
+      "body": "tasks.json#/$defs/taskPrCreateSchema.input",
+      "response": "tasks.json#/$defs/taskPrsSchema"
+    },
+    "DELETE /api/v2/tasks/{id}/prs": {
+      "body": null,
+      "response": "tasks.json#/$defs/taskPrsSchema"
+    },
+    "POST /api/v2/tasks/{id}/queue/flush": {
+      "body": null,
+      "response": "tasks.json#/$defs/queueFlushSchema"
+    },
+    "GET /api/v2/tasks/{id}/queue": {
+      "body": null,
+      "response": "tasks.json#/$defs/taskQueueSchema"
+    },
+    "POST /api/v2/tasks/{id}/queue": {
+      "body": "tasks.json#/$defs/queueMessageSchema.input",
+      "response": "tasks.json#/$defs/taskQueuedSchema"
+    },
+    "DELETE /api/v2/tasks/{id}/queue": {
+      "body": null,
+      "response": "tasks.json#/$defs/taskQueueSchema"
+    },
+    "POST /api/v2/tasks/{id}/review-request/cc": {
+      "body": "tasks.json#/$defs/reviewCcSchema.input",
+      "response": "tasks.json#/$defs/slackPostSchema"
+    },
+    "POST /api/v2/tasks/{id}/review-request": {
+      "body": "tasks.json#/$defs/reviewRequestSchema.input",
+      "response": "tasks.json#/$defs/slackPostSchema"
+    },
+    "GET /api/v2/tasks/{id}/review-suggestions": {
+      "body": null,
+      "response": "tasks.json#/$defs/reviewSuggestionsSchema"
+    },
+    "POST /api/v2/tasks/{id}/reviewers": {
+      "body": "tasks.json#/$defs/addReviewersSchema.input",
+      "response": "tasks.json#/$defs/addReviewersResultSchema"
+    },
+    "GET /api/v2/tasks/{id}": {
+      "body": null,
+      "response": "tasks.json#/$defs/taskSchema"
+    },
+    "PATCH /api/v2/tasks/{id}": {
+      "body": "tasks.json#/$defs/taskPatchSchema.input",
+      "response": "tasks.json#/$defs/taskSchema"
+    },
+    "DELETE /api/v2/tasks/{id}": {
+      "body": null,
+      "response": "tasks.json#/$defs/deletedSchema"
+    },
+    "GET /api/v2/tasks/{id}/slack-threads": {
+      "body": null,
+      "response": "slack.json#/$defs/taskSlackThreadsSchema"
+    },
+    "POST /api/v2/tasks/{id}/slack-threads": {
+      "body": "tasks.json#/$defs/slackThreadCreateSchema.input",
+      "response": "tasks.json#/$defs/slackThreadSchema"
+    },
+    "POST /api/v2/tasks/{id}/start": {
+      "body": "tasks.json#/$defs/taskStartSchema.input",
+      "response": "runs.json#/$defs/runSchema"
+    },
+    "GET /api/v2/tasks/{id}/subagents": {
+      "body": null,
+      "response": "tasks.json#/$defs/taskSubagentsSchema"
+    },
+    "GET /api/v2/tasks/{id}/subagents/transcript": {
+      "body": null,
+      "response": "tasks.json#/$defs/subagentTranscriptSchema"
+    },
+    "GET /api/v2/tasks/{id}/tracking-prs": {
+      "body": null,
+      "response": "integrations.json#/$defs/prsSchema"
+    },
+    "POST /api/v2/tasks/{id}/tracking-prs": {
+      "body": "tasks.json#/$defs/taskPrCreateSchema.input",
+      "response": "integrations.json#/$defs/prsSchema"
+    },
+    "DELETE /api/v2/tasks/{id}/tracking-prs": {
+      "body": null,
+      "response": "integrations.json#/$defs/prsSchema"
+    },
+    "GET /api/v2/tasks/{id}/workspace-paths": {
+      "body": null,
+      "response": "tasks.json#/$defs/workspacePathsSchema"
+    },
+    "GET /api/v2/tasks": {
+      "body": null,
+      "response": "tasks.json#/$defs/tasksSchema"
+    },
+    "POST /api/v2/tasks": {
+      "body": "tasks.json#/$defs/taskCreateSchema.input",
+      "response": "tasks.json#/$defs/taskSchema"
+    },
+    "POST /api/v2/terminals/{id}/messages": {
+      "body": "sessions.json#/$defs/messageCreateSchema.input",
+      "response": "sessions.json#/$defs/okSchema"
+    },
+    "POST /api/v2/terminals/{id}/resize": {
+      "body": "sessions.json#/$defs/resizeSchema.input",
+      "response": "sessions.json#/$defs/okSchema"
+    },
+    "POST /api/v2/terminals/{id}/stop": {
+      "body": null,
+      "response": "sessions.json#/$defs/okSchema"
+    },
+    "POST /api/v2/terminals/{id}/uploads": {
+      "body": null,
+      "response": "sessions.json#/$defs/uploadSchema"
+    },
+    "GET /api/v2/terminals": {
+      "body": null,
+      "response": "sessions.json#/$defs/terminalsSchema"
+    },
+    "POST /api/v2/terminals": {
+      "body": "sessions.json#/$defs/terminalCreateSchema.input",
+      "response": "sessions.json#/$defs/terminalSchema"
+    },
+    "DELETE /api/v2/todos/{id}": {
+      "body": null,
+      "response": "insight.json#/$defs/cancelledSchema"
+    },
+    "GET /api/v2/todos": {
+      "body": null,
+      "response": "insight.json#/$defs/todosSchema"
+    },
+    "POST /api/v2/todos": {
+      "body": "insight.json#/$defs/createTodoBody.input",
+      "response": "insight.json#/$defs/todoSchema"
+    },
+    "GET /api/v2/tool-calls": {
+      "body": null,
+      "response": "runs.json#/$defs/toolCallsPageSchema"
+    },
+    "POST /api/v2/toolbox/kill-playwright": {
+      "body": "insight.json#/$defs/killBody.input",
+      "response": "insight.json#/$defs/killResultSchema"
+    },
+    "POST /api/v2/toolbox/kill-simulators": {
+      "body": "insight.json#/$defs/killBody.input",
+      "response": "insight.json#/$defs/killResultSchema"
+    },
+    "GET /api/v2/toolbox": {
+      "body": null,
+      "response": "insight.json#/$defs/toolboxSchema"
+    },
+    "GET /api/v2/user-prompts": {
+      "body": null,
+      "response": "tasks.json#/$defs/userPromptsPageSchema"
+    },
+    "GET /api/v2/version": {
+      "body": null,
+      "response": "version.json#/$defs/versionSchema"
+    },
+    "GET /api/v2/workspaces/{id}": {
+      "body": null,
+      "response": "repos.json#/$defs/workspaceSchema"
+    },
+    "PATCH /api/v2/workspaces/{id}": {
+      "body": "repos.json#/$defs/updateWorkspaceBody.input",
+      "response": "repos.json#/$defs/workspaceSchema"
+    },
+    "DELETE /api/v2/workspaces/{id}": {
+      "body": null,
+      "response": "repos.json#/$defs/deletedSchema"
+    },
+    "GET /api/v2/workspaces": {
+      "body": null,
+      "response": "repos.json#/$defs/workspacesSchema"
+    },
+    "POST /api/v2/workspaces": {
+      "body": "repos.json#/$defs/createWorkspaceBody.input",
+      "response": "repos.json#/$defs/workspaceSchema"
+    }
+  }
+}
