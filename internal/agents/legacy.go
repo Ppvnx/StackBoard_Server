@@ -290,7 +290,7 @@ func LegacyMigrationOverrides(parsed map[string]any) ([]Agent, []Flow) {
 	ruleOverride("ci_failure", nil)
 	ruleOverride("pr_review", &Conditions{
 		MinBodyChars: ptr(clampInt(field(rawRule("pr_review"), "min_body_chars"), prReviewMinBodyChars, 0, 100000)),
-		BotAllowlist: append([]string{}, prReviewBotAllowlist...),
+		BotAllowlist: append([]string{}, PRReviewBotAllowlist...),
 	})
 	ruleOverride("branch_conflicts", nil)
 	return agents, flows

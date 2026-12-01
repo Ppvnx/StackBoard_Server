@@ -124,9 +124,10 @@ const (
 
 var managerNotificationTypes = []string{"session_stopped", "ask_user_question"}
 
-// prReviewBotAllowlist: GitHub logins that are bots but whose review feedback IS injected. The TS host
+// PRReviewBotAllowlist: GitHub logins that are bots but whose review feedback IS injected (the poller's
+// default when a pr_review flow names none). The TS host
 // ships one team's review bot here; this public port ships none — a team adds its bot with a flow override.
-var prReviewBotAllowlist = []string{}
+var PRReviewBotAllowlist = []string{}
 
 func ptr[T any](v T) *T { return &v }
 

@@ -138,7 +138,8 @@ func (s *Settings) launcher(name string) *Launcher {
 	return nil
 }
 
-func (s *Settings) execType(l Launcher) string { return s.ResolveProvider(l.Provider).Type }
+// LauncherExecType is a stored launcher's execution type, via its provider.
+func (s *Settings) LauncherExecType(l Launcher) string { return s.ResolveProvider(l.Provider).Type }
 
 // IsGeminiApiProvider: an OpenAI-compatible provider pointed at Google's Gemini API.
 func IsGeminiApiProvider(p Provider) bool {
@@ -204,7 +205,7 @@ func (s *Settings) IsInteractiveLauncher(l Launcher) bool {
 			break
 		}
 	}
-	return IsCliProviderType(s.execType(target)) && s.LauncherEnabled(target)
+	return IsCliProviderType(s.LauncherExecType(target)) && s.LauncherEnabled(target)
 }
 
 // SeatUsage reports a Claude subscription seat's bucket utilizations (bucket id → 0–100) from the usage
@@ -324,7 +325,7 @@ func (s *Settings) ResolveLauncher(name string) EffectiveLauncher {
 // `claude -p` and hangs past any budget). With no API launcher it returns the CLI one.
 func (s *Settings) ResolveOneshotLauncher(name string) EffectiveLauncher {
 	isAPI := func(l Launcher) bool {
-		t := s.execType(l)
+		t := s.LauncherExecType(l)
 		return (t == "anthropic-api" || t == "openai-api") && s.LauncherEnabled(l)
 	}
 	named := s.launcher(name)

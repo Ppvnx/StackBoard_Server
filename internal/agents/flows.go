@@ -244,7 +244,7 @@ func BuiltinFlows() []Flow {
 		{ID: "ci_failure", Name: "CI failure", Enabled: true, Event: "ci.failed_on_pr",
 			Steps: []Step{wakeStep(ciFailurePrompt, false, true, false)}, Builtin: "ci_failure"},
 		{ID: "pr_review", Name: "PR review", Enabled: true, Event: "pr.review_received",
-			Conditions: &Conditions{MinBodyChars: ptr(prReviewMinBodyChars), BotAllowlist: append([]string{}, prReviewBotAllowlist...)},
+			Conditions: &Conditions{MinBodyChars: ptr(prReviewMinBodyChars), BotAllowlist: append([]string{}, PRReviewBotAllowlist...)},
 			Steps: []Step{
 				{ID: "triage", Ref: StepRef{Kind: "agent", AgentID: "pr_feedback_triage"},
 					Mapping: map[string]string{"pr_url": "event.pr_url", "feedback": "event.feedback"}, Optional: true, SkipIfDisabled: true},

@@ -19,8 +19,17 @@ const settingsPath = join(tmp, "settings.json");
 process.env.STACKBOARD_SETTINGS = settingsPath;
 process.env.STACKBOARD_DB = join(tmp, "db.sqlite");
 
+// The route modules are loaded too, with lib/extensions stubbed (every extension on, nothing withdrawn):
+// the real one discovers and loads extensions, which is not this generator's business.
+const stub = join(tmp, "extensions-stub.mjs");
+writeFileSync(stub, "export const ownedEnabled = () => true;\nexport const apiWithdrawn = () => false;\n");
 const { createJiti } = await import(join(TS, "node_modules/jiti/lib/jiti.mjs"));
-const jiti = createJiti(join(TS, "lib/"), { fsCache: false, moduleCache: true, interopDefault: true });
+const jiti = createJiti(join(TS, "lib/"), {
+  fsCache: false,
+  moduleCache: true,
+  interopDefault: true,
+  alias: { "@/lib/extensions": stub, "../extensions": stub, "@/": join(TS, "/") },
+});
 const load = (m) => jiti.import(join(TS, m));
 
 const agents = await load("lib/agents.ts");
@@ -422,6 +431,111 @@ const prTexts = [
   "When you open a PR, write its body to a file and pass `gh pr create --body-file <file>`; do NOT use `--body \"$(cat <<'EOF' … )\"` (a `$(…)` command substitution trips Claude Code's injection guard and silently stalls this unattended session). Same for `gh pr comment` / `gh pr review` — use `--body-file`.",
 ];
 out("pr_prompt.json", prTexts.map((t) => ({ in: t, out: prMig.migratePrPromptText(t), needs: prMig.prPromptNeedsMigration(t) })));
+
+// ── the /api/v2/agents and /api/v2/launchers routes, through their real handlers ────────────────────
+const routeMods = {
+  agents: await load("app/api/v2/agents/route.ts"),
+  agent: await load("app/api/v2/agents/[id]/route.ts"),
+  launchers: await load("app/api/v2/launchers/route.ts"),
+  launcher: await load("app/api/v2/launchers/[name]/route.ts"),
+};
+async function call(method, path, body) {
+  const seg = path.split("/").slice(3); // ["agents"] | ["agents", id]
+  const mod = routeMods[seg.length === 1 ? seg[0] : seg[0].replace(/s$/, "")];
+  const params = seg.length === 1 ? undefined : { params: Promise.resolve(seg[0] === "agents" ? { id: seg[1] } : { name: seg[1] }) };
+  const init = { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }) };
+  const res = await mod[method](new Request("http://localhost" + path, init), params);
+  return { status: res.status, body: await res.json() };
+}
+const sequences = [
+  {
+    name: "agents",
+    initial: {},
+    steps: [
+      ["GET", "/api/v2/agents"],
+      ["GET", "/api/v2/agents/judge"],
+      ["GET", "/api/v2/agents/nope"],
+      ["GET", "/api/v2/agents/%20"],
+      ["POST", "/api/v2/agents", {}],
+      ["POST", "/api/v2/agents", { id: "judge", name: "x" }],
+      ["POST", "/api/v2/agents", { id: "mine", name: "  Mine  ", enabled: true, launcher_role: "oneshot_easy", builtin: "judge", extra: 1, inputs: [{ key: "a", junk: 1 }], check_template: "c" }],
+      ["POST", "/api/v2/agents", { id: " sp ", name: "S" }],
+      ["POST", "/api/v2/agents", { id: "bad", name: "B", enabled: "yes", inputs: [{}], max_tokens: 1.5, launcher_role: "nope" }],
+      ["POST", "/api/v2/agents", { id: "", name: " " }],
+      ["PATCH", "/api/v2/agents/slack_title", { enabled: false }],
+      ["PATCH", "/api/v2/agents/slack_link", { user_template: "", system_prompt: "", name: "Link" }],
+      ["PATCH", "/api/v2/agents/judge", { system_prompt: "hacked", mode: "session", timeout_sec: 9, id: "renamed", builtin: "x" }],
+      ["PATCH", "/api/v2/agents/discovery", { kickoff_template: "", launcher_role: null }],
+      ["PATCH", "/api/v2/agents/pr_review", { name: "Reviewer" }],
+      ["PATCH", "/api/v2/agents/nope", {}],
+      ["PATCH", "/api/v2/agents/judge", { enabled: "no" }],
+      ["DELETE", "/api/v2/agents/judge"],
+      ["DELETE", "/api/v2/agents/mine"],
+      ["DELETE", "/api/v2/agents/mine"],
+      ["GET", "/api/v2/agents"],
+    ],
+  },
+  {
+    name: "launchers",
+    initial: {},
+    steps: [
+      ["GET", "/api/v2/launchers"],
+      ["GET", "/api/v2/launchers/api-sonnet"],
+      ["GET", "/api/v2/launchers/nope"],
+      ["POST", "/api/v2/launchers", { name: "api-sonnet", provider: "anthropic-api" }],
+      ["POST", "/api/v2/launchers", { name: "x", provider: "nope" }],
+      ["POST", "/api/v2/launchers", { name: "x" }],
+      ["POST", "/api/v2/launchers", { name: " " }],
+      ["POST", "/api/v2/launchers", { name: " wf2 ", provider: "nope", waterfall: ["api-opus", "anthropic-opus"] }],
+      ["POST", "/api/v2/launchers", { name: "son2", provider: " anthropic-api ", model: "claude-sonnet-5", extra: true }],
+      ["PATCH", "/api/v2/launchers/anthropic-opus", { name: "opus2" }],
+      ["PATCH", "/api/v2/launchers/opus2", { name: "api-opus" }],
+      ["PATCH", "/api/v2/launchers/opus2", { provider: "nope" }],
+      ["PATCH", "/api/v2/launchers/api-haiku", { waterfall: ["api-sonnet"] }],
+      ["PATCH", "/api/v2/launchers/%20", {}],
+      ["PATCH", "/api/v2/launchers/api-sonnet", { cmd: 5 }],
+      ["PATCH", "/api/v2/launchers/nope", {}],
+      ["DELETE", "/api/v2/launchers/opus2"],
+      ["DELETE", "/api/v2/launchers/codex"],
+      ["DELETE", "/api/v2/launchers/codex"],
+      ["GET", "/api/v2/launchers"],
+      ["GET", "/api/v2/launchers/wf2"],
+    ],
+  },
+  {
+    name: "launcher echo shapes",
+    initial: { extensions: { disabled: ["agy", "codex"] } },
+    steps: [
+      ["GET", "/api/v2/launchers"],
+      ["POST", "/api/v2/launchers", { name: "w0", provider: "anthropic-api", model: "m", cmd: "", judge_only: false, waterfall: [] }],
+      ["PATCH", "/api/v2/launchers/w0", { judge_only: true, waterfall: [] }],
+      ["PATCH", "/api/v2/launchers/w0", { waterfall: ["gemini-flash"] }],
+    ],
+  },
+];
+const routesOut = [];
+for (const seq of sequences) {
+  writeFileSync(settingsPath, JSON.stringify(seq.initial));
+  await tick();
+  const initial = structuredClone(settings.getSettings());
+  const steps = [];
+  for (const [method, path, body] of seq.steps) {
+    const res = await call(method, path, body);
+    await tick();
+    const s = settings.getSettings();
+    steps.push({ method, path, req: body, status: res.status, res: res.body, stored: { agents: s.agents, launchers: s.launchers, default_launcher: s.default_launcher } });
+  }
+  routesOut.push({
+    name: seq.name,
+    initial: {
+      providers: initial.providers, launchers: initial.launchers, default_launcher: initial.default_launcher,
+      launcher_roles: initial.launcher_roles, extensions: { disabled: initial.extensions.disabled },
+      agents: initial.agents, flows: initial.flows,
+    },
+    steps,
+  });
+}
+out("routes.json", routesOut);
 
 rmSync(tmp, { recursive: true, force: true });
 console.log("ok:", Object.keys(prompts).length, "prompts");
