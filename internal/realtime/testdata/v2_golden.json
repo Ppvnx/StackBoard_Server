@@ -1,0 +1,942 @@
+[
+ {
+  "event": "pr.merged",
+  "payload": {
+   "url": "https://example.test/o/r/pull/1",
+   "taskId": 1,
+   "mergedAt": "2026-01-01T00:00:00Z",
+   "title": "t"
+  },
+  "legacy": "event: pr.merged\ndata: {\"url\":\"https://example.test/o/r/pull/1\",\"taskId\":1,\"mergedAt\":\"2026-01-01T00:00:00Z\",\"title\":\"t\"}\n\n",
+  "v2": [
+   "event: pr\ndata: {\"resource\":\"pr\",\"id\":\"https://example.test/o/r/pull/1\",\"change\":\"updated\",\"project_id\":null,\"event\":\"pr.merged\",\"data\":{\"url\":\"https://example.test/o/r/pull/1\",\"taskId\":1,\"mergedAt\":\"2026-01-01T00:00:00Z\",\"title\":\"t\"}}\n\n"
+  ]
+ },
+ {
+  "event": "pr.merged",
+  "payload": {
+   "url": null,
+   "taskId": 1,
+   "mergedAt": null,
+   "title": null
+  },
+  "legacy": "event: pr.merged\ndata: {\"url\":null,\"taskId\":1,\"mergedAt\":null,\"title\":null}\n\n",
+  "v2": [
+   "event: pr\ndata: {\"resource\":\"pr\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"pr.merged\",\"data\":{\"url\":null,\"taskId\":1,\"mergedAt\":null,\"title\":null}}\n\n"
+  ]
+ },
+ {
+  "event": "ci.failed_on_pr",
+  "payload": {
+   "runUrl": "https://example.test/run/9",
+   "workflowName": null,
+   "taskId": 1,
+   "prUrl": "https://example.test/o/r/pull/2",
+   "prTitle": null,
+   "jiraKey": "T-1"
+  },
+  "legacy": "event: ci.failed_on_pr\ndata: {\"runUrl\":\"https://example.test/run/9\",\"workflowName\":null,\"taskId\":1,\"prUrl\":\"https://example.test/o/r/pull/2\",\"prTitle\":null,\"jiraKey\":\"T-1\"}\n\n",
+  "v2": [
+   "event: pr\ndata: {\"resource\":\"pr\",\"id\":\"https://example.test/o/r/pull/2\",\"change\":\"updated\",\"project_id\":null,\"event\":\"ci.failed_on_pr\",\"data\":{\"runUrl\":\"https://example.test/run/9\",\"workflowName\":null,\"taskId\":1,\"prUrl\":\"https://example.test/o/r/pull/2\",\"prTitle\":null,\"jiraKey\":\"T-1\"}}\n\n"
+  ]
+ },
+ {
+  "event": "ci.failed_on_pr",
+  "payload": {
+   "runUrl": "",
+   "workflowName": "ci",
+   "taskId": 1,
+   "prUrl": null,
+   "prTitle": "x",
+   "jiraKey": "T-1"
+  },
+  "legacy": "event: ci.failed_on_pr\ndata: {\"runUrl\":\"\",\"workflowName\":\"ci\",\"taskId\":1,\"prUrl\":null,\"prTitle\":\"x\",\"jiraKey\":\"T-1\"}\n\n",
+  "v2": [
+   "event: pr\ndata: {\"resource\":\"pr\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"ci.failed_on_pr\",\"data\":{\"runUrl\":\"\",\"workflowName\":\"ci\",\"taskId\":1,\"prUrl\":null,\"prTitle\":\"x\",\"jiraKey\":\"T-1\"}}\n\n"
+  ]
+ },
+ {
+  "event": "pr.review_received",
+  "payload": {
+   "taskId": 1,
+   "prUrl": "https://example.test/o/r/pull/3",
+   "prTitle": null,
+   "jiraKey": "T-1",
+   "feedback": "a [COMMENTED]: <b>&</b>",
+   "reviewers": "a,b",
+   "handledThrough": "2026-01-01T00:00:00Z"
+  },
+  "legacy": "event: pr.review_received\ndata: {\"taskId\":1,\"prUrl\":\"https://example.test/o/r/pull/3\",\"prTitle\":null,\"jiraKey\":\"T-1\",\"feedback\":\"a [COMMENTED]: <b>&</b>\",\"reviewers\":\"a,b\",\"handledThrough\":\"2026-01-01T00:00:00Z\"}\n\n",
+  "v2": [
+   "event: pr\ndata: {\"resource\":\"pr\",\"id\":\"https://example.test/o/r/pull/3\",\"change\":\"updated\",\"project_id\":null,\"event\":\"pr.review_received\",\"data\":{\"taskId\":1,\"prUrl\":\"https://example.test/o/r/pull/3\",\"prTitle\":null,\"jiraKey\":\"T-1\",\"feedback\":\"a [COMMENTED]: <b>&</b>\",\"reviewers\":\"a,b\",\"handledThrough\":\"2026-01-01T00:00:00Z\"}}\n\n"
+  ]
+ },
+ {
+  "event": "pr.merge_blocked",
+  "payload": {
+   "taskId": 1,
+   "prUrl": "https://example.test/o/r/pull/4",
+   "prTitle": "p",
+   "jiraKey": "T-1",
+   "reason": "behind"
+  },
+  "legacy": "event: pr.merge_blocked\ndata: {\"taskId\":1,\"prUrl\":\"https://example.test/o/r/pull/4\",\"prTitle\":\"p\",\"jiraKey\":\"T-1\",\"reason\":\"behind\"}\n\n",
+  "v2": [
+   "event: pr\ndata: {\"resource\":\"pr\",\"id\":\"https://example.test/o/r/pull/4\",\"change\":\"updated\",\"project_id\":null,\"event\":\"pr.merge_blocked\",\"data\":{\"taskId\":1,\"prUrl\":\"https://example.test/o/r/pull/4\",\"prTitle\":\"p\",\"jiraKey\":\"T-1\",\"reason\":\"behind\"}}\n\n"
+  ]
+ },
+ {
+  "event": "pr.merge_blocked",
+  "payload": {
+   "taskId": 1,
+   "prUrl": "",
+   "prTitle": "p",
+   "jiraKey": "T-1",
+   "reason": "conflicts"
+  },
+  "legacy": "event: pr.merge_blocked\ndata: {\"taskId\":1,\"prUrl\":\"\",\"prTitle\":\"p\",\"jiraKey\":\"T-1\",\"reason\":\"conflicts\"}\n\n",
+  "v2": []
+ },
+ {
+  "event": "task.column_changed",
+  "payload": {
+   "taskId": 1,
+   "column": "in_progress",
+   "from": "backlog"
+  },
+  "legacy": "event: task.column_changed\ndata: {\"taskId\":1,\"column\":\"in_progress\",\"from\":\"backlog\"}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":1,\"change\":\"updated\",\"project_id\":null,\"event\":\"task.column_changed\",\"data\":{\"taskId\":1,\"column\":\"in_progress\",\"from\":\"backlog\"}}\n\n"
+  ]
+ },
+ {
+  "event": "task.column_changed",
+  "payload": {
+   "taskId": 2,
+   "column": "in_progress",
+   "from": null
+  },
+  "legacy": "event: task.column_changed\ndata: {\"taskId\":2,\"column\":\"in_progress\",\"from\":null}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":2,\"change\":\"updated\",\"project_id\":null,\"event\":\"task.column_changed\",\"data\":{\"taskId\":2,\"column\":\"in_progress\",\"from\":null}}\n\n"
+  ]
+ },
+ {
+  "event": "task.column_changed",
+  "payload": {
+   "taskId": 3,
+   "column": "pending_done",
+   "from": "in_progress"
+  },
+  "legacy": "event: task.column_changed\ndata: {\"taskId\":3,\"column\":\"pending_done\",\"from\":\"in_progress\"}\n\n",
+  "v2": [
+   "event: card\ndata: {\"resource\":\"card\",\"id\":3,\"change\":\"updated\",\"project_id\":2,\"event\":\"task.column_changed\",\"data\":{\"taskId\":3,\"column\":\"pending_done\",\"from\":\"in_progress\"}}\n\n"
+  ]
+ },
+ {
+  "event": "task.column_changed",
+  "payload": {
+   "taskId": 4,
+   "column": "in_review",
+   "from": null
+  },
+  "legacy": "event: task.column_changed\ndata: {\"taskId\":4,\"column\":\"in_review\",\"from\":null}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":4,\"change\":\"updated\",\"project_id\":null,\"event\":\"task.column_changed\",\"data\":{\"taskId\":4,\"column\":\"in_review\",\"from\":null}}\n\n"
+  ]
+ },
+ {
+  "event": "task.column_changed",
+  "payload": {
+   "taskId": 5,
+   "column": "in_review",
+   "from": null
+  },
+  "legacy": "event: task.column_changed\ndata: {\"taskId\":5,\"column\":\"in_review\",\"from\":null}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":5,\"change\":\"updated\",\"project_id\":null,\"event\":\"task.column_changed\",\"data\":{\"taskId\":5,\"column\":\"in_review\",\"from\":null}}\n\n"
+  ]
+ },
+ {
+  "event": "task.column_changed",
+  "payload": {
+   "taskId": 6,
+   "column": "in_review",
+   "from": null
+  },
+  "legacy": "event: task.column_changed\ndata: {\"taskId\":6,\"column\":\"in_review\",\"from\":null}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":6,\"change\":\"updated\",\"project_id\":null,\"event\":\"task.column_changed\",\"data\":{\"taskId\":6,\"column\":\"in_review\",\"from\":null}}\n\n"
+  ]
+ },
+ {
+  "event": "task.column_changed",
+  "payload": {
+   "taskId": 7,
+   "column": "in_review",
+   "from": null
+  },
+  "legacy": "event: task.column_changed\ndata: {\"taskId\":7,\"column\":\"in_review\",\"from\":null}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":7,\"change\":\"updated\",\"project_id\":null,\"event\":\"task.column_changed\",\"data\":{\"taskId\":7,\"column\":\"in_review\",\"from\":null}}\n\n"
+  ]
+ },
+ {
+  "event": "task.column_changed",
+  "payload": {
+   "taskId": 9,
+   "column": "in_review",
+   "from": null
+  },
+  "legacy": "event: task.column_changed\ndata: {\"taskId\":9,\"column\":\"in_review\",\"from\":null}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":9,\"change\":\"updated\",\"project_id\":null,\"event\":\"task.column_changed\",\"data\":{\"taskId\":9,\"column\":\"in_review\",\"from\":null}}\n\n"
+  ]
+ },
+ {
+  "event": "task.column_changed",
+  "payload": {
+   "taskId": 10,
+   "column": "in_review",
+   "from": null
+  },
+  "legacy": "event: task.column_changed\ndata: {\"taskId\":10,\"column\":\"in_review\",\"from\":null}\n\n",
+  "v2": [
+   "event: card\ndata: {\"resource\":\"card\",\"id\":10,\"change\":\"updated\",\"project_id\":2,\"event\":\"task.column_changed\",\"data\":{\"taskId\":10,\"column\":\"in_review\",\"from\":null}}\n\n"
+  ]
+ },
+ {
+  "event": "task.column_changed",
+  "payload": {
+   "taskId": 11,
+   "column": "in_review",
+   "from": null
+  },
+  "legacy": "event: task.column_changed\ndata: {\"taskId\":11,\"column\":\"in_review\",\"from\":null}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":11,\"change\":\"updated\",\"project_id\":null,\"event\":\"task.column_changed\",\"data\":{\"taskId\":11,\"column\":\"in_review\",\"from\":null}}\n\n"
+  ]
+ },
+ {
+  "event": "task.column_changed",
+  "payload": {
+   "taskId": 999,
+   "column": "in_review",
+   "from": null
+  },
+  "legacy": "event: task.column_changed\ndata: {\"taskId\":999,\"column\":\"in_review\",\"from\":null}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":999,\"change\":\"updated\",\"project_id\":null,\"event\":\"task.column_changed\",\"data\":{\"taskId\":999,\"column\":\"in_review\",\"from\":null}}\n\n"
+  ]
+ },
+ {
+  "event": "task.column_changed",
+  "payload": {
+   "taskId": 0,
+   "column": "in_review",
+   "from": null
+  },
+  "legacy": "event: task.column_changed\ndata: {\"taskId\":0,\"column\":\"in_review\",\"from\":null}\n\n",
+  "v2": []
+ },
+ {
+  "event": "folder.changed",
+  "payload": {},
+  "legacy": "event: folder.changed\ndata: {}\n\n",
+  "v2": [
+   "event: folder\ndata: {\"resource\":\"folder\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"folder.changed\",\"data\":{}}\n\n"
+  ]
+ },
+ {
+  "event": "task.judge_updated",
+  "payload": {
+   "taskId": 3,
+   "column": null,
+   "reason": "why",
+   "source": "judge",
+   "at": 1767225600
+  },
+  "legacy": "event: task.judge_updated\ndata: {\"taskId\":3,\"column\":null,\"reason\":\"why\",\"source\":\"judge\",\"at\":1767225600}\n\n",
+  "v2": [
+   "event: card\ndata: {\"resource\":\"card\",\"id\":3,\"change\":\"updated\",\"project_id\":2,\"event\":\"task.judge_updated\",\"data\":{\"taskId\":3,\"column\":null,\"reason\":\"why\",\"source\":\"judge\",\"at\":1767225600}}\n\n"
+  ]
+ },
+ {
+  "event": "task.session_renamed",
+  "payload": {
+   "taskId": 1,
+   "sessionId": "T-1 work"
+  },
+  "legacy": "event: task.session_renamed\ndata: {\"taskId\":1,\"sessionId\":\"T-1 work\"}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":1,\"change\":\"updated\",\"project_id\":null,\"event\":\"task.session_renamed\",\"data\":{\"taskId\":1,\"sessionId\":\"T-1 work\"}}\n\n"
+  ]
+ },
+ {
+  "event": "task.deleted",
+  "payload": {
+   "taskId": 1
+  },
+  "legacy": "event: task.deleted\ndata: {\"taskId\":1}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":1,\"change\":\"deleted\",\"project_id\":null,\"event\":\"task.deleted\",\"data\":{\"taskId\":1}}\n\n"
+  ]
+ },
+ {
+  "event": "task.deleted",
+  "payload": {
+   "taskId": 3
+  },
+  "legacy": "event: task.deleted\ndata: {\"taskId\":3}\n\n",
+  "v2": [
+   "event: card\ndata: {\"resource\":\"card\",\"id\":3,\"change\":\"deleted\",\"project_id\":2,\"event\":\"task.deleted\",\"data\":{\"taskId\":3}}\n\n"
+  ]
+ },
+ {
+  "event": "task.deleted",
+  "payload": {
+   "taskId": 999
+  },
+  "legacy": "event: task.deleted\ndata: {\"taskId\":999}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":999,\"change\":\"deleted\",\"project_id\":null,\"event\":\"task.deleted\",\"data\":{\"taskId\":999}}\n\n"
+  ]
+ },
+ {
+  "event": "task.changed",
+  "payload": {
+   "taskId": 3
+  },
+  "legacy": "event: task.changed\ndata: {\"taskId\":3}\n\n",
+  "v2": [
+   "event: card\ndata: {\"resource\":\"card\",\"id\":3,\"change\":\"updated\",\"project_id\":2,\"event\":\"task.changed\",\"data\":{\"taskId\":3}}\n\n"
+  ]
+ },
+ {
+  "event": "task.queue_changed",
+  "payload": {
+   "taskId": 1,
+   "messages": [
+    "one",
+    "two \"quoted\"\nline"
+   ]
+  },
+  "legacy": "event: task.queue_changed\ndata: {\"taskId\":1,\"messages\":[\"one\",\"two \\\"quoted\\\"\\nline\"]}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":1,\"change\":\"updated\",\"project_id\":null,\"event\":\"task.queue_changed\",\"data\":{\"taskId\":1,\"messages\":[\"one\",\"two \\\"quoted\\\"\\nline\"]}}\n\n"
+  ]
+ },
+ {
+  "event": "task.queue_changed",
+  "payload": {
+   "taskId": 3,
+   "messages": []
+  },
+  "legacy": "event: task.queue_changed\ndata: {\"taskId\":3,\"messages\":[]}\n\n",
+  "v2": [
+   "event: card\ndata: {\"resource\":\"card\",\"id\":3,\"change\":\"updated\",\"project_id\":2,\"event\":\"task.queue_changed\",\"data\":{\"taskId\":3,\"messages\":[]}}\n\n"
+  ]
+ },
+ {
+  "event": "task.pastebin_changed",
+  "payload": {
+   "taskId": 1,
+   "content": "é ☃   tab\t"
+  },
+  "legacy": "event: task.pastebin_changed\ndata: {\"taskId\":1,\"content\":\"é ☃   tab\\t\"}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":1,\"change\":\"updated\",\"project_id\":null,\"event\":\"task.pastebin_changed\",\"data\":{\"taskId\":1,\"content\":\"é ☃   tab\\t\"}}\n\n"
+  ]
+ },
+ {
+  "event": "task.background_tasks_changed",
+  "payload": {
+   "taskId": 1
+  },
+  "legacy": "event: task.background_tasks_changed\ndata: {\"taskId\":1}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":1,\"change\":\"updated\",\"project_id\":null,\"event\":\"task.background_tasks_changed\",\"data\":{\"taskId\":1}}\n\n"
+  ]
+ },
+ {
+  "event": "task.subagents_changed",
+  "payload": {
+   "taskId": 3
+  },
+  "legacy": "event: task.subagents_changed\ndata: {\"taskId\":3}\n\n",
+  "v2": [
+   "event: card\ndata: {\"resource\":\"card\",\"id\":3,\"change\":\"updated\",\"project_id\":2,\"event\":\"task.subagents_changed\",\"data\":{\"taskId\":3}}\n\n"
+  ]
+ },
+ {
+  "event": "task.queue_flushing",
+  "payload": {
+   "taskId": 1,
+   "fireAt": 1767225600123
+  },
+  "legacy": "event: task.queue_flushing\ndata: {\"taskId\":1,\"fireAt\":1767225600123}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":1,\"change\":\"updated\",\"project_id\":null,\"event\":\"task.queue_flushing\",\"data\":{\"taskId\":1,\"fireAt\":1767225600123}}\n\n"
+  ]
+ },
+ {
+  "event": "task.queue_flushing",
+  "payload": {
+   "taskId": 1,
+   "fireAt": null
+  },
+  "legacy": "event: task.queue_flushing\ndata: {\"taskId\":1,\"fireAt\":null}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":1,\"change\":\"updated\",\"project_id\":null,\"event\":\"task.queue_flushing\",\"data\":{\"taskId\":1,\"fireAt\":null}}\n\n"
+  ]
+ },
+ {
+  "event": "run.composer_changed",
+  "payload": {
+   "runId": 5,
+   "taskId": 1,
+   "hasText": true
+  },
+  "legacy": "event: run.composer_changed\ndata: {\"runId\":5,\"taskId\":1,\"hasText\":true}\n\n",
+  "v2": [
+   "event: run\ndata: {\"resource\":\"run\",\"id\":5,\"change\":\"updated\",\"project_id\":null,\"event\":\"run.composer_changed\",\"data\":{\"runId\":5,\"taskId\":1,\"hasText\":true}}\n\n"
+  ]
+ },
+ {
+  "event": "scheduled.changed",
+  "payload": {},
+  "legacy": "event: scheduled.changed\ndata: {}\n\n",
+  "v2": [
+   "event: scheduled\ndata: {\"resource\":\"scheduled\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"scheduled.changed\",\"data\":{}}\n\n"
+  ]
+ },
+ {
+  "event": "slack.queue_changed",
+  "payload": {
+   "pending": 2
+  },
+  "legacy": "event: slack.queue_changed\ndata: {\"pending\":2}\n\n",
+  "v2": [
+   "event: slack_queue\ndata: {\"resource\":\"slack_queue\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"slack.queue_changed\",\"data\":{\"pending\":2}}\n\n"
+  ]
+ },
+ {
+  "event": "pr_comment.queue_changed",
+  "payload": {
+   "pending": 0
+  },
+  "legacy": "event: pr_comment.queue_changed\ndata: {\"pending\":0}\n\n",
+  "v2": [
+   "event: pr_comment_queue\ndata: {\"resource\":\"pr_comment_queue\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"pr_comment.queue_changed\",\"data\":{\"pending\":0}}\n\n"
+  ]
+ },
+ {
+  "event": "jira_update.queue_changed",
+  "payload": {
+   "taskId": 3,
+   "pending": 1
+  },
+  "legacy": "event: jira_update.queue_changed\ndata: {\"taskId\":3,\"pending\":1}\n\n",
+  "v2": [
+   "event: jira_update\ndata: {\"resource\":\"jira_update\",\"id\":3,\"change\":\"updated\",\"project_id\":null,\"event\":\"jira_update.queue_changed\",\"data\":{\"taskId\":3,\"pending\":1}}\n\n"
+  ]
+ },
+ {
+  "event": "gmail.changed",
+  "payload": {},
+  "legacy": "event: gmail.changed\ndata: {}\n\n",
+  "v2": [
+   "event: gmail\ndata: {\"resource\":\"gmail\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"gmail.changed\",\"data\":{}}\n\n"
+  ]
+ },
+ {
+  "event": "gmail.queue_changed",
+  "payload": {
+   "pending": 4
+  },
+  "legacy": "event: gmail.queue_changed\ndata: {\"pending\":4}\n\n",
+  "v2": [
+   "event: gmail_queue\ndata: {\"resource\":\"gmail_queue\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"gmail.queue_changed\",\"data\":{\"pending\":4}}\n\n"
+  ]
+ },
+ {
+  "event": "action_item.changed",
+  "payload": {
+   "pending": 7
+  },
+  "legacy": "event: action_item.changed\ndata: {\"pending\":7}\n\n",
+  "v2": [
+   "event: action_item\ndata: {\"resource\":\"action_item\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"action_item.changed\",\"data\":{\"pending\":7}}\n\n"
+  ]
+ },
+ {
+  "event": "priority.changed",
+  "payload": {
+   "ranked": 12
+  },
+  "legacy": "event: priority.changed\ndata: {\"ranked\":12}\n\n",
+  "v2": [
+   "event: priority\ndata: {\"resource\":\"priority\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"priority.changed\",\"data\":{\"ranked\":12}}\n\n"
+  ]
+ },
+ {
+  "event": "people.changed",
+  "payload": {},
+  "legacy": "event: people.changed\ndata: {}\n\n",
+  "v2": [
+   "event: people\ndata: {\"resource\":\"people\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"people.changed\",\"data\":{}}\n\n"
+  ]
+ },
+ {
+  "event": "usage.changed",
+  "payload": {},
+  "legacy": "event: usage.changed\ndata: {}\n\n",
+  "v2": [
+   "event: usage\ndata: {\"resource\":\"usage\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"usage.changed\",\"data\":{}}\n\n"
+  ]
+ },
+ {
+  "event": "status.changed",
+  "payload": {
+   "id": "github",
+   "ok": false
+  },
+  "legacy": "event: status.changed\ndata: {\"id\":\"github\",\"ok\":false}\n\n",
+  "v2": [
+   "event: status\ndata: {\"resource\":\"status\",\"id\":\"github\",\"change\":\"updated\",\"project_id\":null,\"event\":\"status.changed\",\"data\":{\"id\":\"github\",\"ok\":false}}\n\n"
+  ]
+ },
+ {
+  "event": "status.changed",
+  "payload": {
+   "id": "",
+   "ok": true
+  },
+  "legacy": "event: status.changed\ndata: {\"id\":\"\",\"ok\":true}\n\n",
+  "v2": []
+ },
+ {
+  "event": "extension.changed",
+  "payload": {
+   "id": "langfuse"
+  },
+  "legacy": "event: extension.changed\ndata: {\"id\":\"langfuse\"}\n\n",
+  "v2": [
+   "event: extension\ndata: {\"resource\":\"extension\",\"id\":\"langfuse\",\"change\":\"updated\",\"project_id\":null,\"event\":\"extension.changed\",\"data\":{\"id\":\"langfuse\"}}\n\n"
+  ]
+ },
+ {
+  "event": "run.lifecycle",
+  "payload": {
+   "runId": 5,
+   "taskId": 1,
+   "status": "running"
+  },
+  "legacy": "event: run.lifecycle\ndata: {\"runId\":5,\"taskId\":1,\"status\":\"running\"}\n\n",
+  "v2": [
+   "event: run\ndata: {\"resource\":\"run\",\"id\":5,\"change\":\"updated\",\"project_id\":null,\"event\":\"run.lifecycle\",\"data\":{\"runId\":5,\"taskId\":1,\"status\":\"running\"}}\n\n"
+  ]
+ },
+ {
+  "event": "run.lifecycle",
+  "payload": {
+   "runId": 0,
+   "taskId": 1,
+   "status": "exited"
+  },
+  "legacy": "event: run.lifecycle\ndata: {\"runId\":0,\"taskId\":1,\"status\":\"exited\"}\n\n",
+  "v2": []
+ },
+ {
+  "event": "chat.changed",
+  "payload": {
+   "id": 3
+  },
+  "legacy": "event: chat.changed\ndata: {\"id\":3}\n\n",
+  "v2": [
+   "event: chat\ndata: {\"resource\":\"chat\",\"id\":3,\"change\":\"updated\",\"project_id\":null,\"event\":\"chat.changed\",\"data\":{\"id\":3}}\n\n"
+  ]
+ },
+ {
+  "event": "chat.changed",
+  "payload": {
+   "id": 1.5
+  },
+  "legacy": "event: chat.changed\ndata: {\"id\":1.5}\n\n",
+  "v2": []
+ },
+ {
+  "event": "aux.activity_changed",
+  "payload": {
+   "id": -4,
+   "taskId": 1,
+   "activity": "idle"
+  },
+  "legacy": "event: aux.activity_changed\ndata: {\"id\":-4,\"taskId\":1,\"activity\":\"idle\"}\n\n",
+  "v2": []
+ },
+ {
+  "event": "aux.activity_changed",
+  "payload": {
+   "id": 4,
+   "taskId": 1,
+   "activity": "needs_input"
+  },
+  "legacy": "event: aux.activity_changed\ndata: {\"id\":4,\"taskId\":1,\"activity\":\"needs_input\"}\n\n",
+  "v2": [
+   "event: aux_session\ndata: {\"resource\":\"aux_session\",\"id\":4,\"change\":\"updated\",\"project_id\":null,\"event\":\"aux.activity_changed\",\"data\":{\"id\":4,\"taskId\":1,\"activity\":\"needs_input\"}}\n\n"
+  ]
+ },
+ {
+  "event": "run.meta_changed",
+  "payload": {
+   "runId": 5,
+   "taskId": 1
+  },
+  "legacy": "event: run.meta_changed\ndata: {\"runId\":5,\"taskId\":1}\n\n",
+  "v2": [
+   "event: run\ndata: {\"resource\":\"run\",\"id\":5,\"change\":\"updated\",\"project_id\":null,\"event\":\"run.meta_changed\",\"data\":{\"runId\":5,\"taskId\":1}}\n\n"
+  ]
+ },
+ {
+  "event": "run.idle",
+  "payload": {
+   "runId": 5,
+   "taskId": 1
+  },
+  "legacy": "event: run.idle\ndata: {\"runId\":5,\"taskId\":1}\n\n",
+  "v2": [
+   "event: run\ndata: {\"resource\":\"run\",\"id\":5,\"change\":\"updated\",\"project_id\":null,\"event\":\"run.idle\",\"data\":{\"runId\":5,\"taskId\":1}}\n\n"
+  ]
+ },
+ {
+  "event": "run.idle",
+  "payload": {},
+  "legacy": "event: run.idle\ndata: {}\n\n",
+  "v2": []
+ },
+ {
+  "event": "manager.assigned",
+  "payload": {
+   "managerId": 2,
+   "notificationId": 8,
+   "notificationTitle": "n",
+   "freshSpawn": false
+  },
+  "legacy": "event: manager.assigned\ndata: {\"managerId\":2,\"notificationId\":8,\"notificationTitle\":\"n\",\"freshSpawn\":false}\n\n",
+  "v2": [
+   "event: manager_session\ndata: {\"resource\":\"manager_session\",\"id\":2,\"change\":\"updated\",\"project_id\":null,\"event\":\"manager.assigned\",\"data\":{\"managerId\":2,\"notificationId\":8,\"notificationTitle\":\"n\",\"freshSpawn\":false}}\n\n"
+  ]
+ },
+ {
+  "event": "manager.pool_changed",
+  "payload": {
+   "busy": 1
+  },
+  "legacy": "event: manager.pool_changed\ndata: {\"busy\":1}\n\n",
+  "v2": [
+   "event: manager_session\ndata: {\"resource\":\"manager_session\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"manager.pool_changed\",\"data\":{\"busy\":1}}\n\n"
+  ]
+ },
+ {
+  "event": "manager.task_active",
+  "payload": {
+   "taskId": 3,
+   "active": true
+  },
+  "legacy": "event: manager.task_active\ndata: {\"taskId\":3,\"active\":true}\n\n",
+  "v2": [
+   "event: card\ndata: {\"resource\":\"card\",\"id\":3,\"change\":\"updated\",\"project_id\":2,\"event\":\"manager.task_active\",\"data\":{\"taskId\":3,\"active\":true}}\n\n"
+  ]
+ },
+ {
+  "event": "run.compacted",
+  "payload": {
+   "runId": 5,
+   "taskId": 1
+  },
+  "legacy": "event: run.compacted\ndata: {\"runId\":5,\"taskId\":1}\n\n",
+  "v2": [
+   "event: run\ndata: {\"resource\":\"run\",\"id\":5,\"change\":\"updated\",\"project_id\":null,\"event\":\"run.compacted\",\"data\":{\"runId\":5,\"taskId\":1}}\n\n"
+  ]
+ },
+ {
+  "event": "run.input_locked",
+  "payload": {
+   "runId": 5,
+   "taskId": 1,
+   "locked": true,
+   "reason": "renaming"
+  },
+  "legacy": "event: run.input_locked\ndata: {\"runId\":5,\"taskId\":1,\"locked\":true,\"reason\":\"renaming\"}\n\n",
+  "v2": [
+   "event: run\ndata: {\"resource\":\"run\",\"id\":5,\"change\":\"updated\",\"project_id\":null,\"event\":\"run.input_locked\",\"data\":{\"runId\":5,\"taskId\":1,\"locked\":true,\"reason\":\"renaming\"}}\n\n"
+  ]
+ },
+ {
+  "event": "ci.snapshot_changed",
+  "payload": {
+   "taskId": 1,
+   "kind": "pr",
+   "url": "https://example.test/o/r/pull/5"
+  },
+  "legacy": "event: ci.snapshot_changed\ndata: {\"taskId\":1,\"kind\":\"pr\",\"url\":\"https://example.test/o/r/pull/5\"}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":1,\"change\":\"updated\",\"project_id\":null,\"event\":\"ci.snapshot_changed\",\"data\":{\"taskId\":1,\"kind\":\"pr\",\"url\":\"https://example.test/o/r/pull/5\"}}\n\n",
+   "event: pr\ndata: {\"resource\":\"pr\",\"id\":\"https://example.test/o/r/pull/5\",\"change\":\"updated\",\"project_id\":null,\"event\":\"ci.snapshot_changed\",\"data\":{\"taskId\":1,\"kind\":\"pr\",\"url\":\"https://example.test/o/r/pull/5\"}}\n\n"
+  ]
+ },
+ {
+  "event": "ci.snapshot_changed",
+  "payload": {
+   "taskId": 3,
+   "kind": "pr",
+   "url": "https://example.test/o/r/pull/6"
+  },
+  "legacy": "event: ci.snapshot_changed\ndata: {\"taskId\":3,\"kind\":\"pr\",\"url\":\"https://example.test/o/r/pull/6\"}\n\n",
+  "v2": [
+   "event: card\ndata: {\"resource\":\"card\",\"id\":3,\"change\":\"updated\",\"project_id\":2,\"event\":\"ci.snapshot_changed\",\"data\":{\"taskId\":3,\"kind\":\"pr\",\"url\":\"https://example.test/o/r/pull/6\"}}\n\n",
+   "event: pr\ndata: {\"resource\":\"pr\",\"id\":\"https://example.test/o/r/pull/6\",\"change\":\"updated\",\"project_id\":null,\"event\":\"ci.snapshot_changed\",\"data\":{\"taskId\":3,\"kind\":\"pr\",\"url\":\"https://example.test/o/r/pull/6\"}}\n\n"
+  ]
+ },
+ {
+  "event": "ci.snapshot_changed",
+  "payload": {
+   "taskId": 3,
+   "kind": "run",
+   "url": "https://example.test/run/7"
+  },
+  "legacy": "event: ci.snapshot_changed\ndata: {\"taskId\":3,\"kind\":\"run\",\"url\":\"https://example.test/run/7\"}\n\n",
+  "v2": [
+   "event: card\ndata: {\"resource\":\"card\",\"id\":3,\"change\":\"updated\",\"project_id\":2,\"event\":\"ci.snapshot_changed\",\"data\":{\"taskId\":3,\"kind\":\"run\",\"url\":\"https://example.test/run/7\"}}\n\n"
+  ]
+ },
+ {
+  "event": "ci.snapshot_changed",
+  "payload": {
+   "taskId": 1,
+   "kind": "pr",
+   "url": ""
+  },
+  "legacy": "event: ci.snapshot_changed\ndata: {\"taskId\":1,\"kind\":\"pr\",\"url\":\"\"}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":1,\"change\":\"updated\",\"project_id\":null,\"event\":\"ci.snapshot_changed\",\"data\":{\"taskId\":1,\"kind\":\"pr\",\"url\":\"\"}}\n\n"
+  ]
+ },
+ {
+  "event": "notification.created",
+  "payload": {
+   "id": 11,
+   "task_id": 1,
+   "run_id": null,
+   "type": "session_stopped",
+   "title": "stopped",
+   "created_at": 1767225600,
+   "read_at": null,
+   "orchestratorProjectId": null,
+   "action_item_id": null,
+   "unread": 3,
+   "toast": true,
+   "toastSilent": false,
+   "toastSound": "system"
+  },
+  "legacy": "event: notification.created\ndata: {\"id\":11,\"task_id\":1,\"run_id\":null,\"type\":\"session_stopped\",\"title\":\"stopped\",\"created_at\":1767225600,\"read_at\":null,\"orchestratorProjectId\":null,\"action_item_id\":null,\"unread\":3,\"toast\":true,\"toastSilent\":false,\"toastSound\":\"system\"}\n\n",
+  "v2": [
+   "event: notification\ndata: {\"resource\":\"notification\",\"id\":11,\"change\":\"created\",\"project_id\":null,\"event\":\"notification.created\",\"data\":{\"id\":11,\"task_id\":1,\"run_id\":null,\"type\":\"session_stopped\",\"title\":\"stopped\",\"created_at\":1767225600,\"read_at\":null,\"orchestratorProjectId\":null,\"action_item_id\":null,\"unread\":3,\"toast\":true,\"toastSilent\":false,\"toastSound\":\"system\"}}\n\n"
+  ]
+ },
+ {
+  "event": "notification.resolved",
+  "payload": {
+   "ids": [
+    1,
+    2
+   ],
+   "unread": 0
+  },
+  "legacy": "event: notification.resolved\ndata: {\"ids\":[1,2],\"unread\":0}\n\n",
+  "v2": [
+   "event: notification\ndata: {\"resource\":\"notification\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"notification.resolved\",\"data\":{\"ids\":[1,2],\"unread\":0}}\n\n"
+  ]
+ },
+ {
+  "event": "notification.resolved",
+  "payload": {
+   "ids": [],
+   "unread": 0,
+   "source": "manager"
+  },
+  "legacy": "event: notification.resolved\ndata: {\"ids\":[],\"unread\":0,\"source\":\"manager\"}\n\n",
+  "v2": [
+   "event: notification\ndata: {\"resource\":\"notification\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"notification.resolved\",\"data\":{\"ids\":[],\"unread\":0,\"source\":\"manager\"}}\n\n"
+  ]
+ },
+ {
+  "event": "notification.read",
+  "payload": {
+   "ids": [
+    3
+   ],
+   "unread": 1
+  },
+  "legacy": "event: notification.read\ndata: {\"ids\":[3],\"unread\":1}\n\n",
+  "v2": [
+   "event: notification\ndata: {\"resource\":\"notification\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"notification.read\",\"data\":{\"ids\":[3],\"unread\":1}}\n\n"
+  ]
+ },
+ {
+  "event": "notification.resurfaced",
+  "payload": {
+   "id": 11,
+   "unread": 2
+  },
+  "legacy": "event: notification.resurfaced\ndata: {\"id\":11,\"unread\":2}\n\n",
+  "v2": [
+   "event: notification\ndata: {\"resource\":\"notification\",\"id\":11,\"change\":\"updated\",\"project_id\":null,\"event\":\"notification.resurfaced\",\"data\":{\"id\":11,\"unread\":2}}\n\n"
+  ]
+ },
+ {
+  "event": "manager.decision",
+  "payload": {
+   "taskId": 3,
+   "decision": {
+    "id": 1,
+    "task_id": 3,
+    "notification_id": null,
+    "summary": "s",
+    "manager_session_id": null,
+    "created_at": 1767225600
+   }
+  },
+  "legacy": "event: manager.decision\ndata: {\"taskId\":3,\"decision\":{\"id\":1,\"task_id\":3,\"notification_id\":null,\"summary\":\"s\",\"manager_session_id\":null,\"created_at\":1767225600}}\n\n",
+  "v2": [
+   "event: card\ndata: {\"resource\":\"card\",\"id\":3,\"change\":\"updated\",\"project_id\":2,\"event\":\"manager.decision\",\"data\":{\"taskId\":3,\"decision\":{\"id\":1,\"task_id\":3,\"notification_id\":null,\"summary\":\"s\",\"manager_session_id\":null,\"created_at\":1767225600}}}\n\n"
+  ]
+ },
+ {
+  "event": "manager.decisions_cleared",
+  "payload": {
+   "taskId": 1
+  },
+  "legacy": "event: manager.decisions_cleared\ndata: {\"taskId\":1}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":1,\"change\":\"updated\",\"project_id\":null,\"event\":\"manager.decisions_cleared\",\"data\":{\"taskId\":1}}\n\n"
+  ]
+ },
+ {
+  "event": "manager.decisions_changed",
+  "payload": {
+   "taskId": 1,
+   "decisions": [
+    {
+     "id": 2,
+     "task_id": 1,
+     "notification_id": 4,
+     "summary": "kept",
+     "manager_session_id": "m-1",
+     "created_at": 1767225601
+    }
+   ]
+  },
+  "legacy": "event: manager.decisions_changed\ndata: {\"taskId\":1,\"decisions\":[{\"id\":2,\"task_id\":1,\"notification_id\":4,\"summary\":\"kept\",\"manager_session_id\":\"m-1\",\"created_at\":1767225601}]}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":1,\"change\":\"updated\",\"project_id\":null,\"event\":\"manager.decisions_changed\",\"data\":{\"taskId\":1,\"decisions\":[{\"id\":2,\"task_id\":1,\"notification_id\":4,\"summary\":\"kept\",\"manager_session_id\":\"m-1\",\"created_at\":1767225601}]}}\n\n"
+  ]
+ },
+ {
+  "event": "oneshot_run.created",
+  "payload": {
+   "id": 9,
+   "agentId": "judge",
+   "taskId": null
+  },
+  "legacy": "event: oneshot_run.created\ndata: {\"id\":9,\"agentId\":\"judge\",\"taskId\":null}\n\n",
+  "v2": [
+   "event: oneshot_run\ndata: {\"resource\":\"oneshot_run\",\"id\":9,\"change\":\"created\",\"project_id\":null,\"event\":\"oneshot_run.created\",\"data\":{\"id\":9,\"agentId\":\"judge\",\"taskId\":null}}\n\n"
+  ]
+ },
+ {
+  "event": "notification.silenced",
+  "payload": {
+   "seconds": 30
+  },
+  "legacy": "event: notification.silenced\ndata: {\"seconds\":30}\n\n",
+  "v2": [
+   "event: nag\ndata: {\"resource\":\"nag\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"notification.silenced\",\"data\":{\"seconds\":30}}\n\n"
+  ]
+ },
+ {
+  "event": "nag.state",
+  "payload": {
+   "playing": true,
+   "sound": "chime",
+   "backgroundOnly": false
+  },
+  "legacy": "event: nag.state\ndata: {\"playing\":true,\"sound\":\"chime\",\"backgroundOnly\":false}\n\n",
+  "v2": [
+   "event: nag\ndata: {\"resource\":\"nag\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"nag.state\",\"data\":{\"playing\":true,\"sound\":\"chime\",\"backgroundOnly\":false}}\n\n"
+  ]
+ },
+ {
+  "event": "stats.dirty",
+  "payload": {},
+  "legacy": "event: stats.dirty\ndata: {}\n\n",
+  "v2": [
+   "event: stats\ndata: {\"resource\":\"stats\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"stats.dirty\",\"data\":{}}\n\n"
+  ]
+ },
+ {
+  "event": "meet.changed",
+  "payload": {},
+  "legacy": "event: meet.changed\ndata: {}\n\n",
+  "v2": [
+   "event: meet\ndata: {\"resource\":\"meet\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"meet.changed\",\"data\":{}}\n\n"
+  ]
+ },
+ {
+  "event": "auth.requests_changed",
+  "payload": {},
+  "legacy": "event: auth.requests_changed\ndata: {}\n\n",
+  "v2": [
+   "event: sign_in_request\ndata: {\"resource\":\"sign_in_request\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"auth.requests_changed\",\"data\":{}}\n\n"
+  ]
+ },
+ {
+  "event": "pty.data",
+  "payload": {
+   "runId": 5,
+   "data": "\u001b[31mred\u001b[0m\r\n",
+   "offset": 1024
+  },
+  "legacy": "event: pty.data\ndata: {\"runId\":5,\"data\":\"\\u001b[31mred\\u001b[0m\\r\\n\",\"offset\":1024}\n\n",
+  "v2": []
+ },
+ {
+  "event": "size.challenge",
+  "payload": {
+   "runId": 5
+  },
+  "legacy": "event: size.challenge\ndata: {\"runId\":5}\n\n",
+  "v2": []
+ },
+ {
+  "event": "size.challenge",
+  "payload": {
+   "runId": 5,
+   "exceptViewerId": "v1"
+  },
+  "legacy": "event: size.challenge\ndata: {\"runId\":5,\"exceptViewerId\":\"v1\"}\n\n",
+  "v2": []
+ },
+ {
+  "event": "task.changed",
+  "payload": {
+   "taskId": 1,
+   "extra": "kept verbatim"
+  },
+  "legacy": "event: task.changed\ndata: {\"taskId\":1,\"extra\":\"kept verbatim\"}\n\n",
+  "v2": [
+   "event: task\ndata: {\"resource\":\"task\",\"id\":1,\"change\":\"updated\",\"project_id\":null,\"event\":\"task.changed\",\"data\":{\"taskId\":1,\"extra\":\"kept verbatim\"}}\n\n"
+  ]
+ }
+]
