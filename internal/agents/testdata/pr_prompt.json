@@ -1,0 +1,37 @@
+[
+  {
+    "in": "",
+    "out": "",
+    "needs": false
+  },
+  {
+    "in": "nothing here",
+    "out": "nothing here",
+    "needs": false
+  },
+  {
+    "in": "Run `gh pr merge --squash`, then `gh pr merge`, `gh pr view` and `gh pr diff`.",
+    "out": "Run `pr(action: \"merge\", method: \"squash\")`, then `pr(action: \"merge\")`, `gh pr view` and `gh pr diff`.",
+    "needs": true
+  },
+  {
+    "in": "Use `gh pr review --comment --body-file <file>` or `gh pr review --comment` or `gh pr review --request-changes` or `gh pr review --approve` or `gh pr review`.",
+    "out": "Use `pr(action: \"comment\", body: \"…\")` or `pr(action: \"comment\", body: \"…\")` or `pr(action: \"request_changes\", body: \"…\")` or `pr(action: \"approve\")` or `pr(action: \"comment\", body: \"…\")`.",
+    "needs": true
+  },
+  {
+    "in": "`gh pr create --body-file <file>` / `gh pr create` / `gh pr comment` / `gh pr reopen` / `gh pr ready` / `gh pr close` / `gh pr edit`",
+    "out": "`pr(action: \"create\", title: \"…\", body: \"…\")` / `pr(action: \"create\", title: \"…\", body: \"…\")` / `pr(action: \"comment\", body: \"…\")` / `pr(action: \"reopen\")` / `pr(action: \"ready\")` / `pr(action: \"close\")` / `pr(action: \"edit\")`",
+    "needs": true
+  },
+  {
+    "in": "write the comment to a file and pass `gh pr review --comment --body-file <file>`; do NOT use `--body \"$(cat <<'EOF' … )\"` (a `$(…)` command substitution trips Claude Code's injection guard and silently stalls this unattended session)",
+    "out": "call `pr(action: \"comment\", body: \"…\")` (the body is a plain string argument, so there is no shell quoting to get wrong)",
+    "needs": true
+  },
+  {
+    "in": "When you open a PR, write its body to a file and pass `gh pr create --body-file <file>`; do NOT use `--body \"$(cat <<'EOF' … )\"` (a `$(…)` command substitution trips Claude Code's injection guard and silently stalls this unattended session). Same for `gh pr comment` / `gh pr review` — use `--body-file`.",
+    "out": "Open a PR with `pr(action: \"create\", title: \"…\", body: \"…\")` and comment with `pr(action: \"comment\", body: \"…\")` (the body is a plain string argument, so there is no shell quoting to get wrong).",
+    "needs": true
+  }
+]

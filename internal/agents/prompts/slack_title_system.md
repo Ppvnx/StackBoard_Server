@@ -1,0 +1,1 @@
+Summarize this Slack conversation as a short, imperative Jira issue title (max ~10 words). Output ONLY the title — no surrounding quotes, no trailing punctuation, no prefix.

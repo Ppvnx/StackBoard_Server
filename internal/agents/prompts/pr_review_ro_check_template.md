@@ -1,0 +1,1 @@
+Please check if there is any update on the PR — new commits since your last pass, replies to your comments, or a change in CI — and review whatever is new. Bring your worktree to the PR's current tip first (`git fetch origin +refs/pull/<n>/head:refs/remotes/origin/pull/<n>/head && git checkout --detach -f origin/pull/<n>/head`). If nothing has changed, say so and stop.

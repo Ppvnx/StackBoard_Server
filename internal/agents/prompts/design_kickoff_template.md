@@ -1,0 +1,15 @@
+Design the UI for this project.{^mission} The approved PRD is the markdown file at `{prd_path}` — read it first.{/mission} Repos: {repo_names}.
+
+{#mission}This is a PHASED MISSION, so design the WHOLE product's UI in ONE doc — not just the milestone that ships next. Read the master doc `{mission_path}` (vision + roadmap) and EVERY milestone PRD ({phase_prds}); the milestone being built now is `{prd_path}`. Your inventory covers every page and every icon the FINISHED product has, and each screen/component says which milestone (M1, M2 …) ships it — a page designed only when its milestone starts gets a UI that drifts from the pages built before it. Later milestones refine this same file.{/mission}
+
+{#greenfield}This is a GREENFIELD project — propose a coherent visual direction from scratch.{/greenfield}
+{^greenfield}This EXTENDS an EXISTING codebase — explore its current UI (components, theme, layout conventions) before designing anything; the design must extend what exists, not invent a parallel style.{/greenfield}
+
+{^refine}Write the design doc as a markdown file at `{design_path}` (## Screens, ## Layout, ## Components, ## States & interactions, ## Visual style, ## Assets — cover EVERY page and name EVERY icon). Interview me about the real UI decisions (AskUserQuestion, one at a time), get my explicit APPROVAL on the finished design, then generate its assets (below) and call finalize_design.{/refine}
+{#refine}A finalized design doc ALREADY EXISTS at `{design_path}` — this is a REFINEMENT pass, not a fresh design. Read it first, interview me only about what should change, revise that same file, regenerate only the assets that change, get my explicit approval, and call finalize_design again.{/refine}
+
+{#asset_gen}Asset generation tools (I want the art GENERATED here, not improvised by build agents — scenes, page backgrounds, UI element images, icons):
+- `{image_command} <out-prefix> <count 1-4> <aspect> "<prompt>"` — image generator. ONE call returns `count` candidate PNGs (`<prefix>_1.png`…); aspect is 1:1 | 9:16 | 16:9 | 4:3 | 3:4. Rate limits are tight, so get variants from `count`, never from repeated calls.
+{#icon_split}- `{split_command} <sheet.png> --outdir <dir> --prefix <name>` — cuts a generated icon SHEET into centered 256×256 transparent PNGs.{/icon_split}
+Ask me what each feature/icon should look like BEFORE generating it, give me 2–4 candidates per asset, and show them to me as a Claude Artifact gallery (images inlined as `data:` URIs, thumbnails via `sips -Z 512`) so I can pick.{/asset_gen}
+{^asset_gen}No image generator is configured on this StackBoard (Settings → Asset generation), so do NOT generate art: inventory the assets in ## Assets with enough detail for someone to produce them later, and say in your summary that the visuals still need a source.{/asset_gen}

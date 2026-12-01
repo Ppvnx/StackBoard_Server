@@ -1,0 +1,770 @@
+[
+  {
+    "type": "claude-code",
+    "cmd": "",
+    "model": "",
+    "out": ""
+  },
+  {
+    "type": "claude-code",
+    "cmd": "",
+    "model": "sonnet",
+    "out": "--model sonnet"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "",
+    "model": "a b",
+    "out": "--model 'a b'"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "",
+    "model": "it's",
+    "out": "--model 'it'\\''s'"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "claude",
+    "model": "",
+    "out": "claude"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "claude",
+    "model": "sonnet",
+    "out": "claude --model sonnet"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "claude",
+    "model": "a b",
+    "out": "claude --model 'a b'"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "claude",
+    "model": "it's",
+    "out": "claude --model 'it'\\''s'"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "claude --model opus --x",
+    "model": "",
+    "out": "claude --model opus --x"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "claude --model opus --x",
+    "model": "sonnet",
+    "out": "claude --model sonnet --x"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "claude --model opus --x",
+    "model": "a b",
+    "out": "claude --model 'a b' --x"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "claude --model opus --x",
+    "model": "it's",
+    "out": "claude --model 'it'\\''s' --x"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "claude --model='a b' --x",
+    "model": "",
+    "out": "claude --model='a b' --x"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "claude --model='a b' --x",
+    "model": "sonnet",
+    "out": "claude --model sonnet --x"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "claude --model='a b' --x",
+    "model": "a b",
+    "out": "claude --model 'a b' --x"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "claude --model='a b' --x",
+    "model": "it's",
+    "out": "claude --model 'it'\\''s' --x"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "codex -m gpt-5",
+    "model": "",
+    "out": "codex -m gpt-5"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "codex -m gpt-5",
+    "model": "sonnet",
+    "out": "codex --model sonnet -m gpt-5"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "codex -m gpt-5",
+    "model": "a b",
+    "out": "codex --model 'a b' -m gpt-5"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "codex -m gpt-5",
+    "model": "it's",
+    "out": "codex --model 'it'\\''s' -m gpt-5"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "codex --mm x -m=y",
+    "model": "",
+    "out": "codex --mm x -m=y"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "codex --mm x -m=y",
+    "model": "sonnet",
+    "out": "codex --model sonnet --mm x -m=y"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "codex --mm x -m=y",
+    "model": "a b",
+    "out": "codex --model 'a b' --mm x -m=y"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "codex --mm x -m=y",
+    "model": "it's",
+    "out": "codex --model 'it'\\''s' --mm x -m=y"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "agy --effort high --x",
+    "model": "",
+    "out": "agy --effort high --x"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "agy --effort high --x",
+    "model": "sonnet",
+    "out": "agy --model sonnet --effort high --x"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "agy --effort high --x",
+    "model": "a b",
+    "out": "agy --model 'a b' --effort high --x"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "agy --effort high --x",
+    "model": "it's",
+    "out": "agy --model 'it'\\''s' --effort high --x"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "agy --effort=high",
+    "model": "",
+    "out": "agy --effort=high"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "agy --effort=high",
+    "model": "sonnet",
+    "out": "agy --model sonnet --effort=high"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "agy --effort=high",
+    "model": "a b",
+    "out": "agy --model 'a b' --effort=high"
+  },
+  {
+    "type": "claude-code",
+    "cmd": "agy --effort=high",
+    "model": "it's",
+    "out": "agy --model 'it'\\''s' --effort=high"
+  },
+  {
+    "type": "codex",
+    "cmd": "",
+    "model": "",
+    "out": ""
+  },
+  {
+    "type": "codex",
+    "cmd": "",
+    "model": "sonnet",
+    "out": "-m sonnet"
+  },
+  {
+    "type": "codex",
+    "cmd": "",
+    "model": "a b",
+    "out": "-m 'a b'"
+  },
+  {
+    "type": "codex",
+    "cmd": "",
+    "model": "it's",
+    "out": "-m 'it'\\''s'"
+  },
+  {
+    "type": "codex",
+    "cmd": "claude",
+    "model": "",
+    "out": "claude"
+  },
+  {
+    "type": "codex",
+    "cmd": "claude",
+    "model": "sonnet",
+    "out": "claude -m sonnet"
+  },
+  {
+    "type": "codex",
+    "cmd": "claude",
+    "model": "a b",
+    "out": "claude -m 'a b'"
+  },
+  {
+    "type": "codex",
+    "cmd": "claude",
+    "model": "it's",
+    "out": "claude -m 'it'\\''s'"
+  },
+  {
+    "type": "codex",
+    "cmd": "claude --model opus --x",
+    "model": "",
+    "out": "claude --model opus --x"
+  },
+  {
+    "type": "codex",
+    "cmd": "claude --model opus --x",
+    "model": "sonnet",
+    "out": "claude -m sonnet --model opus --x"
+  },
+  {
+    "type": "codex",
+    "cmd": "claude --model opus --x",
+    "model": "a b",
+    "out": "claude -m 'a b' --model opus --x"
+  },
+  {
+    "type": "codex",
+    "cmd": "claude --model opus --x",
+    "model": "it's",
+    "out": "claude -m 'it'\\''s' --model opus --x"
+  },
+  {
+    "type": "codex",
+    "cmd": "claude --model='a b' --x",
+    "model": "",
+    "out": "claude --model='a b' --x"
+  },
+  {
+    "type": "codex",
+    "cmd": "claude --model='a b' --x",
+    "model": "sonnet",
+    "out": "claude -m sonnet --model='a b' --x"
+  },
+  {
+    "type": "codex",
+    "cmd": "claude --model='a b' --x",
+    "model": "a b",
+    "out": "claude -m 'a b' --model='a b' --x"
+  },
+  {
+    "type": "codex",
+    "cmd": "claude --model='a b' --x",
+    "model": "it's",
+    "out": "claude -m 'it'\\''s' --model='a b' --x"
+  },
+  {
+    "type": "codex",
+    "cmd": "codex -m gpt-5",
+    "model": "",
+    "out": "codex -m gpt-5"
+  },
+  {
+    "type": "codex",
+    "cmd": "codex -m gpt-5",
+    "model": "sonnet",
+    "out": "codex -m sonnet"
+  },
+  {
+    "type": "codex",
+    "cmd": "codex -m gpt-5",
+    "model": "a b",
+    "out": "codex -m 'a b'"
+  },
+  {
+    "type": "codex",
+    "cmd": "codex -m gpt-5",
+    "model": "it's",
+    "out": "codex -m 'it'\\''s'"
+  },
+  {
+    "type": "codex",
+    "cmd": "codex --mm x -m=y",
+    "model": "",
+    "out": "codex --mm x -m=y"
+  },
+  {
+    "type": "codex",
+    "cmd": "codex --mm x -m=y",
+    "model": "sonnet",
+    "out": "codex --mm x -m sonnet"
+  },
+  {
+    "type": "codex",
+    "cmd": "codex --mm x -m=y",
+    "model": "a b",
+    "out": "codex --mm x -m 'a b'"
+  },
+  {
+    "type": "codex",
+    "cmd": "codex --mm x -m=y",
+    "model": "it's",
+    "out": "codex --mm x -m 'it'\\''s'"
+  },
+  {
+    "type": "codex",
+    "cmd": "agy --effort high --x",
+    "model": "",
+    "out": "agy --effort high --x"
+  },
+  {
+    "type": "codex",
+    "cmd": "agy --effort high --x",
+    "model": "sonnet",
+    "out": "agy -m sonnet --effort high --x"
+  },
+  {
+    "type": "codex",
+    "cmd": "agy --effort high --x",
+    "model": "a b",
+    "out": "agy -m 'a b' --effort high --x"
+  },
+  {
+    "type": "codex",
+    "cmd": "agy --effort high --x",
+    "model": "it's",
+    "out": "agy -m 'it'\\''s' --effort high --x"
+  },
+  {
+    "type": "codex",
+    "cmd": "agy --effort=high",
+    "model": "",
+    "out": "agy --effort=high"
+  },
+  {
+    "type": "codex",
+    "cmd": "agy --effort=high",
+    "model": "sonnet",
+    "out": "agy -m sonnet --effort=high"
+  },
+  {
+    "type": "codex",
+    "cmd": "agy --effort=high",
+    "model": "a b",
+    "out": "agy -m 'a b' --effort=high"
+  },
+  {
+    "type": "codex",
+    "cmd": "agy --effort=high",
+    "model": "it's",
+    "out": "agy -m 'it'\\''s' --effort=high"
+  },
+  {
+    "type": "agy",
+    "cmd": "",
+    "model": "",
+    "out": ""
+  },
+  {
+    "type": "agy",
+    "cmd": "",
+    "model": "sonnet",
+    "out": "--model sonnet"
+  },
+  {
+    "type": "agy",
+    "cmd": "",
+    "model": "a b",
+    "out": "--model 'a b'"
+  },
+  {
+    "type": "agy",
+    "cmd": "",
+    "model": "it's",
+    "out": "--model 'it'\\''s'"
+  },
+  {
+    "type": "agy",
+    "cmd": "claude",
+    "model": "",
+    "out": "claude"
+  },
+  {
+    "type": "agy",
+    "cmd": "claude",
+    "model": "sonnet",
+    "out": "claude --model sonnet"
+  },
+  {
+    "type": "agy",
+    "cmd": "claude",
+    "model": "a b",
+    "out": "claude --model 'a b'"
+  },
+  {
+    "type": "agy",
+    "cmd": "claude",
+    "model": "it's",
+    "out": "claude --model 'it'\\''s'"
+  },
+  {
+    "type": "agy",
+    "cmd": "claude --model opus --x",
+    "model": "",
+    "out": "claude --model opus --x"
+  },
+  {
+    "type": "agy",
+    "cmd": "claude --model opus --x",
+    "model": "sonnet",
+    "out": "claude --model sonnet --x"
+  },
+  {
+    "type": "agy",
+    "cmd": "claude --model opus --x",
+    "model": "a b",
+    "out": "claude --model 'a b' --x"
+  },
+  {
+    "type": "agy",
+    "cmd": "claude --model opus --x",
+    "model": "it's",
+    "out": "claude --model 'it'\\''s' --x"
+  },
+  {
+    "type": "agy",
+    "cmd": "claude --model='a b' --x",
+    "model": "",
+    "out": "claude --model='a b' --x"
+  },
+  {
+    "type": "agy",
+    "cmd": "claude --model='a b' --x",
+    "model": "sonnet",
+    "out": "claude --model sonnet --x"
+  },
+  {
+    "type": "agy",
+    "cmd": "claude --model='a b' --x",
+    "model": "a b",
+    "out": "claude --model 'a b' --x"
+  },
+  {
+    "type": "agy",
+    "cmd": "claude --model='a b' --x",
+    "model": "it's",
+    "out": "claude --model 'it'\\''s' --x"
+  },
+  {
+    "type": "agy",
+    "cmd": "codex -m gpt-5",
+    "model": "",
+    "out": "codex -m gpt-5"
+  },
+  {
+    "type": "agy",
+    "cmd": "codex -m gpt-5",
+    "model": "sonnet",
+    "out": "codex --model sonnet -m gpt-5"
+  },
+  {
+    "type": "agy",
+    "cmd": "codex -m gpt-5",
+    "model": "a b",
+    "out": "codex --model 'a b' -m gpt-5"
+  },
+  {
+    "type": "agy",
+    "cmd": "codex -m gpt-5",
+    "model": "it's",
+    "out": "codex --model 'it'\\''s' -m gpt-5"
+  },
+  {
+    "type": "agy",
+    "cmd": "codex --mm x -m=y",
+    "model": "",
+    "out": "codex --mm x -m=y"
+  },
+  {
+    "type": "agy",
+    "cmd": "codex --mm x -m=y",
+    "model": "sonnet",
+    "out": "codex --model sonnet --mm x -m=y"
+  },
+  {
+    "type": "agy",
+    "cmd": "codex --mm x -m=y",
+    "model": "a b",
+    "out": "codex --model 'a b' --mm x -m=y"
+  },
+  {
+    "type": "agy",
+    "cmd": "codex --mm x -m=y",
+    "model": "it's",
+    "out": "codex --model 'it'\\''s' --mm x -m=y"
+  },
+  {
+    "type": "agy",
+    "cmd": "agy --effort high --x",
+    "model": "",
+    "out": "agy --effort high --x"
+  },
+  {
+    "type": "agy",
+    "cmd": "agy --effort high --x",
+    "model": "sonnet",
+    "out": "agy --model sonnet --x"
+  },
+  {
+    "type": "agy",
+    "cmd": "agy --effort high --x",
+    "model": "a b",
+    "out": "agy --model 'a b' --x"
+  },
+  {
+    "type": "agy",
+    "cmd": "agy --effort high --x",
+    "model": "it's",
+    "out": "agy --model 'it'\\''s' --x"
+  },
+  {
+    "type": "agy",
+    "cmd": "agy --effort=high",
+    "model": "",
+    "out": "agy --effort=high"
+  },
+  {
+    "type": "agy",
+    "cmd": "agy --effort=high",
+    "model": "sonnet",
+    "out": "agy --model sonnet"
+  },
+  {
+    "type": "agy",
+    "cmd": "agy --effort=high",
+    "model": "a b",
+    "out": "agy --model 'a b'"
+  },
+  {
+    "type": "agy",
+    "cmd": "agy --effort=high",
+    "model": "it's",
+    "out": "agy --model 'it'\\''s'"
+  },
+  {
+    "type": "pi",
+    "cmd": "",
+    "model": "",
+    "out": ""
+  },
+  {
+    "type": "pi",
+    "cmd": "",
+    "model": "sonnet",
+    "out": "--model sonnet"
+  },
+  {
+    "type": "pi",
+    "cmd": "",
+    "model": "a b",
+    "out": "--model 'a b'"
+  },
+  {
+    "type": "pi",
+    "cmd": "",
+    "model": "it's",
+    "out": "--model 'it'\\''s'"
+  },
+  {
+    "type": "pi",
+    "cmd": "claude",
+    "model": "",
+    "out": "claude"
+  },
+  {
+    "type": "pi",
+    "cmd": "claude",
+    "model": "sonnet",
+    "out": "claude --model sonnet"
+  },
+  {
+    "type": "pi",
+    "cmd": "claude",
+    "model": "a b",
+    "out": "claude --model 'a b'"
+  },
+  {
+    "type": "pi",
+    "cmd": "claude",
+    "model": "it's",
+    "out": "claude --model 'it'\\''s'"
+  },
+  {
+    "type": "pi",
+    "cmd": "claude --model opus --x",
+    "model": "",
+    "out": "claude --model opus --x"
+  },
+  {
+    "type": "pi",
+    "cmd": "claude --model opus --x",
+    "model": "sonnet",
+    "out": "claude --model sonnet --x"
+  },
+  {
+    "type": "pi",
+    "cmd": "claude --model opus --x",
+    "model": "a b",
+    "out": "claude --model 'a b' --x"
+  },
+  {
+    "type": "pi",
+    "cmd": "claude --model opus --x",
+    "model": "it's",
+    "out": "claude --model 'it'\\''s' --x"
+  },
+  {
+    "type": "pi",
+    "cmd": "claude --model='a b' --x",
+    "model": "",
+    "out": "claude --model='a b' --x"
+  },
+  {
+    "type": "pi",
+    "cmd": "claude --model='a b' --x",
+    "model": "sonnet",
+    "out": "claude --model sonnet --x"
+  },
+  {
+    "type": "pi",
+    "cmd": "claude --model='a b' --x",
+    "model": "a b",
+    "out": "claude --model 'a b' --x"
+  },
+  {
+    "type": "pi",
+    "cmd": "claude --model='a b' --x",
+    "model": "it's",
+    "out": "claude --model 'it'\\''s' --x"
+  },
+  {
+    "type": "pi",
+    "cmd": "codex -m gpt-5",
+    "model": "",
+    "out": "codex -m gpt-5"
+  },
+  {
+    "type": "pi",
+    "cmd": "codex -m gpt-5",
+    "model": "sonnet",
+    "out": "codex --model sonnet -m gpt-5"
+  },
+  {
+    "type": "pi",
+    "cmd": "codex -m gpt-5",
+    "model": "a b",
+    "out": "codex --model 'a b' -m gpt-5"
+  },
+  {
+    "type": "pi",
+    "cmd": "codex -m gpt-5",
+    "model": "it's",
+    "out": "codex --model 'it'\\''s' -m gpt-5"
+  },
+  {
+    "type": "pi",
+    "cmd": "codex --mm x -m=y",
+    "model": "",
+    "out": "codex --mm x -m=y"
+  },
+  {
+    "type": "pi",
+    "cmd": "codex --mm x -m=y",
+    "model": "sonnet",
+    "out": "codex --model sonnet --mm x -m=y"
+  },
+  {
+    "type": "pi",
+    "cmd": "codex --mm x -m=y",
+    "model": "a b",
+    "out": "codex --model 'a b' --mm x -m=y"
+  },
+  {
+    "type": "pi",
+    "cmd": "codex --mm x -m=y",
+    "model": "it's",
+    "out": "codex --model 'it'\\''s' --mm x -m=y"
+  },
+  {
+    "type": "pi",
+    "cmd": "agy --effort high --x",
+    "model": "",
+    "out": "agy --effort high --x"
+  },
+  {
+    "type": "pi",
+    "cmd": "agy --effort high --x",
+    "model": "sonnet",
+    "out": "agy --model sonnet --effort high --x"
+  },
+  {
+    "type": "pi",
+    "cmd": "agy --effort high --x",
+    "model": "a b",
+    "out": "agy --model 'a b' --effort high --x"
+  },
+  {
+    "type": "pi",
+    "cmd": "agy --effort high --x",
+    "model": "it's",
+    "out": "agy --model 'it'\\''s' --effort high --x"
+  },
+  {
+    "type": "pi",
+    "cmd": "agy --effort=high",
+    "model": "",
+    "out": "agy --effort=high"
+  },
+  {
+    "type": "pi",
+    "cmd": "agy --effort=high",
+    "model": "sonnet",
+    "out": "agy --model sonnet --effort=high"
+  },
+  {
+    "type": "pi",
+    "cmd": "agy --effort=high",
+    "model": "a b",
+    "out": "agy --model 'a b' --effort=high"
+  },
+  {
+    "type": "pi",
+    "cmd": "agy --effort=high",
+    "model": "it's",
+    "out": "agy --model 'it'\\''s' --effort=high"
+  }
+]
