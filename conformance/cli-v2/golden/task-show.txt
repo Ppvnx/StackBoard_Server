@@ -1,0 +1,4 @@
+Task #ID  CLIV2-1  CLI v2 golden task
+  column:  backlog
+  judge:   enabled
+  run:     none yet

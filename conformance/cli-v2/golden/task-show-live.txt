@@ -1,0 +1,6 @@
+Task #ID  <fixture-key>  Fixture — live session
+  column:  in_progress  (in progress since <ago>)
+  judge:   enabled
+  run:     #ID running · — · last activity —
+  dirs:
+    • <repo-dir>  <branch>  <repo-dir> (primary)

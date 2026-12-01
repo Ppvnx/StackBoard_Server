@@ -1,0 +1,2 @@
+task #ID column: backlog
+set with: stackboard task status <id> <awaiting_feedback|in_review|pending_done|awaiting_user_action|blocked|in_testing> [reason…]

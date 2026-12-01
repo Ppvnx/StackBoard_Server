@@ -1,0 +1,1 @@
+queued for task #ID — <n> messages pending. auto-sends when the agent is idle (or use the board's “Send now”).
