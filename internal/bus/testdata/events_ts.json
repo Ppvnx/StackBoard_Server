@@ -1,0 +1,740 @@
+[
+ {
+  "name": "pr.merged",
+  "payload": {
+   "url": {
+    "optional": false,
+    "type": "string"
+   },
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "mergedAt": {
+    "optional": false,
+    "type": "string | null"
+   },
+   "title": {
+    "optional": false,
+    "type": "string | null"
+   }
+  }
+ },
+ {
+  "name": "ci.failed_on_pr",
+  "payload": {
+   "runUrl": {
+    "optional": false,
+    "type": "string"
+   },
+   "workflowName": {
+    "optional": false,
+    "type": "string | null"
+   },
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "prUrl": {
+    "optional": false,
+    "type": "string | null"
+   },
+   "prTitle": {
+    "optional": false,
+    "type": "string | null"
+   },
+   "jiraKey": {
+    "optional": false,
+    "type": "string"
+   }
+  }
+ },
+ {
+  "name": "pr.review_received",
+  "payload": {
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "prUrl": {
+    "optional": false,
+    "type": "string"
+   },
+   "prTitle": {
+    "optional": false,
+    "type": "string | null"
+   },
+   "jiraKey": {
+    "optional": false,
+    "type": "string"
+   },
+   "feedback": {
+    "optional": false,
+    "type": "string"
+   },
+   "reviewers": {
+    "optional": false,
+    "type": "string"
+   },
+   "handledThrough": {
+    "optional": false,
+    "type": "string"
+   }
+  }
+ },
+ {
+  "name": "pr.merge_blocked",
+  "payload": {
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "prUrl": {
+    "optional": false,
+    "type": "string"
+   },
+   "prTitle": {
+    "optional": false,
+    "type": "string | null"
+   },
+   "jiraKey": {
+    "optional": false,
+    "type": "string"
+   },
+   "reason": {
+    "optional": false,
+    "type": "\"conflicts\" | \"behind\""
+   }
+  }
+ },
+ {
+  "name": "task.column_changed",
+  "payload": {
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "column": {
+    "optional": false,
+    "type": "string"
+   },
+   "from": {
+    "optional": false,
+    "type": "string | null"
+   }
+  }
+ },
+ {
+  "name": "folder.changed",
+  "payload": "Record<string, never>"
+ },
+ {
+  "name": "task.judge_updated",
+  "payload": {
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "column": {
+    "optional": false,
+    "type": "string | null"
+   },
+   "reason": {
+    "optional": false,
+    "type": "string | null"
+   },
+   "source": {
+    "optional": false,
+    "type": "\"judge\" | \"agent\" | \"auto\" | \"manager\" | \"user\" | null"
+   },
+   "at": {
+    "optional": false,
+    "type": "number | null"
+   }
+  }
+ },
+ {
+  "name": "task.session_renamed",
+  "payload": {
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "sessionId": {
+    "optional": false,
+    "type": "string | null"
+   }
+  }
+ },
+ {
+  "name": "task.deleted",
+  "payload": {
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "task.changed",
+  "payload": {
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "task.queue_changed",
+  "payload": {
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "messages": {
+    "optional": false,
+    "type": "string[]"
+   }
+  }
+ },
+ {
+  "name": "task.pastebin_changed",
+  "payload": {
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "content": {
+    "optional": false,
+    "type": "string"
+   }
+  }
+ },
+ {
+  "name": "task.background_tasks_changed",
+  "payload": {
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "task.subagents_changed",
+  "payload": {
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "task.queue_flushing",
+  "payload": {
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "fireAt": {
+    "optional": false,
+    "type": "number | null"
+   }
+  }
+ },
+ {
+  "name": "run.composer_changed",
+  "payload": {
+   "runId": {
+    "optional": false,
+    "type": "number"
+   },
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "hasText": {
+    "optional": false,
+    "type": "boolean"
+   }
+  }
+ },
+ {
+  "name": "scheduled.changed",
+  "payload": "Record<string, never>"
+ },
+ {
+  "name": "slack.queue_changed",
+  "payload": {
+   "pending": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "pr_comment.queue_changed",
+  "payload": {
+   "pending": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "jira_update.queue_changed",
+  "payload": {
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "pending": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "gmail.changed",
+  "payload": "Record<string, never>"
+ },
+ {
+  "name": "gmail.queue_changed",
+  "payload": {
+   "pending": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "action_item.changed",
+  "payload": {
+   "pending": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "priority.changed",
+  "payload": {
+   "ranked": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "people.changed",
+  "payload": "Record<string, never>"
+ },
+ {
+  "name": "usage.changed",
+  "payload": "Record<string, never>"
+ },
+ {
+  "name": "status.changed",
+  "payload": {
+   "id": {
+    "optional": false,
+    "type": "string"
+   },
+   "ok": {
+    "optional": false,
+    "type": "boolean"
+   }
+  }
+ },
+ {
+  "name": "extension.changed",
+  "payload": {
+   "id": {
+    "optional": false,
+    "type": "string"
+   }
+  }
+ },
+ {
+  "name": "run.lifecycle",
+  "payload": {
+   "runId": {
+    "optional": false,
+    "type": "number"
+   },
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "status": {
+    "optional": false,
+    "type": "\"running\" | \"exited\" | \"killed\""
+   }
+  }
+ },
+ {
+  "name": "chat.changed",
+  "payload": {
+   "id": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "aux.activity_changed",
+  "payload": {
+   "id": {
+    "optional": false,
+    "type": "number"
+   },
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "activity": {
+    "optional": false,
+    "type": "\"working\" | \"idle\" | \"needs_input\""
+   }
+  }
+ },
+ {
+  "name": "run.meta_changed",
+  "payload": {
+   "runId": {
+    "optional": false,
+    "type": "number"
+   },
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "run.idle",
+  "payload": {
+   "runId": {
+    "optional": false,
+    "type": "number"
+   },
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "manager.assigned",
+  "payload": {
+   "managerId": {
+    "optional": false,
+    "type": "number"
+   },
+   "notificationId": {
+    "optional": false,
+    "type": "number"
+   },
+   "notificationTitle": {
+    "optional": false,
+    "type": "string"
+   },
+   "freshSpawn": {
+    "optional": false,
+    "type": "boolean"
+   }
+  }
+ },
+ {
+  "name": "manager.pool_changed",
+  "payload": {
+   "busy": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "manager.task_active",
+  "payload": {
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "active": {
+    "optional": false,
+    "type": "boolean"
+   }
+  }
+ },
+ {
+  "name": "run.compacted",
+  "payload": {
+   "runId": {
+    "optional": false,
+    "type": "number"
+   },
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "run.input_locked",
+  "payload": {
+   "runId": {
+    "optional": false,
+    "type": "number"
+   },
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "locked": {
+    "optional": false,
+    "type": "boolean"
+   },
+   "reason": {
+    "optional": false,
+    "type": "string"
+   }
+  }
+ },
+ {
+  "name": "ci.snapshot_changed",
+  "payload": {
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "kind": {
+    "optional": false,
+    "type": "\"pr\" | \"run\""
+   },
+   "url": {
+    "optional": false,
+    "type": "string"
+   }
+  }
+ },
+ {
+  "name": "notification.created",
+  "payload": {
+   "id": {
+    "optional": false,
+    "type": "number"
+   },
+   "task_id": {
+    "optional": false,
+    "type": "number | null"
+   },
+   "run_id": {
+    "optional": false,
+    "type": "number | null"
+   },
+   "type": {
+    "optional": false,
+    "type": "\"session_stopped\" | \"ask_user_question\" | \"session_crashed\" | \"pr_merged\" | \"ci_failed\" | \"auto_start\" | \"morning_warm\" | \"compacted\" | \"research_round\" | \"action_items\" | \"oneshot_failing\" | \"memecho\" | \"extension\" | \"extension_setup\" | \"bulk_approved\" | \"test\""
+   },
+   "title": {
+    "optional": false,
+    "type": "string"
+   },
+   "created_at": {
+    "optional": false,
+    "type": "number"
+   },
+   "read_at": {
+    "optional": false,
+    "type": "number | null"
+   },
+   "orchestratorProjectId": {
+    "optional": false,
+    "type": "number | null"
+   },
+   "action_item_id": {
+    "optional": false,
+    "type": "number | null"
+   },
+   "unread": {
+    "optional": false,
+    "type": "number"
+   },
+   "toast": {
+    "optional": false,
+    "type": "boolean"
+   },
+   "toastSilent": {
+    "optional": false,
+    "type": "boolean"
+   },
+   "toastSound": {
+    "optional": false,
+    "type": "string"
+   }
+  }
+ },
+ {
+  "name": "notification.resolved",
+  "payload": {
+   "ids": {
+    "optional": false,
+    "type": "number[]"
+   },
+   "unread": {
+    "optional": false,
+    "type": "number"
+   },
+   "source": {
+    "optional": true,
+    "type": "\"manager\""
+   }
+  }
+ },
+ {
+  "name": "notification.read",
+  "payload": {
+   "ids": {
+    "optional": false,
+    "type": "number[]"
+   },
+   "unread": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "notification.resurfaced",
+  "payload": {
+   "id": {
+    "optional": false,
+    "type": "number"
+   },
+   "unread": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "manager.decision",
+  "payload": {
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "decision": {
+    "optional": false,
+    "type": "{ id: number; task_id: number; notification_id: number | null; summary: string; manager_session_id: string | null; created_at: number; }"
+   }
+  }
+ },
+ {
+  "name": "manager.decisions_cleared",
+  "payload": {
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "manager.decisions_changed",
+  "payload": {
+   "taskId": {
+    "optional": false,
+    "type": "number"
+   },
+   "decisions": {
+    "optional": false,
+    "type": "Array<{ id: number; task_id: number; notification_id: number | null; summary: string; manager_session_id: string | null; created_at: number; }>"
+   }
+  }
+ },
+ {
+  "name": "oneshot_run.created",
+  "payload": {
+   "id": {
+    "optional": false,
+    "type": "number"
+   },
+   "agentId": {
+    "optional": false,
+    "type": "string"
+   },
+   "taskId": {
+    "optional": false,
+    "type": "number | null"
+   }
+  }
+ },
+ {
+  "name": "notification.silenced",
+  "payload": {
+   "seconds": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "nag.state",
+  "payload": {
+   "playing": {
+    "optional": false,
+    "type": "boolean"
+   },
+   "sound": {
+    "optional": false,
+    "type": "string"
+   },
+   "backgroundOnly": {
+    "optional": false,
+    "type": "boolean"
+   }
+  }
+ },
+ {
+  "name": "stats.dirty",
+  "payload": "Record<string, never>"
+ },
+ {
+  "name": "meet.changed",
+  "payload": "Record<string, never>"
+ },
+ {
+  "name": "auth.requests_changed",
+  "payload": "Record<string, never>"
+ },
+ {
+  "name": "pty.data",
+  "payload": {
+   "runId": {
+    "optional": false,
+    "type": "number"
+   },
+   "data": {
+    "optional": false,
+    "type": "string"
+   },
+   "offset": {
+    "optional": false,
+    "type": "number"
+   }
+  }
+ },
+ {
+  "name": "size.challenge",
+  "payload": {
+   "runId": {
+    "optional": false,
+    "type": "number"
+   },
+   "exceptViewerId": {
+    "optional": true,
+    "type": "string"
+   }
+  }
+ }
+]
