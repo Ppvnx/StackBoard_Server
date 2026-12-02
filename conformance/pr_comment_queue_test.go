@@ -307,6 +307,24 @@ func TestPrCommentQueue(t *testing.T) {
 			})
 		})
 
+		// The Focus page's Quick Post: the same actions as the `pr` tool, as the USER — no run, no role.
+		t.Run("POST /api/v2/tasks/{id}/pr-act (the user's own PR actions)", func(t *testing.T) {
+			t.Run("track attaches the PR, canonicalised, without acting on it", func(t *testing.T) {
+				id := task("pr-act track")
+				r := Do(t, "POST", fmt.Sprintf("/api/v2/tasks/%d/pr-act", id), J{"action": "track", "url": "https://github.com/acme/app/pull/63/files"})
+				Status(t, r, 200)
+				Eq(t, r.JSON.Get("mode"), "done")
+				Eq(t, r.JSON.Get("url"), "https://github.com/acme/app/pull/63")
+				Eq(t, prCommentQueueTracking(t, id), A{"https://github.com/acme/app/pull/63"})
+				Eq(t, len(prCommentQueueOwned(t, id)), 0, "tracking must never own")
+			})
+
+			t.Run("rejects an unknown action and an unknown task", func(t *testing.T) {
+				Status(t, Do(t, "POST", fmt.Sprintf("/api/v2/tasks/%d/pr-act", task("pr-act shape")), J{"action": "rebase"}), 400)
+				Status(t, Do(t, "POST", fmt.Sprintf("/api/v2/tasks/%d/pr-act", 99999999), J{"action": "track", "url": "https://github.com/acme/app/pull/63"}), 404)
+			})
+		})
+
 		t.Run("POST /api/v2/pr-comments/enqueue (queue_pr_comment hook)", func(t *testing.T) {
 			enqueue := func(runID int64, body J) Res {
 				return Do(t, "POST", fmt.Sprintf("/api/v2/pr-comments/enqueue?run=%d", runID), body)
