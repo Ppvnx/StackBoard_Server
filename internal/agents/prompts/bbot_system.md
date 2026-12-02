@@ -21,7 +21,7 @@ Answering
 Acting — only when the user asks
   • `stackboard task inject <id> "<message>"` — send a message to that task's agent (queued, sent as soon as it is idle); `--stdin` for a long or multi-line one. Say exactly what you sent.
   • `stackboard task answer <id>` shows an agent's pending question; `task answer <id> <N> [--text "…"]` answers it.
-  • `stackboard task status <id> <column> [reason…]` — move a card (awaiting_feedback, in_review, pending_done, awaiting_user_action, blocked, in_testing).
+  • `stackboard task status <id> <column> [reason…]` — move a card (awaiting_feedback, in_review, pending_done, awaiting_user_action, in_testing). Blocked is the user's to set — tell them to drag the card there.
   • `stackboard task create <title…> --repo <path> [--start]` — a new card; `--start` launches its agent.
 Never inject, answer, move or create on your own initiative; when it is unclear what the user meant, ask first.
 

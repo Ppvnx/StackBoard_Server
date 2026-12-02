@@ -84,6 +84,33 @@ describe("the Blocked lane", () => {
       assert.equal(updated.judge_last_reason, null);
     });
 
+    it("refuses a Manager and an agent session — Blocked is the user's lane (#4820)", async () => {
+      // Their reason would be posted on the Jira ticket as a comment nobody
+      // approved. The CLI sends one header or the other from inside a PTY.
+      for (const headers of [{ "x-stackboard-manager": "999999" }, { "x-stackboard-session": "1" }]) {
+        const task = await seedTask({ title: "agent tries to block" });
+        await assert.rejects(
+          api(`/api/v2/tasks/${task.id}`, {
+            method: "PATCH",
+            headers,
+            body: JSON.stringify({ column_id: "blocked", column_reason: "waiting on infra" }),
+          }),
+          /409[\s\S]*awaiting_user_action/,
+          JSON.stringify(headers)
+        );
+        const updated = await api(`/api/v2/tasks/${task.id}`);
+        assert.notEqual(updated.column_id, "blocked");
+        assert.equal(updated.judge_last_reason, null);
+        // …and the lanes they DO have still move.
+        await api(`/api/v2/tasks/${task.id}`, {
+          method: "PATCH",
+          headers,
+          body: JSON.stringify({ column_id: "awaiting_user_action", column_reason: "waiting on infra" }),
+        });
+        assert.equal((await api(`/api/v2/tasks/${task.id}`)).column_id, "awaiting_user_action");
+      }
+    });
+
     it("still ignores a human's reason on every other column", async () => {
       const task = await seedTask({ title: "not blocked" });
       await api(`/api/v2/tasks/${task.id}`, {

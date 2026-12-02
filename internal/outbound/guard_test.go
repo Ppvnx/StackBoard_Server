@@ -3,6 +3,7 @@ package outbound
 import (
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -31,6 +32,11 @@ type goldenGuard struct {
 		HostDown string `json:"host_down"`
 	} `json:"reasons"`
 	Texts map[string]string `json:"texts"`
+	Mcp   []struct {
+		Tool  string `json:"tool"`
+		Write bool   `json:"write"`
+		Deny  bool   `json:"deny"`
+	} `json:"mcp"`
 }
 
 var guardSets = map[string]map[string]bool{
@@ -170,5 +176,95 @@ func TestDenyJSONShape(t *testing.T) {
 	b, _ := json.Marshal(Deny("no"))
 	if string(b) != `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"no"}}` {
 		t.Fatalf("deny shape: %s", b)
+	}
+}
+
+// isJiraMcpWrite over the TS corpus: the camelCase/snake_case word split is a lookahead in JS.
+func TestJiraMCPWriteMatchesTypeScript(t *testing.T) {
+	g := loadGolden(t)
+	if len(g.Mcp) < 20 {
+		t.Fatalf("mcp corpus too small: %d", len(g.Mcp))
+	}
+	for _, c := range g.Mcp {
+		if got := IsJiraMCPWrite(c.Tool); got != c.Write {
+			t.Errorf("IsJiraMCPWrite(%q) = %v, TS %v", c.Tool, got, c.Write)
+		}
+		if got := JiraMCPDenyReason(c.Tool, nil) != ""; got != c.Deny {
+			t.Errorf("JiraMCPDenyReason(%q) = %v, TS %v", c.Tool, got, c.Deny)
+		}
+	}
+	if JiraMCPDenyReason("mcp__claude_ai_Atlassian_MCP__createJiraIssue", map[string]bool{"slack": true}) != "" {
+		t.Error("the Jira MCP deny is off with the Jira extension")
+	}
+}
+
+// The Jira guard sees a write kept in a script (#4820): the base, the path and the method were three
+// separate strings in a python file the agent wrote, and the command that ran it was `python3 -I
+// split.py` (test/pr-actions.test.mjs).
+func TestJiraGuardReadsTheScriptsACommandRuns(t *testing.T) {
+	splitPy := strings.Join([]string{
+		"import json, base64, subprocess",
+		"TOK = open('/Users/x/.jira_token').read().strip()",
+		"BASE = 'https://x.atlassian.net/rest/api/3'",
+		"def call(method, path, body=None):",
+		"    cmd = ['curl', '-sS', '-X', method, BASE + path]",
+		"    return subprocess.run(cmd, input=json.dumps(body), capture_output=True, text=True).stdout",
+		"new = call('POST', '/issue', {'fields': {'summary': 'mail'}})",
+		"call('PUT', f'/issue/ABC-1717', {'fields': {'summary': 'email'}})",
+	}, "\n")
+	readPy := strings.Join([]string{
+		"import json, subprocess",
+		"BASE = 'https://x.atlassian.net/rest/api/3'",
+		"out = subprocess.run(['curl', '-s', BASE + '/issue/ABC-1717'], capture_output=True).stdout",
+		"print(json.loads(out)['fields']['summary'])",
+	}, "\n")
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "split.py"), []byte(splitPy), 0o644)
+	os.WriteFile(filepath.Join(dir, "read.py"), []byte(readPy), 0o644)
+	jira := func(r string) bool { return strings.Contains(r, "jira_propose") }
+
+	// Written inline (the heredoc the agent first ran).
+	if r := DirectPostDenyReason("cd "+dir+"\ncat > split.py <<'EOF'\n"+splitPy+"\nEOF\npython3 -I split.py", nil); !jira(r) {
+		t.Errorf("inline heredoc: %q", r)
+	}
+	// Running the file, from the session's cwd or after a cd.
+	for _, c := range [][2]string{
+		{"python3 -I split.py", dir},
+		{"cd " + dir + " && python3 -I split.py", "/"},
+		{"sed -n 5,16p split.py; python3 -I split.py", dir},
+		{"cd " + dir + " && ./split.py", ""},
+	} {
+		if r := DirectPostDenyReason(c[0], nil, c[1]); !jira(r) {
+			t.Errorf("%q in %q: %q", c[0], c[1], r)
+		}
+	}
+	// Other ways to spell a write in code or on a CLI.
+	for _, cmd := range []string{
+		`python3 -c "import requests; requests.post('https://x.atlassian.net/rest/api/3/issue', json={})"`,
+		`node -e "fetch('https://x.atlassian.net/rest/api/3/issue/ABC-1/comment', {method: 'POST', body: b})"`,
+		`curl --json '{"body":"x"}' https://x.atlassian.net/rest/api/3/issue/ABC-1/comment`,
+		`http PUT https://x.atlassian.net/rest/api/3/issue/ABC-1 summary=x`,
+	} {
+		if !IsDirectJiraWriteCommand(cmd) {
+			t.Errorf("not a write: %s", cmd)
+		}
+	}
+	// Reads stay open: a read-only script, a GET, a file only NAMED, a JQL search.
+	for _, cmd := range []string{
+		"python3 read.py", "cat split.py", "git add split.py",
+		`curl -s -u "a@b.com:$T" "https://x.atlassian.net/rest/api/3/issue/ABC-1717?expand=renderedFields" | python3 -c "import json,sys; print(json.load(sys.stdin)['key'])"`,
+		`curl -s -X POST https://x.atlassian.net/rest/api/3/search/jql -d '{"jql":"project=ABC"}'`,
+		`curl -s https://x.atlassian.net/rest/api/3/issue/ABC-1 | grep -F summary; gh pr view 5 --json body,title`,
+	} {
+		if r := DirectPostDenyReason(cmd, nil, dir); r != "" {
+			t.Errorf("a read was denied: %s → %q", cmd, r)
+		}
+	}
+	// No file is read unless the caller passes the cwd; nothing is guarded with Jira off.
+	if r := DirectPostDenyReason("python3 -I split.py", nil); r != "" {
+		t.Errorf("read a file without a cwd: %q", r)
+	}
+	if r := DirectPostDenyReason("python3 -I split.py", map[string]bool{"slack": true, "gmail": true}, dir); r != "" {
+		t.Errorf("guarded Jira with the extension off: %q", r)
 	}
 }

@@ -676,6 +676,16 @@ describe("PR comment review queue", () => {
         body: JSON.stringify({ tool_name: "Read", tool_input: { file_path: "x" } }),
       });
       assert.deepEqual(other.body, { ok: true });
+      // A Jira MCP write is the same door as curl (#4820); a read is not.
+      const mcp = (tool_name) =>
+        req("/api/agent-hooks/PreToolUse?guard=1", {
+          method: "POST",
+          body: JSON.stringify({ tool_name, tool_input: { cloudId: "x", issueIdOrKey: "ABC-1" } }),
+        });
+      const write = await mcp("mcp__claude_ai_Atlassian_MCP__editJiraIssue");
+      assert.equal(write.body.hookSpecificOutput?.permissionDecision, "deny");
+      assert.match(write.body.hookSpecificOutput?.permissionDecisionReason ?? "", /jira_propose/);
+      assert.deepEqual((await mcp("mcp__claude_ai_Atlassian_MCP__getJiraIssue")).body, { ok: true });
     });
 
     it("every session kind's hook file forwards the deny to Claude Code and nothing else", () => {
@@ -686,10 +696,17 @@ describe("PR comment review queue", () => {
         const hooks = JSON.parse(readFileSync(new URL(`../hooks/${file}`, import.meta.url), "utf8")).hooks;
         return hooks.PreToolUse.find((g) => g.matcher === "Bash").hooks[0].command;
       };
+      // …and their MCP calls too, for the Jira MCP deny (task sessions already
+      // forward `mcp__.*` to the report).
+      const mcpHook = (file) => {
+        const hooks = JSON.parse(readFileSync(new URL(`../hooks/${file}`, import.meta.url), "utf8")).hooks;
+        return hooks.PreToolUse.find((g) => g.matcher === "mcp__.*")?.hooks[0].command ?? "";
+      };
       assert.match(bashHook("settings.json"), /agent-hooks\/PreToolUse/);
       assert.match(bashHook("settings.json"), /\| grep -F hookSpecificOutput \|\| true$/);
       for (const file of ["manager-settings.json", "aux-settings.json", "chat-settings.json"]) {
         assert.match(bashHook(file), /agent-hooks\/PreToolUse\?guard=1/, file);
+        assert.equal(mcpHook(file), bashHook(file), file);
         assert.match(bashHook(file), /\| grep -F hookSpecificOutput \|\| true$/, file);
       }
     });

@@ -15,6 +15,15 @@
         ]
       },
       {
+        "matcher": "mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/PreToolUse?guard=1\" 2>/dev/null | grep -F hookSpecificOutput || true"
+          }
+        ]
+      },
+      {
         "matcher": "Bash",
         "hooks": [
           {

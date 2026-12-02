@@ -258,11 +258,6 @@ func adjust(t toolDef, withdrawn map[string]bool, live [][3]string) (string, jso
 		return out
 	}
 	switch t.Name {
-	case "mark_blocked":
-		if withdrawn["jira_propose"] {
-			d = strings.Replace(d, "The reason is posted on the Jira ticket as a comment, so write it for a "+
-				"reader who is not in this session. ", "Write the reason for a reader who is not in this session. ", 1)
-		}
 	case "check_outbound_status":
 		list := listOf(names(func(o [3]string) string {
 			if o[0] == "jira_propose" {

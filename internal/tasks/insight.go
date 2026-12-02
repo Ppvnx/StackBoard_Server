@@ -98,7 +98,7 @@ func (s *Service) States() []TransitionRule {
 		{"ask_user_question_answered", "hook", "PostToolUse:AskUserQuestion", none, col("in_progress"), false, nil,
 			"The user answered, so the lane follows them back to In Progress from wherever it sat — the same move a typed prompt makes, because the agent is running again either way. Fires on submit rather than on Stop, which would hold the lane for the whole post-answer turn."},
 		{"agent_self_declared", "agent", "mcp:mark_*", none, nil, false, nil,
-			"The agent called one of the StackBoard MCP tools — mark_awaiting_user_action, mark_awaiting_feedback, mark_blocked, mark_in_review, mark_in_testing, mark_pending_done — to declare its own column, with a reason. A mark_blocked reason is also commented on the Jira ticket. mark_pending_done is overridden to In Review while a tracked PR is still open."},
+			"The agent called one of the StackBoard MCP tools — mark_awaiting_user_action, mark_awaiting_feedback, mark_in_review, mark_in_testing, mark_pending_done — to declare its own column, with a reason. Blocked is the user's lane: no agent can move a card there. mark_pending_done is overridden to In Review while a tracked PR is still open."},
 		{"judge_verdict", "judge", "Stop", []string{"in_progress"}, nil, false, nil,
 			"The agent stopped with the judge enabled. The judge classifies the last exchange into Awaiting Answers, In Review, In Testing, Awaiting User Action or Pending Done — never In Progress, and never Done."},
 		{"judge_failed", "judge", "Stop", []string{"in_progress"}, col("awaiting_user_action"), false, nil,

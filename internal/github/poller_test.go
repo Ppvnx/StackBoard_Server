@@ -188,6 +188,28 @@ func TestTickWritesOnlyOnChangeAndArmsCIFailure(t *testing.T) {
 	}
 }
 
+// ABC-1588: a session `edit`ed a scanner bot's PR titles, `edit` owns, and the bot's drafts then drove
+// the task. An owned PR a bot opened is demoted to tracked BEFORE anything reads it: no snapshot, no
+// diff, no Auto Start arm. The typename is the only bot signal GraphQL gives, so the full fragment asks.
+func TestBotAuthoredOwnedPRIsDemotedToTracked(t *testing.T) {
+	if !strings.Contains(PRFieldsFull, "author { __typename login }") {
+		t.Fatal("PRFieldsFull no longer asks the author's __typename")
+	}
+	f := newPoller(t, "{}")
+	f.d.Exec(`INSERT INTO task_pr (task_id, url) VALUES (1, ?)`, owned)
+	f.answer(t, strings.Replace(pr("OPEN", "DIRTY", red, ""), `"author":{"login":"me"}`, `"author":{"__typename":"Bot","login":"scanner"}`, 1))
+	if ev := f.tick(t); has(ev, "ci.") != 0 || has(ev, "pr.") != 0 {
+		t.Errorf("a bot PR drove the task: %v", ev)
+	}
+	var ownedN, trackedN, snaps int
+	f.d.QueryRow(`SELECT COUNT(*) FROM task_pr WHERE url = ?`, owned).Scan(&ownedN)
+	f.d.QueryRow(`SELECT COUNT(*) FROM task_tracking_pr WHERE task_id = 1 AND url = ?`, owned).Scan(&trackedN)
+	f.d.QueryRow(`SELECT COUNT(*) FROM pr_snapshot WHERE url = ? AND state IS NOT NULL`, owned).Scan(&snaps)
+	if ownedN != 0 || trackedN != 1 || snaps != 0 {
+		t.Errorf("owned %d tracked %d snapshots %d, want 0 1 0", ownedN, trackedN, snaps)
+	}
+}
+
 func TestCIFailureGates(t *testing.T) {
 	f := newPoller(t, `{"flows":[{"id":"ci_failure","name":"CI failure","enabled":false,"event":"ci.failed_on_pr","steps":[{"ref":{"kind":"event","event":"x"}}]}]}`)
 	f.d.Exec(`INSERT INTO task_pr (task_id, url) VALUES (1, ?)`, owned)

@@ -19,6 +19,7 @@ type fakeHost struct {
 	mu   sync.Mutex
 	reqs []string // "METHOD path body"
 	mgrs []string // each request's x-stackboard-manager
+	sess []string // each request's x-stackboard-session
 	off  []string // extension ids reported enabled:false
 }
 
@@ -139,6 +140,7 @@ func newFakeHost(t *testing.T, off ...string) *fakeHost {
 		h.mu.Lock()
 		h.reqs = append(h.reqs, strings.TrimSpace(r.Method+" "+r.URL.RequestURI()+" "+string(b)))
 		h.mgrs = append(h.mgrs, r.Header.Get("x-stackboard-manager"))
+		h.sess = append(h.sess, r.Header.Get("x-stackboard-session"))
 		h.mu.Unlock()
 		mux.ServeHTTP(w, r)
 	}))

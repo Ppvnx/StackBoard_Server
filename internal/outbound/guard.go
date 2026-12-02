@@ -1,6 +1,8 @@
 package outbound
 
 import (
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -13,7 +15,8 @@ import (
 // passes which destinations are still guarded.
 //
 // Reads always pass: a write is marked by a method or a data flag. The PR half is DERIVED from
-// prclassify.BashAction, never a second list.
+// prclassify.BashAction, never a second list. Only what an agent session sends is judged here; the
+// host's own templated posts and what the user typed in the app never pass through it.
 
 // Guards are the destinations a bundled extension's switch guards (`owns.guards`), each with the queue
 // tool its deny names. A switched-off extension's destination is not guarded at all: its tool is
@@ -25,10 +28,12 @@ const (
 	EmailDenyReason = "StackBoard blocks sending mail directly (the Gmail API's messages.send) from agent sessions. " +
 		"Use the `email_post` MCP tool instead — it queues the reply for the user to approve on the Email page."
 
-	JiraDenyReason = "StackBoard blocks writing to Jira directly (the Jira REST API) from agent sessions. " +
+	JiraDenyReason = "StackBoard blocks writing to Jira directly from agent sessions — the REST API from a shell " +
+		"or a script, or any Jira MCP tool — even when the user asked for the change in this " +
+		"conversation: approving the queued change IS their go-ahead. " +
 		"Use the `jira_propose` MCP tool instead — it queues a title, description, comment, epic, " +
-		"status or whole new ticket for the user to approve. " +
-		"A ticket StackBoard is working changes status by a column move on the board, not an API call."
+		"status or whole new ticket for the user to approve (a split is a `create` plus a `title`/`description`). " +
+		"A ticket StackBoard is working changes status by a column move on the board, not an API call. Reading stays open."
 
 	GithubDenyReason = "StackBoard blocks creating or editing GitHub issues, releases, gists and repos from an " +
 		"agent session — they are published the moment they exist and no one has reviewed them. " +
@@ -87,8 +92,17 @@ var (
 	reSlackMethod = regexp.MustCompile(`slack\.com/api/([a-zA-Z]+(?:\.[a-zA-Z]+)+)`)
 	reEmailSend   = regexp.MustCompile(`gmail\.googleapis\.com/gmail/v1/users/[^/\s]+/(messages/send|drafts/send)`)
 	reJiraPath    = regexp.MustCompile(`(?i)/rest/api/[23]/(issue|issueLink|worklog)`)
+	reJiraBase    = regexp.MustCompile(`/rest/api/[23](?:[^\w.]|$)|api\.atlassian\.com/ex/jira\b`)
+	reJiraWord    = regexp.MustCompile(`(?i)atlassian|jira`)
+	reJiraLeaf    = regexp.MustCompile(`/(?:issue|issueLink|worklog)\b`)
 	reWriteMethod = regexp.MustCompile(`(?i)(?:^|\s)(?:-X|--request|--method)[\s=]*["']?(POST|PUT|PATCH|DELETE)\b`)
-	reDataFlag    = regexp.MustCompile(`(?:^|\s)(?:-d|--data(?:-raw|-binary|-urlencode)?)[\s=]`)
+	reDataFlag    = regexp.MustCompile(`(?:^|\s)(?:-d|--data(?:-raw|-binary|-urlencode)?|--form|--upload-file|--(?:post|body)-(?:data|file))[\s=]`)
+	// curl's `--json '{…}'` / `--json @f`, never `gh … --json body,title` (a read).
+	reJSONFlag  = regexp.MustCompile(`(?:^|\s)--json[\s=]+["'@{]`)
+	reHTTPieCLI = regexp.MustCompile(`\b(?:http|https|xh)\s+(?:POST|PUT|PATCH|DELETE)\b`)
+	// reCodeWrite is CODE_WRITE: a write in CODE rather than on a curl line — a quoted method (`'POST'`,
+	// `method: "PUT"`) or an HTTP client's write call (`requests.post(`).
+	reCodeWrite = regexp.MustCompile("[\"'`](?:POST|PUT|PATCH|DELETE)[\"'`]|\\.(?:post|put|patch)\\s*\\(|\\b(?:requests|httpx|axios|session)\\.delete\\s*\\(")
 
 	hostWritePaths = []*regexp.Regexp{
 		// Every review buffer's approve, an extension's included — and every BULK form of it.
@@ -137,14 +151,172 @@ func IsDirectEmailSendCommand(cmd string) bool { return reEmailSend.MatchString(
 
 // IsDirectJiraWriteCommand: a Jira REST issue/link/worklog path with an explicit write method or body.
 // A GET reads the thread, which is how an agent picks up a ticket.
+//
+// A script spells it in pieces: #4820 split a ticket with `BASE = 'https://x.atlassian.net/rest/api/3'`
+// and `call('POST', '/issue', …)` in a python file, so the base, the path and the method are matched
+// apart — over the command AND the files it runs (ScriptsRunBy, the caller's job).
+//
+// ponytail: what a string match can see — a write in a module the script imports, or a url assembled
+// at runtime, still passes. Airtight needs the network, not the hook.
 func IsDirectJiraWriteCommand(cmd string) bool {
-	return reJiraPath.MatchString(cmd) && hasWriteMethod(cmd)
+	jira := reJiraPath.MatchString(cmd) ||
+		(reJiraBase.MatchString(cmd) && reJiraWord.MatchString(cmd) && reJiraLeaf.MatchString(cmd))
+	return jira && (hasWriteMethod(cmd) || reCodeWrite.MatchString(cmd))
 }
 
 // hasWriteMethod: a write method or a request body — what tells a curl that READS from one that
 // changes. Shared by the Jira and self-approve checks.
 func hasWriteMethod(cmd string) bool {
-	return reWriteMethod.MatchString(cmd) || reDataFlag.MatchString(cmd)
+	return reWriteMethod.MatchString(cmd) || reDataFlag.MatchString(cmd) || reJSONFlag.MatchString(cmd) ||
+		reHTTPieCLI.MatchString(cmd)
+}
+
+var (
+	// reInterpreter: the interpreters whose first non-flag argument is the file they run.
+	reInterpreter = regexp.MustCompile(`^(?:python[\d.]*|node|bun|deno|ruby|perl|php|bash|sh|zsh|tsx|ts-node)$`)
+	reCd          = regexp.MustCompile(`(?:^|[\s;&|(])cd\s+["']?([^\s;&|"')]+)`)
+	reSegment     = regexp.MustCompile(`&&|\|\||[;|\n]`)
+	rePrefixWord  = regexp.MustCompile(`^(?:\w+=.*|env|sudo|time|exec|nohup|command)$`)
+	reScriptExt   = regexp.MustCompile(`\.(?:py|[cm]?js|[cm]?ts|sh|bash|zsh|rb|pl|php)$`)
+)
+
+// ScriptsRunBy is scriptsRunBy: the text of the script files a Bash command RUNS — `python3 -I
+// split.py`, `node x.mjs`, `./x.sh` — so a write kept in a file is judged like one typed on the command
+// line. #4820 wrote split.py in its scratchpad and ran `cd <scratchpad> && python3 -I split.py`.
+//
+// Resolved against the session's cwd ("" = the home directory) and every directory the command `cd`s
+// into. A file merely NAMED (`cat x.py`, `git add x.py`) is not read: only a file that executes can
+// write. Inline code (`-c`, `-e`, a heredoc) is in the command text already.
+func ScriptsRunBy(cmd, cwd string) string {
+	home, _ := os.UserHomeDir()
+	expand := func(p string) string {
+		if p == "~" || strings.HasPrefix(p, "~/") {
+			return home + p[1:]
+		}
+		return p
+	}
+	resolve := func(dir, p string) string {
+		if !filepath.IsAbs(p) {
+			p = filepath.Join(dir, p)
+		}
+		abs, _ := filepath.Abs(p)
+		return abs
+	}
+	base := cwd
+	if base == "" {
+		base = home
+	}
+	dirs := []string{base}
+	for _, m := range reCd.FindAllStringSubmatch(cmd, -1) {
+		dirs = append(dirs, resolve(base, expand(m[1])))
+	}
+	var files []string
+	add := func(f string) {
+		for _, g := range files {
+			if g == f {
+				return
+			}
+		}
+		files = append(files, f)
+	}
+	for _, seg := range reSegment.Split(cmd, -1) {
+		words := strings.Fields(seg)
+		for i, w := range words {
+			if strings.HasPrefix(w, `"`) || strings.HasPrefix(w, "'") {
+				w = w[1:]
+			}
+			if strings.HasSuffix(w, `"`) || strings.HasSuffix(w, "'") {
+				w = w[:len(w)-1]
+			}
+			words[i] = w
+		}
+		i := 0
+		for i < len(words) && rePrefixWord.MatchString(words[i]) {
+			i++
+		}
+		head := ""
+		if i < len(words) {
+			head = words[i]
+		}
+		if reInterpreter.MatchString(head[strings.LastIndex(head, "/")+1:]) {
+			for i++; i < len(words) && (strings.HasPrefix(words[i], "-") || words[i] == "run"); i++ {
+			}
+			if i < len(words) && words[i] != "" {
+				add(words[i])
+			}
+		} else if strings.Contains(head, "/") && reScriptExt.MatchString(head) {
+			add(head)
+		}
+	}
+	var out strings.Builder
+	for _, file := range files {
+		for _, dir := range dirs {
+			path := resolve(dir, expand(file))
+			st, err := os.Stat(path)
+			if err != nil {
+				continue // not in this directory — try the next
+			}
+			if st.Size() > 1_000_000 {
+				break
+			}
+			b, err := os.ReadFile(path)
+			if err != nil {
+				continue
+			}
+			out.WriteString("\n" + string(b))
+			break
+		}
+	}
+	return out.String()
+}
+
+// jiraReadVerbs are the words that make a Jira MCP tool a READ (`getJiraIssue`,
+// `searchJiraIssuesUsingJql`, `jira_get_issue`).
+var jiraReadVerbs = map[string]bool{"get": true, "search": true, "lookup": true, "list": true, "read": true,
+	"fetch": true, "view": true, "find": true}
+
+var (
+	reJiraTool  = regexp.MustCompile(`(?i)jira|atlassian`)
+	reIssueLeaf = regexp.MustCompile(`(?i)jira|issue|worklog`)
+	reUpper     = regexp.MustCompile(`[A-Z]`)
+)
+
+// IsJiraMCPWrite is isJiraMcpWrite: an Atlassian or Jira MCP server's issue tool that is not a read —
+// `createJiraIssue`, `editJiraIssue`, `addCommentToJiraIssue`, a community server's
+// `jira_create_issue`. StackBoard's own server is excluded: `jira_propose` IS the door. Confluence tools
+// are not issue tools, and the document gate (tasks.DocWriteDenyReason) owns them.
+func IsJiraMCPWrite(toolName string) bool {
+	if !strings.HasPrefix(toolName, "mcp__") || strings.HasPrefix(toolName, "mcp__stackboard__") {
+		return false
+	}
+	if !reJiraTool.MatchString(toolName) {
+		return false
+	}
+	leaf := toolName[strings.LastIndex(toolName, "__")+2:]
+	if !reIssueLeaf.MatchString(leaf) {
+		return false
+	}
+	// The leaf's words: split on every non-letter and before every capital (camelCase and snake_case).
+	words := strings.FieldsFunc(reUpper.ReplaceAllString(leaf, "_$0"), func(r rune) bool {
+		return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z')
+	})
+	for _, w := range words {
+		if jiraReadVerbs[strings.ToLower(w)] {
+			return false
+		}
+	}
+	return true
+}
+
+// JiraMCPDenyReason is the deny for a Jira write through an MCP tool, or "". guarded nil = all.
+func JiraMCPDenyReason(toolName string, guarded map[string]bool) string {
+	if guarded == nil {
+		guarded = AllGuarded()
+	}
+	if guarded["jira"] && IsJiraMCPWrite(toolName) {
+		return JiraDenyReason
+	}
+	return ""
 }
 
 // IsSelfApproveCommand: a write to StackBoard's OWN approve or direct-send routes. Host and port are
@@ -183,20 +355,29 @@ func IsDirectGithubPublishCommand(cmd string) bool {
 // Role-independent: Bash is never the door, whoever asks. guarded is the Guards destinations still
 // guarded; nil means all of them (a caller that forgets fails shut). Self-approve stays denied either
 // way. Order: PR → Slack → Gmail → Jira → GitHub publish → self-approve.
-func DirectPostDenyReason(cmd string, guarded map[string]bool) string {
+//
+// cwd is the session's directory. Given (even ""), the scripts the command runs are read too
+// (ScriptsRunBy) and judged with it for Slack, Gmail and Jira — the destinations whose messages an
+// agent WRITES. PR stays command-only; a script that runs `gh pr` is a known gap.
+// ponytail: variadic = TS's optional parameter (undefined reads no file).
+func DirectPostDenyReason(cmd string, guarded map[string]bool, cwd ...string) string {
 	if guarded == nil {
 		guarded = AllGuarded()
 	}
 	if a := prclassify.BashAction(cmd); a != "" {
 		return prclassify.BashDenyReason(a)
 	}
-	if guarded["slack"] && IsDirectSlackPostCommand(cmd) {
+	text := cmd
+	if len(cwd) > 0 {
+		text += ScriptsRunBy(cmd, cwd[0])
+	}
+	if guarded["slack"] && IsDirectSlackPostCommand(text) {
 		return SlackDenyReason
 	}
-	if guarded["gmail"] && IsDirectEmailSendCommand(cmd) {
+	if guarded["gmail"] && IsDirectEmailSendCommand(text) {
 		return EmailDenyReason
 	}
-	if guarded["jira"] && IsDirectJiraWriteCommand(cmd) {
+	if guarded["jira"] && IsDirectJiraWriteCommand(text) {
 		return JiraDenyReason
 	}
 	if IsDirectGithubPublishCommand(cmd) {

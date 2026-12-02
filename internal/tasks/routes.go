@@ -105,6 +105,12 @@ func (s *Service) callingManager(r *http.Request) *caller {
 	return c
 }
 
+// callingAgentSession is shared.ts callingAgentSession: the `stackboard` CLI run inside a task's, an aux
+// pane's or a chat's PTY sends x-stackboard-session. A Manager is told apart by callingManager.
+func callingAgentSession(r *http.Request) bool {
+	return len(r.Header.Values("x-stackboard-session")) > 0
+}
+
 // refuseIfPreempted: a Manager the user preempted gets 409 — checked before any write.
 func refuseIfPreempted(c *caller) error {
 	if c != nil && c.voided {
@@ -366,7 +372,7 @@ func (s *Service) patchRoute(r *http.Request) (any, error) {
 		if b.ColumnReason != nil {
 			reason = *b.ColumnReason
 		}
-		if err := s.moveToColumn(ctx, id, *b.ColumnID, reason, mgr); err != nil {
+		if err := s.moveToColumn(ctx, id, *b.ColumnID, reason, mgr, callingAgentSession(r)); err != nil {
 			return nil, err
 		}
 	}
@@ -437,9 +443,18 @@ func (s *Service) pinLauncher(ctx context.Context, id int64, raw *string) error 
 // card in in_testing without a live background task; a NON-manager move preempts Managers on the
 // task; a Manager move stamps the verdict (source manager); a user's reason on a move into blocked is
 // stamped too (source user); done stops the live run; Jira mirrors the move (fire-and-forget).
-func (s *Service) moveToColumn(ctx context.Context, id int64, column, reason string, mgr *caller) error {
+//
+// Blocked is the USER's lane alone: a Manager or an agent session is refused, because its reason would
+// reach the ticket as a comment nobody approved (#4820). They have Awaiting User Action and Awaiting
+// Answers.
+func (s *Service) moveToColumn(ctx context.Context, id int64, column, reason string, mgr *caller, agent bool) error {
 	if !columns.Valid(column) {
 		return api.Invalid("column_id is not a column", nil)
+	}
+	if column == "blocked" && (mgr != nil || agent) {
+		return api.Conflict("only the user moves a card to blocked — use awaiting_user_action (the user can do the " +
+			"next step, or chase what it waits on; say what in the reason) or awaiting_feedback " +
+			"(you asked them something)")
 	}
 	if mgr != nil && column == "in_testing" {
 		live, err := s.liveBgTask(ctx, id)

@@ -63,37 +63,6 @@
    }
   },
   {
-   "name": "mark_blocked",
-   "args": {
-    "reason": "upstream"
-   },
-   "reply": {
-    "status": 200,
-    "body": {
-     "ok": true
-    }
-   },
-   "requests": [
-    {
-     "method": "POST",
-     "url": "/api/agent-hooks/AgentState?run=42",
-     "body": {
-      "cwd": "{CWD}",
-      "state": "blocked",
-      "reason": "upstream"
-     }
-    }
-   ],
-   "result": {
-    "content": [
-     {
-      "type": "text",
-      "text": "Task state set to blocked: upstream"
-     }
-    ]
-   }
-  },
-  {
    "name": "mark_in_review",
    "args": {
     "reason": "PR #1"
@@ -210,44 +179,6 @@
       "text": "Task state set to pending_done: done"
      }
     ]
-   }
-  },
-  {
-   "name": "mark_blocked",
-   "args": {
-    "reason": ""
-   },
-   "reply": {
-    "status": 200,
-    "body": {}
-   },
-   "requests": [],
-   "result": {
-    "content": [
-     {
-      "type": "text",
-      "text": "MCP error -32602: Input validation error: Invalid arguments for tool mark_blocked: Too small: expected string to have >=1 characters at reason"
-     }
-    ],
-    "isError": true
-   }
-  },
-  {
-   "name": "mark_blocked",
-   "args": {},
-   "reply": {
-    "status": 200,
-    "body": {}
-   },
-   "requests": [],
-   "result": {
-    "content": [
-     {
-      "type": "text",
-      "text": "MCP error -32602: Input validation error: Invalid arguments for tool mark_blocked: Invalid input: expected string, received undefined at reason"
-     }
-    ],
-    "isError": true
    }
   },
   {

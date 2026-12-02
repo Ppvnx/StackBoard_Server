@@ -140,6 +140,18 @@ func TestManagerMoves(t *testing.T) {
 	if preempted != 0 {
 		t.Error("a Manager's own move preempted it")
 	}
+	// Blocked is the user's lane (#4820): a Manager and an agent session are refused, their lanes still move.
+	for _, h := range [][]string{mgr, {"x-stackboard-session", "1"}} {
+		code, body := call(t, mux, "PATCH", "/api/v2/tasks/1", `{"column_id":"blocked","column_reason":"waiting on infra"}`, h...)
+		if msg, _ := body["error"].(map[string]any)["message"].(string); code != 409 || !strings.Contains(msg, "awaiting_user_action") {
+			t.Errorf("%v blocked move: %d %v", h, code, body)
+		}
+		if code, body := call(t, mux, "PATCH", "/api/v2/tasks/1", `{"column_id":"awaiting_user_action"}`, h...); code != 200 ||
+			body["column_id"] != "awaiting_user_action" {
+			t.Errorf("%v awaiting_user_action move: %d %v", h, code, body)
+		}
+	}
+	preempted = 0
 	if code, body := call(t, mux, "PATCH", "/api/v2/tasks/1", `{"column_id":"blocked","column_reason":" waiting on infra "}`); code != 200 ||
 		body["judge_last_source"] != "user" || body["judge_last_reason"] != "waiting on infra" || preempted != 1 {
 		t.Errorf("user blocked move: %d %v preempted=%d", code, body, preempted)

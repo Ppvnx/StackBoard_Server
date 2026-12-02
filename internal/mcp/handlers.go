@@ -21,7 +21,7 @@ type handler = func(context.Context, map[string]any) *sdk.CallToolResult
 // handlers are the tools' relays, by name — each the TS handler's request and its result wording.
 func (h *relay) handlers() map[string]handler {
 	m := map[string]handler{}
-	for _, st := range []string{"awaiting_user_action", "awaiting_feedback", "blocked", "in_review", "in_testing", "obsolete", "pending_done"} {
+	for _, st := range []string{"awaiting_user_action", "awaiting_feedback", "in_review", "in_testing", "obsolete", "pending_done"} {
 		m["mark_"+st] = h.markState(st)
 	}
 

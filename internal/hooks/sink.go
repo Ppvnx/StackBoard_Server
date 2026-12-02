@@ -67,9 +67,13 @@ type Trace struct {
 // Seams are the sink's calls into subsystems ported elsewhere. Every one is optional: nil skips that
 // side effect, exactly as if the subsystem had nothing to do.
 type Seams struct {
-	// OutboundDeny is directPostDenyReason(cmd, guardedNow()) (github-outbound's outbound guard): the
-	// deny reason for a direct PR comment / Slack post / mail send, "" to let it run.
-	OutboundDeny func(command string) string
+	// OutboundDeny is directPostDenyReason(cmd, guardedNow(), cwd) (github-outbound's outbound guard):
+	// the deny reason for a direct PR comment / Slack post / mail send / Jira write — the scripts the
+	// command runs from cwd included — "" to let it run.
+	OutboundDeny func(command, cwd string) string
+	// JiraMCPDeny is jiraMcpDenyReason(tool, guardedNow()): a Jira MCP tool that writes is the same door
+	// as a curl to the REST API. "" lets it run.
+	JiraMCPDeny func(toolName string) string
 	// PR is the PR classifier (the PostToolUse backstop attach). nil: no backstop.
 	PR *PRActions
 	// Notify is createNotification; nil result = nothing filed (deduped, off).
@@ -223,8 +227,9 @@ func (h *Sink) rememberCodexSession(runID int64, sessionID string) string {
 	return prev
 }
 
-// agentStates are the columns a mark_* MCP tool may put a task in.
-var agentStates = []string{"awaiting_user_action", "awaiting_feedback", "blocked", "in_review", "in_testing", "pending_done", "obsolete"}
+// agentStates are the columns a mark_* MCP tool may put a task in. Never `blocked`: that lane is the
+// USER's — its reason is posted on the Jira ticket, and an agent's would be an unapproved comment (#4820).
+var agentStates = []string{"awaiting_user_action", "awaiting_feedback", "in_review", "in_testing", "pending_done", "obsolete"}
 
 // waitingTypes are the "agent is waiting on you" rows a user act resolves.
 var waitingTypes = []string{"session_stopped", "ask_user_question", "compacted", "session_crashed"}
@@ -266,10 +271,18 @@ func (h *Sink) Handle(ctx context.Context, event string, q url.Values, body []by
 	// `?guard=1`: a non-task session (Manager, aux, chat) wants only the outbound guard. Never fall
 	// through to the cwd lookup — a chat in a repo root would resolve to a task and move it.
 	if q.Has("guard") {
-		if event == "PreToolUse" && toolName == "Bash" && h.d.OutboundDeny != nil {
-			if reason := h.d.OutboundDeny(command); reason != "" {
-				return denyJSON(reason)
+		reason := ""
+		switch {
+		case event != "PreToolUse":
+		case toolName == "Bash":
+			if h.d.OutboundDeny != nil {
+				reason = h.d.OutboundDeny(command, p.str("cwd"))
 			}
+		case h.d.JiraMCPDeny != nil:
+			reason = h.d.JiraMCPDeny(toolName)
+		}
+		if reason != "" {
+			return denyJSON(reason)
 		}
 		return okOnly
 	}
@@ -743,7 +756,7 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 		}
 		// Agent-authored PR comments, Slack posts and mail go through the review queues.
 		if x.d.OutboundDeny != nil {
-			if reason := x.d.OutboundDeny(command); reason != "" {
+			if reason := x.d.OutboundDeny(command, cwd); reason != "" {
 				return denyJSON(reason)
 			}
 		}
@@ -757,6 +770,13 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 
 	// A write to a document the user has not switched to "write" (Bash curl or a doc-surface MCP tool).
 	if event == "PreToolUse" {
+		// A Jira MCP tool that writes (`createJiraIssue`, `editJiraIssue`, …) — the same door as a curl
+		// to the REST API, so the same deny.
+		if x.d.JiraMCPDeny != nil {
+			if deny := x.d.JiraMCPDeny(toolName); deny != "" {
+				return denyJSON(deny)
+			}
+		}
 		if deny, _ := x.d.Tasks.DocWriteDenyReason(ctx, task.ID, toolName, p.raw["tool_input"], cwd); deny != "" {
 			return denyJSON(deny)
 		}
@@ -1049,6 +1069,11 @@ func (x *hook) primaryRepo() *repos.Repo {
 func (x *hook) agentState(isChild bool) {
 	ctx, task, p := x.ctx, x.task, x.p
 	requested := jsTrim(p.str("state"))
+	// A session started before `mark_blocked` was withdrawn still has the tool: its call lands in the
+	// lane the user can act on, with no Jira comment. ponytail: drop once no session predates 2026-11-26.
+	if requested == "blocked" {
+		requested = "awaiting_user_action"
+	}
 	reason := jsTrim(p.str("reason"))
 	if reason == "" {
 		reason = "no reason given"
@@ -1074,7 +1099,9 @@ func (x *hook) agentState(isChild bool) {
 	}
 	x.log.write("event", x.event, "taskId", task.ID, "transition", task.ColumnID+" → "+target, "reason", reason, "override", override)
 	_ = x.d.Tasks.RecordVerdict(ctx, task.ID, target, why, "agent")
-	x.transition(target, jsTrim(p.str("reason"))) // `blocked` carries the reason on to Jira
+	// Every agent lane mirrors to Jira as a bare status change; only `blocked` (the user's) carries a
+	// comment (jira.OnColumnChange).
+	x.transition(target, jsTrim(p.str("reason")))
 	// A zero-human child parked on the user would halt the cascade silently: ping.
 	if isChild && target == "awaiting_user_action" {
 		x.notify("auto_start", task.JiraKey+" needs you: "+slice16(reason, 200), false)

@@ -359,6 +359,20 @@ describe("D7: the machine flows still drive the board", () => {
     assert.equal(await column(), "in_review", "an unknown state must be a no-op");
   });
 
+  it("lands an old session's mark_blocked in Awaiting User Action — Blocked is the user's lane", async () => {
+    // `mark_blocked` is withdrawn: its reason was posted on the Jira ticket, an
+    // LLM-written comment nobody approved (#4820). A session started before
+    // still has the tool, so its call must land where the user can act.
+    const res = await fetch(
+      `${BASE_URL}/api/agent-hooks/AgentState?run=${fixture.runId}`,
+      json({ state: "blocked", reason: "waiting on the platform team" })
+    );
+    assert.equal(res.status, 200);
+    assert.equal(await column(), "awaiting_user_action");
+    const task = await api(`/api/v2/tasks/${fixture.task.id}`);
+    assert.match(task.judge_last_reason, /waiting on the platform team/);
+  });
+
   it("records the statusline's context report on the run", async () => {
     const before = (await api(`/api/v2/runs/${fixture.runId}`)).context_tokens;
     const tokens = (before ?? 0) + 12_345;

@@ -42,7 +42,7 @@ const (
 
 // PRFieldsFull is everything an OWNED PR drives.
 const PRFieldsFull = `number state title mergedAt closedAt reviewDecision mergeable mergeStateStatus isDraft
-           author { login }
+           author { __typename login }
            labels(first: 20) { nodes { name color } }
            reviews(first: 50) { nodes { author { __typename login } state body submittedAt } }
            comments(first: 50) { nodes { author { __typename login } body createdAt } }
@@ -135,6 +135,7 @@ type ghPR struct {
 	MergedAt         *string
 	ClosedAt         *string
 	Author           *string
+	AuthorType       *string // the author's __typename ("Bot" for a GitHub App): what demotes an owned bot PR
 	IsDraft          *bool
 	ReviewDecision   *string
 	Mergeable        *string
@@ -160,19 +161,17 @@ func (a *rawActor) author() *Author {
 }
 
 type rawPR struct {
-	Number           *int64  `json:"number"`
-	State            *string `json:"state"`
-	Title            *string `json:"title"`
-	MergedAt         *string `json:"mergedAt"`
-	ClosedAt         *string `json:"closedAt"`
-	ReviewDecision   *string `json:"reviewDecision"`
-	Mergeable        *string `json:"mergeable"`
-	MergeStateStatus *string `json:"mergeStateStatus"`
-	IsDraft          *bool   `json:"isDraft"`
-	Author           *struct {
-		Login *string `json:"login"`
-	} `json:"author"`
-	Labels *struct {
+	Number           *int64    `json:"number"`
+	State            *string   `json:"state"`
+	Title            *string   `json:"title"`
+	MergedAt         *string   `json:"mergedAt"`
+	ClosedAt         *string   `json:"closedAt"`
+	ReviewDecision   *string   `json:"reviewDecision"`
+	Mergeable        *string   `json:"mergeable"`
+	MergeStateStatus *string   `json:"mergeStateStatus"`
+	IsDraft          *bool     `json:"isDraft"`
+	Author           *rawActor `json:"author"`
+	Labels           *struct {
 		Nodes []struct {
 			Name  *string `json:"name"`
 			Color *string `json:"color"`
@@ -226,7 +225,7 @@ func (r *rawPR) flatten(ignore map[string]bool) ghPR {
 		IsDraft: r.IsDraft, ReviewDecision: r.ReviewDecision, Mergeable: r.Mergeable, MergeStateStatus: r.MergeStateStatus,
 		Labels: []ghLabel{}, Reviews: []Review{}, Comments: []Comment{}}
 	if r.Author != nil && r.Author.Login != nil && *r.Author.Login != "" {
-		pr.Author = r.Author.Login
+		pr.Author, pr.AuthorType = r.Author.Login, r.Author.Typename
 	}
 	if r.Commits != nil && len(r.Commits.Nodes) > 0 && r.Commits.Nodes[0].Commit != nil {
 		c := r.Commits.Nodes[0].Commit
@@ -673,6 +672,17 @@ func (p *Poller) TickPRs(ctx context.Context, logf func(string)) error {
 	for _, row := range candidates {
 		pr, ok := fetched[row.URL]
 		if !ok {
+			continue
+		}
+		// A PR a bot opened (a scanner's drafts, dependabot…) is never the task's deliverable, whatever the
+		// task did to it: `edit` is an OWNING action (prclassify), so a session fixing a bot PR's title came
+		// to own it — then got woken by its CI and reviews and moved by its merge. Demote it to tracked
+		// before it drives anything; every attach path (the `pr` tool, the hook backstop, the manual
+		// attach) lands in this loop.
+		if deref(pr.AuthorType) == "Bot" {
+			_ = p.Tasks.RemoveTaskPR(ctx, row.TaskID, row.URL)
+			_, _ = p.Tasks.AttachPR(ctx, row.TaskID, row.URL, "tracked", nil)
+			logf(fmt.Sprintf("Demoted %s on task #%d to tracked — a bot opened it.", row.URL, row.TaskID))
 			continue
 		}
 		snap := snaps[row.URL]

@@ -129,7 +129,7 @@ func TestResponsesAreTheGrepContract(t *testing.T) {
 // ?guard=1 answers the outbound guard and NEVER resolves a task from cwd.
 func TestGuardNeverTouchesATask(t *testing.T) {
 	f := newFixture(t, `{}`)
-	f.sink.d.OutboundDeny = func(cmd string) string {
+	f.sink.d.OutboundDeny = func(cmd, _ string) string {
 		if strings.HasPrefix(cmd, "gh pr comment") {
 			return "use queue_pr_comment"
 		}
@@ -142,6 +142,41 @@ func TestGuardNeverTouchesATask(t *testing.T) {
 	}
 	if got := string(f.sink.Handle(context.Background(), "PreToolUse", q, []byte(`{"tool_name":"Bash","tool_input":{"command":"ls"}}`))); got != `{"ok":true}` {
 		t.Errorf("guard allow carries no decision: %s", got)
+	}
+	// A non-Bash tool is asked of the Jira MCP deny, with the payload's cwd never read.
+	f.sink.d.JiraMCPDeny = func(tool string) string {
+		if tool == "mcp__jira__jira_create_issue" {
+			return "use jira_propose"
+		}
+		return ""
+	}
+	if got := string(f.sink.Handle(context.Background(), "PreToolUse", q, []byte(`{"tool_name":"mcp__jira__jira_create_issue","cwd":"/"}`))); got != string(denyJSON("use jira_propose")) {
+		t.Errorf("guard Jira MCP deny: %s", got)
+	}
+	if got := string(f.sink.Handle(context.Background(), "PostToolUse", q, []byte(`{"tool_name":"mcp__jira__jira_create_issue"}`))); got != `{"ok":true}` {
+		t.Errorf("only PreToolUse is guarded: %s", got)
+	}
+}
+
+// A task session's PreToolUse checks the Jira MCP deny (before the doc gate) and hands the Bash deny
+// the payload's cwd.
+func TestTaskSessionJiraMCPDenyAndCwd(t *testing.T) {
+	f := newFixture(t, `{}`)
+	_, run := f.card("in_progress")
+	var gotCwd string
+	f.sink.d.OutboundDeny = func(_, cwd string) string { gotCwd = cwd; return "" }
+	f.sink.d.JiraMCPDeny = func(tool string) string {
+		if strings.Contains(tool, "editJiraIssue") {
+			return "use jira_propose"
+		}
+		return ""
+	}
+	if got := f.hook("PreToolUse", run, `{"tool_name":"mcp__claude_ai_Atlassian_MCP__editJiraIssue","tool_input":{}}`); got != string(denyJSON("use jira_propose")) {
+		t.Errorf("task Jira MCP deny: %s", got)
+	}
+	f.hook("PreToolUse", run, `{"tool_name":"Bash","cwd":"/tmp/wt","tool_input":{"command":"python3 x.py"}}`)
+	if gotCwd != "/tmp/wt" {
+		t.Errorf("the Bash deny got cwd %q", gotCwd)
 	}
 }
 
@@ -243,9 +278,10 @@ func TestAgentState(t *testing.T) {
 	if c := f.task(task).ColumnID; c != "in_progress" {
 		t.Fatalf("an invalid state moved the card to %s", c)
 	}
+	// Blocked is the user's lane (#4820): an old session's mark_blocked lands in Awaiting User Action.
 	f.hook("AgentState", run, `{"state":"blocked","reason":"  needs a secret  "}`)
 	tk := f.task(task)
-	if tk.ColumnID != "blocked" || deref(tk.JudgeLastSource) != "agent" || deref(tk.JudgeLastReason) != "needs a secret" {
+	if tk.ColumnID != "awaiting_user_action" || deref(tk.JudgeLastSource) != "agent" || deref(tk.JudgeLastReason) != "needs a secret" {
 		t.Errorf("blocked: %s %v %v", tk.ColumnID, deref(tk.JudgeLastSource), deref(tk.JudgeLastReason))
 	}
 	// A zero-human child parked on the user pings.

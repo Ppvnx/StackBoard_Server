@@ -810,8 +810,11 @@ func New(cfg Config) (http.Handler, error) {
 		PTY: h.Runs, Queue: h.Queue, BgTasks: h.BgTasks, Subagents: h.Subagents, Cache: cache,
 		LogPath: filepath.Join(filepath.Dir(paths.DB()), "logs", "hooks.jsonl"),
 		Seams: hooks.Seams{
-			OutboundDeny: func(cmd string) string { return outbound.DirectPostDenyReason(cmd, seams.Guarded(extHost)) },
-			PR:           PRActions(),
+			OutboundDeny: func(cmd, cwd string) string {
+				return outbound.DirectPostDenyReason(cmd, seams.Guarded(extHost), cwd)
+			},
+			JiraMCPDeny: func(tool string) string { return outbound.JiraMCPDenyReason(tool, seams.Guarded(extHost)) },
+			PR:          PRActions(),
 			Notify: func(n hooks.Notification) *hooks.NotificationRef {
 				row := notify.Create(context.Background(), notify.Opts{Category: n.Type, TaskID: n.TaskID, RunID: n.RunID, Title: n.Title})
 				if row == nil {

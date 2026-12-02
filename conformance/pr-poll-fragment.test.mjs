@@ -84,4 +84,18 @@ describe("PR poll fragments", () => {
       }
     }
   });
+
+  it("an owned PR a bot opened is demoted to tracked before it drives anything", () => {
+    // ABC-1588: a session `edit`ed two scanner-bot PRs' titles, `edit` owns,
+    // and the bot's drafts then drove the task. The typename is the only bot
+    // signal GraphQL gives (login has no `[bot]`), so the fragment must ask it.
+    assert.match(fragment("PR_FIELDS_FULL"), /author \{ __typename login \}/);
+    const tick = fn("tickPrs");
+    const demote = tick.indexOf('pr.author?.__typename === "Bot"');
+    assert.ok(demote > 0, "tickPrs no longer demotes a bot-authored owned PR");
+    assert.match(tick.slice(demote), /^[^]*?removeTaskPr\([^]*?attachPr\([^)]*"tracked"\)[^]*?continue;/);
+    for (const driver of ["writePrSnapshot(", "diffPr(", "redByTask.set"]) {
+      assert.ok(tick.indexOf(driver) > demote, `${driver} runs before the bot demotion`);
+    }
+  });
 });

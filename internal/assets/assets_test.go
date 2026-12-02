@@ -13,14 +13,15 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
 )
 
-// The scripts sessions exec are the TypeScript host's own, unchanged (its tree at 45165a2e). A
-// change here is a deliberate re-sync, never an edit.
+// The scripts sessions exec are the TypeScript host's own, unchanged (its tree at 45165a2e; the MCP
+// server re-synced at 210894a5, mark_blocked withdrawn). A change here is a deliberate re-sync, never an
+// edit.
 var upstream = map[string]string{
 	"hooks/statusline-command.sh":                   "453579fb35fdb17016522f11f03e8d20b0a7d0fbb597dab80c1e2a0869f178e0",
 	"hooks/statusline-command.mjs":                  "da4925a8efaffc6555dcc8c272db9e7959beb516b74c1e4cb3c5f8f3ad0c801d",
 	"hooks/agy-hook.mjs":                            "1355c75e39ebda399372c9ce79272bfb12863182857a04f1bd52e4daf191700a",
 	"hooks/pi-extension.mjs":                        "0a08b4eb7017c61296ca49794283f9e799aae8134a1465d2475002774d959e62",
-	"mcp-servers/agent-state/server.standalone.mjs": "5752a12ccd57c237e32563191392a6983e5dd969d2aec63fc0f6a61050bae9ca",
+	"mcp-servers/agent-state/server.standalone.mjs": "0344e9f1db682672649a61979c2c691e06b254f26f645d3e47a3b6a3869a4653",
 }
 
 func TestFilesAreTheTypeScriptRuntimeTree(t *testing.T) {

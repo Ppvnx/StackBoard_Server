@@ -26,8 +26,11 @@ import {
   isDirectJiraWriteCommand,
   isDirectPrCommentCommand,
   isDirectSlackPostCommand,
+  isJiraMcpWrite,
   isSelfApproveCommand,
+  jiraMcpDenyReason,
 } from "../lib/outbound_guard.ts";
+import os from "node:os";
 
 describe("prBashAction — what a shell command would do to a PR", () => {
   const WRITES = [
@@ -382,6 +385,114 @@ describe("the Jira half of the guard — a write is denied, a read is not", () =
       assert.equal(isDirectJiraWriteCommand(cmd), false, cmd);
       assert.equal(directPostDenyReason(cmd), null, cmd);
     }
+  });
+});
+
+describe("the Jira guard sees a write kept in a script (#4820, ABC-1717)", () => {
+  // The split that reached Jira with no approval: the base, the path and the
+  // method were three separate strings in a python file the agent wrote, and
+  // the command that ran it was `python3 -I split.py`.
+  const SPLIT_PY = [
+    "import json, base64, subprocess",
+    "TOK = open('/Users/x/.jira_token').read().strip()",
+    "BASE = 'https://x.atlassian.net/rest/api/3'",
+    "def call(method, path, body=None):",
+    "    cmd = ['curl', '-sS', '-X', method, BASE + path]",
+    "    return subprocess.run(cmd, input=json.dumps(body), capture_output=True, text=True).stdout",
+    "new = call('POST', '/issue', {'fields': {'summary': 'mail'}})",
+    "call('PUT', f'/issue/ABC-1717', {'fields': {'summary': 'email'}})",
+  ].join("\n");
+  const READ_PY = [
+    "import json, subprocess",
+    "BASE = 'https://x.atlassian.net/rest/api/3'",
+    "out = subprocess.run(['curl', '-s', BASE + '/issue/ABC-1717'], capture_output=True).stdout",
+    "print(json.loads(out)['fields']['summary'])",
+  ].join("\n");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sb-guard-"));
+  fs.writeFileSync(path.join(dir, "split.py"), SPLIT_PY);
+  fs.writeFileSync(path.join(dir, "read.py"), READ_PY);
+
+  it("denies the script when it is written inline (the heredoc the agent first ran)", () => {
+    const cmd = `cd ${dir}\ncat > split.py <<'EOF'\n${SPLIT_PY}\nEOF\npython3 -I split.py`;
+    assert.match(directPostDenyReason(cmd) ?? "", /jira_propose/);
+  });
+
+  it("denies running the file, from the session's cwd or after a cd", () => {
+    for (const [cmd, cwd] of [
+      ["python3 -I split.py", dir],
+      [`cd ${dir} && python3 -I split.py`, "/"],
+      [`sed -n 5,16p split.py; python3 -I split.py`, dir],
+      [`cd ${dir} && ./split.py`, null],
+    ]) {
+      assert.match(directPostDenyReason(cmd, undefined, cwd) ?? "", /jira_propose/, cmd);
+    }
+  });
+
+  it("other ways to spell a write in code or on a CLI", () => {
+    for (const cmd of [
+      `python3 -c "import requests; requests.post('https://x.atlassian.net/rest/api/3/issue', json={})"`,
+      `node -e "fetch('https://x.atlassian.net/rest/api/3/issue/ABC-1/comment', {method: 'POST', body: b})"`,
+      `curl --json '{"body":"x"}' https://x.atlassian.net/rest/api/3/issue/ABC-1/comment`,
+      `http PUT https://x.atlassian.net/rest/api/3/issue/ABC-1 summary=x`,
+    ]) {
+      assert.ok(isDirectJiraWriteCommand(cmd), cmd);
+    }
+  });
+
+  it("leaves reads alone — a read-only script, a GET, a file only NAMED, a JQL search", () => {
+    for (const [cmd, cwd] of [
+      ["python3 read.py", dir],
+      ["cat split.py", dir],
+      ["git add split.py", dir],
+      [`curl -s -u "a@b.com:$T" "https://x.atlassian.net/rest/api/3/issue/ABC-1717?expand=renderedFields" | python3 -c "import json,sys; print(json.load(sys.stdin)['key'])"`, dir],
+      [`curl -s -X POST https://x.atlassian.net/rest/api/3/search/jql -d '{"jql":"project=ABC"}'`, dir],
+      [`curl -s https://x.atlassian.net/rest/api/3/issue/ABC-1 | grep -F summary; gh pr view 5 --json body,title`, dir],
+    ]) {
+      assert.equal(directPostDenyReason(cmd, undefined, cwd), null, cmd);
+    }
+  });
+
+  it("reads no file unless the caller passes the cwd", () => {
+    assert.equal(directPostDenyReason("python3 -I split.py"), null);
+  });
+
+  it("does not guard Jira when the Jira extension is off", () => {
+    assert.equal(directPostDenyReason("python3 -I split.py", new Set(["slack", "gmail"]), dir), null);
+  });
+});
+
+describe("a Jira MCP tool that writes is the same door", () => {
+  it("denies the Atlassian and community write tools", () => {
+    for (const name of [
+      "mcp__claude_ai_Atlassian_MCP__createJiraIssue",
+      "mcp__claude_ai_Atlassian_Rovo__editJiraIssue",
+      "mcp__claude_ai_Atlassian_MCP__addCommentToJiraIssue",
+      "mcp__claude_ai_Atlassian_MCP__createIssueLink",
+      "mcp__jira__jira_create_issue",
+    ]) {
+      assert.ok(isJiraMcpWrite(name), name);
+      assert.match(jiraMcpDenyReason(name) ?? "", /jira_propose/, name);
+    }
+  });
+
+  it("leaves reads, Confluence, GitHub and StackBoard's own door alone", () => {
+    for (const name of [
+      "mcp__claude_ai_Atlassian_MCP__getJiraIssue",
+      "mcp__claude_ai_Atlassian_MCP__searchJiraIssuesUsingJql",
+      "mcp__claude_ai_Atlassian_MCP__lookupJiraAccountId",
+      "mcp__jira__jira_get_issue",
+      "mcp__claude_ai_Atlassian_MCP__createConfluencePage",
+      "mcp__claude_ai_Atlassian_MCP__atlassianUserInfo",
+      "mcp__github__create_issue",
+      "mcp__stackboard__jira_propose",
+      "Bash",
+    ]) {
+      assert.equal(isJiraMcpWrite(name), false, name);
+    }
+  });
+
+  it("is off with the Jira extension", () => {
+    assert.equal(jiraMcpDenyReason("mcp__claude_ai_Atlassian_MCP__createJiraIssue", new Set(["slack"])), null);
   });
 });
 

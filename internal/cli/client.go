@@ -26,6 +26,11 @@ func (c *cli) request(ctx context.Context, method, path string, body any, manage
 	if id := c.env("STACKBOARD_MANAGER_ID"); manager && id != "" {
 		req.Header.Set("x-stackboard-manager", id)
 	}
+	// Any other StackBoard session (a task's agent, an aux pane, a chat) says so too, so the host can keep
+	// the user's lane (`blocked`) for the user.
+	if manager && (c.env("STACKBOARD_RUN_ID") != "" || c.env("STACKBOARD_AUX_ID") != "" || c.env("STACKBOARD_CHAT_ID") != "") {
+		req.Header.Set("x-stackboard-session", "1")
+	}
 	res, err := c.http.Do(req)
 	if err != nil {
 		return nil, nil, err

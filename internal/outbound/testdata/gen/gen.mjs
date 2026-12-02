@@ -69,6 +69,18 @@ const CMDS = [
   `curl -s "https://x.atlassian.net/rest/api/3/issue/ABC-1257/comment"`, `curl -X POST https://example.com/rest/api/3/thing`,
   `curl -X post https://x.atlassian.net/REST/API/3/ISSUELINK -d x`, `curl https://x/rest/api/3/worklog --data-urlencode a=b`,
   `curl https://x/rest/api/3/issue/A-1 -dfoo`, `curl https://x/rest/api/3/issue/A-1 --data-binary=@f`,
+  // jira: a write spelled in code or by another CLI (#4820)
+  `cd /tmp/s\ncat > split.py <<'EOF'\nBASE = 'https://x.atlassian.net/rest/api/3'\nnew = call('POST', '/issue', {})\nEOF\npython3 -I split.py`,
+  `python3 -c "import requests; requests.post('https://x.atlassian.net/rest/api/3/issue', json={})"`,
+  `node -e "fetch('https://x.atlassian.net/rest/api/3/issue/ABC-1/comment', {method: 'POST', body: b})"`,
+  `curl --json '{"body":"x"}' https://x.atlassian.net/rest/api/3/issue/ABC-1/comment`,
+  `http PUT https://x.atlassian.net/rest/api/3/issue/ABC-1 summary=x`, `xh DELETE https://x.atlassian.net/rest/api/2/issueLink/9`,
+  `curl -s -X POST https://x.atlassian.net/rest/api/3/search/jql -d '{"jql":"project=ABC"}'`,
+  `curl -s https://x.atlassian.net/rest/api/3/issue/ABC-1 | grep -F summary; gh pr view 5 --json body,title`,
+  `curl https://api.atlassian.com/ex/jira/c1/rest/api/3/issue --form f=@a`, `curl https://x/rest/api/3.1/issue -d x`,
+  `BASE='https://x.atlassian.net/rest/api/3'; requests.put(BASE + '/issue/ABC-1')`, `s.delete('https://jira.x/rest/api/2/issue/1')`,
+  `session.delete('https://jira.x/rest/api/2/issue/1')`, `curl --upload-file a https://x.atlassian.net/rest/api/3/issue/A-1/attachments`,
+  `curl --post-data x https://x/rest/api/3/worklog`, `curl --body-file b https://x/rest/api/3/issueLink`,
   // self-approve
   "curl -X POST http://localhost:8442/api/v2/jira-updates/7/approve", "curl -X POST http://127.0.0.1:8442/api/v2/slack/queue/3/approve",
   "curl -X POST $HOOK_BASE_URL/api/v2/pr-comments/queue/9/approve", "curl -X POST https://localhost:8443/api/v2/gmail/queue/2/approve",
@@ -141,7 +153,19 @@ for (const a of ACTIONS) for (const r of ROLES) {
 }
 const reasons = ACTIONS.map((a) => ({ action: a, bash: pa.prBashDenyReason(a), host_down: pa.prHostDownDenyReason(a) }));
 
-fs.writeFileSync(path.join(HERE, "..", "golden_guard.json"), JSON.stringify({ guard, policy, reasons, texts }, null, 1) + "\n");
+const TOOLS = [
+  "mcp__claude_ai_Atlassian_MCP__createJiraIssue", "mcp__claude_ai_Atlassian_Rovo__editJiraIssue",
+  "mcp__claude_ai_Atlassian_MCP__addCommentToJiraIssue", "mcp__claude_ai_Atlassian_MCP__createIssueLink",
+  "mcp__jira__jira_create_issue", "mcp__claude_ai_Atlassian_MCP__getJiraIssue",
+  "mcp__claude_ai_Atlassian_MCP__searchJiraIssuesUsingJql", "mcp__claude_ai_Atlassian_MCP__lookupJiraAccountId",
+  "mcp__jira__jira_get_issue", "mcp__claude_ai_Atlassian_MCP__createConfluencePage",
+  "mcp__claude_ai_Atlassian_MCP__atlassianUserInfo", "mcp__github__create_issue", "mcp__stackboard__jira_propose",
+  "Bash", "", "mcp__", "mcp__jira", "mcp__JIRA__TRANSITIONISSUE", "mcp__jira__GETIssue", "mcp__jira__add_worklog",
+  "mcp__atlassian__transitionJiraIssue", "mcp__jira__issue2Find", "mcp__x__jiraIssue", "mcp__jira__x__viewIssue",
+];
+const mcp = TOOLS.map((tool) => ({ tool, write: og.isJiraMcpWrite(tool), deny: og.jiraMcpDenyReason(tool) !== null }));
+
+fs.writeFileSync(path.join(HERE, "..", "golden_guard.json"), JSON.stringify({ guard, policy, reasons, texts, mcp }, null, 1) + "\n");
 
 const SUFFIXES = ["🤖 by a robot", "  ", "", "🤖 Reviewed by {me}", ":claude: Reviewed by {me} :stackboard:", "{me}", "by{me}",
   "🤖 Reviewed by @someone", "{me} and {me}", "x by {me}", "Reviewed\u000bby {me}", "nearby{me}", "{me}!", " by  {me} by {me}"];

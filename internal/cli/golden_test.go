@@ -229,6 +229,33 @@ func TestManagerHeaderAndInjectOnly(t *testing.T) {
 	}
 }
 
+// Inside a task's, an aux pane's or a chat's PTY, every api() call says it is an agent session, so the
+// host keeps `blocked` for the user (#4820); a plain terminal and the soft calls never do.
+func TestSessionHeader(t *testing.T) {
+	for _, k := range []string{"", "STACKBOARD_RUN_ID", "STACKBOARD_AUX_ID", "STACKBOARD_CHAT_ID"} {
+		host := newFakeHost(t)
+		env := map[string]string{}
+		if k != "" {
+			env[k] = "12"
+		}
+		if _, se, code := runGo(t, host.URL, []string{"task", "status", "7", "pending_done"}, env); code != 0 {
+			t.Fatalf("%s: %s", k, se)
+		}
+		want := "1"
+		if k == "" {
+			want = ""
+		}
+		if got := host.sess[len(host.sess)-1]; got != want {
+			t.Errorf("%q: x-stackboard-session = %q, want %q", k, got, want)
+		}
+		c := newCLI([]string{"--url", host.URL}, strings.NewReader(""), &bytes.Buffer{}, &bytes.Buffer{}, func(n string) string { return env[n] })
+		c.apiSoft("GET", "/api/v2/settings", nil)
+		if got := host.sess[len(host.sess)-1]; got != "" {
+			t.Errorf("%q: apiSoft sent x-stackboard-session %q", k, got)
+		}
+	}
+}
+
 // The selector is driven with timed keystrokes: a single-select pick is its digit then the Submit
 // Enter; "Other" is its digit, the text, Enter, then the Submit Enter.
 func TestAnswerKeystrokes(t *testing.T) {

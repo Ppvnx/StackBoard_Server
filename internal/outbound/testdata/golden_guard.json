@@ -1313,6 +1313,262 @@
    }
   },
   {
+   "cmd": "cd /tmp/s\ncat > split.py <<'EOF'\nBASE = 'https://x.atlassian.net/rest/api/3'\nnew = call('POST', '/issue', {})\nEOF\npython3 -I split.py",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": true,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "jira",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": "jira"
+   }
+  },
+  {
+   "cmd": "python3 -c \"import requests; requests.post('https://x.atlassian.net/rest/api/3/issue', json={})\"",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": true,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "jira",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": "jira"
+   }
+  },
+  {
+   "cmd": "node -e \"fetch('https://x.atlassian.net/rest/api/3/issue/ABC-1/comment', {method: 'POST', body: b})\"",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": true,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "jira",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": "jira"
+   }
+  },
+  {
+   "cmd": "curl --json '{\"body\":\"x\"}' https://x.atlassian.net/rest/api/3/issue/ABC-1/comment",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": true,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "jira",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": "jira"
+   }
+  },
+  {
+   "cmd": "http PUT https://x.atlassian.net/rest/api/3/issue/ABC-1 summary=x",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": true,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "jira",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": "jira"
+   }
+  },
+  {
+   "cmd": "xh DELETE https://x.atlassian.net/rest/api/2/issueLink/9",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": true,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "jira",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": "jira"
+   }
+  },
+  {
+   "cmd": "curl -s -X POST https://x.atlassian.net/rest/api/3/search/jql -d '{\"jql\":\"project=ABC\"}'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -s https://x.atlassian.net/rest/api/3/issue/ABC-1 | grep -F summary; gh pr view 5 --json body,title",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl https://api.atlassian.com/ex/jira/c1/rest/api/3/issue --form f=@a",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": true,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "jira",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": "jira"
+   }
+  },
+  {
+   "cmd": "curl https://x/rest/api/3.1/issue -d x",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "BASE='https://x.atlassian.net/rest/api/3'; requests.put(BASE + '/issue/ABC-1')",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": true,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "jira",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": "jira"
+   }
+  },
+  {
+   "cmd": "s.delete('https://jira.x/rest/api/2/issue/1')",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "session.delete('https://jira.x/rest/api/2/issue/1')",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": true,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "jira",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": "jira"
+   }
+  },
+  {
+   "cmd": "curl --upload-file a https://x.atlassian.net/rest/api/3/issue/A-1/attachments",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": true,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "jira",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": "jira"
+   }
+  },
+  {
+   "cmd": "curl --post-data x https://x/rest/api/3/worklog",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": true,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "jira",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": "jira"
+   }
+  },
+  {
+   "cmd": "curl --body-file b https://x/rest/api/3/issueLink",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": true,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "jira",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": "jira"
+   }
+  },
+  {
    "cmd": "curl -X POST http://localhost:8442/api/v2/jira-updates/7/approve",
    "bash_action": "",
    "slack": false,
@@ -3128,12 +3384,134 @@
  "texts": {
   "slack": "StackBoard blocks reaching Slack directly from agent sessions — any Web API method a teammate would SEE (posting, reactions, files, canvases, pins, invites) and any incoming webhook. Reads are fine: conversations.history/replies/list/info, search.messages, users.info and the rest of the read methods all run. To say something, use the `slack_post` MCP tool — it queues the message for the user to approve on the Slack page.",
   "gmail": "StackBoard blocks sending mail directly (the Gmail API's messages.send) from agent sessions. Use the `email_post` MCP tool instead — it queues the reply for the user to approve on the Email page.",
-  "jira": "StackBoard blocks writing to Jira directly (the Jira REST API) from agent sessions. Use the `jira_propose` MCP tool instead — it queues a title, description, comment, epic, status or whole new ticket for the user to approve. A ticket StackBoard is working changes status by a column move on the board, not an API call.",
+  "jira": "StackBoard blocks writing to Jira directly from agent sessions — the REST API from a shell or a script, or any Jira MCP tool — even when the user asked for the change in this conversation: approving the queued change IS their go-ahead. Use the `jira_propose` MCP tool instead — it queues a title, description, comment, epic, status or whole new ticket for the user to approve (a split is a `create` plus a `title`/`description`). A ticket StackBoard is working changes status by a column move on the board, not an API call. Reading stays open.",
   "github": "StackBoard blocks creating or editing GitHub issues, releases, gists and repos from an agent session — they are published the moment they exist and no one has reviewed them. There is no queue for these: file it with `propose_action_items` so the user can act on it, or ask the user directly. (Pull requests are different — the `pr` MCP tool is their door.)",
   "self_all": "StackBoard blocks calling its own approval and send routes from an agent session. Those endpoints are the USER's click — approving your own queued message is the one shape that cannot be right. Queue it with the MCP tool (`slack_post`, `queue_pr_comment`, `email_post`, `jira_propose`, `pr`), say what you queued, and finish your turn; `check_outbound_status` tells you what the user decided.",
   "self_none": "StackBoard blocks calling its own approval and send routes from an agent session. Those endpoints are the USER's click — approving your own queued message is the one shape that cannot be right. Queue it with the MCP tool (`queue_pr_comment`, `pr`), say what you queued, and finish your turn; `check_outbound_status` tells you what the user decided.",
   "self_slack": "StackBoard blocks calling its own approval and send routes from an agent session. Those endpoints are the USER's click — approving your own queued message is the one shape that cannot be right. Queue it with the MCP tool (`slack_post`, `queue_pr_comment`, `pr`), say what you queued, and finish your turn; `check_outbound_status` tells you what the user decided.",
   "self_gmail": "StackBoard blocks calling its own approval and send routes from an agent session. Those endpoints are the USER's click — approving your own queued message is the one shape that cannot be right. Queue it with the MCP tool (`queue_pr_comment`, `email_post`, `pr`), say what you queued, and finish your turn; `check_outbound_status` tells you what the user decided.",
   "self_jira": "StackBoard blocks calling its own approval and send routes from an agent session. Those endpoints are the USER's click — approving your own queued message is the one shape that cannot be right. Queue it with the MCP tool (`queue_pr_comment`, `jira_propose`, `pr`), say what you queued, and finish your turn; `check_outbound_status` tells you what the user decided."
- }
+ },
+ "mcp": [
+  {
+   "tool": "mcp__claude_ai_Atlassian_MCP__createJiraIssue",
+   "write": true,
+   "deny": true
+  },
+  {
+   "tool": "mcp__claude_ai_Atlassian_Rovo__editJiraIssue",
+   "write": true,
+   "deny": true
+  },
+  {
+   "tool": "mcp__claude_ai_Atlassian_MCP__addCommentToJiraIssue",
+   "write": true,
+   "deny": true
+  },
+  {
+   "tool": "mcp__claude_ai_Atlassian_MCP__createIssueLink",
+   "write": true,
+   "deny": true
+  },
+  {
+   "tool": "mcp__jira__jira_create_issue",
+   "write": true,
+   "deny": true
+  },
+  {
+   "tool": "mcp__claude_ai_Atlassian_MCP__getJiraIssue",
+   "write": false,
+   "deny": false
+  },
+  {
+   "tool": "mcp__claude_ai_Atlassian_MCP__searchJiraIssuesUsingJql",
+   "write": false,
+   "deny": false
+  },
+  {
+   "tool": "mcp__claude_ai_Atlassian_MCP__lookupJiraAccountId",
+   "write": false,
+   "deny": false
+  },
+  {
+   "tool": "mcp__jira__jira_get_issue",
+   "write": false,
+   "deny": false
+  },
+  {
+   "tool": "mcp__claude_ai_Atlassian_MCP__createConfluencePage",
+   "write": false,
+   "deny": false
+  },
+  {
+   "tool": "mcp__claude_ai_Atlassian_MCP__atlassianUserInfo",
+   "write": false,
+   "deny": false
+  },
+  {
+   "tool": "mcp__github__create_issue",
+   "write": false,
+   "deny": false
+  },
+  {
+   "tool": "mcp__stackboard__jira_propose",
+   "write": false,
+   "deny": false
+  },
+  {
+   "tool": "Bash",
+   "write": false,
+   "deny": false
+  },
+  {
+   "tool": "",
+   "write": false,
+   "deny": false
+  },
+  {
+   "tool": "mcp__",
+   "write": false,
+   "deny": false
+  },
+  {
+   "tool": "mcp__jira",
+   "write": true,
+   "deny": true
+  },
+  {
+   "tool": "mcp__JIRA__TRANSITIONISSUE",
+   "write": true,
+   "deny": true
+  },
+  {
+   "tool": "mcp__jira__GETIssue",
+   "write": true,
+   "deny": true
+  },
+  {
+   "tool": "mcp__jira__add_worklog",
+   "write": true,
+   "deny": true
+  },
+  {
+   "tool": "mcp__atlassian__transitionJiraIssue",
+   "write": true,
+   "deny": true
+  },
+  {
+   "tool": "mcp__jira__issue2Find",
+   "write": false,
+   "deny": false
+  },
+  {
+   "tool": "mcp__x__jiraIssue",
+   "write": true,
+   "deny": true
+  },
+  {
+   "tool": "mcp__jira__x__viewIssue",
+   "write": false,
+   "deny": false
+  }
+ ]
 }
