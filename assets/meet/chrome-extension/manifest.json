@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "StackBoard Meet",
+  "version": "0.1.0",
+  "description": "Streams Google Meet's live captions to your local StackBoard so BBot can suggest what to ask.",
+  "host_permissions": ["http://localhost:8442/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://meet.google.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
