@@ -1,0 +1,713 @@
+[
+ {
+  "name": "base",
+  "ps": "  PID  PPID   RSS      TIME COMMAND\n    1     0  31600   1:08.66 /sbin/launchd\n  100     1  40000   0:10.00 /opt/sb/bin/StackBoard Server /opt/sb/scripts/serve-with-log.mjs\n  101   100 500000   2:00.00 /opt/sb/bin/StackBoard Server /opt/sb/node_modules/.bin/next start\n  200     1  30000   0:05.00 /opt/sb/bin/StackBoard Server /opt/sb/scripts/pty-daemon.mjs\n  201   200 410000  16:30.00 /Users/me/.sb/bin/StackBoard Sessions --session-id abc\n  102   101 180000   0:20.00 /Users/me/.sb/bin/StackBoard Sessions --settings /x/chat-hooks-settings.json\n  202   201  60000   0:01.00 node /Users/me/mcp/server.mjs\n  203   201   1000   1-02:03:04 C:\\tools\\helper.exe --flag\n  204   201   1000   - zombie\n  300     1 507696  11:00.00 /Applications/StackBoard.app/Contents/MacOS/StackBoard\n  900     1  12000   0:30.00 /usr/libexec/logd\n  901   900   4000   0:00.10 claude",
+  "processes": {
+   "hosts": [
+    {
+     "kind": "host",
+     "pid": 100,
+     "worker_pid": 101,
+     "port": 8442,
+     "mode": "prod",
+     "root": "/opt/sb",
+     "started_at": 10,
+     "self": true
+    }
+   ],
+   "pty_daemons": [
+    {
+     "kind": "pty_daemon",
+     "pid": 200,
+     "sock": "/sock",
+     "started_at": 20,
+     "connected": true,
+     "sessions": [
+      {
+       "key": 7,
+       "pid": 201,
+       "task_id": 42,
+       "cwd": "/w",
+       "started_at": 30
+      }
+     ]
+    }
+   ]
+  },
+  "local": [],
+  "selfPid": 0,
+  "now": 1000,
+  "previous": null,
+  "out": {
+   "rows": [
+    {
+     "pid": 100,
+     "ppid": 1,
+     "kind": "host",
+     "name": "StackBoard Server",
+     "command": "/opt/sb/bin/StackBoard Server /opt/sb/scripts/serve-with-log.mjs",
+     "cpu": null,
+     "rss": 40960000,
+     "depth": 0,
+     "task_id": null,
+     "label": null,
+     "started_at": 10,
+     "self": true
+    },
+    {
+     "pid": 101,
+     "ppid": 100,
+     "kind": "server",
+     "name": "StackBoard Server",
+     "command": "/opt/sb/bin/StackBoard Server /opt/sb/node_modules/.bin/next start",
+     "cpu": null,
+     "rss": 512000000,
+     "depth": 1,
+     "task_id": null,
+     "label": null,
+     "started_at": 10,
+     "self": true
+    },
+    {
+     "pid": 102,
+     "ppid": 101,
+     "kind": "child",
+     "name": "StackBoard Sessions",
+     "command": "/Users/me/.sb/bin/StackBoard Sessions --settings /x/chat-hooks-settings.json",
+     "cpu": null,
+     "rss": 184320000,
+     "depth": 2,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": false
+    },
+    {
+     "pid": 200,
+     "ppid": 1,
+     "kind": "pty_daemon",
+     "name": "StackBoard Server",
+     "command": "/opt/sb/bin/StackBoard Server /opt/sb/scripts/pty-daemon.mjs",
+     "cpu": null,
+     "rss": 30720000,
+     "depth": 0,
+     "task_id": null,
+     "label": null,
+     "started_at": 20,
+     "self": true
+    },
+    {
+     "pid": 201,
+     "ppid": 200,
+     "kind": "session",
+     "name": "StackBoard Sessions",
+     "command": "/Users/me/.sb/bin/StackBoard Sessions --session-id abc",
+     "cpu": null,
+     "rss": 419840000,
+     "depth": 1,
+     "task_id": 42,
+     "label": null,
+     "started_at": 30,
+     "self": false
+    },
+    {
+     "pid": 202,
+     "ppid": 201,
+     "kind": "child",
+     "name": "node",
+     "command": "node /Users/me/mcp/server.mjs",
+     "cpu": null,
+     "rss": 61440000,
+     "depth": 2,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": false
+    },
+    {
+     "pid": 203,
+     "ppid": 201,
+     "kind": "child",
+     "name": "helper.exe",
+     "command": "C:\\tools\\helper.exe --flag",
+     "cpu": null,
+     "rss": 1024000,
+     "depth": 2,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": false
+    },
+    {
+     "pid": 300,
+     "ppid": 1,
+     "kind": "client",
+     "name": "StackBoard",
+     "command": "/Applications/StackBoard.app/Contents/MacOS/StackBoard",
+     "cpu": null,
+     "rss": 519880704,
+     "depth": 0,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": false
+    }
+   ],
+   "window_ms": null
+  }
+ },
+ {
+  "name": "local",
+  "ps": "  PID  PPID   RSS      TIME COMMAND\n    1     0  31600   1:08.66 /sbin/launchd\n  100     1  40000   0:10.00 /opt/sb/bin/StackBoard Server /opt/sb/scripts/serve-with-log.mjs\n  101   100 500000   2:00.00 /opt/sb/bin/StackBoard Server /opt/sb/node_modules/.bin/next start\n  200     1  30000   0:05.00 /opt/sb/bin/StackBoard Server /opt/sb/scripts/pty-daemon.mjs\n  201   200 410000  16:30.00 /Users/me/.sb/bin/StackBoard Sessions --session-id abc\n  102   101 180000   0:20.00 /Users/me/.sb/bin/StackBoard Sessions --settings /x/chat-hooks-settings.json\n  202   201  60000   0:01.00 node /Users/me/mcp/server.mjs\n  203   201   1000   1-02:03:04 C:\\tools\\helper.exe --flag\n  204   201   1000   - zombie\n  300     1 507696  11:00.00 /Applications/StackBoard.app/Contents/MacOS/StackBoard\n  900     1  12000   0:30.00 /usr/libexec/logd\n  901   900   4000   0:00.10 claude",
+  "processes": {
+   "hosts": [
+    {
+     "kind": "host",
+     "pid": 100,
+     "worker_pid": 101,
+     "port": 8442,
+     "mode": "prod",
+     "root": "/opt/sb",
+     "started_at": 10,
+     "self": true
+    }
+   ],
+   "pty_daemons": [
+    {
+     "kind": "pty_daemon",
+     "pid": 200,
+     "sock": "/sock",
+     "started_at": 20,
+     "connected": true,
+     "sessions": [
+      {
+       "key": 7,
+       "pid": 201,
+       "task_id": 42,
+       "cwd": "/w",
+       "started_at": 30
+      }
+     ]
+    }
+   ]
+  },
+  "local": [
+   {
+    "pid": 102,
+    "label": "Claude Code 1",
+    "task_id": null,
+    "started_at": 40
+   }
+  ],
+  "selfPid": 0,
+  "now": 1000,
+  "previous": null,
+  "out": {
+   "rows": [
+    {
+     "pid": 100,
+     "ppid": 1,
+     "kind": "host",
+     "name": "StackBoard Server",
+     "command": "/opt/sb/bin/StackBoard Server /opt/sb/scripts/serve-with-log.mjs",
+     "cpu": null,
+     "rss": 40960000,
+     "depth": 0,
+     "task_id": null,
+     "label": null,
+     "started_at": 10,
+     "self": true
+    },
+    {
+     "pid": 101,
+     "ppid": 100,
+     "kind": "server",
+     "name": "StackBoard Server",
+     "command": "/opt/sb/bin/StackBoard Server /opt/sb/node_modules/.bin/next start",
+     "cpu": null,
+     "rss": 512000000,
+     "depth": 1,
+     "task_id": null,
+     "label": null,
+     "started_at": 10,
+     "self": true
+    },
+    {
+     "pid": 102,
+     "ppid": 101,
+     "kind": "session",
+     "name": "StackBoard Sessions",
+     "command": "/Users/me/.sb/bin/StackBoard Sessions --settings /x/chat-hooks-settings.json",
+     "cpu": null,
+     "rss": 184320000,
+     "depth": 2,
+     "task_id": null,
+     "label": "Claude Code 1",
+     "started_at": 40,
+     "self": false
+    },
+    {
+     "pid": 200,
+     "ppid": 1,
+     "kind": "pty_daemon",
+     "name": "StackBoard Server",
+     "command": "/opt/sb/bin/StackBoard Server /opt/sb/scripts/pty-daemon.mjs",
+     "cpu": null,
+     "rss": 30720000,
+     "depth": 0,
+     "task_id": null,
+     "label": null,
+     "started_at": 20,
+     "self": true
+    },
+    {
+     "pid": 201,
+     "ppid": 200,
+     "kind": "session",
+     "name": "StackBoard Sessions",
+     "command": "/Users/me/.sb/bin/StackBoard Sessions --session-id abc",
+     "cpu": null,
+     "rss": 419840000,
+     "depth": 1,
+     "task_id": 42,
+     "label": null,
+     "started_at": 30,
+     "self": false
+    },
+    {
+     "pid": 202,
+     "ppid": 201,
+     "kind": "child",
+     "name": "node",
+     "command": "node /Users/me/mcp/server.mjs",
+     "cpu": null,
+     "rss": 61440000,
+     "depth": 2,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": false
+    },
+    {
+     "pid": 203,
+     "ppid": 201,
+     "kind": "child",
+     "name": "helper.exe",
+     "command": "C:\\tools\\helper.exe --flag",
+     "cpu": null,
+     "rss": 1024000,
+     "depth": 2,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": false
+    },
+    {
+     "pid": 300,
+     "ppid": 1,
+     "kind": "client",
+     "name": "StackBoard",
+     "command": "/Applications/StackBoard.app/Contents/MacOS/StackBoard",
+     "cpu": null,
+     "rss": 519880704,
+     "depth": 0,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": false
+    }
+   ],
+   "window_ms": null
+  }
+ },
+ {
+  "name": "delta",
+  "ps": "  PID  PPID   RSS      TIME COMMAND\n    1     0  31600   1:08.66 /sbin/launchd\n  100     1  40000   0:10.00 /opt/sb/bin/StackBoard Server /opt/sb/scripts/serve-with-log.mjs\n  101   100 500000   2:01.50 /opt/sb/bin/StackBoard Server /opt/sb/node_modules/.bin/next start\n  200     1  30000   0:05.00 /opt/sb/bin/StackBoard Server /opt/sb/scripts/pty-daemon.mjs\n  201   200 410000  16:30.75 /Users/me/.sb/bin/StackBoard Sessions --session-id abc\n  102   101 180000   0:20.00 /Users/me/.sb/bin/StackBoard Sessions --settings /x/chat-hooks-settings.json\n  202   201  60000   0:01.01 node /Users/me/mcp/server.mjs\n  203   201   1000   1-02:03:04 C:\\tools\\helper.exe --flag\n  204   201   1000   - zombie\n  300     1 507696  11:00.00 /Applications/StackBoard.app/Contents/MacOS/StackBoard\n  900     1  12000   0:30.00 /usr/libexec/logd\n  901   900   4000   0:00.10 claude\n  205   201   2000   0:00.20 git status",
+  "processes": {
+   "hosts": [
+    {
+     "kind": "host",
+     "pid": 100,
+     "worker_pid": 101,
+     "port": 8442,
+     "mode": "prod",
+     "root": "/opt/sb",
+     "started_at": 10,
+     "self": true
+    }
+   ],
+   "pty_daemons": [
+    {
+     "kind": "pty_daemon",
+     "pid": 200,
+     "sock": "/sock",
+     "started_at": 20,
+     "connected": true,
+     "sessions": [
+      {
+       "key": 7,
+       "pid": 201,
+       "task_id": 42,
+       "cwd": "/w",
+       "started_at": 30
+      }
+     ]
+    }
+   ]
+  },
+  "local": [],
+  "selfPid": 0,
+  "now": 3000,
+  "previous": {
+   "ps": "  PID  PPID   RSS      TIME COMMAND\n    1     0  31600   1:08.66 /sbin/launchd\n  100     1  40000   0:10.00 /opt/sb/bin/StackBoard Server /opt/sb/scripts/serve-with-log.mjs\n  101   100 500000   2:00.00 /opt/sb/bin/StackBoard Server /opt/sb/node_modules/.bin/next start\n  200     1  30000   0:05.00 /opt/sb/bin/StackBoard Server /opt/sb/scripts/pty-daemon.mjs\n  201   200 410000  16:30.00 /Users/me/.sb/bin/StackBoard Sessions --session-id abc\n  102   101 180000   0:20.00 /Users/me/.sb/bin/StackBoard Sessions --settings /x/chat-hooks-settings.json\n  202   201  60000   0:01.00 node /Users/me/mcp/server.mjs\n  203   201   1000   1-02:03:04 C:\\tools\\helper.exe --flag\n  204   201   1000   - zombie\n  300     1 507696  11:00.00 /Applications/StackBoard.app/Contents/MacOS/StackBoard\n  900     1  12000   0:30.00 /usr/libexec/logd\n  901   900   4000   0:00.10 claude",
+   "now": 1000
+  },
+  "out": {
+   "rows": [
+    {
+     "pid": 100,
+     "ppid": 1,
+     "kind": "host",
+     "name": "StackBoard Server",
+     "command": "/opt/sb/bin/StackBoard Server /opt/sb/scripts/serve-with-log.mjs",
+     "cpu": 0,
+     "rss": 40960000,
+     "depth": 0,
+     "task_id": null,
+     "label": null,
+     "started_at": 10,
+     "self": true
+    },
+    {
+     "pid": 101,
+     "ppid": 100,
+     "kind": "server",
+     "name": "StackBoard Server",
+     "command": "/opt/sb/bin/StackBoard Server /opt/sb/node_modules/.bin/next start",
+     "cpu": 75,
+     "rss": 512000000,
+     "depth": 1,
+     "task_id": null,
+     "label": null,
+     "started_at": 10,
+     "self": true
+    },
+    {
+     "pid": 102,
+     "ppid": 101,
+     "kind": "child",
+     "name": "StackBoard Sessions",
+     "command": "/Users/me/.sb/bin/StackBoard Sessions --settings /x/chat-hooks-settings.json",
+     "cpu": 0,
+     "rss": 184320000,
+     "depth": 2,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": false
+    },
+    {
+     "pid": 200,
+     "ppid": 1,
+     "kind": "pty_daemon",
+     "name": "StackBoard Server",
+     "command": "/opt/sb/bin/StackBoard Server /opt/sb/scripts/pty-daemon.mjs",
+     "cpu": 0,
+     "rss": 30720000,
+     "depth": 0,
+     "task_id": null,
+     "label": null,
+     "started_at": 20,
+     "self": true
+    },
+    {
+     "pid": 201,
+     "ppid": 200,
+     "kind": "session",
+     "name": "StackBoard Sessions",
+     "command": "/Users/me/.sb/bin/StackBoard Sessions --session-id abc",
+     "cpu": 37.5,
+     "rss": 419840000,
+     "depth": 1,
+     "task_id": 42,
+     "label": null,
+     "started_at": 30,
+     "self": false
+    },
+    {
+     "pid": 202,
+     "ppid": 201,
+     "kind": "child",
+     "name": "node",
+     "command": "node /Users/me/mcp/server.mjs",
+     "cpu": 0.5,
+     "rss": 61440000,
+     "depth": 2,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": false
+    },
+    {
+     "pid": 203,
+     "ppid": 201,
+     "kind": "child",
+     "name": "helper.exe",
+     "command": "C:\\tools\\helper.exe --flag",
+     "cpu": 0,
+     "rss": 1024000,
+     "depth": 2,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": false
+    },
+    {
+     "pid": 205,
+     "ppid": 201,
+     "kind": "child",
+     "name": "git",
+     "command": "git status",
+     "cpu": null,
+     "rss": 2048000,
+     "depth": 2,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": false
+    },
+    {
+     "pid": 300,
+     "ppid": 1,
+     "kind": "client",
+     "name": "StackBoard",
+     "command": "/Applications/StackBoard.app/Contents/MacOS/StackBoard",
+     "cpu": 0,
+     "rss": 519880704,
+     "depth": 0,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": false
+    }
+   ],
+   "window_ms": 2000
+  }
+ },
+ {
+  "name": "self-untagged",
+  "ps": "  PID  PPID   RSS      TIME COMMAND\n    1     0  31600   1:08.66 /sbin/launchd\n  100     1  40000   0:10.00 /opt/sb/bin/StackBoard Server /opt/sb/scripts/serve-with-log.mjs\n  101   100 500000   2:00.00 /opt/sb/bin/StackBoard Server /opt/sb/node_modules/.bin/next start\n  200     1  30000   0:05.00 /opt/sb/bin/StackBoard Server /opt/sb/scripts/pty-daemon.mjs\n  201   200 410000  16:30.00 /Users/me/.sb/bin/StackBoard Sessions --session-id abc\n  102   101 180000   0:20.00 /Users/me/.sb/bin/StackBoard Sessions --settings /x/chat-hooks-settings.json\n  202   201  60000   0:01.00 node /Users/me/mcp/server.mjs\n  203   201   1000   1-02:03:04 C:\\tools\\helper.exe --flag\n  204   201   1000   - zombie\n  300     1 507696  11:00.00 /Applications/StackBoard.app/Contents/MacOS/StackBoard\n  900     1  12000   0:30.00 /usr/libexec/logd\n  901   900   4000   0:00.10 claude",
+  "processes": {
+   "hosts": [],
+   "pty_daemons": []
+  },
+  "local": [],
+  "selfPid": 900,
+  "now": 1000,
+  "previous": null,
+  "out": {
+   "rows": [
+    {
+     "pid": 900,
+     "ppid": 1,
+     "kind": "server",
+     "name": "logd",
+     "command": "/usr/libexec/logd",
+     "cpu": null,
+     "rss": 12288000,
+     "depth": 0,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": true
+    },
+    {
+     "pid": 901,
+     "ppid": 900,
+     "kind": "child",
+     "name": "claude",
+     "command": "claude",
+     "cpu": null,
+     "rss": 4096000,
+     "depth": 1,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": false
+    },
+    {
+     "pid": 300,
+     "ppid": 1,
+     "kind": "client",
+     "name": "StackBoard",
+     "command": "/Applications/StackBoard.app/Contents/MacOS/StackBoard",
+     "cpu": null,
+     "rss": 519880704,
+     "depth": 0,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": false
+    }
+   ],
+   "window_ms": null
+  }
+ },
+ {
+  "name": "client-parent",
+  "ps": "  PID  PPID   RSS      TIME COMMAND\n    1     0  31600   1:08.66 /sbin/launchd\n  100   300  40000   0:10.00 /opt/sb/bin/StackBoard Server /opt/sb/scripts/serve-with-log.mjs\n  101   100 500000   2:00.00 /opt/sb/bin/StackBoard Server /opt/sb/node_modules/.bin/next start\n  200     1  30000   0:05.00 /opt/sb/bin/StackBoard Server /opt/sb/scripts/pty-daemon.mjs\n  201   200 410000  16:30.00 /Users/me/.sb/bin/StackBoard Sessions --session-id abc\n  102   101 180000   0:20.00 /Users/me/.sb/bin/StackBoard Sessions --settings /x/chat-hooks-settings.json\n  202   201  60000   0:01.00 node /Users/me/mcp/server.mjs\n  203   201   1000   1-02:03:04 C:\\tools\\helper.exe --flag\n  204   201   1000   - zombie\n  300     1 507696  11:00.00 /Applications/StackBoard.app/Contents/MacOS/StackBoard\n  900     1  12000   0:30.00 /usr/libexec/logd\n  901   900   4000   0:00.10 claude",
+  "processes": {
+   "hosts": [
+    {
+     "kind": "host",
+     "pid": 100,
+     "worker_pid": 101,
+     "port": 8442,
+     "mode": "prod",
+     "root": "/opt/sb",
+     "started_at": 10,
+     "self": true
+    }
+   ],
+   "pty_daemons": [
+    {
+     "kind": "pty_daemon",
+     "pid": 200,
+     "sock": "/sock",
+     "started_at": 20,
+     "connected": true,
+     "sessions": [
+      {
+       "key": 7,
+       "pid": 201,
+       "task_id": 42,
+       "cwd": "/w",
+       "started_at": 30
+      }
+     ]
+    }
+   ]
+  },
+  "local": [],
+  "selfPid": 101,
+  "now": 1000,
+  "previous": null,
+  "out": {
+   "rows": [
+    {
+     "pid": 200,
+     "ppid": 1,
+     "kind": "pty_daemon",
+     "name": "StackBoard Server",
+     "command": "/opt/sb/bin/StackBoard Server /opt/sb/scripts/pty-daemon.mjs",
+     "cpu": null,
+     "rss": 30720000,
+     "depth": 0,
+     "task_id": null,
+     "label": null,
+     "started_at": 20,
+     "self": true
+    },
+    {
+     "pid": 201,
+     "ppid": 200,
+     "kind": "session",
+     "name": "StackBoard Sessions",
+     "command": "/Users/me/.sb/bin/StackBoard Sessions --session-id abc",
+     "cpu": null,
+     "rss": 419840000,
+     "depth": 1,
+     "task_id": 42,
+     "label": null,
+     "started_at": 30,
+     "self": false
+    },
+    {
+     "pid": 202,
+     "ppid": 201,
+     "kind": "child",
+     "name": "node",
+     "command": "node /Users/me/mcp/server.mjs",
+     "cpu": null,
+     "rss": 61440000,
+     "depth": 2,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": false
+    },
+    {
+     "pid": 203,
+     "ppid": 201,
+     "kind": "child",
+     "name": "helper.exe",
+     "command": "C:\\tools\\helper.exe --flag",
+     "cpu": null,
+     "rss": 1024000,
+     "depth": 2,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": false
+    },
+    {
+     "pid": 300,
+     "ppid": 1,
+     "kind": "client",
+     "name": "StackBoard",
+     "command": "/Applications/StackBoard.app/Contents/MacOS/StackBoard",
+     "cpu": null,
+     "rss": 519880704,
+     "depth": 0,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": false
+    },
+    {
+     "pid": 100,
+     "ppid": 300,
+     "kind": "host",
+     "name": "StackBoard Server",
+     "command": "/opt/sb/bin/StackBoard Server /opt/sb/scripts/serve-with-log.mjs",
+     "cpu": null,
+     "rss": 40960000,
+     "depth": 1,
+     "task_id": null,
+     "label": null,
+     "started_at": 10,
+     "self": true
+    },
+    {
+     "pid": 101,
+     "ppid": 100,
+     "kind": "server",
+     "name": "StackBoard Server",
+     "command": "/opt/sb/bin/StackBoard Server /opt/sb/node_modules/.bin/next start",
+     "cpu": null,
+     "rss": 512000000,
+     "depth": 2,
+     "task_id": null,
+     "label": null,
+     "started_at": 10,
+     "self": true
+    },
+    {
+     "pid": 102,
+     "ppid": 101,
+     "kind": "child",
+     "name": "StackBoard Sessions",
+     "command": "/Users/me/.sb/bin/StackBoard Sessions --settings /x/chat-hooks-settings.json",
+     "cpu": null,
+     "rss": 184320000,
+     "depth": 3,
+     "task_id": null,
+     "label": null,
+     "started_at": null,
+     "self": false
+    }
+   ],
+   "window_ms": null
+  }
+ }
+]
