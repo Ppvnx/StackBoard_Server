@@ -22,6 +22,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -46,7 +47,12 @@ func ConfigFromEnv() Config {
 	if _, set := os.LookupEnv("HOOK_BASE_URL"); !set {
 		base = "http://localhost:8442"
 	}
-	cwd, _ := os.Getwd()
+	// The kernel's cwd, as Node's process.cwd() reports it — never $PWD, which can name the same dir
+	// through a symlink, and the host matches this path against the worktree verbatim.
+	cwd, err := syscall.Getwd()
+	if err != nil {
+		cwd, _ = os.Getwd()
+	}
 	return Config{HookBase: base, RunID: os.Getenv("STACKBOARD_RUN_ID"), Chat: os.Getenv("STACKBOARD_CHAT_ID") != "",
 		Orchestrator: os.Getenv("STACKBOARD_ORCHESTRATOR") == "1", Cwd: cwd}
 }
