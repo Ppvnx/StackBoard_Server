@@ -517,7 +517,7 @@ func (h *Host) notified(rt *runtime, method string, params json.RawMessage) {
 		if h.d.Notify == nil {
 			return
 		}
-		n := Notification{Type: s("type"), Title: s("title"), Once: s("once")}
+		n := Notification{Type: s("type"), Title: s("title"), Once: s("once"), Ext: rt.id}
 		if n.Type == "" {
 			n.Type = "action_items"
 		}

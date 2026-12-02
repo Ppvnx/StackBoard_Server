@@ -216,3 +216,19 @@ func TestBrokenRegister(t *testing.T) {
 		t.Fatalf("install = %+v %v", w, err)
 	}
 }
+
+// host.notify's fix.key reaches the hub tagged with the extension that sent it, so two extensions'
+// keys never share an item (seams.Notify joins them as "<ext>:<key>").
+func TestNotifyCarriesFixKeyAndExtension(t *testing.T) {
+	h, sent := newHost(t, "")
+	h.notified(&runtime{id: "stackadapt"}, "notify", json.RawMessage(
+		`{"type":"session_crashed","title":"AWS SSO is signed out","once":"AWS SSO is signed out",`+
+			`"fix":{"title":"Sign in to StackAdapt Portal","link":"/api/v2/sso/idp","key":"okta"}}`))
+	if len(*sent) != 1 {
+		t.Fatalf("notified %d", len(*sent))
+	}
+	n := (*sent)[0]
+	if n.Ext != "stackadapt" || n.Fix == nil || n.Fix.Key != "okta" || n.Fix.Title != "Sign in to StackAdapt Portal" {
+		t.Fatalf("%+v %+v", n, n.Fix)
+	}
+}

@@ -39,6 +39,9 @@ func Notify(n ext.Notification) {
 		if n.Fix.Link != nil {
 			o.Link = *n.Fix.Link
 		}
+		if n.Fix.Key != "" { // per extension: two extensions' "okta" are two items
+			o.FixKey = n.Ext + ":" + n.Fix.Key
+		}
 	}
 	notify.Create(context.Background(), o)
 }

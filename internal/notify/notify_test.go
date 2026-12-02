@@ -159,3 +159,62 @@ func TestFanOutPrunesOnlyDeadTokens(t *testing.T) {
 		t.Fatal("no devices")
 	}
 }
+
+// A keyed fix (host.notify's fix.key) shares ONE item: the StackAdapt SSO keeper's "Sign in to
+// StackAdapt Portal" stands for the Okta outage AND every credential it left unrenewed, and closes only
+// once all of them have cleared.
+func TestSharedFixKey(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newHub(t, "")
+	portal := func(category, once string) *Notification {
+		return s.Create(ctx, Opts{Category: category, Once: once, Title: once + " — detail",
+			FixTitle: "Sign in to StackAdapt Portal", Link: "/api/v2/sso/idp", FixKey: "stackadapt:okta"})
+	}
+	status := func(id int64) (st string) {
+		_ = s.DB.QueryRow(`SELECT status FROM action_item WHERE id = ?`, id).Scan(&st)
+		return
+	}
+	pending := func() (n int) {
+		_ = s.DB.QueryRow(`SELECT COUNT(*) FROM action_item WHERE status = 'pending'`).Scan(&n)
+		return
+	}
+
+	okta := portal("extension_setup", "Okta is signed out")
+	if okta == nil || okta.ActionItemID == nil {
+		t.Fatalf("the first keyed row files the item: %+v", okta)
+	}
+	item := *okta.ActionItemID
+	var title, ref string
+	_ = s.DB.QueryRow(`SELECT title, source_ref FROM action_item WHERE id = ?`, item).Scan(&title, &ref)
+	if title != "Sign in to StackAdapt Portal" || ref != "key:stackadapt:okta" {
+		t.Fatalf("item %q %q", title, ref)
+	}
+	aws := portal("session_crashed", "AWS SSO is signed out")
+	nb := portal("session_crashed", "NetBird is signed out")
+	if *aws.ActionItemID != item || *nb.ActionItemID != item || pending() != 1 {
+		t.Fatalf("every keyed row folds into the one item: aws %d nb %d pending %d", *aws.ActionItemID, *nb.ActionItemID, pending())
+	}
+	if other := s.Create(ctx, Opts{Category: "session_crashed", Once: "Vault down", Title: "Vault down",
+		FixKey: "other:vault"}); *other.ActionItemID == item {
+		t.Fatal("another key is another item")
+	}
+
+	// Open while ANY folded row is unread: AWS renews, then Okta signs back in — NetBird still failing.
+	s.ClearOnce(ctx, "session_crashed", "AWS SSO is signed out")
+	s.ClearOnce(ctx, "extension_setup", "Okta is signed out")
+	if status(item) != "pending" {
+		t.Fatalf("closed with NetBird still down: %s", status(item))
+	}
+	s.ClearOnce(ctx, "session_crashed", "NetBird is signed out")
+	if status(item) != "done" {
+		t.Fatalf("the last clear closes it: %s", status(item))
+	}
+
+	// The next outage files a fresh item rather than reopening the done one.
+	// (A different title: an identical one within 30 s is the dedup's, not a new outage.)
+	again := s.Create(ctx, Opts{Category: "extension_setup", Once: "Okta is signed out", Title: "Okta is signed out — later",
+		FixTitle: "Sign in to StackAdapt Portal", FixKey: "stackadapt:okta"})
+	if again.ActionItemID == nil || *again.ActionItemID == item || status(*again.ActionItemID) != "pending" {
+		t.Fatalf("next outage: %+v", again)
+	}
+}

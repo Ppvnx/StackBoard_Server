@@ -32,19 +32,24 @@ import (
 const manifestFile = "stackboard-extension.json"
 
 // Notification is createNotification's input from host.notify. Fix files a card-less row as an action
-// item whose button is Fix.Link.
+// item whose button is Fix.Link. Ext is the extension that sent it, which namespaces Fix.Key.
 type Notification struct {
 	Type   string
 	Title  string
 	TaskID *int64
 	Once   string
 	Fix    *Fix
+	Ext    string
 }
 
+// Fix is the action item a card-less notification files. Key, when set, makes it a SHARED item: every
+// notification of this extension with the same key folds into the one pending item that key names (filed
+// by the first), which stays open until the last of them is read — several faults, one thing to do.
 type Fix struct {
 	Title  string  `json:"title"`
 	Detail string  `json:"detail"`
 	Link   *string `json:"link"`
+	Key    string  `json:"key"`
 }
 
 // OneShot is host.oneshot's request: one headless call on settings.launcher_roles[Role].

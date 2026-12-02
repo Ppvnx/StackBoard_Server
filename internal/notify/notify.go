@@ -63,6 +63,10 @@ type Opts struct {
 	FixTitle string
 	Body     string
 	Link     string
+	// FixKey shares the filed item: a card-less row with a key folds into the PENDING item filed under
+	// that key (source_ref "key:<FixKey>") rather than filing its own, and files it when there is none.
+	// The item then closes only once every row folded into it is read (closeNotificationItems).
+	FixKey string
 	// DeliverNow skips the scheduled push: the caller delivers this row itself (the Test route).
 	DeliverNow bool
 }
@@ -280,6 +284,15 @@ func (s *Service) Create(ctx context.Context, o Opts) *Notification {
 	var id int64
 	filed := false
 	err := db.WithTx(ctx, s.DB, func(q db.Querier) error {
+		keyRef := ""
+		if o.FixKey != "" && o.TaskID == 0 && o.ActionItemID == 0 {
+			keyRef = "key:" + o.FixKey
+			var shared int64
+			if q.QueryRowContext(ctx, `SELECT id FROM action_item WHERE status = 'pending' AND source = 'notification'
+               AND source_ref = ? ORDER BY id DESC LIMIT 1`, keyRef).Scan(&shared) == nil {
+				o.ActionItemID = shared
+			}
+		}
 		if err := q.QueryRowContext(ctx, `INSERT INTO notification (task_id, run_id, type, title, action_item_id)
            VALUES (?, ?, ?, ?, ?) RETURNING id`, nz(o.TaskID), nz(o.RunID), o.Category, o.Title, nz(o.ActionItemID)).Scan(&id); err != nil {
 			return err
@@ -287,6 +300,9 @@ func (s *Service) Create(ctx context.Context, o Opts) *Notification {
 		item := NotificationItem(o.Category, o.TaskID, o.ActionItemID, id, o.Title, o.FixTitle, o.Body, o.Link)
 		if item == nil {
 			return nil
+		}
+		if keyRef != "" {
+			item.SourceRef = keyRef
 		}
 		var itemID int64
 		if err := q.QueryRowContext(ctx, `INSERT INTO action_item (kind, title, detail, source, source_ref, source_link)
