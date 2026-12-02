@@ -48,6 +48,7 @@ type Client struct {
 	subteams  *tokenVal[map[string]string]
 	emoji     *tokenVal[[]Emoji]
 	users     map[string]UserInfo
+	unpaced   bool // tests only: a stand-in Slack has no rate limit to respect
 }
 
 type tokenVal[T any] struct {
@@ -167,6 +168,9 @@ func sleep(ctx context.Context, ms float64) error {
 func nowMs() float64 { return float64(time.Now().UnixMilli()) }
 
 func (c *Client) claim(method string) float64 {
+	if c.unpaced {
+		return 0
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.pace == nil {

@@ -1,0 +1,114 @@
+package reviewrequest
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/Ppvnx/StackBoard_Server/internal/api"
+	"github.com/Ppvnx/StackBoard_Server/internal/bus"
+	"github.com/Ppvnx/StackBoard_Server/internal/db"
+	"github.com/Ppvnx/StackBoard_Server/internal/runs"
+	"github.com/Ppvnx/StackBoard_Server/internal/settings"
+	"github.com/Ppvnx/StackBoard_Server/internal/slack"
+	"github.com/Ppvnx/StackBoard_Server/internal/tasks"
+)
+
+func TestAskThenReaskThenCC(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	d, err := db.Open(filepath.Join(dir, "db.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	sp := filepath.Join(dir, "settings.json")
+	_ = os.WriteFile(sp, []byte(`{"slack":{"user_token":"xoxp-t","default_channel":"eng-reviews",
+	  "message_template":"review <{pr_link}|{pr_title}>","reask_message_template":"bump {pr_link}"}}`), 0o600)
+	st, _ := settings.Open(sp, settings.Options{})
+
+	var mu sync.Mutex
+	var posts []map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		switch strings.TrimPrefix(r.URL.Path, "/api/") {
+		case "chat.postMessage":
+			var m map[string]any
+			_ = json.Unmarshal(b, &m)
+			mu.Lock()
+			posts = append(posts, m)
+			mu.Unlock()
+			_, _ = io.WriteString(w, `{"ok":true,"channel":"CREV","ts":"100.000200"}`)
+		case "chat.getPermalink":
+			_, _ = io.WriteString(w, `{"ok":true,"permalink":"https://x.slack.com/archives/CREV/p100000200"}`)
+		case "auth.test":
+			_, _ = io.WriteString(w, `{"ok":true,"team_id":"T1","user_id":"UME"}`)
+		}
+	}))
+	defer srv.Close()
+
+	ts := &tasks.Service{DB: d, Bus: bus.New(), Settings: st}
+	sl := slack.New(d, st.Get, bus.New(), ts, &runs.Store{DB: d}, nil)
+	sl.Client.API = srv.URL + "/api/"
+	var comments []string
+	rr := &Service{Tasks: ts, Slack: sl, PRTitle: func(context.Context, string) string { return "Fix :bug:" },
+		Comment: func(_ context.Context, _, body string) error { comments = append(comments, body); return nil }}
+	task, _ := ts.Create(ctx, tasks.CreateInput{Title: "t"})
+	pr := "https://github.com/acme/app/pull/9"
+
+	if _, err := rr.Ask(ctx, task.ID, pr, ""); err == nil || v2(task.ID, err).(*api.Error).Code != api.CodeInvalid {
+		t.Fatalf("an untracked PR is refused: %v", err)
+	}
+	if _, err := rr.CC(ctx, task.ID, pr, "<@everyone>"); err == nil || err.Error() != "bad user id" {
+		t.Fatal(err)
+	}
+	if _, err := ts.AttachPR(ctx, task.ID, pr, "write", nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rr.CC(ctx, task.ID, pr, "U123"); err == nil || !strings.Contains(err.Error(), "ask for review first") {
+		t.Fatalf("no thread yet: %v", err)
+	}
+
+	a, err := rr.Ask(ctx, task.ID, pr, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if *a.Permalink != "slack://channel?team=T1&id=CREV&message=100.000200" || *a.Channel != "CREV" {
+		t.Fatalf("%+v", a)
+	}
+	if posts[0]["channel"] != "eng-reviews" || posts[0]["text"] != "review <"+pr+"|Fix :​bug:>" || posts[0]["thread_ts"] != nil {
+		t.Fatalf("first ask is a top-level post: %v", posts[0])
+	}
+	if len(comments) != 1 || !strings.HasPrefix(comments[0], "<!-- stackboard:ask-review -->\n👀 Asked for review in [#eng-reviews](https://x.slack.com/archives/CREV/p100000200)") {
+		t.Fatalf("the first ask comments on the PR: %q", comments)
+	}
+
+	if _, err := rr.Ask(ctx, task.ID, pr, ""); err != nil {
+		t.Fatal(err)
+	}
+	if posts[1]["channel"] != "CREV" || posts[1]["thread_ts"] != "100.000200" || posts[1]["reply_broadcast"] != true || posts[1]["text"] != "bump "+pr {
+		t.Fatalf("a re-ask replies in the thread, broadcast: %v", posts[1])
+	}
+	if len(comments) != 1 {
+		t.Fatal("a re-ask never comments twice")
+	}
+
+	if _, err := rr.CC(ctx, task.ID, pr, "U123"); err != nil {
+		t.Fatal(err)
+	}
+	if posts[2]["text"] != "cc: <@U123>" || posts[2]["thread_ts"] != "100.000200" || posts[2]["reply_broadcast"] != true {
+		t.Fatalf("%v", posts[2])
+	}
+	var n int
+	_ = d.QueryRow(`SELECT COUNT(*) FROM slack_sent WHERE task_id = ? AND status = 'sent'`, task.ID).Scan(&n)
+	if n != 3 {
+		t.Fatalf("every post is in the sent log: %d", n)
+	}
+}

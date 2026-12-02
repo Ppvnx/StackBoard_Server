@@ -696,8 +696,8 @@ func (s *Service) SweepFlowTriggers(ctx context.Context, logf func(string)) {
 				return
 			}
 			key := "slack:" + channel
-			stored, ok := s.Deps.FlowState.Get(ctx, key)
-			if !ok {
+			stored := s.Deps.FlowState.Get(ctx, key)
+			if stored == "" {
 				seed := 0.0
 				for _, m := range parents {
 					seed = max(seed, tsFloat(m.TS))

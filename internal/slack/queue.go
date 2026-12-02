@@ -47,7 +47,7 @@ type Deps struct {
 	// RunFlowsForEvent is runFlowsForEvent("slack.message", …): the ids of the flows whose conditions
 	// admitted the message, and whether each completed.
 	RunFlowsForEvent func(ctx context.Context, event string, values map[string]string) []FlowResult
-	// FlowState is flow_state's get/set (the `slack:<channel>` cursors); Get answers ok false when unset.
+	// FlowState is lib/flow_state (the `slack:<channel>` cursors): *flows.State.
 	FlowState FlowState
 	// ProposeFromActivity is action items' proposeFromSlackActivity(touched, inserted, log). nil: no
 	// proposals (the feed still works).
@@ -82,9 +82,9 @@ type FlowResult struct {
 	OK bool
 }
 
-// FlowState is lib/flow_state.
+// FlowState is lib/flow_state; Get answers "" for a key never set (a stored cursor is never "").
 type FlowState interface {
-	Get(ctx context.Context, key string) (string, bool)
+	Get(ctx context.Context, key string) string
 	Set(ctx context.Context, key, value string)
 }
 
