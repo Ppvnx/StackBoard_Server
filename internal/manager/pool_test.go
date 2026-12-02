@@ -12,8 +12,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/agents"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
 	"github.com/Ppvnx/StackBoard_Server/internal/db"
+	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
@@ -34,6 +36,9 @@ func (r *rec) snapshot() (unread, verdicts []int64, events []string) {
 	return slices.Clone(r.unread), slices.Clone(r.verdicts), slices.Clone(r.events)
 }
 
+// fakeCmd is the "claude" every rig spawns.
+var fakeCmd = "sh -c 'exec cat' x"
+
 func rig(t *testing.T, extra map[string]any) (*Pool, *rec, *bus.Bus) {
 	t.Helper()
 	SpawnSettle, EchoTimeout, EchoPoll, SubmitConfirm = 30*time.Millisecond, 3*time.Second, 10*time.Millisecond, 300*time.Millisecond
@@ -53,7 +58,7 @@ func rig(t *testing.T, extra map[string]any) (*Pool, *rec, *bus.Bus) {
 	_ = json.Unmarshal(settings.Stringify(store.Get().Doc(), ""), &raw)
 	patch := map[string]any{
 		"launchers": append(raw["launchers"].([]any),
-			map[string]any{"name": "fake", "provider": "claude-sub", "cmd": "sh -c 'exec cat' x"}),
+			map[string]any{"name": "fake", "provider": "claude-sub", "cmd": fakeCmd}),
 		"launcher_roles": map[string]any{"interactive_medium": "fake"},
 	}
 	for k, v := range extra {
@@ -216,10 +221,14 @@ func TestPoolHeartbeatPrune(t *testing.T) {
 	}
 }
 
+// test/codex-launch-argv + agy-launch-argv: the pool refuses every non-Claude harness with the fix.
 func TestPoolClaudeOnly(t *testing.T) {
-	p, _, _ := rig(t, map[string]any{"launcher_roles": map[string]any{"interactive_medium": "codex"}})
-	if _, err := p.spawnLocked(); err != ErrClaudeOnly {
-		t.Fatalf("a codex launcher must be refused: %v", err)
+	var p *Pool
+	for _, launcher := range []string{"pi", "gemini-flash", "codex"} {
+		p, _, _ = rig(t, map[string]any{"launcher_roles": map[string]any{"interactive_medium": launcher}})
+		if _, err := p.spawnLocked(); err != ErrClaudeOnly || !strings.Contains(err.Error(), "Claude launcher in /agents") {
+			t.Fatalf("%s must be refused with the fix: %v", launcher, err)
+		}
 	}
 	p.Dispatch(Pending{NotificationID: 1, Prompt: "x"}) // must return (TS spun forever here)
 	if st := p.PoolStatus(); len(st.Items) != 0 || st.Queued != 1 {
@@ -416,5 +425,38 @@ func TestRunLogPrune(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, first+".jsonl")); !os.IsNotExist(err) {
 		t.Fatal("a pruned row deletes its transcript")
+	}
+}
+
+// The Manager's launch: its own cwd, the remote-control flag first, the manager hooks file, the host
+// tree as --add-dir, its id stamped and an ambient STACKBOARD_INJECT_ONLY forced off.
+func TestSpawnArgvAndEnv(t *testing.T) {
+	t.Setenv("STACKBOARD_INJECT_ONLY", "1")
+	fakeCmd = `sh -c 'printf "ARG<%s>\\n" "$@"; echo "ID<$STACKBOARD_MANAGER_ID> INJ<$STACKBOARD_INJECT_ONLY> CWD<$(pwd)>"; exec cat' x`
+	defer func() { fakeCmd = "sh -c 'exec cat' x" }()
+	p, _, _ := rig(t, nil)
+	var families []string
+	p.d.Harness = &pty.Harness{HooksConfig: func(family string, _ agents.EffectiveLauncher, _ settings.Settings) string {
+		families = append(families, family)
+		return "/tmp/manager-hooks-settings.json"
+	}}
+	p.Dispatch(Pending{NotificationID: 1, Prompt: "x"})
+	waitFor(t, "the launch report", func() bool { return strings.Contains(p.State(1).Data, "CWD<") })
+	out := p.State(1).Data
+	wd, _ := os.Getwd()
+	cwd, _ := filepath.EvalSymlinks(Cwd())
+	for _, want := range []string{
+		"ARG<--remote-control>\r\nARG<--settings>\r\nARG</tmp/manager-hooks-settings.json>\r\nARG<--add-dir>\r\nARG<" + wd + ">",
+		"ID<1> INJ<> CWD<",
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("launch report missing %q:\n%s", want, out)
+		}
+	}
+	if got := out[strings.Index(out, "CWD<")+4:]; !strings.HasPrefix(got, cwd+">") && !strings.HasPrefix(got, Cwd()+">") {
+		t.Fatalf("cwd: %q", got)
+	}
+	if !slices.Equal(families, []string{"manager"}) {
+		t.Fatalf("hooks family: %v", families)
 	}
 }
