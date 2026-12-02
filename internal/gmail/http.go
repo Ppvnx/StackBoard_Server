@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -280,8 +281,8 @@ func (s *Service) listThreads(r *http.Request) (any, error) {
 	for _, is := range q.Issues() {
 		details = append(details, is)
 	}
-	ids, hasIDs := r.URL.Query()["ids"]
-	if hasIDs && !idsRe.MatchString(ids[len(ids)-1]) {
+	ids, hasIDs := searchParam(r.URL.RawQuery, "ids")
+	if hasIDs && !idsRe.MatchString(ids) {
 		details = append(details, regexIssue{"string", "invalid_format", "regex", `/^\d+(,\d+)*$/`, []string{"ids"},
 			`Invalid string: must match pattern /^\d+(,\d+)*$/`})
 	}
@@ -290,7 +291,7 @@ func (s *Service) listThreads(r *http.Request) (any, error) {
 	}
 	if hasIDs {
 		var list []int64
-		for i, p := range strings.Split(ids[len(ids)-1], ",") {
+		for i, p := range strings.Split(ids, ",") {
 			if i == 500 {
 				break
 			}
@@ -317,6 +318,23 @@ func (s *Service) listThreads(r *http.Request) (any, error) {
 	}
 	pg := api.Page(rows, int(limit), func(t Thread) string { return rowCursor(t.CreatedAt, t.ID) })
 	return api.PagedCollection[threadWire]{Items: presentThreads(pg.Items), NextCursor: pg.NextCursor}, nil
+}
+
+// searchParam is URLSearchParams' last value for key: Go's own query parser DROPS a pair holding a
+// semicolon (`ids=1;DROP`), which must reach the regex and be refused, not vanish.
+func searchParam(raw, key string) (string, bool) {
+	val, found := "", false
+	for _, pair := range strings.Split(raw, "&") {
+		k, v, _ := strings.Cut(pair, "=")
+		if k, err := url.QueryUnescape(k); err != nil || k != key {
+			continue
+		}
+		if d, err := url.QueryUnescape(v); err == nil {
+			v = d
+		}
+		val, found = v, true
+	}
+	return val, found
 }
 
 // regexIssue is zod's raw issue for a failed .regex().

@@ -395,7 +395,13 @@ func (s *Service) Ingest(code string, lines []Incoming, o IngestOpts) []string {
 				s.endAgent(m)
 			}
 		}
-		m = &meeting{id: stemFor(code, now), code: code, since: now, lastSeen: now, lines: map[string]*Line{},
+		// ponytail: two instances of a room in ONE second would share a stem (and overwrite each other's
+		// files); the later one takes the next second's.
+		id := stemFor(code, now)
+		if m != nil && id == m.id {
+			id = stemFor(code, m.since+1000)
+		}
+		m = &meeting{id: id, code: code, since: now, lastSeen: now, lines: map[string]*Line{},
 			aliases: map[string]string{}, suggestions: []Suggestion{}, history: []Set{}, touched: map[string]int64{}}
 		if title0 != nil && *title0 != "" {
 			t := *title0

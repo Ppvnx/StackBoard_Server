@@ -297,3 +297,14 @@ func TestUndoubleAndIdeas(t *testing.T) {
 		t.Fatal(sameIdea("  Alice:  When?! "), clip("abcdef", 4))
 	}
 }
+
+func TestTwoInstancesInOneSecondDoNotShareFiles(t *testing.T) {
+	r := newRig(t, `{"enabled":false}`)
+	r.s.Ingest("abc-defg-hij", nil, IngestOpts{})
+	first := *r.s.State().ID
+	r.s.Ingest("abc-defg-hij", nil, IngestOpts{Left: true})
+	r.s.Ingest("abc-defg-hij", nil, IngestOpts{})
+	if second := *r.s.State().ID; second == first || !stem.MatchString(second) {
+		t.Fatal(first, second)
+	}
+}

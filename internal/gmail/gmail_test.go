@@ -384,3 +384,15 @@ func TestShouldAsk(t *testing.T) {
 		}
 	}
 }
+
+func TestSearchParamKeepsWhatGoDrops(t *testing.T) {
+	if v, ok := searchParam("limit=2&ids=1;DROP", "ids"); !ok || v != "1;DROP" {
+		t.Fatal(v, ok)
+	}
+	if v, ok := searchParam("ids=1%2C2&ids=3", "ids"); !ok || v != "3" {
+		t.Fatal(v)
+	}
+	if _, ok := searchParam("idsx=1", "ids"); ok {
+		t.Fatal("prefix matched")
+	}
+}
