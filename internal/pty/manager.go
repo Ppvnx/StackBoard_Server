@@ -87,7 +87,8 @@ type Deps struct {
 	// extendRunWorking); live output only EXTENDS an open heartbeat.
 	RunWorking    func(runID int64, working bool)
 	ExtendWorking func(runID int64)
-	// SetIdleClosed is the crash breaker's park (tasks' setIdleClosed): visible, no auto-resume.
+	// SetIdleClosed is the crash breaker's park (tasks' setIdleClosed — visible, no auto-resume); nil
+	// writes task.idle_closed directly.
 	SetIdleClosed func(taskID int64, closed bool)
 	// ParkStuck parks a stuck-but-alive session's card in awaiting_user_action (judge verdict
 	// "auto", the move, the Jira column sync). Called only from a working column.
@@ -445,6 +446,8 @@ func (m *Manager) crashBreaker(runID, taskID int64, exitCode int) {
 	if parked {
 		if m.d.SetIdleClosed != nil {
 			m.d.SetIdleClosed(taskID, true)
+		} else if _, err := m.d.DB.Exec(`UPDATE task SET idle_closed = 1 WHERE id = ?`, taskID); err != nil {
+			log.Printf("[pty] park task %d: %v", taskID, err)
 		}
 		log.Printf("[pty] task %d crashed %d× (after %d restarts) — parking (idle_closed: still listed, no auto-resume) until manual restart", taskID, count, maxRestarts)
 	}

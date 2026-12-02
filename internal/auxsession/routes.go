@@ -63,8 +63,8 @@ func wires(vs []View) []Wire {
 	return out
 }
 
-// Register mounts /api/v2/aux-sessions and the aux/chat hook sink.
-func (m *Manager) Register(mux *http.ServeMux, hooks HookTargets) {
+// Register mounts /api/v2/aux-sessions.
+func (m *Manager) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v2/aux-sessions", api.Handle(func(r *http.Request) (any, error) {
 		tid, err := terminal.TaskIDFilter(r)
 		if err != nil {
@@ -184,9 +184,13 @@ func (m *Manager) Register(mux *http.ServeMux, hooks HookTargets) {
 		}
 		return terminal.SaveUploads(cwd, r, host)
 	}))
+}
 
+// RegisterHooks mounts POST /api/aux-hooks/{event}, the aux panes' and chats' hook sink (chats nil:
+// ?chat= hooks are dropped). Separate from Register so exactly one subsystem mounts it.
+func (m *Manager) RegisterHooks(mux *http.ServeMux, chats HookTargets) {
 	mux.HandleFunc("POST /api/aux-hooks/{event}", func(w http.ResponseWriter, r *http.Request) {
-		m.hook(r, hooks)
+		m.hook(r, chats)
 		api.WriteJSON(w, http.StatusOK, terminal.OK)
 	})
 }

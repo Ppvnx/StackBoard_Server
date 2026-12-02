@@ -93,7 +93,8 @@ func Mount(mux *http.ServeMux, d Deps) *Host {
 
 	h.Shells.Register(mux)
 	h.Chats.Register(mux)
-	h.Aux.Register(mux, h.Chats)
+	h.Aux.Register(mux)
+	h.Aux.RegisterHooks(mux, h.Chats)
 	h.BgTasks.Register(mux)
 	h.Subagents.Register(mux)
 	sources := map[string]terminal.Source{"runs": h.Runs.Source(), "aux-sessions": h.Aux, "chats": h.Chats, "terminals": h.Shells}
@@ -126,7 +127,7 @@ func (h *Host) afterReattach(extra func()) func() {
 }
 
 // Local is the PTYs this process holds itself (chats, shells), for the Activity Monitor
-// (ledger.Deps.Local). The Manager pool adds its own.
+// (ledger.Deps.Local; ledger.Deps.DaemonPID is h.Daemon.DaemonPID). The Manager pool adds its own.
 func (h *Host) Local() []ledger.LocalSession {
 	return append(h.Chats.Activity(), h.Shells.Activity()...)
 }
