@@ -8,6 +8,7 @@ import (
 	"runtime/debug"
 	"strings"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
@@ -40,8 +41,7 @@ func (c *cli) cmdDev(name string, args []string) {
 	// A suite run in place inside a card worktree SIGTERMed the agent session that started it (nine
 	// sessions died that way; root cause unknown), so there the gate runs on a mirror outside the
 	// worktrees root — and `test` takes that road too rather than hand anyone the foot-gun.
-	// ponytail: a path match, as in TS — the worktrees layout is fixed.
-	if (name == "test" || name == "gate") && strings.Contains(root, filepath.Join(".stackboard", "worktrees")) {
+	if rel, err := filepath.Rel(paths.Worktrees(), root); (name == "test" || name == "gate") && err == nil && !strings.HasPrefix(rel, "..") {
 		if name == "test" {
 			c.log(c.dim("worktree → running the mirrored gate instead (a bare suite here kills the session)"))
 			name, args = "gate", nil
