@@ -1,8 +1,6 @@
 package platform
 
 import (
-	"os"
-	"path/filepath"
 	"reflect"
 	"testing"
 )
@@ -62,24 +60,7 @@ func TestLoginSessionAnswer(t *testing.T) {
 	}
 }
 
-func TestDirLinkState(t *testing.T) {
-	dir := t.TempDir()
-	target := filepath.Join(dir, "canon")
-	_ = os.Mkdir(target, 0o755)
-	link := filepath.Join(dir, "link")
-	if s := DirLinkState("darwin", link, target); s.State != "missing" {
-		t.Fatal(s)
-	}
-	_ = os.Symlink(target, link)
-	if s := DirLinkState("darwin", link, target+"/."); s.State != "symlink_correct" {
-		t.Fatal(s)
-	}
-	if s := DirLinkState("darwin", link, dir); s.State != "symlink_wrong" || s.LinkTarget != target {
-		t.Fatal(s)
-	}
-	if s := DirLinkState("darwin", target, target); s.State != "real_dir" {
-		t.Fatal(s)
-	}
+func TestSamePath(t *testing.T) {
 	if !SamePath("windows", `C:\Users\X\proj`, `c:/users/x/proj/`) || SamePath("darwin", "/A", "/a") {
 		t.Fatal("SamePath")
 	}

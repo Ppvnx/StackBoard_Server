@@ -11,7 +11,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -19,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Ppvnx/StackBoard_Server/internal/paths"
+	"github.com/Ppvnx/StackBoard_Server/internal/platform"
 )
 
 // CmdError is a failed subprocess, worded as Node's execFileSync error ("Command failed: <argv>\n
@@ -82,35 +81,12 @@ const (
 	remoteMaxStdout      = 16 << 20
 )
 
-var safeShellWord = regexp.MustCompile(`^[A-Za-z0-9_\-./:=@,+]+$`)
-
 // ShellQuote single-quotes s for a remote shell: ” for empty, bare when it is one safe word.
-func ShellQuote(s string) string {
-	if s == "" {
-		return "''"
-	}
-	if safeShellWord.MatchString(s) {
-		return s
-	}
-	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
-}
+func ShellQuote(s string) string { return platform.ShellQuote(s) }
 
 // SSHOpts are the shared -o flags: non-interactive, multiplexed over one ControlMaster per host
 // (keyed by %C), kept alive. Reused by scp/rsync so file transfer rides the same connection.
-func SSHOpts() []string {
-	dir := filepath.Join(paths.Dir(), "ssh")
-	_ = os.MkdirAll(dir, 0o777)
-	return []string{
-		"-o", "BatchMode=yes",
-		"-o", "StrictHostKeyChecking=accept-new",
-		"-o", "ConnectTimeout=10",
-		"-o", "ServerAliveInterval=15",
-		"-o", "ServerAliveCountMax=3",
-		"-o", "ControlMaster=auto",
-		"-o", "ControlPath=" + filepath.Join(dir, "cm-%C.sock"),
-		"-o", "ControlPersist=300",
-	}
-}
+func SSHOpts() []string { return platform.SSHControlOpts() }
 
 var needsKey = regexp.MustCompile(`(?i)permission denied|publickey|password|authentication failed`)
 
@@ -206,15 +182,7 @@ func disposable(p string) bool {
 
 // sweepScript kills every process whose cwd is inside $WT: TERM, then KILL the SAME set after a grace
 // (never a re-scan — that reaps the successor session spawned into the worktree meanwhile).
-func sweepScript(quotedWorktree string) string {
-	return `WT=` + quotedWorktree + `; ` +
-		`scan(){ if [ -d /proc ]; then for d in /proc/[0-9]*; do ` +
-		`c=$(readlink "$d/cwd" 2>/dev/null)||continue; ` +
-		`case "$c" in "$WT"|"$WT"/*) echo "${d#/proc/}";; esac; done; ` +
-		`else lsof -t -a -d cwd +D "$WT" 2>/dev/null; fi; }; ` +
-		`p=$(scan|tr "\n" " "); ` +
-		`[ -n "$p" ]&&{ kill -TERM $p 2>/dev/null; sleep 2; kill -KILL $p 2>/dev/null; }; exit 0`
-}
+func sweepScript(quotedWorktree string) string { return platform.WorktreeSweepScript(quotedWorktree) }
 
 // KillWorktreeProcesses reaps whatever still runs inside a worktree (the dev-server chain a session
 // left behind), detached and best-effort. Locally a no-op on Windows, which exposes no process cwd.

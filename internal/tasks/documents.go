@@ -54,11 +54,12 @@ func jsRe(src string) *regexp.Regexp {
 }
 
 var (
-	docURLRe = jsRe(`https?://(?:[\w.-]+\.atlassian\.net/wiki/(?:spaces|x|display)/|docs\.google\.com/(?:document|spreadsheets|presentation)/d/|(?:[\w-]+\.)?notion\.so/)[^\s"'<>)\]\\]+`)
-	anyURLRe = jsRe(`^https?://\S+$`)
-	queryRe  = regexp.MustCompile(`[?#]`)
-	slashes  = regexp.MustCompile(`/+$`)
-	gdocRe   = regexp.MustCompile(`^https://docs\.google\.com/(?:document|spreadsheets|presentation)/d/[^/]+`)
+	docURLRe   = jsRe(`https?://(?:[\w.-]+\.atlassian\.net/wiki/(?:spaces|x|display)/|docs\.google\.com/(?:document|spreadsheets|presentation)/d/|(?:[\w-]+\.)?notion\.so/)[^\s"'<>)\]\\]+`)
+	anyURLRe   = jsRe(`^https?://\S+$`)
+	queryRe    = regexp.MustCompile(`[?#]`)
+	slashes    = regexp.MustCompile(`/+$`)
+	httpScheme = regexp.MustCompile(`^http:`)
+	gdocRe     = regexp.MustCompile(`^https://docs\.google\.com/(?:document|spreadsheets|presentation)/d/[^/]+`)
 	// googleFileID: a canonical Google editor url's file id.
 	googleFileID = regexp.MustCompile(`^https://docs\.google\.com/(?:document|spreadsheets|presentation)/d/([\w-]+)`)
 )

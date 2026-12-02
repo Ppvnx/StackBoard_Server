@@ -222,38 +222,6 @@ func WorktreeSweepScript(quotedWorktree string) string {
 		`[ -n "$p" ]&&{ kill -TERM $p 2>/dev/null; sleep 2; kill -KILL $p 2>/dev/null; }; exit 0`
 }
 
-// LocalWorktreeSweep is how to run the sweep here; nil on Windows, which exposes no process's cwd.
-func LocalWorktreeSweep(goos, quotedWorktree string) *Probe {
-	if goos == "windows" {
-		return nil
-	}
-	return &Probe{"sh", []string{"-c", WorktreeSweepScript(quotedWorktree)}}
-}
-
-// KillWorktreeProcesses reaps what a stopped session left running under its worktree (a dev server,
-// a backgrounded build): detached, best-effort, and only for paths under /.stackboard/worktrees/ — a
-// shared checkout is never swept.
-func KillWorktreeProcesses(goos, cwd, host string) {
-	if cwd == "" || !strings.Contains(cwd, "/.stackboard/worktrees/") {
-		return
-	}
-	wt := ShellQuote(cwd)
-	var p *Probe
-	if host != "" {
-		p = &Probe{"ssh", append(append(SSHControlOpts(), host), WorktreeSweepScript(wt))}
-	} else {
-		p = LocalWorktreeSweep(goos, wt)
-	}
-	if p == nil {
-		return
-	}
-	cmd := exec.Command(p.Command, p.Args...)
-	detach(cmd)
-	if cmd.Start() == nil {
-		go cmd.Wait() //nolint:errcheck // reaped; the sweep's outcome is not ours to report
-	}
-}
-
 // ── background-task process groups ────────────────────────────────────────
 
 // FileHolderProbe asks who holds path open; nil on Windows (no built-in reports a file's holders).
@@ -341,38 +309,7 @@ func LoginSessionAlive(goos string) bool {
 	return err == nil && LoginSessionAnswerOk(out)
 }
 
-// ── directory links (lib/platform/memory_link.mjs) ────────────────────────
-
-// DirLinkKind is which kind of directory link to make on goos: a junction on Windows (no privilege
-// needed), a symlink elsewhere.
-func DirLinkKind(goos string) string {
-	if goos == "windows" {
-		return "junction"
-	}
-	return "symlink"
-}
-
-// LinkState is one of the four states of a worktree's Claude project-dir link.
-type LinkState struct {
-	State      string // missing | real_dir | symlink_correct | symlink_wrong
-	LinkTarget string
-}
-
-// DirLinkState reads linkPath's state against target (lstat, never stat: a dangling link is a link).
-func DirLinkState(goos, linkPath, target string) LinkState {
-	fi, err := os.Lstat(linkPath)
-	if err != nil {
-		return LinkState{State: "missing"}
-	}
-	if fi.Mode()&os.ModeSymlink == 0 {
-		return LinkState{State: "real_dir"}
-	}
-	t, _ := os.Readlink(linkPath)
-	if SamePath(goos, t, target) {
-		return LinkState{"symlink_correct", t}
-	}
-	return LinkState{"symlink_wrong", t}
-}
+// ── paths (lib/platform/memory_link.mjs) ──────────────────────────────────
 
 // SamePath compares two paths as goos does: byte-exact after resolving on POSIX, case- and
 // separator-insensitive on Windows.

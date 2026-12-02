@@ -3,12 +3,9 @@ package repos
 import (
 	"encoding/json"
 	"errors"
-	"math"
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
-	"strings"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
 	"github.com/Ppvnx/StackBoard_Server/internal/git"
@@ -207,39 +204,5 @@ func PathID(raw, what string) (int64, error) {
 	return 0, api.Invalid("invalid "+what+" id: "+string(q), nil)
 }
 
-// JSInt is JavaScript's Number(s) when it lands on an integer: whitespace-trimmed, "" is 0, 0x/0o/0b
-// prefixes, exponents. ok is false for NaN, ±Infinity and fractions.
-func JSInt(s string) (int64, bool) {
-	s = strings.TrimFunc(s, func(r rune) bool {
-		return r == ' ' || r == '\t' || r == '\n' || r == '\r' || r == '\v' || r == '\f' || r == 0xa0 || r == 0xfeff ||
-			r == 0x1680 || (r >= 0x2000 && r <= 0x200a) || r == 0x2028 || r == 0x2029 || r == 0x202f || r == 0x205f || r == 0x3000
-	})
-	if s == "" {
-		return 0, true
-	}
-	if len(s) > 2 && s[0] == '0' {
-		base := 0
-		switch s[1] {
-		case 'x', 'X':
-			base = 16
-		case 'o', 'O':
-			base = 8
-		case 'b', 'B':
-			base = 2
-		}
-		if base != 0 {
-			n, err := strconv.ParseUint(s[2:], base, 63)
-			return int64(n), err == nil
-		}
-	}
-	for _, c := range s {
-		if !(c >= '0' && c <= '9' || c == '.' || c == 'e' || c == 'E' || c == '+' || c == '-') {
-			return 0, false // ParseFloat also takes "inf", "nan", "0x1p3", underscores — Number does not
-		}
-	}
-	f, err := strconv.ParseFloat(s, 64)
-	if err != nil || f != math.Trunc(f) || math.Abs(f) > 1<<53 {
-		return 0, false
-	}
-	return int64(f), true
-}
+// JSInt is JavaScript's Number(s) when it lands on an integer (the v2 kit's).
+func JSInt(s string) (int64, bool) { return api.JSInt(s) }

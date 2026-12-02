@@ -300,7 +300,7 @@ func StackboardMCPServer() MCPServer {
 	if err != nil {
 		exe = "stackboard"
 	}
-	return MCPServer{ID: "stackboard", Transport: "stdio", Command: exe, Args: []string{"mcp"}}
+	return MCPServer{ID: "stackboard", Transport: "stdio", Command: exe, Args: []string{"mcp", "agent-state"}}
 }
 
 // TaskMCPServers is resolveTaskMcpServers before the per-server launch adjustments: the built-in

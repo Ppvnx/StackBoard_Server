@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf16"
+
+	"github.com/Ppvnx/StackBoard_Server/internal/api"
 )
 
 // The TypeScript normaliser leans on JavaScript's coercions — Number(null) is 0 but Number(undefined) is
@@ -263,16 +265,11 @@ func numSetting(v any, fb, lo, hi float64) float64 {
 
 var inf = math.Inf(1)
 
-// jsSpace is JavaScript's WhiteSpace + LineTerminator — what String.prototype.trim and /\s/ match.
-func jsSpace(r rune) bool {
-	switch r {
-	case '\t', '\n', '\v', '\f', '\r', ' ', 0xA0, 0x1680, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF:
-		return true
-	}
-	return r >= 0x2000 && r <= 0x200A
-}
-
-func jsTrim(s string) string { return strings.TrimFunc(s, jsSpace) }
+// jsSpace / jsTrim are the v2 kit's String.prototype.trim (internal/api).
+var (
+	jsSpace = api.JSSpace
+	jsTrim  = api.JSTrim
+)
 
 // wsClass is the body of JavaScript's \s as an RE2 character class (RE2's \s is ASCII-only).
 const wsClass = `\t\n\v\f\r \x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}`

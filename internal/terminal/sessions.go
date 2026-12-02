@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -21,28 +20,8 @@ import (
 // ?task_id= filter, uploads into the session's cwd, and the two read-only lookups every family makes
 // (a repo, a task's primary working directory).
 
-var jsDecimal = regexp.MustCompile(`^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$`)
-
-// JSNumber is JS Number(s) for the shapes a path segment or query value takes.
-func JSNumber(s string) float64 {
-	t := strings.TrimSpace(s)
-	if t == "" {
-		return 0
-	}
-	if jsDecimal.MatchString(t) {
-		f, _ := strconv.ParseFloat(t, 64)
-		return f
-	}
-	if len(t) > 2 && t[0] == '0' {
-		base := map[byte]int{'x': 16, 'X': 16, 'o': 8, 'O': 8, 'b': 2, 'B': 2}[t[1]]
-		if base != 0 {
-			if n, err := strconv.ParseUint(t[2:], base, 64); err == nil {
-				return float64(n)
-			}
-		}
-	}
-	return math.NaN()
-}
+// JSNumber is JS Number(s) for the shapes a path segment or query value takes (the v2 kit's).
+func JSNumber(s string) float64 { return api.JSNumber(s) }
 
 // IsInteger is Number.isInteger.
 func IsInteger(f float64) bool { return !math.IsNaN(f) && !math.IsInf(f, 0) && f == math.Trunc(f) }

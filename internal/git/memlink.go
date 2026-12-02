@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
+	"github.com/Ppvnx/StackBoard_Server/internal/platform"
 )
 
 // Claude project dirs (lib/memory.ts). Claude Code keys a session's history and memory/ by its cwd,
@@ -49,20 +50,9 @@ type LinkInfo struct {
 	Target              string // set for the two link states
 }
 
-// samePath: POSIX byte-exact after resolving; Windows case-insensitive (a junction's readlink comes
-// back in another case, and "wrong" would delete and recreate a good link forever).
-func samePath(goos, a, b string) bool {
-	abs := func(p string) string {
-		if r, err := filepath.Abs(p); err == nil {
-			return r
-		}
-		return filepath.Clean(p)
-	}
-	if goos == "windows" {
-		return strings.EqualFold(abs(a), abs(b))
-	}
-	return abs(a) == abs(b)
-}
+// samePath: POSIX byte-exact after resolving; Windows case- and separator-insensitive (a junction's
+// readlink comes back in another case, and "wrong" would delete and recreate a good link forever).
+func samePath(goos, a, b string) bool { return platform.SamePath(goos, a, b) }
 
 // LinkState is which of the four states link is in. Lstat, never Stat: Stat follows a link whose
 // target was deleted and reports "missing", and creating it then trips over EEXIST.

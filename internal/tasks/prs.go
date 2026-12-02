@@ -4,108 +4,55 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"regexp"
 	"strings"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
+	"github.com/Ppvnx/StackBoard_Server/internal/prattach"
 )
 
 // PR ↔ task is TWO tables: task_pr = the task OWNS the PR (the poller drives its column off it);
 // task_tracking_pr = it only TRACKS one (the poller never drives it). AttachPR is the one door a
 // session's PR touch goes through, so a url can never sit in both and "owned" is never downgraded.
 
-var prURL = regexp.MustCompile(`(?i)^https?://github\.com/[^/\s]+/[^/\s]+/pull/\d+`)
-var httpScheme = regexp.MustCompile(`^http:`)
+// CanonicalPRURL is canonicalPrUrl (prattach.CanonicalURL): any github.com PR link → its canonical
+// https://github.com/owner/repo/pull/<n>; "" when it is not a PR url.
+func CanonicalPRURL(raw string) string { return prattach.CanonicalURL(raw) }
 
-// CanonicalPRURL is canonicalPrUrl: any github.com PR link (`…/pull/7/files#diff-1`, http, trailing
-// junk) → https://github.com/owner/repo/pull/<n>; "" when it is not a PR url. Every writer agrees on
-// this or one PR lands twice.
-func CanonicalPRURL(raw string) string {
-	m := prURL.FindString(jsTrim(raw))
-	return httpScheme.ReplaceAllString(m, "https:")
-}
+// prs is the one PR↔task door (internal/prattach): every writer here goes through it.
+func (s *Service) prs() *prattach.Store { return &prattach.Store{DB: s.DB, Invalidate: s.invalidate} }
 
 // RecordTaskPR is recordTaskPr: INSERT OR IGNORE into task_pr; true only for a new row, which also
 // emits ci.snapshot_changed. It does not demote a tracking row (POST …/prs calls it directly; the
 // hooks route goes through AttachPR).
-func (s *Service) RecordTaskPR(ctx context.Context, taskID int64, url string) (bool, error) {
-	if url == "" {
-		return false, nil
-	}
-	n, err := s.exec(ctx, `INSERT OR IGNORE INTO task_pr (task_id, url) VALUES (?, ?)`, taskID, url)
-	if err != nil || n == 0 {
-		return false, err
-	}
-	s.invalidate()
-	s.emit(bus.CISnapshotChanged, bus.CISnapshotChangedPayload{TaskID: taskID, Kind: "pr", URL: url})
-	return true, nil
+func (s *Service) RecordTaskPR(_ context.Context, taskID int64, url string) (bool, error) {
+	return s.prs().Record(taskID, url)
 }
 
 // RemoveTaskPR is removeTaskPr.
-func (s *Service) RemoveTaskPR(ctx context.Context, taskID int64, url string) error {
-	n, err := s.exec(ctx, `DELETE FROM task_pr WHERE task_id = ? AND url = ?`, taskID, url)
-	if err != nil || n == 0 {
-		return err
-	}
-	s.invalidate()
-	s.emit(bus.CISnapshotChanged, bus.CISnapshotChangedPayload{TaskID: taskID, Kind: "pr", URL: url})
-	return nil
+func (s *Service) RemoveTaskPR(_ context.Context, taskID int64, url string) error {
+	return s.prs().Remove(taskID, url)
 }
 
 // AttachPR is attachPr. intent "tracked", or a pr_review run (which never owns), inserts a tracking
 // row unless the task already owns the PR; "owned" records it and PROMOTES (drops the tracking row).
 // True only when a row was genuinely added.
-func (s *Service) AttachPR(ctx context.Context, taskID int64, rawURL, intent string, role *string) (bool, error) {
-	url := CanonicalPRURL(rawURL)
-	if url == "" {
-		return false, nil
+func (s *Service) AttachPR(_ context.Context, taskID int64, rawURL, intent string, role *string) (bool, error) {
+	r := ""
+	if role != nil {
+		r = *role
 	}
-	if intent == "tracked" || (role != nil && *role == "pr_review") {
-		var one int
-		err := s.DB.QueryRowContext(ctx, `SELECT 1 FROM task_pr WHERE task_id = ? AND url = ?`, taskID, url).Scan(&one)
-		if err == nil {
-			return false, nil
-		}
-		if !errors.Is(err, sql.ErrNoRows) {
-			return false, err
-		}
-		n, err := s.exec(ctx, `INSERT OR IGNORE INTO task_tracking_pr (task_id, url) VALUES (?, ?)`, taskID, url)
-		if err != nil || n == 0 {
-			return false, err
-		}
-		s.invalidate()
-		s.emit(bus.CISnapshotChanged, bus.CISnapshotChangedPayload{TaskID: taskID, Kind: "pr", URL: url})
-		return true, nil
-	}
-	added, err := s.RecordTaskPR(ctx, taskID, url)
-	if err != nil {
-		return false, err
-	}
-	if n, err := s.exec(ctx, `DELETE FROM task_tracking_pr WHERE task_id = ? AND url = ?`, taskID, url); err != nil {
-		return added, err
-	} else if n > 0 {
-		s.invalidate()
-	}
-	return added, nil
+	return s.prs().Attach(taskID, rawURL, prattach.Intent(intent), r)
 }
 
 // TrackPR is trackPrToTask: canonicalised (falling back to the raw url), idempotent per (task, url),
 // no sibling guard and — as in TS — no check against task_pr.
-func (s *Service) TrackPR(ctx context.Context, taskID int64, rawURL string) error {
-	url := CanonicalPRURL(rawURL)
-	if url == "" {
-		url = rawURL
-	}
-	_, err := s.exec(ctx, `INSERT OR IGNORE INTO task_tracking_pr (task_id, url) VALUES (?, ?)`, taskID, url)
-	s.invalidate()
-	return err
+func (s *Service) TrackPR(_ context.Context, taskID int64, rawURL string) error {
+	return s.prs().Track(taskID, rawURL)
 }
 
 // UntrackPR is untrackPrFromTask.
-func (s *Service) UntrackPR(ctx context.Context, taskID int64, url string) error {
-	_, err := s.exec(ctx, `DELETE FROM task_tracking_pr WHERE task_id = ? AND url = ?`, taskID, url)
-	s.invalidate()
-	return err
+func (s *Service) UntrackPR(_ context.Context, taskID int64, url string) error {
+	return s.prs().Untrack(taskID, url)
 }
 
 // TaskPR is one task_pr / task_workflow_run row.

@@ -6,12 +6,14 @@
 package worktrees
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
 	"sync"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
+	"github.com/Ppvnx/StackBoard_Server/internal/db"
 	"github.com/Ppvnx/StackBoard_Server/internal/git"
 	"github.com/Ppvnx/StackBoard_Server/internal/repos"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
@@ -153,22 +155,22 @@ func (s *Service) Attach(taskID, repoID int64, useWorktree bool, baseBranch stri
 // SetPrimary elects one workspace its task's primary (the agent's cwd), demoting the incumbent in the
 // same transaction. false: no such workspace on the task.
 func (s *Service) SetPrimary(taskID, workspaceID int64) (bool, error) {
-	tx, err := s.DB.Begin()
+	var n int64
+	err := db.WithTx(context.Background(), s.DB, func(q db.Querier) error {
+		ctx := context.Background()
+		if _, err := q.ExecContext(ctx, "UPDATE workspace SET is_primary = 0 WHERE task_id = ?", taskID); err != nil {
+			return err
+		}
+		res, err := q.ExecContext(ctx, "UPDATE workspace SET is_primary = 1 WHERE task_id = ? AND id = ?", taskID, workspaceID)
+		if err != nil {
+			return err
+		}
+		n, _ = res.RowsAffected()
+		return nil
+	})
 	if err != nil {
 		return false, err
 	}
-	defer tx.Rollback()
-	if _, err := tx.Exec("UPDATE workspace SET is_primary = 0 WHERE task_id = ?", taskID); err != nil {
-		return false, err
-	}
-	res, err := tx.Exec("UPDATE workspace SET is_primary = 1 WHERE task_id = ? AND id = ?", taskID, workspaceID)
-	if err != nil {
-		return false, err
-	}
-	if err := tx.Commit(); err != nil {
-		return false, err
-	}
-	n, _ := res.RowsAffected()
 	if n > 0 {
 		s.invalidate()
 	}

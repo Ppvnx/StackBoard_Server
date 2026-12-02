@@ -57,7 +57,7 @@ func TestStrangler(t *testing.T) {
 			t.Errorf("GET %s should be served by Go: %d %.80q", path, code, body)
 		}
 	}
-	if _, body := do(h, "GET", "/api/v2/tasks", local, ""); body != "ts:GET /api/v2/tasks" {
+	if _, body := do(h, "GET", "/api/v2/notifications", local, ""); body != "ts:GET /api/v2/notifications" {
 		t.Errorf("unported route not forwarded: %q", body)
 	}
 	if _, body := do(h, "POST", "/api/v2/healthz", "[::1]:5000", ""); body != "ts:POST /api/v2/healthz" {
@@ -77,7 +77,7 @@ func TestStrangler(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if code, _ := do(noUp, "GET", "/api/v2/tasks", local, ""); code != 404 {
+	if code, _ := do(noUp, "GET", "/api/v2/notifications", local, ""); code != 404 {
 		t.Errorf("no upstream: unported route should 404, got %d", code)
 	}
 	if code, body := do(noUp, "PATCH", "/api/v2/settings", local, `{"terminal":{"font_size":15}}`); code != 200 || !strings.Contains(body, `"font_size":15`) {

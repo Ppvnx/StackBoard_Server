@@ -258,7 +258,7 @@ const maxSafe = 1<<53 - 1
 // int format (which aborts the rest), then the safe-range note, then min / positive / max in order.
 func coerceInt(key, s string, rule IntRule) (int64, []Issue) {
 	path := []any{key}
-	f := jsNumber(s)
+	f := JSNumber(s)
 	if math.IsNaN(f) || math.IsInf(f, 0) {
 		received := "NaN"
 		msg := "Invalid input: expected number, received NaN"
@@ -337,7 +337,7 @@ func PathID(r *http.Request, key, what string) (int64, error) {
 // PathSlug decodes a non-numeric {id} (a launcher name, an agent id, a tab id): the mux has already
 // percent-decoded it; trimmed, and an empty one is the 400 `missing <what>`.
 func PathSlug(r *http.Request, key, what string) (string, error) {
-	v := strings.TrimFunc(r.PathValue(key), jsSpace)
+	v := strings.TrimFunc(r.PathValue(key), JSSpace)
 	if v == "" {
 		return "", Invalid("missing "+what, nil)
 	}
@@ -348,9 +348,9 @@ func PathSlug(r *http.Request, key, what string) (string, error) {
 
 var decimalLiteral = regexp.MustCompile(`^[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$`)
 
-// jsNumber is Number(s) for a string.
-func jsNumber(s string) float64 {
-	s = strings.TrimFunc(s, jsSpace)
+// JSNumber is Number(s) for a string.
+func JSNumber(s string) float64 {
+	s = strings.TrimFunc(s, JSSpace)
 	switch s {
 	case "":
 		return 0
@@ -388,8 +388,8 @@ func jsNumber(s string) float64 {
 	return f
 }
 
-// jsSpace is JavaScript's WhiteSpace + LineTerminator — what String.prototype.trim strips.
-func jsSpace(r rune) bool {
+// JSSpace is JavaScript's WhiteSpace + LineTerminator — what String.prototype.trim strips.
+func JSSpace(r rune) bool {
 	switch r {
 	case '\t', '\n', '\v', '\f', '\r', ' ', 0xA0, 0x1680, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF:
 		return true
@@ -398,4 +398,13 @@ func jsSpace(r rune) bool {
 }
 
 // JSTrim is String.prototype.trim (zod's .trim()).
-func JSTrim(s string) string { return strings.TrimFunc(s, jsSpace) }
+func JSTrim(s string) string { return strings.TrimFunc(s, JSSpace) }
+
+// JSInt is Number(s) when it lands on a safe integer; ok is false for NaN, ±Infinity and fractions.
+func JSInt(s string) (int64, bool) {
+	f := JSNumber(s)
+	if math.IsNaN(f) || math.IsInf(f, 0) || f != math.Trunc(f) || math.Abs(f) > 1<<53 {
+		return 0, false
+	}
+	return int64(f), true
+}

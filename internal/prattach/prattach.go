@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/api"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
 )
 
@@ -22,7 +23,7 @@ var prURL = regexp.MustCompile(`(?i)^https?://github\.com/[^/\s]+/[^/\s]+/pull/\
 // https://github.com/<owner>/<repo>/pull/<n>; "" when it is not a PR url. Every writer must agree on
 // it or one PR lands twice.
 func CanonicalURL(raw string) string {
-	m := prURL.FindString(strings.TrimSpace(raw))
+	m := prURL.FindString(api.JSTrim(raw))
 	if m == "" {
 		return ""
 	}

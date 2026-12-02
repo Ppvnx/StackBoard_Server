@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -61,6 +62,11 @@ func SpawnDaemon(sock string) {
 	exe, err := os.Executable()
 	if err != nil {
 		log.Printf("[pty-daemon-client] failed to spawn daemon: %v", err)
+		return
+	}
+	if strings.HasSuffix(exe, ".test") || strings.HasSuffix(exe, ".test.exe") {
+		// A `go test` binary given "pty-daemon" would run its whole suite again, recursively.
+		log.Printf("[pty-daemon-client] not spawning a daemon from a test binary")
 		return
 	}
 	cmd := exec.Command(exe, "pty-daemon")

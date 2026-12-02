@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"log"
 	"regexp"
-	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -19,6 +18,7 @@ import (
 
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
 	"github.com/Ppvnx/StackBoard_Server/internal/daemon"
+	"github.com/Ppvnx/StackBoard_Server/internal/git"
 	"github.com/Ppvnx/StackBoard_Server/internal/ledger"
 	"github.com/Ppvnx/StackBoard_Server/internal/platform"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
@@ -1006,7 +1006,7 @@ func (m *Manager) Stop(runID int64, o StopOpts) bool {
 	}
 	s.pty.Kill(sig)
 	if !o.KeepWorktreeProcesses {
-		platform.KillWorktreeProcesses(runtime.GOOS, s.cwd, s.remoteHost)
+		git.KillWorktreeProcesses(s.cwd, s.remoteHost)
 	}
 	m.mu.Lock()
 	if o.Silent {
