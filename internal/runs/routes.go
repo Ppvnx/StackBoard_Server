@@ -1,6 +1,7 @@
 package runs
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -526,14 +527,19 @@ func (s *Service) start(r *http.Request) (any, error) {
 	if err := api.ReadJSON(r, &body); err != nil {
 		return nil, err
 	}
-	return s.StartSession(body.TaskID, body.ResumeRunID, "")
+	var resume *int64
+	if body.ResumeRunID != 0 {
+		resume = &body.ResumeRunID
+	}
+	return s.StartSession(r.Context(), body.TaskID, resume, nil)
 }
 
 // StartSession is startSessionForTask — the MANUAL start (explicit: un-park, restore the lane, spawn),
-// shared by POST /api/v2/runs and POST /api/v2/tasks/{id}/start. resumeRunID 0 = none. A prompt is
+// shared by POST /api/v2/runs and POST /api/v2/tasks/{id}/start (its signature is tasks.Hooks
+// StartSession's). resumeRunID nil = none. A prompt is
 // queued only after the spawn succeeded, so a refused start leaves nothing behind. Restart never
 // auto-resumes: a resume here is always somebody's explicit request.
-func (s *Service) StartSession(taskID, resumeRunID int64, prompt string) (any, error) {
+func (s *Service) StartSession(ctx context.Context, taskID int64, resumeRunID *int64, prompt *string) (any, error) {
 	db := s.d.Runs.DB
 	var t struct {
 		column, key, title string
@@ -570,7 +576,7 @@ func (s *Service) StartSession(taskID, resumeRunID int64, prompt string) (any, e
 	if len(ws) == 0 {
 		return nil, api.Invalid("attach at least one repo before starting a session", nil)
 	}
-	if err := s.d.Worktrees.Provision(taskID, false); err != nil {
+	if err := s.d.Worktrees.Provision(ctx, taskID); err != nil {
 		return nil, err
 	}
 	if !slices.Contains(restorable, t.column) && s.d.MoveTask != nil {
@@ -582,16 +588,16 @@ func (s *Service) StartSession(taskID, resumeRunID int64, prompt string) (any, e
 		return nil, err
 	}
 	var o StartOpts
-	if resumeRunID != 0 {
-		prev, err := s.d.Runs.Get(resumeRunID)
+	if resumeRunID != nil {
+		prev, err := s.d.Runs.Get(*resumeRunID)
 		if err != nil {
 			return nil, err
 		}
 		if prev == nil || prev.TaskID != taskID {
-			return nil, api.NotFound(fmt.Sprintf("run %d on task %d", resumeRunID, taskID))
+			return nil, api.NotFound(fmt.Sprintf("run %d on task %d", *resumeRunID, taskID))
 		}
 		if prev.ClaudeSessionID == nil || *prev.ClaudeSessionID == "" {
-			return nil, api.Invalid(fmt.Sprintf("run %d has no recorded transcript session — it predates per-run session tracking", resumeRunID), nil)
+			return nil, api.Invalid(fmt.Sprintf("run %d has no recorded transcript session — it predates per-run session tracking", *resumeRunID), nil)
 		}
 		o = StartOpts{ResumeTitle: *prev.ClaudeSessionID, Role: prev.RoleOr()}
 	} else if t.session.Valid && t.session.String != "" {
@@ -604,8 +610,8 @@ func (s *Service) StartSession(taskID, resumeRunID int64, prompt string) (any, e
 	if err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(prompt) != "" && s.d.Kickoff != nil {
-		s.d.Kickoff(taskID, runID, prompt)
+	if prompt != nil && strings.TrimSpace(*prompt) != "" && s.d.Kickoff != nil {
+		s.d.Kickoff(taskID, runID, *prompt)
 	}
 	run, err := s.d.Runs.Get(runID)
 	if err != nil {

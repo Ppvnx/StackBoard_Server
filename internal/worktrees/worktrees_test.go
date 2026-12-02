@@ -1,6 +1,7 @@
 package worktrees_test
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"io"
@@ -21,6 +22,8 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 	"github.com/Ppvnx/StackBoard_Server/internal/worktrees"
 )
+
+var ctx = context.Background()
 
 type fixture struct {
 	svc  *worktrees.Service
@@ -92,7 +95,7 @@ func TestProvisionCreatesTheWorktreeAndLink(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.svc.Provision(taskID, false); err != nil {
+	if err := f.svc.Provision(ctx, taskID); err != nil {
 		t.Fatal(err)
 	}
 	want := filepath.Join(f.root, "sb-1", "widgets")
@@ -110,7 +113,7 @@ func TestProvisionCreatesTheWorktreeAndLink(t *testing.T) {
 
 	// Status 'created' alone is never trusted: a vanished worktree is re-created.
 	gittest.Git(t, repoDir, "worktree", "remove", "--force", want)
-	if err := f.svc.Provision(taskID, false); err != nil {
+	if err := f.svc.Provision(ctx, taskID); err != nil {
 		t.Fatal(err)
 	}
 	if !git.WorktreeExists(want, "") {
@@ -123,7 +126,7 @@ func TestProvisionNoWorktreeRunsInTheRoot(t *testing.T) {
 	repoID, repoDir := f.repo(t, "root")
 	taskID := f.task(t, "SB-2")
 	wsID, _ := f.svc.Attach(taskID, repoID, false, "", false, "")
-	if err := f.svc.Provision(taskID, false); err != nil {
+	if err := f.svc.Provision(ctx, taskID); err != nil {
 		t.Fatal(err)
 	}
 	path, _, status := f.row(t, wsID)
@@ -147,7 +150,7 @@ func TestBranchCheckedOutInTheRoot(t *testing.T) {
 	gittest.Git(t, repoDir, "add", "-A")
 	gittest.Git(t, repoDir, "commit", "-qm", "card work")
 	wsID, _ := f.svc.Attach(taskID, repoID, true, "", false, "")
-	if err := f.svc.Provision(taskID, false); err != nil {
+	if err := f.svc.Provision(ctx, taskID); err != nil {
 		t.Fatal(err)
 	}
 	want := filepath.Join(f.root, "abc-1549", "cfg")
@@ -163,7 +166,7 @@ func TestBranchCheckedOutInTheRoot(t *testing.T) {
 	gittest.Git(t, repoDir, "checkout", "-q", "-b", "me/abc-1550")
 	gittest.Write(t, filepath.Join(repoDir, "README.md"), "the user's uncommitted edit")
 	ws2, _ := f.svc.Attach(taskID2, repoID, true, "", false, "")
-	if err := f.svc.Provision(taskID2, false); err != nil {
+	if err := f.svc.Provision(ctx, taskID2); err != nil {
 		t.Fatal(err)
 	}
 	path, branch, status := f.row(t, ws2)
@@ -186,7 +189,7 @@ func TestProvisionFailureMarksFailed(t *testing.T) {
 	repoID, _ := f.repo(t, "bad")
 	taskID := f.task(t, "SB-9")
 	wsID := f.exec(t, `INSERT INTO workspace (task_id, repo_id, base_branch, status) VALUES (?, ?, 'no-such-base', 'pending')`, taskID, repoID)
-	err := f.svc.Provision(taskID, false)
+	err := f.svc.Provision(ctx, taskID)
 	if err == nil || !strings.Contains(err.Error(), "Command failed: git") {
 		t.Fatalf("err = %v", err)
 	}
@@ -201,10 +204,10 @@ func TestRealignFollowsARekey(t *testing.T) {
 	repoID, _ := f.repo(t, "rk")
 	taskID := f.task(t, "SB-5")
 	wsID, _ := f.svc.Attach(taskID, repoID, true, "", false, "")
-	if err := f.svc.Provision(taskID, false); err != nil {
+	if err := f.svc.Provision(ctx, taskID); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.svc.RealignToKey(taskID, "ABC-77"); err != nil {
+	if err := f.svc.RealignToKey(ctx, taskID, "ABC-77"); err != nil {
 		t.Fatal(err)
 	}
 	f.exec(t, `UPDATE task SET jira_key = 'ABC-77' WHERE id = ?`, taskID)
@@ -213,7 +216,7 @@ func TestRealignFollowsARekey(t *testing.T) {
 	if path.String != want || branch.String != "me/abc-77" || git.CurrentBranch(want, "") != "me/abc-77" {
 		t.Fatalf("realigned row = %v %v", path, branch)
 	}
-	if err := f.svc.Provision(taskID, false); err != nil {
+	if err := f.svc.Provision(ctx, taskID); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -225,7 +228,7 @@ func TestDeprovisionAndDoneGC(t *testing.T) {
 	mk := func(key, column string, doneAt int64) (int64, int64) {
 		id := f.task(t, key)
 		ws, _ := f.svc.Attach(id, repoID, true, "", false, "")
-		if err := f.svc.Provision(id, false); err != nil {
+		if err := f.svc.Provision(ctx, id); err != nil {
 			t.Fatal(err)
 		}
 		f.exec(t, `UPDATE task SET column_id = ?, done_at = ? WHERE id = ?`, column, doneAt, id)
@@ -262,7 +265,7 @@ func TestOrphanGCSweepsOnlyWhatNoRowKeeps(t *testing.T) {
 	repoID, _ := f.repo(t, "orph")
 	taskID := f.task(t, "SB-20")
 	f.svc.Attach(taskID, repoID, true, "", false, "")
-	if err := f.svc.Provision(taskID, false); err != nil {
+	if err := f.svc.Provision(ctx, taskID); err != nil {
 		t.Fatal(err)
 	}
 	orphan := filepath.Join(f.root, "sb-dead", "orph")

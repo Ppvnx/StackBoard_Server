@@ -89,7 +89,7 @@ func (h handlers) create(r *http.Request) (any, error) {
 			return nil, err
 		}
 	}
-	if err := h.s.Provision(body.TaskID, false); err != nil {
+	if err := h.s.Provision(r.Context(), body.TaskID); err != nil {
 		return nil, api.Invalid(err.Error(), nil)
 	}
 	w, err := h.s.Find(id)

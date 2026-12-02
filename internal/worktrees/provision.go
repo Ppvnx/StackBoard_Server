@@ -1,6 +1,7 @@
 package worktrees
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -19,10 +20,26 @@ import (
 // workspace runs in the root; a detached ref is re-synced on EVERY provision; otherwise the worktree
 // is created unless status, path AND the .git on disk all say it exists; the link is always ensured.
 // Any failure marks the row failed and is returned (the workspaces route turns it into a 400).
-func (s *Service) Provision(taskID int64, captureSource bool) error {
+//
+// Provision and the rest take a ctx so *Service satisfies tasks.Worktrees as-is; like TS, the git ops
+// themselves are not cancellable (a half-cancelled `worktree add` is the state this code recovers from).
+func (s *Service) Provision(_ context.Context, taskID int64) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.provision(taskID, captureSource)
+	return s.provision(taskID, false)
+}
+
+// ProvisionCapturing is Provision with captureSource (orchestrator spawns).
+func (s *Service) ProvisionCapturing(_ context.Context, taskID int64) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.provision(taskID, true)
+}
+
+// CreateBranch cuts branch in the repo ROOT from origin/<base>, else <base> (an existing branch is
+// refused). Done BEFORE a workspace row is inserted, so a failure leaves nothing half-attached.
+func (s *Service) CreateBranch(_ context.Context, repoPath, branch, base string) error {
+	return git.CreateBranch(repoPath, branch, base)
 }
 
 func (s *Service) provision(taskID int64, captureSource bool) error {
@@ -179,7 +196,7 @@ func (s *Service) realign(w Workspace, repo repos.Repo, key, prefix string) (str
 // first half of adoptJiraKey, run BEFORE any row is touched: a refused `git worktree move` (a live
 // session holding it) returns the error and leaves the task and the absorbed shell intact.
 // Unprovisioned workspaces need nothing: their next provision derives from the new key.
-func (s *Service) RealignToKey(taskID int64, newKey string) error {
+func (s *Service) RealignToKey(_ context.Context, taskID int64, newKey string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	ws, err := s.ForTask(taskID)
@@ -207,7 +224,7 @@ func (s *Service) RealignToKey(taskID int64, newKey string) error {
 // session leaked) are killed first, then `git worktree remove` (force: a dirty tree still goes), and
 // the row is marked removed even when a remote removal was only fired off — the orphan GC re-lists
 // the disk rather than trusting this.
-func (s *Service) Deprovision(taskID int64, force bool) error {
+func (s *Service) Deprovision(_ context.Context, taskID int64, force bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.deprovision(taskID, force)
