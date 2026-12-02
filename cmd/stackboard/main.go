@@ -9,7 +9,9 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"runtime"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/httpsproxy"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/server"
 	"github.com/Ppvnx/StackBoard_Server/internal/supervisor"
@@ -24,8 +26,15 @@ func main() {
 	switch cmd {
 	case "serve":
 		os.Exit(serve())
+	case "https-proxy":
+		os.Exit(httpsproxy.Run(httpsproxy.Config{
+			Port:    envOr("HTTPS_PORT", "8443"),
+			Target:  httpsproxy.TargetFrom(os.Getenv),
+			CertDir: paths.Certs(paths.Root()),
+			RootCA:  httpsproxy.MkcertRootCA(runtime.GOOS, os.Getenv, paths.Home()),
+		}))
 	default:
-		fmt.Fprintf(os.Stderr, "stackboard: unknown command %q\nusage: stackboard serve [--addr :8442] [--upstream URL]\n", cmd)
+		fmt.Fprintf(os.Stderr, "stackboard: unknown command %q\nusage: stackboard serve [--addr :8442] [--upstream URL] [--dev]\n", cmd)
 		os.Exit(2)
 	}
 }
@@ -36,13 +45,18 @@ func serve() int {
 	addr := flag.String("addr", envOr("STACKBOARD_ADDR", ":8442"), "listen address")
 	upstream := flag.String("upstream", os.Getenv("STACKBOARD_UPSTREAM"),
 		"the TypeScript host every route not yet ported is forwarded to (empty: unported routes 404)")
+	dev := flag.Bool("dev", false, "run in dev mode: the ledger's host row and the log file say dev, not prod")
 	flag.Parse()
+	mode := "prod"
+	if *dev {
+		mode = "dev"
+	}
 	_, port, err := net.SplitHostPort(*addr)
 	if err != nil {
 		log.Printf("--addr %q: %v", *addr, err)
 		return 2
 	}
-	cfg := supervisor.Config{Addr: *addr, Mode: "prod", Root: paths.Root()}
+	cfg := supervisor.Config{Addr: *addr, Mode: mode, Root: paths.Root()}
 	return supervisor.Main(cfg, func() (http.Handler, error) {
 		log.Printf("stackboard serving on %s (upstream %q)", *addr, *upstream)
 		return server.New(server.Config{Upstream: *upstream, Port: port})
