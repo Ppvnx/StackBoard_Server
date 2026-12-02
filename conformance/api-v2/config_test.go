@@ -282,33 +282,9 @@ func TestConfig(t *testing.T) {
 	t.Run("/api/v2/setup/presets", func(t *testing.T) {
 		snapshot := Get(t, "/api/v2/settings")
 		// After EVERY test, not the describe: an applied preset turns on `priority.auto_resolve`.
-		// Put back exactly the LEAVES a preset writes — not the whole groups, which would land on top
-		// of another file's own `*_on_timeout` flip.
-		restore := func(t *testing.T) {
-			jira, slack := snapshot.Get("jira"), snapshot.Get("slack")
-			API(t, "PATCH", "/api/v2/settings", J{
-				"providers":        snapshot.Get("providers"),
-				"launchers":        snapshot.Get("launchers"),
-				"mcp":              snapshot.Get("mcp"),
-				"parent_dir":       snapshot.Get("parent_dir"),
-				"default_launcher": snapshot.Get("default_launcher"),
-				"priority":         J{"auto_resolve": snapshot.Get("priority", "auto_resolve")},
-				"setup":            snapshot.Get("setup"),
-				"jira": J{
-					"enabled": jira.Get("enabled"), "host": jira.Get("host"), "project_key": jira.Get("project_key"),
-					"board_id": jira.Get("board_id"), "status_map": jira.Get("status_map"),
-				},
-				"github": J{"labels": snapshot.Get("github", "labels")},
-				"slack": J{
-					"oauth_broker_url": slack.Get("oauth_broker_url"), "default_channel": slack.Get("default_channel"),
-					"channel_overrides": slack.Get("channel_overrides"),
-				},
-				"launcher_roles": snapshot.Get("launcher_roles"),
-			})
-		}
 		run := func(name string, fn func(t *testing.T)) {
 			t.Run(name, func(t *testing.T) {
-				t.Cleanup(func() { restore(t) })
+				t.Cleanup(func() { API(t, "PATCH", "/api/v2/settings", configPresetLeaves(snapshot)) })
 				fn(t)
 			})
 		}
@@ -734,6 +710,32 @@ func TestConfig(t *testing.T) {
 			Eq(t, r.JSON.Get("supervised"), true, "the harness host runs under a supervisor")
 		})
 	})
+}
+
+// configPresetLeaves is the PATCH that puts an applied setup preset back: exactly the LEAVES a preset
+// writes, from a settings snapshot — not the whole groups, which would land on top of another
+// file's own `*_on_timeout` flip.
+func configPresetLeaves(snapshot V) J {
+	jira, slack := snapshot.Get("jira"), snapshot.Get("slack")
+	return J{
+		"providers":        snapshot.Get("providers"),
+		"launchers":        snapshot.Get("launchers"),
+		"mcp":              snapshot.Get("mcp"),
+		"parent_dir":       snapshot.Get("parent_dir"),
+		"default_launcher": snapshot.Get("default_launcher"),
+		"priority":         J{"auto_resolve": snapshot.Get("priority", "auto_resolve")},
+		"setup":            snapshot.Get("setup"),
+		"jira": J{
+			"enabled": jira.Get("enabled"), "host": jira.Get("host"), "project_key": jira.Get("project_key"),
+			"board_id": jira.Get("board_id"), "status_map": jira.Get("status_map"),
+		},
+		"github": J{"labels": snapshot.Get("github", "labels")},
+		"slack": J{
+			"oauth_broker_url": slack.Get("oauth_broker_url"), "default_channel": slack.Get("default_channel"),
+			"channel_overrides": slack.Get("channel_overrides"),
+		},
+		"launcher_roles": snapshot.Get("launcher_roles"),
+	}
 }
 
 // configToAny widens []V to []any for an A literal.
