@@ -149,6 +149,29 @@ export function cliCommand() {
 }
 const POLL_MS = 250;
 
+/**
+ * How to run the PTY daemon under test standalone: [command, ...leading args].
+ * The daemon-process tests (pty-daemon-*) spawn it directly, with no host —
+ * so on Go this builds the binary when no booter has (a temp file renamed into
+ * place, since sibling files may race to build it).
+ */
+export function daemonCommand() {
+  if (TARGET === "ts") return [process.execPath, path.join(REPO_ROOT, "scripts", "pty-daemon.mjs")];
+  if (!process.env.STACKBOARD_BIN && !fs.existsSync(STACKBOARD_BIN)) {
+    fs.mkdirSync(path.dirname(STACKBOARD_BIN), { recursive: true });
+    const tmp = `${STACKBOARD_BIN}.${process.pid}.tmp`;
+    const r = spawnSync("go", ["build", "-o", tmp, "./cmd/stackboard"], { cwd: REPO_ROOT, encoding: "utf8" });
+    if (r.status !== 0) throw new Error(`go build ./cmd/stackboard failed: ${r.error?.message ?? r.stderr}`);
+    fs.renameSync(tmp, STACKBOARD_BIN);
+  }
+  return [STACKBOARD_BIN, "pty-daemon"];
+}
+
+/** The process ledger's directory for an env — lib/paths.mjs processesDir. */
+export function processesDir(env = process.env) {
+  return env.STACKBOARD_PROCESSES || path.join(path.dirname(env.STACKBOARD_DB || path.join(os.homedir(), ".stackboard", "db.sqlite")), "processes");
+}
+
 // ── small utilities ───────────────────────────────────────────────────────
 
 const alive = (pid) => {

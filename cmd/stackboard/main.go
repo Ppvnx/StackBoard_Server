@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/daemon"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/server"
 	"github.com/Ppvnx/StackBoard_Server/internal/supervisor"
@@ -24,8 +25,10 @@ func main() {
 	switch cmd {
 	case "serve":
 		os.Exit(serve())
+	case "pty-daemon":
+		os.Exit(daemon.RunServer())
 	default:
-		fmt.Fprintf(os.Stderr, "stackboard: unknown command %q\nusage: stackboard serve [--addr :8442] [--upstream URL]\n", cmd)
+		fmt.Fprintf(os.Stderr, "stackboard: unknown command %q\nusage: stackboard serve [--addr :8442] [--upstream URL] | stackboard pty-daemon\n", cmd)
 		os.Exit(2)
 	}
 }

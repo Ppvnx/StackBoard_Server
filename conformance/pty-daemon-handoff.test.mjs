@@ -16,16 +16,15 @@ import net from "node:net";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { daemonCommand } from "./helpers/host.mjs";
 
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const DAEMON = path.join(REPO, "scripts", "pty-daemon.mjs");
+const [DAEMON_CMD, ...DAEMON_ARGS] = daemonCommand();
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), "sb-daemon-handoff-"));
 const SOCK = path.join(DIR, "pty.sock");
 const spawned = [];
 
 function startDaemon() {
-  const child = spawn(process.execPath, [DAEMON], {
+  const child = spawn(DAEMON_CMD, DAEMON_ARGS, {
     env: { ...process.env, STACKBOARD_PTY_SOCK: SOCK },
     stdio: ["ignore", "pipe", "pipe"],
   });
