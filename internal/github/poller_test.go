@@ -1,0 +1,351 @@
+package github
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/Ppvnx/StackBoard_Server/internal/bus"
+	"github.com/Ppvnx/StackBoard_Server/internal/db"
+	"github.com/Ppvnx/StackBoard_Server/internal/repos"
+	"github.com/Ppvnx/StackBoard_Server/internal/runs"
+	"github.com/Ppvnx/StackBoard_Server/internal/settings"
+	"github.com/Ppvnx/StackBoard_Server/internal/tasks"
+)
+
+func TestSnapshotJSONMatchesJSONStringify(t *testing.T) {
+	b, err := os.ReadFile("testdata/golden_snapshot_json.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []struct {
+		Kind  string          `json:"kind"`
+		Value json.RawMessage `json:"value"`
+		JSON  string          `json:"json"`
+	}
+	if err := json.Unmarshal(b, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cases {
+		var got string
+		switch c.Kind {
+		case "reviews":
+			var v []Review
+			json.Unmarshal(c.Value, &v)
+			got = reviewsJSON(v)
+		case "comments":
+			var v []Comment
+			json.Unmarshal(c.Value, &v)
+			got = commentsJSON(v)
+		case "labels":
+			var v []struct {
+				Name  string
+				Color *string
+			}
+			json.Unmarshal(c.Value, &v)
+			ls := make([]ghLabel, len(v))
+			for i, l := range v {
+				ls[i] = ghLabel{l.Name, l.Color}
+			}
+			got = labelsJSON(ls)
+		}
+		if got != c.JSON {
+			t.Errorf("%s:\n go %s\n js %s", c.Kind, got, c.JSON)
+		}
+	}
+}
+
+type pollFixture struct {
+	p      *Poller
+	d      *sql.DB
+	resp   string
+	events []string
+	mu     sync.Mutex
+}
+
+// newPoller: a migrated DB, one owned task, a fake gh answering GraphQL from a file, a known login.
+func newPoller(t *testing.T, settingsJSON string) *pollFixture {
+	t.Helper()
+	dir := t.TempDir()
+	d, err := db.Open(filepath.Join(dir, "db.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { d.Close() })
+	sp := filepath.Join(dir, "settings.json")
+	os.WriteFile(sp, []byte(settingsJSON), 0o600)
+	st, err := settings.Open(sp, settings.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &pollFixture{d: d, resp: filepath.Join(dir, "resp.json")}
+	b := bus.New()
+	b.OnAny(func(name string, payload any) {
+		j, _ := json.Marshal(payload)
+		f.mu.Lock()
+		f.events = append(f.events, name+" "+string(j))
+		f.mu.Unlock()
+	})
+	ts := &tasks.Service{DB: d, Bus: b, Settings: st}
+	f.p = &Poller{DB: d, Tasks: ts, Repos: &repos.Store{DB: d}, Settings: st.Get, Bus: b}
+	f.p.Reviews = &ReviewTasks{DB: d, Tasks: ts, Runs: &runs.Store{DB: d}, Settings: st.Get}
+	fakeGH(t, `case "$1 $2" in "api graphql") cat `+shq(f.resp)+` ;; esac`)
+	setAccountsForTest(&accountCache{at: time.Now(), byOwner: map[string]account{}, logins: []string{"me"}})
+	t.Cleanup(func() { setAccountsForTest(nil) })
+	if _, err := d.Exec(`INSERT INTO task (id, title, jira_key, column_id) VALUES (1, 'Fix it', 'SB-1', 'in_progress')`); err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+func shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
+
+// answer writes the GraphQL response: pr0 → the given pullRequest JSON.
+func (f *pollFixture) answer(t *testing.T, prs ...string) {
+	t.Helper()
+	var parts []string
+	for i, p := range prs {
+		parts = append(parts, `"pr`+string(rune('0'+i))+`":{"pullRequest":`+p+`}`)
+	}
+	if err := os.WriteFile(f.resp, []byte(`{"data":{`+strings.Join(parts, ",")+`}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (f *pollFixture) take() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	e := f.events
+	f.events = nil
+	return e
+}
+
+func (f *pollFixture) tick(t *testing.T) []string {
+	t.Helper()
+	if err := f.p.TickPRs(context.Background(), nil); err != nil {
+		t.Fatal(err)
+	}
+	return f.take()
+}
+
+func has(events []string, prefix string) int {
+	n := 0
+	for _, e := range events {
+		if strings.HasPrefix(e, prefix) {
+			n++
+		}
+	}
+	return n
+}
+
+const owned = "https://github.com/acme/app/pull/7"
+
+func pr(state, mergeState string, checks string, extra string) string {
+	return `{"number":7,"state":"` + state + `","title":"T","mergedAt":null,"closedAt":null,"reviewDecision":null,
+	 "mergeable":"MERGEABLE","mergeStateStatus":"` + mergeState + `","isDraft":false,"author":{"login":"me"},
+	 "labels":{"nodes":[{"name":"x","color":"ededed"},{"name":null}]},` + extra + `
+	 "commits":{"nodes":[{"commit":{"committedDate":"2026-10-01T00:00:00Z","statusCheckRollup":{"contexts":{"nodes":[` + checks + `]}}}}]}}`
+}
+
+const red = `{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"FAILURE"},{"__typename":"StatusContext","context":"lint","state":"SUCCESS"},{"__typename":"CheckRun","name":"slow","status":"IN_PROGRESS","conclusion":null}`
+const green = `{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS"}`
+
+func TestTickWritesOnlyOnChangeAndArmsCIFailure(t *testing.T) {
+	f := newPoller(t, "{}")
+	f.d.Exec(`INSERT INTO task_pr (task_id, url) VALUES (1, ?)`, owned)
+	f.answer(t, pr("OPEN", "CLEAN", red, ""))
+	ev := f.tick(t)
+	if has(ev, "ci.snapshot_changed") != 1 || has(ev, "ci.failed_on_pr") != 1 {
+		t.Fatalf("first tick: %v", ev)
+	}
+	var passed, failed, pending int
+	var labels, reviews string
+	f.d.QueryRow(`SELECT checks_passed, checks_failed, checks_pending, labels_json, reviews_json FROM pr_snapshot WHERE url = ?`, owned).
+		Scan(&passed, &failed, &pending, &labels, &reviews)
+	if passed != 1 || failed != 1 || pending != 1 || labels != `[{"name":"x","color":"ededed"}]` || reviews != "[]" {
+		t.Errorf("snapshot: %d %d %d %s %s", passed, failed, pending, labels, reviews)
+	}
+	// Same fetch again: pr_checked moves, pr_snapshot is NOT rewritten, the CI arm does not re-fire.
+	f.d.Exec(`UPDATE pr_snapshot SET checked_at = 1 WHERE url = ?`, owned)
+	ev = f.tick(t)
+	var checked int64
+	f.d.QueryRow(`SELECT checked_at FROM pr_snapshot WHERE url = ?`, owned).Scan(&checked)
+	if checked != 1 || len(ev) != 0 {
+		t.Errorf("quiet tick rewrote (%d) or emitted %v", checked, ev)
+	}
+	// Green re-arms; red again fires again.
+	f.answer(t, pr("OPEN", "CLEAN", green, ""))
+	f.tick(t)
+	f.answer(t, pr("OPEN", "CLEAN", red, ""))
+	if ev := f.tick(t); has(ev, "ci.failed_on_pr") != 1 {
+		t.Errorf("re-armed: %v", ev)
+	}
+}
+
+func TestCIFailureGates(t *testing.T) {
+	f := newPoller(t, `{"flows":[{"id":"ci_failure","name":"CI failure","enabled":false,"event":"ci.failed_on_pr","steps":[{"ref":{"kind":"event","event":"x"}}]}]}`)
+	f.d.Exec(`INSERT INTO task_pr (task_id, url) VALUES (1, ?)`, owned)
+	f.answer(t, pr("OPEN", "CLEAN", red, ""))
+	if ev := f.tick(t); has(ev, "ci.failed_on_pr") != 0 {
+		t.Fatalf("rule off: %v", ev)
+	}
+	var mark sql.NullInt64
+	f.d.QueryRow(`SELECT failure_notified_at FROM pr_snapshot WHERE url = ?`, owned).Scan(&mark)
+	if mark.Valid {
+		t.Error("rule off must not advance the mark")
+	}
+}
+
+func TestSelfReviewedPRDoesNotWake(t *testing.T) {
+	f := newPoller(t, "{}")
+	f.d.Exec(`INSERT INTO task_pr (task_id, url) VALUES (1, ?)`, owned)
+	f.answer(t, pr("OPEN", "CLEAN", red, `"comments":{"nodes":[{"author":{"__typename":"User","login":"me"},"body":"LGTM","createdAt":"2026-10-02T00:00:00Z"}]},`))
+	if ev := f.tick(t); has(ev, "ci.failed_on_pr") != 0 {
+		t.Errorf("self-LGTM'd: %v", ev)
+	}
+}
+
+func TestMergeBlockedArmsAndOutranksCI(t *testing.T) {
+	f := newPoller(t, "{}")
+	f.d.Exec(`INSERT INTO task_pr (task_id, url) VALUES (1, ?)`, owned)
+	f.answer(t, pr("OPEN", "DIRTY", red, ""))
+	ev := f.tick(t)
+	if has(ev, `pr.merge_blocked {"taskId":1,"prUrl":"`+owned+`","prTitle":"Fix it","jiraKey":"SB-1","reason":"conflicts"}`) != 1 || has(ev, "ci.failed_on_pr") != 0 {
+		t.Fatalf("merge-blocked claims the task: %v", ev)
+	}
+	// UNKNOWN never clears the mark (the recompute flap); CLEAN does.
+	f.answer(t, pr("OPEN", "UNKNOWN", red, ""))
+	ev = f.tick(t)
+	if has(ev, "ci.failed_on_pr") != 1 {
+		t.Errorf("CI fires once the higher rule is done: %v", ev)
+	}
+	f.answer(t, pr("OPEN", "DIRTY", red, ""))
+	if ev := f.tick(t); has(ev, "pr.merge_blocked") != 0 {
+		t.Errorf("UNKNOWN must not re-arm: %v", ev)
+	}
+	f.answer(t, pr("OPEN", "CLEAN", red, ""))
+	f.tick(t)
+	f.answer(t, pr("OPEN", "BEHIND", red, ""))
+	if ev := f.tick(t); has(ev, "pr.merge_blocked") != 1 || !strings.Contains(strings.Join(ev, ""), `"reason":"behind"`) {
+		t.Errorf("CLEAN re-arms: %v", ev)
+	}
+}
+
+func TestReviewAlertFiltersAndMarks(t *testing.T) {
+	f := newPoller(t, `{"flows":[{"id":"pr_review","name":"PR review","enabled":true,"event":"pr.review_received","conditions":{"minBodyChars":5,"botAllowlist":["Helper[bot]"]},"steps":[{"ref":{"kind":"event","event":"x"}}]}]}`)
+	f.d.Exec(`INSERT INTO task_pr (task_id, url) VALUES (1, ?)`, owned)
+	reviews := `"reviews":{"nodes":[
+	  {"author":{"__typename":"User","login":"dana"},"state":"APPROVED","body":"","submittedAt":"2026-10-03T00:00:00Z"},
+	  {"author":{"__typename":"User","login":"dana"},"state":"CHANGES_REQUESTED","body":"no","submittedAt":"2026-10-04T00:00:00Z"},
+	  {"author":{"__typename":"Bot","login":"ci-bot"},"state":"COMMENTED","body":"coverage dropped","submittedAt":"2026-10-05T00:00:00Z"},
+	  {"author":{"__typename":"Bot","login":"helper"},"state":"COMMENTED","body":"consider a helper","submittedAt":"2026-10-02T00:00:00Z"}]},
+	 "comments":{"nodes":[{"author":{"__typename":"User","login":"me"},"body":"thanks!","createdAt":"2026-10-06T00:00:00Z"},
+	  {"author":{"__typename":"User","login":"lee"},"body":"nit","createdAt":"2026-10-06T00:00:00Z"}]},
+	 "reviewThreads":{"nodes":[{"comments":{"nodes":[{"author":{"__typename":"User","login":"lee"},"body":"rename this var","path":"a.go","createdAt":"2026-10-01T00:00:00Z"}]}}]},`
+	f.answer(t, pr("OPEN", "CLEAN", green, reviews))
+	ev := f.tick(t)
+	var got *bus.PRReviewReceivedPayload
+	for _, e := range ev {
+		if strings.HasPrefix(e, "pr.review_received ") {
+			json.Unmarshal([]byte(strings.TrimPrefix(e, "pr.review_received ")), &got)
+		}
+	}
+	if got == nil {
+		t.Fatalf("no review alert: %v", ev)
+	}
+	want := "@lee [comment on a.go]: rename this var\n\n@helper [commented]: consider a helper\n\n@dana [changes requested]: no"
+	if got.Feedback != want || got.Reviewers != "lee, helper, dana" || got.HandledThrough != "2026-10-06T00:00:00.000Z" {
+		t.Errorf("feedback %q reviewers %q through %q", got.Feedback, got.Reviewers, got.HandledThrough)
+	}
+	var mark sql.NullString
+	f.d.QueryRow(`SELECT last_review_handled_at FROM pr_snapshot WHERE url = ?`, owned).Scan(&mark)
+	if mark.Valid {
+		t.Error("an emit does not advance the mark (the flow does, on delivery)")
+	}
+	// Once the flow handled it, only self/bot noise newer than the mark: the mark advances, no emit.
+	f.p.MarkLastReviewHandled(owned, got.HandledThrough)
+	f.answer(t, pr("OPEN", "CLEAN", green, `"comments":{"nodes":[{"author":{"__typename":"User","login":"me"},"body":"self note here","createdAt":"2026-10-07T00:00:00Z"}]},`))
+	if ev := f.tick(t); has(ev, "pr.review_received") != 0 {
+		t.Errorf("self comment woke: %v", ev)
+	}
+	f.d.QueryRow(`SELECT last_review_handled_at FROM pr_snapshot WHERE url = ?`, owned).Scan(&mark)
+	if mark.String != "2026-10-07T00:00:00.000Z" {
+		t.Errorf("mark: %q", mark.String)
+	}
+}
+
+func TestMergedEmitsOnceAndStopsPolling(t *testing.T) {
+	f := newPoller(t, "{}")
+	f.d.Exec(`INSERT INTO task_pr (task_id, url) VALUES (1, ?)`, owned)
+	f.answer(t, strings.Replace(pr("MERGED", "CLEAN", green, ""), `"mergedAt":null`, `"mergedAt":"2026-10-09T00:00:00Z"`, 1))
+	if ev := f.tick(t); has(ev, `pr.merged {"url":"`+owned+`","taskId":1,"mergedAt":"2026-10-09T00:00:00Z","title":"T"}`) != 1 {
+		t.Fatalf("merged: %v", ev)
+	}
+	os.Remove(f.resp) // a second fetch would fail; MERGED is never polled again
+	if ev := f.tick(t); len(ev) != 0 {
+		t.Errorf("merged is terminal: %v", ev)
+	}
+}
+
+func TestTrackedSettleClosesOnlyAReviewer(t *testing.T) {
+	f := newPoller(t, "{}")
+	tracked := "https://github.com/acme/lib/pull/3"
+	f.d.Exec(`INSERT INTO task (id, title, jira_key, column_id) VALUES (2, 'Review', 'SB-2', 'in_progress'), (3, 'Watch', 'SB-3', 'in_progress')`)
+	f.d.Exec(`INSERT INTO agent_run (task_id, role, status) VALUES (2, 'pr_review', 'exited'), (3, 'worker', 'exited')`)
+	f.d.Exec(`INSERT INTO task_tracking_pr (task_id, url) VALUES (2, ?), (3, ?)`, tracked, tracked)
+	slim := `{"number":3,"state":"OPEN","title":"L","mergedAt":null,"closedAt":null,"reviewDecision":"APPROVED","isDraft":false,"author":{"login":"x"},"labels":{"nodes":[]},"commits":{"nodes":[{"commit":{"committedDate":"2026-10-01T00:00:00Z"}}]}}`
+	f.answer(t, slim)
+	f.tick(t)
+	col := func(id int) string {
+		var c string
+		f.d.QueryRow(`SELECT column_id FROM task WHERE id = ?`, id).Scan(&c)
+		return c
+	}
+	if col(2) != "in_progress" {
+		t.Fatal("a FIRST poll is a baseline, never an approval")
+	}
+	f.answer(t, strings.Replace(slim, `"OPEN"`, `"MERGED"`, 1))
+	ev := f.tick(t)
+	if col(2) != "done" || col(3) != "in_progress" {
+		t.Errorf("settle: reviewer %s watcher %s", col(2), col(3))
+	}
+	if has(ev, "ci.snapshot_changed") != 2 {
+		t.Errorf("a state move fans out to every tracker: %v", ev)
+	}
+}
+
+func TestTickRuns(t *testing.T) {
+	f := newPoller(t, "{}")
+	runURL := "https://github.com/acme/app/actions/runs/99"
+	f.d.Exec(`INSERT INTO task_workflow_run (task_id, url) VALUES (1, ?)`, runURL)
+	log := fakeGH(t, `case "$1 $2 $3" in "api -X GET") echo '[{"id":99,"status":"completed","conclusion":"failure","name":"CI","event":"push","created_at":"2026-10-01T00:00:00Z"},{"id":5}]' ;; esac`)
+	if err := f.p.TickRuns(context.Background(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if ev := f.take(); has(ev, `ci.snapshot_changed {"taskId":1,"kind":"run","url":"`+runURL+`"}`) != 1 {
+		t.Errorf("run moved: %v", ev)
+	}
+	c := calls(t, log)
+	if len(c) != 1 || c[0][4] != "/repos/acme/app/actions/runs" || !strings.HasPrefix(c[0][6], "created=>=") || c[0][8] != "per_page=100" {
+		t.Errorf("argv: %q", c)
+	}
+	// Completed: never polled again.
+	f.p.TickRuns(context.Background(), nil)
+	if len(calls(t, log)) != 1 {
+		t.Error("a terminal run is not re-fetched")
+	}
+}
+
+func TestRenderKickoff(t *testing.T) {
+	got := RenderKickoff("Review {pr_url}.\n{#ctx}Context: {ctx}{/ctx}{^ctx}No context.{/ctx}\n\n\n\n{#pr_number}#{pr_number}{#nested}N{/nested}{/pr_number} {unknown}",
+		map[string]string{"pr_url": "u", "pr_number": "7", "ctx": " "})
+	if got != "Review u.\nNo context.\n\n#7 {unknown}" {
+		t.Errorf("render: %q", got)
+	}
+}

@@ -121,6 +121,7 @@ esac`)
 	if got := LoginsSync(); !reflect.DeepEqual(got, []string{"work", "home"}) {
 		t.Errorf("stale LoginsSync answers the old cache: %v", got)
 	}
+	accounts() // drain the refresh it kicked while this test's fake gh is still installed
 }
 
 func TestLoginsSyncColdIsUnknown(t *testing.T) {
@@ -130,6 +131,7 @@ func TestLoginsSyncColdIsUnknown(t *testing.T) {
 	if got := LoginsSync(); got != nil {
 		t.Errorf("cold cache: %v", got)
 	}
+	accounts() // let the refresh it kicked land before the next test installs its own cache
 }
 
 func TestEnsureLabels(t *testing.T) {

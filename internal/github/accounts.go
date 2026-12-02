@@ -191,8 +191,14 @@ func LoginsSync() []string {
 	return nil
 }
 
-// setAccountsForTest installs a cache (nil clears it).
+// setAccountsForTest installs a cache (nil clears it), after any discovery in flight lands.
 func setAccountsForTest(c *accountCache) {
+	acctMu.Lock()
+	w := acctInflight
+	acctMu.Unlock()
+	if w != nil {
+		<-w
+	}
 	acctMu.Lock()
 	acctCache = c
 	acctMu.Unlock()
