@@ -19,6 +19,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/fs"
 	"log"
 	"net"
@@ -35,6 +36,7 @@ import (
 
 	"github.com/Ppvnx/StackBoard_Server/internal/assets"
 	"github.com/Ppvnx/StackBoard_Server/internal/git"
+	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 	"github.com/Ppvnx/StackBoard_Server/internal/ssh"
@@ -338,22 +340,19 @@ func PushDroppedFiles(host, cwd string, files []File) ([]string, error) {
 
 // ── one-time seeds and the resume decision ───────────────────────────────────
 
-func nodeE(host, script string, args ...string) (string, error) {
-	cmd := "node -e " + git.ShellQuote(script)
+// seed runs `stackboard remote-seed …` on host — the remote's copy of this binary, which Prepare has
+// synced before a session there gets this far.
+func seed(host string, args ...string) (string, error) {
+	dir, err := ssh.RuntimeDir(host)
+	if err != nil {
+		return "", err
+	}
+	cmd := git.ShellQuote(dir+"/"+BinFile) + " remote-seed"
 	for _, a := range args {
 		cmd += " " + git.ShellQuote(a)
 	}
-	return ssh.RunRemoteLogin(host, cmd, 20*time.Second)
+	return git.RunRemote(host, cmd, 20*time.Second)
 }
-
-// bypassScript sets skipDangerousModePermissionPrompt in the remote ~/.claude/settings.json, keys kept.
-const bypassScript = "const fs=require('fs'),os=require('os'),path=require('path');" +
-	"const p=path.join(os.homedir(),'.claude','settings.json');" +
-	"let c={};try{c=JSON.parse(fs.readFileSync(p,'utf8'))}catch{}" +
-	"if(c.skipDangerousModePermissionPrompt!==true){" +
-	"c.skipDangerousModePermissionPrompt=true;" +
-	"fs.mkdirSync(path.dirname(p),{recursive:true});" +
-	"fs.writeFileSync(p,JSON.stringify(c,null,2));}"
 
 // EnsureBypassAccepted pre-accepts Claude's one-time "Bypass Permissions mode" warning on host (a
 // local session gets it in its own --settings file; a fresh remote claude would stall on it, and the
@@ -365,8 +364,7 @@ func EnsureBypassAccepted(host string) {
 	if done {
 		return
 	}
-	// Login shell so `node` resolves on the user's PATH (a non-login shell silently missed it).
-	if _, err := nodeE(host, bypassScript); err != nil {
+	if _, err := seed(host, "bypass"); err != nil {
 		log.Printf("[remote-runtime] bypass-warning seed failed on %s: %v", host, err)
 		return
 	}
@@ -381,48 +379,23 @@ func EnsureFolderTrust(host string, dirs []string, diffPanel bool) {
 	if len(dirs) == 0 {
 		return
 	}
-	b, _ := json.Marshal(dirs)
-	panel := "c.diffSidebarOpen=false;"
+	args := []string{"trust"}
 	if diffPanel {
-		panel = ""
+		args = append(args, "--diff-panel")
 	}
-	script := "const fs=require('fs'),os=require('os'),path=require('path');" +
-		"const p=path.join(os.homedir(),'.claude.json');" +
-		"let c={};try{c=JSON.parse(fs.readFileSync(p,'utf8'))}catch{}" +
-		"c.projects=c.projects||{};" +
-		"for(const d of " + string(b) + "){c.projects[d]=c.projects[d]||{};c.projects[d].hasTrustDialogAccepted=true;}" +
-		panel +
-		"fs.writeFileSync(p,JSON.stringify(c,null,2));"
-	if _, err := nodeE(host, script); err != nil {
+	if _, err := seed(host, append(args, dirs...)...); err != nil {
 		log.Printf("[remote-runtime] folder-trust seed failed on %s: %v", host, err)
 	}
 }
 
-// resumeScript mirrors pty.ResolveLocalResume on the remote's own pool: 0 holders of the title →
-// fresh; 1 → resume; >1 → keep the newest, archive the rest to <title>-cleared-<stamp>, resume. Keep
-// the two in sync. It prints SBRESUME:<d> on its own line so a login banner cannot pass for it.
-const resumeScript = "const fs=require('fs'),os=require('os'),path=require('path');" +
-	"const cwd=process.argv[1],title=process.argv[2];" +
-	"const dir=path.join(os.homedir(),'.claude','projects',cwd.replace(/[/.]/g,'-'));" +
-	"function lt(t){let r=null;for(const ln of t.split('\\n')){if(ln.indexOf('\"customTitle\"')<0)continue;try{const o=JSON.parse(ln);if(o&&o.type==='custom-title'&&typeof o.customTitle==='string')r=o.customTitle}catch{}}return r}" +
-	"function cur(p){const W=262144;let fd;try{fd=fs.openSync(p,'r')}catch{return null}let s=0,t=null;try{s=fs.fstatSync(fd).size;const st=Math.max(0,s-W),len=s-st,b=Buffer.allocUnsafe(len);let o=0;while(o<len){const n=fs.readSync(fd,b,o,len-o,st+o);if(n<=0)break;o+=n}t=lt(b.subarray(0,o).toString('utf8'))}catch{return null}finally{fs.closeSync(fd)}if(t===null&&s>W){try{t=lt(fs.readFileSync(p,'utf8'))}catch{}}return t}" +
-	"let es;try{es=fs.readdirSync(dir)}catch{console.log('SBRESUME:fresh');process.exit(0)}" +
-	"const hs=[];for(const n of es){if(!n.endsWith('.jsonl'))continue;const p=path.join(dir,n);let m;try{m=fs.statSync(p).mtimeMs}catch{continue}if(cur(p)!==title)continue;hs.push({p,u:n.slice(0,-6),m})}" +
-	"if(hs.length===0){console.log('SBRESUME:fresh');process.exit(0)}" +
-	"if(hs.length===1){console.log('SBRESUME:resume');process.exit(0)}" +
-	"hs.sort((a,b)=>b.m-a.m);" +
-	"const d=new Date(),P=n=>String(n).padStart(2,'0');" +
-	"const stamp=`${d.getFullYear()}${P(d.getMonth()+1)}${P(d.getDate())}:${P(d.getHours())}${P(d.getMinutes())}${P(d.getSeconds())}`;" +
-	"for(const h of hs.slice(1)){try{fs.appendFileSync(h.p,JSON.stringify({type:'custom-title',customTitle:`${title}-cleared-${stamp}`,sessionId:h.u})+'\\n')}catch{}}" +
-	"console.log('SBRESUME:resume');"
-
 var sbResume = regexp.MustCompile(`SBRESUME:(fresh|resume)`)
 
 // ResolveResume decides whether `claude --resume <title>` can be honored on host, healing the remote
-// pool first — a local scan sees nothing and would always say "fresh". Fail-safe: any ssh or parse
+// pool first (pty.ResolveLocalResume, run there) — a local scan sees nothing and would always say
+// "fresh". Fail-safe: any ssh or parse
 // trouble answers "resume", since a wrong "fresh" is the destructive outcome.
 func ResolveResume(host, cwd, title string) string {
-	out, err := nodeE(host, resumeScript, cwd, title)
+	out, err := seed(host, "resume", cwd, title)
 	if err != nil {
 		log.Printf("[remote-runtime] resume resolve failed on %s: %v", host, err)
 		return "resume"
@@ -431,6 +404,59 @@ func ResolveResume(host, cwd, title string) string {
 		return "fresh"
 	}
 	return "resume"
+}
+
+// Seed is `stackboard remote-seed …`, what a remote host's copy of this binary runs for a session
+// starting there, against that host's own home: `bypass` (skipDangerousModePermissionPrompt in
+// ~/.claude/settings.json, keys kept), `trust [--diff-panel] <dir>…` (pty.EnsureClaudeFolderTrust) and
+// `resume <cwd> <title>` (pty.ResolveLocalResume, printed as SBRESUME:<decision> so a login banner
+// cannot pass for it).
+func Seed(args []string, stdout, stderr io.Writer) int {
+	switch {
+	case len(args) == 1 && args[0] == "bypass":
+		if err := seedBypass(filepath.Join(paths.Home(), ".claude", "settings.json")); err != nil {
+			fmt.Fprintln(stderr, "stackboard remote-seed bypass:", err)
+			return 1
+		}
+	case len(args) > 1 && args[0] == "trust":
+		dirs, panel := args[1:], false
+		if dirs[0] == "--diff-panel" {
+			dirs, panel = dirs[1:], true
+		}
+		// The local writer leaves a missing file alone (claude has always run there); a fresh host has none.
+		if p := filepath.Join(paths.Home(), ".claude.json"); !fileExists(p) {
+			_ = os.WriteFile(p, []byte("{}"), 0o600)
+		}
+		pty.EnsureClaudeFolderTrust(dirs, panel)
+	case len(args) == 3 && args[0] == "resume":
+		fmt.Fprintf(stdout, "SBRESUME:%s\n", pty.ResolveLocalResume(args[1], args[2]))
+	default:
+		fmt.Fprintln(stderr, "usage: stackboard remote-seed bypass | trust [--diff-panel] <dir>… | resume <cwd> <title>")
+		return 2
+	}
+	return 0
+}
+
+// seedBypass sets skipDangerousModePermissionPrompt in the settings file at p, every other key kept. A
+// file that is not a JSON object is left alone.
+func seedBypass(p string) error {
+	cfg := settings.NewObj()
+	if raw, err := os.ReadFile(p); err == nil {
+		v, err := settings.Parse(raw)
+		o, ok := v.(*settings.Obj)
+		if err != nil || !ok {
+			return fmt.Errorf("%s is not a JSON object — left alone", p)
+		}
+		cfg = o
+	}
+	if cfg.Get("skipDangerousModePermissionPrompt") == true {
+		return nil
+	}
+	cfg.Set("skipDangerousModePermissionPrompt", true)
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(p, settings.Stringify(cfg, "  "), 0o644)
 }
 
 // ── the local Playwright MCP ─────────────────────────────────────────────────

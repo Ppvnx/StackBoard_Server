@@ -92,10 +92,10 @@ func (p Preflight) Wire() map[string]any {
 var (
 	authFailure = regexp.MustCompile(`(?i)key not installed|permission denied|publickey|password|authentication failed`)
 	toolLine    = regexp.MustCompile(`^TOOL:([^:]+):(.*)$`)
-	probed      = []string{"claude", "node", "git", "bash", "curl", "tar", "jq", "gh"}
+	probed      = []string{"claude", "git", "bash", "curl", "tar", "jq", "gh"}
 	// required: jq (the statusline) is recommended only; gh is required because the agent workflow
 	// ends in `gh pr create` on this host.
-	required = []string{"claude", "node", "git", "bash", "curl", "tar", "gh"}
+	required = []string{"claude", "git", "bash", "curl", "tar", "gh"}
 )
 
 // RunPreflight verifies host is reachable and carries the binaries a remote agent needs, in ONE

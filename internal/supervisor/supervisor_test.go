@@ -153,28 +153,3 @@ func TestOpenLogRotates(t *testing.T) {
 		t.Error("the newest old log survives")
 	}
 }
-
-// The TypeScript host behind the strangler: bound to loopback on its own port, PORT = the public one.
-func TestLegacyChild(t *testing.T) {
-	root := t.TempDir()
-	t.Setenv("STACKBOARD_HOOK_URL", "")
-	c, err := legacyChild(&Legacy{Root: root, Port: 9000, Node: "/n/node"}, "dev", "8442")
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []string{"/n/node", "--import", "file://" + filepath.ToSlash(filepath.Join(root, "scripts", "host-gate.mjs")),
-		filepath.Join(root, "node_modules", "next", "dist", "bin", "next"), "dev", "-H", "127.0.0.1", "-p", "9000"}
-	if strings.Join(c.argv, "|") != strings.Join(want, "|") || c.port != "9000" || c.dir != root {
-		t.Errorf("legacy child %+v", c)
-	}
-	env := strings.Join(c.env, "\n")
-	if !strings.Contains(env, "\nPORT=8442") || !strings.Contains(env, "\nSTACKBOARD_HOOK_URL=http://localhost:8442") {
-		t.Error("the legacy host must name the public port in every URL it hands out")
-	}
-	if _, err := legacyChild(&Legacy{Root: root, Port: 9000}, "prod", "8442"); err == nil {
-		t.Error("prod without a production build must refuse to start")
-	}
-	if (&Legacy{Port: 9000}).URL() != "http://127.0.0.1:9000" {
-		t.Error("URL")
-	}
-}

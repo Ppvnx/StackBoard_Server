@@ -28,7 +28,7 @@ case "$FAKE_SSH_MODE" in
 esac
 case "$cmd" in
   'printf %s "$HOME"') printf %s /home/u;;
-  exec*) printf 'Welcome to the box\nTOOL:claude:/u/.local/bin/claude\nTOOL:node:/usr/bin/node\nTOOL:git:/usr/bin/git\nTOOL:bash:/bin/bash\nTOOL:curl:/usr/bin/curl\nTOOL:tar:/bin/tar\nTOOL:jq:\nTOOL:gh:%s\n' "$FAKE_GH";;
+  exec*) printf 'Welcome to the box\nTOOL:claude:/u/.local/bin/claude\nTOOL:git:/usr/bin/git\nTOOL:bash:/bin/bash\nTOOL:curl:/usr/bin/curl\nTOOL:tar:/bin/tar\nTOOL:jq:\nTOOL:gh:%s\n' "$FAKE_GH";;
   *) echo "unexpected: $cmd" >&2; exit 3;;
 esac
 `

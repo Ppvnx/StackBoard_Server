@@ -26,6 +26,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/ledger"
 	"github.com/Ppvnx/StackBoard_Server/internal/mcp"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
+	"github.com/Ppvnx/StackBoard_Server/internal/remote"
 	"github.com/Ppvnx/StackBoard_Server/internal/server"
 	"github.com/Ppvnx/StackBoard_Server/internal/supervisor"
 )
@@ -48,6 +49,8 @@ func main() {
 		os.Exit(hooks.RunCLI(os.Args[2:], hookStdin(), os.Stdout, os.Stderr, os.Getenv, prActions))
 	case "mcp":
 		os.Exit(runMCP(os.Args[2:]))
+	case "remote-seed": // what a remote host's copy of this binary runs for a session there
+		os.Exit(remote.Seed(os.Args[2:], os.Stdout, os.Stderr))
 	default:
 		os.Exit(cli.Main(os.Args[1:]))
 	}

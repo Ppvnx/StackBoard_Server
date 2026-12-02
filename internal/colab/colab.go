@@ -283,8 +283,9 @@ func (s *Service) ensureRow() error {
 			return nil
 		}
 	}
-	row := settings.NewObj("id", "colab", "label", "Colab", "enabled", true, "transport", "stdio", "command", "node",
-		"args", []any{"mcp-servers/colab/server.mjs"})
+	// command/args are display only: launches take MCPServer.
+	row := settings.NewObj("id", "colab", "label", "Colab", "enabled", true, "transport", "stdio", "command", "stackboard",
+		"args", []any{"mcp", "colab"})
 	mcp.Set("servers", append(servers, row))
 	_, err := s.Store.Update(settings.NewObj("mcp", mcp))
 	return err

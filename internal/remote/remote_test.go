@@ -162,11 +162,20 @@ func TestPushDroppedFiles(t *testing.T) {
 	}
 }
 
-func TestResolveResumeAndTheSeedsRunOnTheRemote(t *testing.T) {
-	if _, err := exec.LookPath("node"); err != nil {
-		t.Skip("no node on PATH")
+// TestMain lets this test binary stand in for a remote's stackboard: Sync ships it, seed runs it there.
+func TestMain(m *testing.M) {
+	if len(os.Args) > 1 && os.Args[1] == "remote-seed" {
+		os.Exit(Seed(os.Args[2:], os.Stdout, os.Stderr))
 	}
+	os.Exit(m.Run())
+}
+
+func TestResolveResumeAndTheSeedsRunOnTheRemote(t *testing.T) {
 	home, _ := loopback(t)
+	self := func(string, string) (string, error) { return os.Executable() }
+	if _, err := (Deps{Bundle: bundle(), Binary: self}).Sync("box-resume"); err != nil {
+		t.Fatal(err)
+	}
 	cwd := "/w/repo.x"
 	pool := filepath.Join(home, ".claude", "projects", "-w-repo-x")
 	_ = os.MkdirAll(pool, 0o755)
@@ -192,12 +201,17 @@ func TestResolveResumeAndTheSeedsRunOnTheRemote(t *testing.T) {
 		t.Fatalf("exactly one duplicate archived:\n%s\n%s", a, b)
 	}
 
-	EnsureBypassAccepted("box-seed")
-	if s, _ := os.ReadFile(filepath.Join(home, ".claude", "settings.json")); !strings.Contains(string(s), `"skipDangerousModePermissionPrompt": true`) {
+	EnsureBypassAccepted("box-resume")
+	if s, _ := os.ReadFile(filepath.Join(home, ".claude", "settings.json")); string(s) != "{\n  \"skipDangerousModePermissionPrompt\": true\n}" {
 		t.Fatalf("bypass %s", s)
 	}
+	// A fresh host has no ~/.claude.json: trust creates it.
+	EnsureFolderTrust("box-resume", []string{"/w/a"}, true)
+	if s, _ := os.ReadFile(filepath.Join(home, ".claude.json")); !strings.Contains(string(s), `"/w/a": {`) || strings.Contains(string(s), "diffSidebarOpen") {
+		t.Fatalf("trust on a fresh host: %s", s)
+	}
 	_ = os.WriteFile(filepath.Join(home, ".claude.json"), []byte(`{"theme":"dark"}`), 0o644)
-	EnsureFolderTrust("box-seed", []string{"/w/a", "/w/b"}, false)
+	EnsureFolderTrust("box-resume", []string{"/w/a", "/w/b"}, false)
 	s, _ := os.ReadFile(filepath.Join(home, ".claude.json"))
 	for _, want := range []string{`"theme": "dark"`, `"/w/b": {`, `"hasTrustDialogAccepted": true`, `"diffSidebarOpen": false`} {
 		if !strings.Contains(string(s), want) {
@@ -286,6 +300,9 @@ func TestTheEmbeddedRuntimeShipsAndRuns(t *testing.T) {
 	out, err := hook.Output()
 	if err != nil || !strings.Contains(string(out), `"permissionDecision":"deny"`) {
 		t.Fatalf("a PR write with the host down must be denied: %v %s", err, out)
+	}
+	if got := ResolveResume("box-embedded", "/w", "sb-1"); got != "fresh" {
+		t.Fatalf("the shipped binary's remote-seed resume: %s", got)
 	}
 	mcp := exec.Command(p.Bin, "mcp", "agent-state")
 	in, _ := mcp.StdinPipe()

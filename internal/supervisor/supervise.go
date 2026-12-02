@@ -34,25 +34,11 @@ const (
 
 // Config is `stackboard serve`.
 type Config struct {
-	Addr    string  // the worker's listen address, e.g. ":8442"
-	Mode    string  // "prod" | "dev": the ledger row's mode and the log file prefix
-	Root    string  // the tree served from (the ledger row's root; logs resolve under it)
-	LogsDir string  // "" = paths.Logs(Root)
-	Legacy  *Legacy // the TypeScript host behind the strangler; nil = none
+	Addr    string // the worker's listen address, e.g. ":8442"
+	Mode    string // "prod" | "dev": the ledger row's mode and the log file prefix
+	Root    string // the tree served from (the ledger row's root; logs resolve under it)
+	LogsDir string // "" = paths.Logs(Root)
 }
-
-// Legacy is the TypeScript host, run as a second child while the strangler lasts. It binds
-// 127.0.0.1:Port only (the worker forwards to it after the gate), and runs with PORT = the PUBLIC
-// port, because it bakes PORT into URLs that outlive it (the hook base URL, OAuth redirects, the
-// SSH reverse tunnel, its own boot self-call) — all of which must name this front door.
-type Legacy struct {
-	Root string // the TypeScript checkout
-	Port int
-	Node string // "" = node on PATH
-}
-
-// URL is what the worker forwards unported routes to.
-func (l *Legacy) URL() string { return fmt.Sprintf("http://127.0.0.1:%d", l.Port) }
 
 var supervisorPID atomic.Int64
 
@@ -104,7 +90,7 @@ type exited struct {
 	sig  string
 }
 
-// Supervise runs the worker (and the legacy child) until told to stop: tees their output to
+// Supervise runs the worker until told to stop: tees its output to
 // <logs>/<mode>-YYYYMMDD-HHMMSS.log (keeping 5), keeps the ledger host row (pid = this supervisor,
 // worker_pid following every respawn), recycles on the restart trigger — SIGTERM, SIGKILL 8 s later
 // if still running, free the port, respawn — and respawns an unexpected death at most 3 times in
@@ -139,14 +125,6 @@ func Supervise(cfg Config) int {
 		env: append(os.Environ(), fmt.Sprintf("%s=%d", envSupervisor, os.Getpid())),
 	}
 	children := []*child{worker}
-	if l := cfg.Legacy; l != nil {
-		c, err := legacyChild(l, cfg.Mode, port)
-		if err != nil {
-			say("[serve] %v\n", err)
-			return 1
-		}
-		children = append(children, c)
-	}
 
 	exits := make(chan exited, len(children))
 	start := func(c *child, again bool) {
@@ -338,35 +316,6 @@ func codeString(e exited) string {
 		return "null"
 	}
 	return strconv.Itoa(e.code)
-}
-
-// legacyChild is `node --import <root>/scripts/host-gate.mjs <root>/node_modules/next/dist/bin/next
-// start|dev -H 127.0.0.1 -p <legacy port>`, behind the token-gate preload as the TS supervisors run it.
-func legacyChild(l *Legacy, mode, publicPort string) (*child, error) {
-	if mode == "prod" {
-		if _, err := os.Stat(filepath.Join(l.Root, ".next", "prerender-manifest.json")); err != nil {
-			return nil, fmt.Errorf("no production build in %s (.next/prerender-manifest.json missing — a `next dev` .next doesn't count) — build it first", l.Root)
-		}
-	}
-	node := l.Node
-	if node == "" {
-		node = "node"
-	}
-	verb := "start"
-	if mode == "dev" {
-		verb = "dev"
-	}
-	gate := "file://" + filepath.ToSlash(filepath.Join(l.Root, "scripts", "host-gate.mjs"))
-	env := append(os.Environ(), "PORT="+publicPort)
-	if os.Getenv("STACKBOARD_HOOK_URL") == "" {
-		env = append(env, "STACKBOARD_HOOK_URL=http://localhost:"+publicPort)
-	}
-	return &child{
-		name: "legacy host",
-		argv: []string{node, "--import", gate, filepath.Join(l.Root, "node_modules", "next", "dist", "bin", "next"),
-			verb, "-H", "127.0.0.1", "-p", strconv.Itoa(l.Port)},
-		env: env, dir: l.Root, port: strconv.Itoa(l.Port),
-	}, nil
 }
 
 // tee writes a child's output to the console and the log; a console that went away never stops the log.

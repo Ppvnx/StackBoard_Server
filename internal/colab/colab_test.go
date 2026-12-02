@@ -175,7 +175,7 @@ func TestCompleteWritesCredentialAndRow(t *testing.T) {
 		t.Fatal(err)
 	}
 	servers, _ := s.Store.Get().Lookup("mcp", "servers").([]any)
-	if len(servers) != 1 || servers[0].(*settings.Obj).Get("command") != "node" {
+	if len(servers) != 1 || servers[0].(*settings.Obj).Get("command") != "stackboard" {
 		t.Fatal(servers)
 	}
 	if MCPServer().Env["COLAB_CREDENTIALS"] != CredentialsPath() || MCPServer().Args[1] != "colab" {
