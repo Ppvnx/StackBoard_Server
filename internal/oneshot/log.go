@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"log"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
@@ -243,17 +244,16 @@ func FailureStreak(ctx context.Context, db *sql.DB) (Streak, error) {
 // TraceEntry is one non-cached call, for the Langfuse sender (lib/oneshot_log.ts traceOneshot): one
 // generation per call, named for the agent, grouped per task.
 type TraceEntry struct {
-	AgentID, FlowID  string
-	TaskID           int64
-	StartedAt        int64 // unix seconds
-	DurationMs       int64
-	Launcher, Model  string
-	Usage            *Usage
-	OK               bool
-	Reason           string
-	System, User     string
-	Output           string // the text, the raw answer, or "" when there was none
-	OutputsWhenNoRaw map[string]string
+	AgentID, FlowID string
+	TaskID          int64
+	StartedAt       int64 // unix seconds
+	DurationMs      int64
+	Launcher, Model string
+	Usage           *Usage
+	OK              bool
+	Reason          string
+	System, User    string
+	Output          string // the text, else the model's raw answer ("" when it never answered)
 }
 
 func traceOf(e entry) TraceEntry {
@@ -262,8 +262,36 @@ func traceOf(e entry) TraceEntry {
 		System: e.System, User: e.User, Output: e.Raw}
 	if e.Text != nil {
 		t.Output = *e.Text
-	} else if e.OK && e.Raw == "" {
-		t.OutputsWhenNoRaw = e.Outputs
 	}
 	return t
+}
+
+// HealthOnce is the `once` key of the standing oneshot_failing notification: one UNREAD row for as long
+// as the gateway stays down (a prefix — the moving count in the title is why).
+const HealthOnce = "Agent LLM calls failing"
+
+// WatchHealth is lib/notifications.ts's oneshot_run.created subscriber: past FailThreshold failures in
+// a row, raise (createNotification{type: oneshot_failing, once: HealthOnce, title}); on a call that got
+// through (no failures), clear (clearOnce("oneshot_failing", HealthOnce)) — mandatory, or the row that
+// outlived one outage swallows the next.
+func WatchHealth(b *bus.Bus, db *sql.DB, raise func(title string), clear func()) (off func()) {
+	return b.On(bus.OneshotRunCreated, func(any) {
+		go func() { // the bus delivers inline; a listener never blocks on the DB
+			st, err := FailureStreak(context.Background(), db)
+			if err != nil {
+				return
+			}
+			if st.Failures < FailThreshold {
+				if st.Failures == 0 {
+					clear()
+				}
+				return
+			}
+			reason := "no reason recorded"
+			if st.Reason != nil {
+				reason = *st.Reason
+			}
+			raise(fmt.Sprintf("%s — %d in a row (%s: %s)", HealthOnce, st.Failures, *st.AgentID, head16(reason, 120)))
+		}()
+	})
 }
