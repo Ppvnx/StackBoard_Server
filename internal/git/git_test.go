@@ -21,7 +21,7 @@ func TestPureLeaves(t *testing.T) {
 	if got := git.Slugify("  SB-12 Fix: the Thing!! "); got != "sb-12-fix-the-thing" {
 		t.Errorf("Slugify = %q", got)
 	}
-	if got := git.BranchNameFor("Leo.Z", "ABC-1549"); got != "leo-z/abc-1549" {
+	if got := git.BranchNameFor("Oct.O", "ABC-1549"); got != "oct-o/abc-1549" {
 		t.Errorf("BranchNameFor = %q", got)
 	}
 	if got := git.EncodeCwd("/Users/a.b/dev/foo"); got != "-Users-a-b-dev-foo" {
