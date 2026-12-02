@@ -73,6 +73,14 @@ func ClaudeEnv(s settings.Settings) *settings.Obj {
 	return settings.NewObj("STACKBOARD_TRACING", "langfuse")
 }
 
+// EnvMap is ClaudeEnv as a plain map, for the seams that take one (oneshot's CLI env, pi's exports).
+func EnvMap(s settings.Settings) map[string]string {
+	if Read(s) == nil {
+		return nil
+	}
+	return map[string]string{"STACKBOARD_TRACING": "langfuse"}
+}
+
 // shq is a POSIX single-quote: the values are typed by the user and land in `sh -c`.
 func shq(v string) string { return "'" + strings.ReplaceAll(v, "'", `'\''`) + "'" }
 
