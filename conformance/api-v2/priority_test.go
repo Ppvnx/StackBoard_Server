@@ -226,7 +226,7 @@ func TestPriority(t *testing.T) {
 	// it reached for good. On a board where cards live in In Review that is the normal case, not the
 	// edge one, so the queue asks GitHub: nothing open and something merged IS "move it to Done".
 	t.Run("GET /api/v2/priority — a card whose PRs have landed", func(t *testing.T) {
-		snapshot := func(url, state string) {
+		snapshot := func(t *testing.T, url, state string) {
 			var mergedAt any
 			if state == "MERGED" {
 				mergedAt = "2026-10-22T10:00:00Z"
@@ -237,15 +237,15 @@ func TestPriority(t *testing.T) {
 		partly := SeedTask(t, "Priority: one still open")
 		// Seeded cards start in Backlog; this one stays there.
 		shelved := SeedTask(t, "Priority: landed, then shelved")
-		snapshot(priorityPR(9004), "MERGED")
+		snapshot(t, priorityPR(9004), "MERGED")
 		priorityAttach(t, shelved.Get("id"), priorityPR(9004))
 		// Both stay in In Review the whole time — the lane never moves, which is exactly the state
 		// this rule exists for.
 		MoveTask(t, landed.Get("id").Int(), "in_review")
 		MoveTask(t, partly.Get("id").Int(), "in_review")
-		snapshot(priorityPR(9001), "MERGED")
-		snapshot(priorityPR(9002), "MERGED")
-		snapshot(priorityPR(9003), "OPEN")
+		snapshot(t, priorityPR(9001), "MERGED")
+		snapshot(t, priorityPR(9002), "MERGED")
+		snapshot(t, priorityPR(9003), "OPEN")
 		priorityAttach(t, landed.Get("id"), priorityPR(9001))
 		priorityAttach(t, partly.Get("id"), priorityPR(9002))
 		priorityAttach(t, partly.Get("id"), priorityPR(9003))
@@ -276,7 +276,7 @@ func TestPriority(t *testing.T) {
 		t.Run("never asks to sign off a card still in a working lane", func(t *testing.T) {
 			card := SeedTask(t, "Priority: landed, still in progress")
 			MoveTask(t, card.Get("id").Int(), "in_progress")
-			snapshot(priorityPR(9005), "MERGED")
+			snapshot(t, priorityPR(9005), "MERGED")
 			priorityAttach(t, card.Get("id"), priorityPR(9005))
 			Exec(t, `UPDATE task SET updated_at = ? WHERE id = ?`, priorityAgo(10*time.Minute), card.Get("id").Int())
 			Eq(t, priorityFind(priorityQueue(t).Get("items"), "task", card.Get("id")).Get("signal"), "session_idle")
@@ -585,7 +585,7 @@ func TestPriority(t *testing.T) {
 	t.Run("GET /api/v2/priority — rechecking a blocked card", func(t *testing.T) {
 		savedPriority := Get(t, "/api/v2/settings").Get("priority")
 		t.Cleanup(func() { API(t, "PATCH", "/api/v2/settings", J{"priority": savedPriority}) })
-		setHours := func(h int) { prioritySetPriority(t, savedPriority, J{"blocked_recheck_hours": h}) }
+		setHours := func(t *testing.T, h int) { prioritySetPriority(t, savedPriority, J{"blocked_recheck_hours": h}) }
 		fresh := SeedTask(t, "Priority: blocked just now")
 		old := SeedTask(t, "Priority: blocked two days ago")
 		MoveTask(t, fresh.Get("id").Int(), "blocked")
@@ -604,11 +604,11 @@ func TestPriority(t *testing.T) {
 		})
 
 		t.Run("measures the wait against the user's own window, and 0 never asks", func(t *testing.T) {
-			setHours(168)
+			setHours(t, 168)
 			True(t, priorityFind(priorityQueue(t).Get("items"), "task", old.Get("id")).Null())
-			setHours(0)
+			setHours(t, 0)
 			True(t, priorityFind(priorityQueue(t).Get("items"), "task", old.Get("id")).Null())
-			setHours(1)
+			setHours(t, 1)
 			Eq(t, priorityFind(priorityQueue(t).Get("items"), "task", old.Get("id")).Get("signal"), "recheck_blocked")
 		})
 
@@ -694,16 +694,16 @@ func TestPriority(t *testing.T) {
 		savedJira := Get(t, "/api/v2/settings").Get("jira")
 		t.Cleanup(func() { API(t, "PATCH", "/api/v2/settings", J{"jira": savedJira}) })
 		// A card created while `jira.email` is X is stamped as X's (POST /tasks).
-		beMe := func(email string) {
+		beMe := func(t *testing.T, email string) {
 			API(t, "PATCH", "/api/v2/settings", J{"jira": priorityMerge(savedJira, J{"email": email})})
 		}
 
 		t.Run("keeps a StackBoard-local card and drops a ticket that is not yours", func(t *testing.T) {
-			beMe("colleague@example.com")
+			beMe(t, "colleague@example.com")
 			theirs := API(t, "POST", "/api/v2/tasks", J{"title": "Priority: someone else's ticket", "jira_key": "ABC-99001"})
 			Eq(t, theirs.Get("jira_assignee_email"), "colleague@example.com")
 
-			beMe("me@example.com")
+			beMe(t, "me@example.com")
 			// An `SB-` key has no Jira assignee of its own but IS the user's work — the same carve-out
 			// the board's "Mine" filter makes.
 			mine := SeedTask(t, "Priority: my own card")
@@ -776,7 +776,7 @@ func TestPriority(t *testing.T) {
 	// quietly dropped the row would be a dismissal, which is a different thing and is not what this
 	// button says.
 	t.Run("POST /api/v2/priority/defer", func(t *testing.T) {
-		defer_ := func(kind string, refID V, deferred bool) V {
+		defer_ := func(t *testing.T, kind string, refID V, deferred bool) V {
 			return API(t, "POST", "/api/v2/priority/defer", J{"kind": kind, "ref_id": refID, "deferred": deferred}).Get("items")
 		}
 		last := func(items V) V { return items.Get(items.Len()-1, "ref_id") }
@@ -790,14 +790,14 @@ func TestPriority(t *testing.T) {
 			True(t, priorityIndex(before, "task", loud) < priorityIndex(before, "task", quiet),
 				"the asking card leads on signal alone")
 
-			after := defer_("task", loud, true)
+			after := defer_(t, "task", loud, true)
 			row := priorityFind(after, "task", loud)
 			Eq(t, row.Get("deferred"), true)
 			Match(t, row.Get("reason").Str(), `waiting on your answer`, "its signal is untouched")
 			True(t, row.Get("score").Num() > priorityFind(after, "task", quiet).Get("score").Num(), "and so is its score")
 			Eq(t, last(after), loud, "it just sits at the bottom now")
 
-			back := defer_("task", loud, false)
+			back := defer_(t, "task", loud, false)
 			Eq(t, priorityFind(back, "task", loud).Get("deferred"), false)
 			True(t, priorityIndex(back, "task", loud) < priorityIndex(back, "task", quiet), "and leads again")
 		})
@@ -811,17 +811,17 @@ func TestPriority(t *testing.T) {
 			MoveTask(t, first.Int(), "awaiting_feedback")
 			MoveTask(t, second.Int(), "awaiting_feedback")
 
-			defer_("task", first, true)
-			two := defer_("task", second, true)
+			defer_(t, "task", first, true)
+			two := defer_(t, "task", second, true)
 			Eq(t, last(two), second, "the one sent down last is last")
 			True(t, priorityIndex(two, "task", first) < priorityIndex(two, "task", second),
 				"and the first one sent down stays above it")
 
-			again := defer_("task", first, true)
+			again := defer_(t, "task", first, true)
 			Eq(t, last(again), first, "deferring it again moves it under")
 
-			defer_("task", first, false)
-			defer_("task", second, false)
+			defer_(t, "task", first, false)
+			defer_(t, "task", second, false)
 		})
 
 		// Dismiss is the same call with a window: OFF the list rather than under it, and back on its
@@ -836,14 +836,14 @@ func TestPriority(t *testing.T) {
 			after := API(t, "POST", "/api/v2/priority/defer", J{"kind": "task", "ref_id": hidden, "deferred": true, "dismiss_hours": 24}).Get("items")
 			True(t, priorityFind(after, "task", hidden).Null(), "dismissed rows are off the list, not at the bottom of it")
 
-			back := defer_("task", hidden, false)
+			back := defer_(t, "task", hidden, false)
 			True(t, !priorityFind(back, "task", hidden).Null(), "and the same call brings it back")
 
 			// 0 is the setting's "off": nothing to hide a row for, so it is a plain "later" and the
 			// row stays.
 			zero := API(t, "POST", "/api/v2/priority/defer", J{"kind": "task", "ref_id": hidden, "deferred": true, "dismiss_hours": 0}).Get("items")
 			Eq(t, priorityFind(zero, "task", hidden).Get("deferred"), true, "a 0-hour dismissal is a defer")
-			defer_("task", hidden, false)
+			defer_(t, "task", hidden, false)
 		})
 	})
 
@@ -858,7 +858,7 @@ func TestPriority(t *testing.T) {
 	// Two halves, and both have to hold: the row EXISTS, and it says the one true thing about itself
 	// rather than borrowing its lane's sentence.
 	t.Run("GET /api/v2/priority — an unread notification puts its card on the list", func(t *testing.T) {
-		readTask := func(taskID int64) { API(t, "PATCH", "/api/v2/notifications", J{"read_task_id": taskID}) }
+		readTask := func(t *testing.T, taskID int64) { API(t, "PATCH", "/api/v2/notifications", J{"read_task_id": taskID}) }
 
 		t.Run("lists a card an agent is working, and says why it is here", func(t *testing.T) {
 			busy := SeedTask(t, "Unread: agent still working").Get("id").Int()
@@ -873,7 +873,7 @@ func TestPriority(t *testing.T) {
 			Match(t, row.Get("reason").Str(), `unread notifications`)
 			Eq(t, row.Get("unread"), 1)
 
-			readTask(busy)
+			readTask(t, busy)
 			True(t, priorityFind(priorityQueue(t).Get("items"), "task", busy).Null(),
 				"clearing it from the pane takes the row with it")
 		})
@@ -890,7 +890,7 @@ func TestPriority(t *testing.T) {
 			True(t, !row.Null(), "a late ping on a done card is still a count someone must clear")
 			Eq(t, row.Get("signal"), "unread")
 
-			readTask(settled)
+			readTask(t, settled)
 			True(t, priorityFind(priorityQueue(t).Get("items"), "task", settled).Null())
 		})
 
