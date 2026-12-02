@@ -337,7 +337,7 @@ func (m *Manager) subsLocked(id int64) []*sub {
 // Create opens a pane in the task's primary working directory and starts its PTY. A claude pane
 // inherits the TASK's launcher (resolved server-side) unless the caller names one.
 func (m *Manager) Create(taskID int64, kind, label, launcherName string) (*Row, error) {
-	repo, cwd, ok, err := pty.TaskCwd(m.d.DB, taskID)
+	repo, cwd, ok, err := terminal.TaskCwd(m.d.DB, taskID)
 	if err != nil {
 		return nil, err
 	}
@@ -390,6 +390,10 @@ func (m *Manager) auxFullscreen(r *Row, meta *daemon.Meta) bool {
 // attachExisting re-attaches to a running daemon PTY (no spawn), seeding the mirror from its replay.
 func (m *Manager) attachExisting(r *Row, key int64, pid int, fullscreen bool) {
 	m.mu.Lock()
+	if m.live[r.ID] != nil { // a concurrent restore got here first
+		m.mu.Unlock()
+		return
+	}
 	lv := &live{id: r.ID, taskID: r.TaskID, kind: r.Kind, cwd: r.Cwd, remoteHost: r.RemoteHost, fullscreen: fullscreen,
 		pty: m.d.Daemon.Attach(key, pid), seeding: true}
 	m.live[r.ID] = lv

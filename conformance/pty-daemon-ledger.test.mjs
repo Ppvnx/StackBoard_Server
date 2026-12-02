@@ -10,15 +10,16 @@ import net from "node:net";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { daemonCommand, processesDir } from "./helpers/host.mjs";
+import { fileURLToPath } from "node:url";
+import { processesDir } from "../lib/paths.mjs";
 
-const [DAEMON_CMD, ...DAEMON_ARGS] = daemonCommand();
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), "sb-daemon-ledger-"));
 const SOCK = path.join(DIR, "pty.sock");
 const ENV = { ...process.env, STACKBOARD_PTY_SOCK: SOCK, STACKBOARD_DB: path.join(DIR, "db.sqlite") };
 const LEDGER = processesDir(ENV);
 
-const daemon = spawn(DAEMON_CMD, DAEMON_ARGS, { env: ENV, stdio: "ignore" });
+const daemon = spawn(process.execPath, [path.join(REPO, "scripts", "pty-daemon.mjs")], { env: ENV, stdio: "ignore" });
 const daemonDone = new Promise((r) => daemon.once("exit", r));
 const ROW = path.join(LEDGER, `pty_daemon-${daemon.pid}.json`);
 

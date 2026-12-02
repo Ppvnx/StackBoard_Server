@@ -137,9 +137,9 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 			return nil, fmt.Errorf("%s is turned off on the Agents page", name)
 		}
 	}
-	var repo *pty.Repo
+	var repo *terminal.Repo
 	if agent == nil && repoID != nil {
-		r, err := pty.GetRepo(m.d.DB, *repoID)
+		r, err := terminal.GetRepo(m.d.DB, *repoID)
 		if err != nil {
 			return nil, err
 		}

@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
-	"github.com/Ppvnx/StackBoard_Server/internal/pty"
+	"github.com/Ppvnx/StackBoard_Server/internal/terminal"
 )
 
 // Wire is an auxSessionSchema row: the stored row plus live/crashed, timestamps in ms.
@@ -66,7 +66,7 @@ func wires(vs []View) []Wire {
 // Register mounts /api/v2/aux-sessions and the aux/chat hook sink.
 func (m *Manager) Register(mux *http.ServeMux, hooks HookTargets) {
 	mux.HandleFunc("GET /api/v2/aux-sessions", api.Handle(func(r *http.Request) (any, error) {
-		tid, err := pty.TaskIDFilter(r)
+		tid, err := terminal.TaskIDFilter(r)
 		if err != nil {
 			return nil, err
 		}
@@ -98,14 +98,14 @@ func (m *Manager) Register(mux *http.ServeMux, hooks HookTargets) {
 		return m.view(row.ID)
 	}))
 	mux.HandleFunc("GET /api/v2/aux-sessions/{id}", api.Handle(func(r *http.Request) (any, error) {
-		id, err := pty.SessionID(r, "aux session")
+		id, err := terminal.SessionID(r, "aux session")
 		if err != nil {
 			return nil, err
 		}
 		return m.view(id)
 	}))
 	mux.HandleFunc("DELETE /api/v2/aux-sessions/{id}", api.Handle(func(r *http.Request) (any, error) {
-		id, err := pty.SessionID(r, "aux session")
+		id, err := terminal.SessionID(r, "aux session")
 		if err != nil {
 			return nil, err
 		}
@@ -123,7 +123,7 @@ func (m *Manager) Register(mux *http.ServeMux, hooks HookTargets) {
 		if err := api.ReadJSON(r, &body); err != nil {
 			return nil, err
 		}
-		id, err := pty.SessionID(r, "aux session")
+		id, err := terminal.SessionID(r, "aux session")
 		if err != nil {
 			return nil, err
 		}
@@ -133,24 +133,24 @@ func (m *Manager) Register(mux *http.ServeMux, hooks HookTargets) {
 		if body.Submit == nil || *body.Submit {
 			m.WriteTo(id, "\r")
 		}
-		return pty.OK, nil
+		return terminal.OK, nil
 	}))
 	mux.HandleFunc("POST /api/v2/aux-sessions/{id}/resize", api.Handle(func(r *http.Request) (any, error) {
 		var body struct{ Cols, Rows int }
 		if err := api.ReadJSON(r, &body); err != nil {
 			return nil, err
 		}
-		id, err := pty.SessionID(r, "aux session")
+		id, err := terminal.SessionID(r, "aux session")
 		if err != nil {
 			return nil, err
 		}
 		if !m.ResizeTo(id, body.Cols, body.Rows) {
 			return nil, api.Conflict(fmt.Sprintf("aux session %d is not active", id))
 		}
-		return pty.OK, nil
+		return terminal.OK, nil
 	}))
 	mux.HandleFunc("POST /api/v2/aux-sessions/{id}/resume", api.Handle(func(r *http.Request) (any, error) {
-		id, err := pty.SessionID(r, "aux session")
+		id, err := terminal.SessionID(r, "aux session")
 		if err != nil {
 			return nil, err
 		}
@@ -163,7 +163,7 @@ func (m *Manager) Register(mux *http.ServeMux, hooks HookTargets) {
 		return m.view(id)
 	}))
 	mux.HandleFunc("POST /api/v2/aux-sessions/{id}/stop", api.Handle(func(r *http.Request) (any, error) {
-		id, err := pty.SessionID(r, "aux session")
+		id, err := terminal.SessionID(r, "aux session")
 		if err != nil {
 			return nil, err
 		}
@@ -171,10 +171,10 @@ func (m *Manager) Register(mux *http.ServeMux, hooks HookTargets) {
 			return nil, err
 		}
 		m.Stop(id)
-		return pty.OK, nil
+		return terminal.OK, nil
 	}))
 	mux.HandleFunc("POST /api/v2/aux-sessions/{id}/uploads", api.Handle(func(r *http.Request) (any, error) {
-		id, err := pty.SessionID(r, "aux session")
+		id, err := terminal.SessionID(r, "aux session")
 		if err != nil {
 			return nil, err
 		}
@@ -182,12 +182,12 @@ func (m *Manager) Register(mux *http.ServeMux, hooks HookTargets) {
 		if cwd == "" {
 			return nil, api.Conflict(fmt.Sprintf("aux session %d is not active", id))
 		}
-		return pty.SaveUploads(cwd, r, host)
+		return terminal.SaveUploads(cwd, r, host)
 	}))
 
 	mux.HandleFunc("POST /api/aux-hooks/{event}", func(w http.ResponseWriter, r *http.Request) {
 		m.hook(r, hooks)
-		api.WriteJSON(w, http.StatusOK, pty.OK)
+		api.WriteJSON(w, http.StatusOK, terminal.OK)
 	})
 }
 

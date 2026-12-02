@@ -1,4 +1,4 @@
-package pty
+package terminal
 
 import (
 	"database/sql"
@@ -23,8 +23,8 @@ import (
 
 var jsDecimal = regexp.MustCompile(`^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$`)
 
-// jsNumber is JS Number(s) for the shapes a path segment or query value takes.
-func jsNumber(s string) float64 {
+// JSNumber is JS Number(s) for the shapes a path segment or query value takes.
+func JSNumber(s string) float64 {
 	t := strings.TrimSpace(s)
 	if t == "" {
 		return 0
@@ -44,13 +44,14 @@ func jsNumber(s string) float64 {
 	return math.NaN()
 }
 
-func isInteger(f float64) bool { return !math.IsNaN(f) && !math.IsInf(f, 0) && f == math.Trunc(f) }
+// IsInteger is Number.isInteger.
+func IsInteger(f float64) bool { return !math.IsNaN(f) && !math.IsInf(f, 0) && f == math.Trunc(f) }
 
 // SessionID is the {id} path segment as an integer, or a 400 naming what it is.
 func SessionID(r *http.Request, what string) (int64, error) {
 	raw := r.PathValue("id")
-	n := jsNumber(raw)
-	if !isInteger(n) {
+	n := JSNumber(raw)
+	if !IsInteger(n) {
 		return 0, api.Invalid(what+` id must be an integer, got "`+raw+`"`, nil)
 	}
 	return int64(n), nil
@@ -63,8 +64,8 @@ func TaskIDFilter(r *http.Request) (*int64, error) {
 		return nil, nil
 	}
 	raw := q.Get("task_id")
-	n := jsNumber(raw)
-	if !isInteger(n) {
+	n := JSNumber(raw)
+	if !IsInteger(n) {
 		return nil, api.Invalid(`task_id must be an integer, got "`+raw+`"`, nil)
 	}
 	id := int64(n)

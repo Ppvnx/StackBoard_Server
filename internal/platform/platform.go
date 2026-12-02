@@ -203,7 +203,7 @@ func ListenerPids(goos string, port int) []int {
 func FreePort(goos string, port int) []int {
 	pids := ListenerPids(goos, port)
 	for _, p := range pids {
-		_ = killPid(p)
+		_ = KillPid(p)
 	}
 	return pids
 }

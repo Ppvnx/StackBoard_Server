@@ -7,12 +7,12 @@ import (
 	"net/http"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
-	"github.com/Ppvnx/StackBoard_Server/internal/pty"
+	"github.com/Ppvnx/StackBoard_Server/internal/terminal"
 )
 
 // RequireTask is the {id} task, or the v2 400 / 404 (app/api/v2/tasks/[id]/shared.ts requireTask).
 func RequireTask(db *sql.DB, r *http.Request) (int64, error) {
-	id, err := pty.SessionID(r, "task")
+	id, err := terminal.SessionID(r, "task")
 	if err != nil {
 		return 0, err
 	}

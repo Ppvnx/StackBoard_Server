@@ -32,10 +32,10 @@ type Task struct {
 	UpdatedAt   int64
 }
 
-var terminal = map[string]bool{"completed": true, "killed": true, "failed": true}
+var finishedStatus = map[string]bool{"completed": true, "killed": true, "failed": true}
 
 // IsFinished: an unknown status reads as still running (forward-compatible).
-func IsFinished(status string) bool { return terminal[status] }
+func IsFinished(status string) bool { return finishedStatus[status] }
 
 // Store reads and writes background_task.
 type Store struct {
@@ -226,7 +226,7 @@ func (s *Store) SettleFromPrompt(taskID int64, prompt string) {
 			continue
 		}
 		bgID, status := strings.TrimSpace(id[1]), strings.TrimSpace(st[1])
-		if bgID == "" || !terminal[status] {
+		if bgID == "" || !finishedStatus[status] {
 			continue
 		}
 		res, err := s.DB.Exec(`UPDATE background_task SET status = ?, updated_at = unixepoch()

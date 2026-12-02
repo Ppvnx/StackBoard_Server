@@ -5,13 +5,13 @@ import (
 	"net/http"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
-	"github.com/Ppvnx/StackBoard_Server/internal/pty"
+	"github.com/Ppvnx/StackBoard_Server/internal/terminal"
 )
 
 // Register mounts /api/v2/chats.
 func (m *Manager) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v2/chats", api.Handle(func(r *http.Request) (any, error) {
-		tid, err := pty.TaskIDFilter(r)
+		tid, err := terminal.TaskIDFilter(r)
 		if err != nil {
 			return nil, err
 		}
@@ -38,7 +38,7 @@ func (m *Manager) Register(mux *http.ServeMux) {
 		repoID := body.RepoID
 		o := Opts{Title: body.Title, Resume: body.Resume, Agent: body.Agent, LauncherName: body.LauncherName}
 		if body.TaskID != nil {
-			repo, dir, ok, err := pty.TaskCwd(m.d.DB, *body.TaskID)
+			repo, dir, ok, err := terminal.TaskCwd(m.d.DB, *body.TaskID)
 			if err != nil {
 				return nil, err
 			}
@@ -64,7 +64,7 @@ func (m *Manager) Register(mux *http.ServeMux) {
 		if err := api.ReadJSON(r, &body); err != nil {
 			return nil, err
 		}
-		id, err := pty.SessionID(r, "chat")
+		id, err := terminal.SessionID(r, "chat")
 		if err != nil {
 			return nil, err
 		}
@@ -74,34 +74,34 @@ func (m *Manager) Register(mux *http.ServeMux) {
 		if body.Submit == nil || *body.Submit {
 			m.WriteTo(id, "\r")
 		}
-		return pty.OK, nil
+		return terminal.OK, nil
 	}))
 	mux.HandleFunc("POST /api/v2/chats/{id}/resize", api.Handle(func(r *http.Request) (any, error) {
 		var body struct{ Cols, Rows int }
 		if err := api.ReadJSON(r, &body); err != nil {
 			return nil, err
 		}
-		id, err := pty.SessionID(r, "chat")
+		id, err := terminal.SessionID(r, "chat")
 		if err != nil {
 			return nil, err
 		}
 		if !m.ResizeTo(id, body.Cols, body.Rows) {
 			return nil, api.Conflict(fmt.Sprintf("chat %d is not active", id))
 		}
-		return pty.OK, nil
+		return terminal.OK, nil
 	}))
 	mux.HandleFunc("POST /api/v2/chats/{id}/stop", api.Handle(func(r *http.Request) (any, error) {
-		id, err := pty.SessionID(r, "chat")
+		id, err := terminal.SessionID(r, "chat")
 		if err != nil {
 			return nil, err
 		}
 		if !m.Stop(id) {
 			return nil, api.NotFound(fmt.Sprintf("chat %d", id))
 		}
-		return pty.OK, nil
+		return terminal.OK, nil
 	}))
 	mux.HandleFunc("POST /api/v2/chats/{id}/uploads", api.Handle(func(r *http.Request) (any, error) {
-		id, err := pty.SessionID(r, "chat")
+		id, err := terminal.SessionID(r, "chat")
 		if err != nil {
 			return nil, err
 		}
@@ -109,6 +109,6 @@ func (m *Manager) Register(mux *http.ServeMux) {
 		if cwd == "" {
 			return nil, api.Conflict(fmt.Sprintf("chat %d is not active", id))
 		}
-		return pty.SaveUploads(cwd, r, "")
+		return terminal.SaveUploads(cwd, r, "")
 	}))
 }

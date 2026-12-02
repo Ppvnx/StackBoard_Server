@@ -14,7 +14,6 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/daemon"
 	"github.com/Ppvnx/StackBoard_Server/internal/ledger"
 	"github.com/Ppvnx/StackBoard_Server/internal/platform"
-	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 )
 
 // Manager is the Toolbox's ad-hoc login shells (lib/terminal.ts): $SHELL -l in a repo (or a task's
@@ -43,7 +42,7 @@ func New(db *sql.DB) *Manager { return &Manager{db: db, sessions: map[int64]*she
 
 // Start spawns a login shell for a repo, in cwd ("" = the repo path).
 func (m *Manager) Start(repoID int64, cwd string, taskID *int64, title *string) (*shell, error) {
-	repo, err := pty.GetRepo(m.db, repoID)
+	repo, err := GetRepo(m.db, repoID)
 	if err != nil {
 		return nil, err
 	}
@@ -210,7 +209,7 @@ func (m *Manager) Resize(id int64, cols, rows int) { m.ResizeTo(id, cols, rows) 
 // Register mounts /api/v2/terminals.
 func (m *Manager) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v2/terminals", api.Handle(func(r *http.Request) (any, error) {
-		tid, err := pty.TaskIDFilter(r)
+		tid, err := TaskIDFilter(r)
 		if err != nil {
 			return nil, err
 		}
@@ -234,7 +233,7 @@ func (m *Manager) Register(mux *http.ServeMux) {
 		repoID, cwd := body.RepoID, ""
 		var taskID *int64
 		if body.TaskID != nil {
-			repo, dir, ok, err := pty.TaskCwd(m.db, *body.TaskID)
+			repo, dir, ok, err := TaskCwd(m.db, *body.TaskID)
 			if err != nil {
 				return nil, err
 			}
@@ -260,7 +259,7 @@ func (m *Manager) Register(mux *http.ServeMux) {
 		if err := api.ReadJSON(r, &body); err != nil {
 			return nil, err
 		}
-		id, err := pty.SessionID(r, "terminal")
+		id, err := SessionID(r, "terminal")
 		if err != nil {
 			return nil, err
 		}
@@ -270,34 +269,34 @@ func (m *Manager) Register(mux *http.ServeMux) {
 		if body.Submit == nil || *body.Submit {
 			m.WriteTo(id, "\r")
 		}
-		return pty.OK, nil
+		return OK, nil
 	}))
 	mux.HandleFunc("POST /api/v2/terminals/{id}/resize", api.Handle(func(r *http.Request) (any, error) {
 		var body struct{ Cols, Rows int }
 		if err := api.ReadJSON(r, &body); err != nil {
 			return nil, err
 		}
-		id, err := pty.SessionID(r, "terminal")
+		id, err := SessionID(r, "terminal")
 		if err != nil {
 			return nil, err
 		}
 		if !m.ResizeTo(id, body.Cols, body.Rows) {
 			return nil, api.Conflict(fmt.Sprintf("terminal %d is not active", id))
 		}
-		return pty.OK, nil
+		return OK, nil
 	}))
 	mux.HandleFunc("POST /api/v2/terminals/{id}/stop", api.Handle(func(r *http.Request) (any, error) {
-		id, err := pty.SessionID(r, "terminal")
+		id, err := SessionID(r, "terminal")
 		if err != nil {
 			return nil, err
 		}
 		if !m.Stop(id) {
 			return nil, api.NotFound(fmt.Sprintf("terminal %d", id))
 		}
-		return pty.OK, nil
+		return OK, nil
 	}))
 	mux.HandleFunc("POST /api/v2/terminals/{id}/uploads", api.Handle(func(r *http.Request) (any, error) {
-		id, err := pty.SessionID(r, "terminal")
+		id, err := SessionID(r, "terminal")
 		if err != nil {
 			return nil, err
 		}
@@ -306,6 +305,6 @@ func (m *Manager) Register(mux *http.ServeMux) {
 			return nil, api.Conflict(fmt.Sprintf("terminal %d is not active", id))
 		}
 		// ponytail: no remote host — a remote-repo shell's upload lands locally, as in TS.
-		return pty.SaveUploads(cwd, r, "")
+		return SaveUploads(cwd, r, "")
 	}))
 }

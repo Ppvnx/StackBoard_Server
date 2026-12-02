@@ -6,7 +6,8 @@ import (
 	"os/exec"
 )
 
-func killPid(pid int) error {
+// KillPid ends a process.
+func KillPid(pid int) error {
 	p, err := os.FindProcess(pid)
 	if err != nil {
 		return err
