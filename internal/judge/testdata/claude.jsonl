@@ -1,0 +1,9 @@
+{"type":"user","message":{"role":"user","content":"first prompt"}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"old answer"}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"text","text":"Please fix the bug"},{"type":"image"},{"type":"text","text":"in main.go"}]}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"thinking","thinking":"x"},{"type":"text","text":"Looking."},{"type":"tool_use","name":"Bash"}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"ok"}]}}
+not json
+{"type":"assistant","message":{"role":"assistant","content":"a bare string is not read"}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Fixed it 😀. Opened PR #4."}]}}
+{"type":"system","cwd":"/x"}

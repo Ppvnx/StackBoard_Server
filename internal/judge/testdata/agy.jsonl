@@ -1,0 +1,6 @@
+{"type":"USER_INPUT","content":"<USER_REQUEST>\n  build it \n</USER_REQUEST><ADDITIONAL_METADATA>x</ADDITIONAL_METADATA>"}
+{"type":"PLANNER_RESPONSE","content":"plan A"}
+{"type":"PLANNER_RESPONSE","content":""}
+{"type":"TOOL","content":"x"}
+{"type":"PLANNER_RESPONSE","content":"done B"}
+{"source":"SYSTEM","content":"<USER_REQUEST></USER_REQUEST>"}
