@@ -1,7 +1,6 @@
 package daemon
 
 import (
-	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,32 +9,15 @@ import (
 	"time"
 )
 
-// startTestServer runs the daemon's serve loop in-process on a temp socket (no watchdog, no ledger).
+// startTestServer runs the daemon's serve loop in-process on a temp socket.
 func startTestServer(t *testing.T) string {
 	t.Helper()
 	sock := filepath.Join(t.TempDir(), "d.sock")
-	ln, err := net.Listen("unix", sock)
+	stop, err := ServeInProcess(sock)
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &server{sock: sock, sessions: map[int64]*session{}, clients: map[*outbox]bool{}, listener: ln, exit: func(int) {}}
-	go func() {
-		for {
-			c, err := ln.Accept()
-			if err != nil {
-				return
-			}
-			go s.serveConn(c)
-		}
-	}()
-	t.Cleanup(func() {
-		ln.Close()
-		s.mu.Lock()
-		for _, x := range s.sessions {
-			_ = x.proc.Kill(9)
-		}
-		s.mu.Unlock()
-	})
+	t.Cleanup(stop)
 	return sock
 }
 

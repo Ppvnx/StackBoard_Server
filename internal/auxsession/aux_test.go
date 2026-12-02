@@ -1,0 +1,104 @@
+package auxsession
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/Ppvnx/StackBoard_Server/internal/bus"
+	"github.com/Ppvnx/StackBoard_Server/internal/daemon"
+	"github.com/Ppvnx/StackBoard_Server/internal/db"
+	"github.com/Ppvnx/StackBoard_Server/internal/settings"
+	"github.com/Ppvnx/StackBoard_Server/internal/terminal"
+)
+
+func waitUntil(t *testing.T, what string, fn func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(15 * time.Second)
+	for !fn() {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s", what)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// A shell pane on the daemon under its negative key: create, stream, stop (row kept, dormant),
+// resume, and re-attach from a fresh manager (a host restart) with the replay intact.
+func TestShellPaneLifecycle(t *testing.T) {
+	t.Setenv("SHELL", "/bin/sh")
+	dir := t.TempDir()
+	sqlDB, err := db.Open(filepath.Join(dir, "db.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { sqlDB.Close() })
+	short, _ := os.MkdirTemp("", "sba")
+	t.Cleanup(func() { os.RemoveAll(short) })
+	stop, err := daemon.ServeInProcess(filepath.Join(short, "d.sock"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { stop(); time.Sleep(100 * time.Millisecond) })
+	for _, q := range []string{
+		`INSERT INTO repo (id, name, path) VALUES (1, 'r', '` + dir + `')`,
+		`INSERT INTO task (id, title, jira_key) VALUES (1, 't', 'SB-1')`,
+		`INSERT INTO workspace (task_id, repo_id, use_worktree, is_primary) VALUES (1, 1, 0, 1)`,
+	} {
+		if _, err := sqlDB.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	store, _ := settings.Open(filepath.Join(dir, "settings.json"), settings.Options{})
+	client := daemon.NewClient(filepath.Join(short, "d.sock"))
+	m := New(Deps{DB: sqlDB, Bus: bus.New(), Settings: store.Get, Daemon: client})
+
+	row, err := m.Create(1, "shell", "Terminal 1", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row.Cwd != dir || row.Status != "running" {
+		t.Fatalf("row %+v", row)
+	}
+	var mu sync.Mutex
+	var got strings.Builder
+	exited := make(chan string, 2)
+	unsub := m.Subscribe(row.ID, func(c terminal.Chunk) { mu.Lock(); got.WriteString(c.Data); mu.Unlock() }, func(s string) { exited <- s })
+	defer unsub()
+	m.WriteTo(row.ID, "printf 'PANE_%s\\n' UP\n")
+	waitUntil(t, "pane output", func() bool { mu.Lock(); defer mu.Unlock(); return strings.Contains(got.String(), "PANE_UP") })
+	if l := client.List(); len(l) != 1 || l[0].Key != -row.ID {
+		t.Fatalf("daemon key must be -id: %+v", l)
+	}
+
+	m.Stop(row.ID)
+	if s := <-exited; s != "stopped" {
+		t.Fatal(s)
+	}
+	waitUntil(t, "row parked", func() bool { r, _ := m.GetRow(row.ID); return r.Status == "stopped" && r.EndedAt != nil })
+	if vs, _ := m.ListForTask(1); len(vs) != 1 || vs[0].Live || vs[0].Crashed {
+		t.Fatalf("a stopped pane is dormant, not crashed: %+v", vs)
+	}
+
+	if _, err := m.Resume(row.ID); err != nil {
+		t.Fatal(err)
+	}
+	m.WriteTo(row.ID, "printf 'PANE_%s\\n' AGAIN\n")
+	waitUntil(t, "resumed output", func() bool { st := m.State(row.ID); return st != nil && strings.Contains(st.Data, "PANE_AGAIN") })
+	before := m.State(row.ID)
+
+	m2 := New(Deps{DB: sqlDB, Bus: bus.New(), Settings: store.Get, Daemon: client})
+	if n := m2.ReattachAll(); n != 1 {
+		t.Fatalf("re-attached %d", n)
+	}
+	if st := m2.State(row.ID); st == nil || st.Offset != before.Offset || st.Data != before.Data {
+		t.Fatalf("re-attach seed %+v, want offset %d", st, before.Offset)
+	}
+	m2.Remove(row.ID)
+	if r, _ := m2.GetRow(row.ID); r != nil {
+		t.Fatal("remove deletes the row")
+	}
+}

@@ -105,6 +105,29 @@ func RunServer() int {
 	}
 }
 
+// ServeInProcess runs the daemon's serve loop inside this process on sock — no watchdog, no ledger
+// row, no signal handling — for tests that need a real daemon. stop closes it and SIGKILLs its sessions.
+func ServeInProcess(sock string) (stop func(), err error) {
+	ln, err := net.Listen("unix", sock)
+	if err != nil {
+		return nil, err
+	}
+	s := &server{sock: sock, sessions: map[int64]*session{}, clients: map[*outbox]bool{}, listener: ln, exit: func(int) {}}
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go s.serveConn(c)
+		}
+	}()
+	return func() {
+		ln.Close()
+		s.signalAll(syscall.SIGKILL)
+	}, nil
+}
+
 // probe connects to sock: "live" when something answers, "stale" for a dead inode, else "absent".
 func probe(sock string) string {
 	c, err := net.DialTimeout("unix", sock, 2*time.Second)
