@@ -102,13 +102,14 @@ type Host struct {
 }
 
 type record struct {
-	m         *Manifest
-	dir       string
-	bundled   bool
-	sourceURL *string
-	err       *string
-	rt        *runtime // the live process (installed ones); nil when not loaded
-	restarts  int      // consecutive crash restarts
+	m          *Manifest
+	dir        string
+	bundled    bool
+	sourceURL  *string
+	err        *string
+	rt         *runtime // the live process (installed ones); nil when not loaded
+	restarts   int      // consecutive crash restarts
+	restarting bool     // crashed, a restart is scheduled: its cron rows stay
 }
 
 // New builds the registry; nothing is read until the first call.

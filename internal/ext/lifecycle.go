@@ -48,7 +48,7 @@ func (h *Host) activate(rec *record) {
 	}
 	rt.started = time.Now()
 	h.mu.Lock()
-	rec.rt = rt
+	rec.rt, rec.restarting = rt, false
 	h.mu.Unlock()
 }
 
@@ -63,7 +63,7 @@ func (h *Host) setErr(rec *record, msg string) {
 func (h *Host) deactivate(rec *record) {
 	h.mu.Lock()
 	rt := rec.rt
-	rec.rt = nil
+	rec.rt, rec.restarting = nil, false
 	h.mu.Unlock()
 	if rt == nil {
 		return
@@ -85,15 +85,13 @@ func (h *Host) dropJobs(rt *runtime) {
 
 // crashed: a runner exited on its own. Its registrations go, the row says why, and it comes back on
 // a doubling backoff while it stays enabled (five tries; a process that lived a minute resets that).
+// Its cron rows stay through the restart (a job due meanwhile fails, its schedule and history kept).
 func (h *Host) crashed(rt *runtime, tail string) {
 	rec := h.get(rt.id)
-	h.dropJobs(rt)
-	if rec == nil {
-		return
-	}
 	h.mu.Lock()
-	if rec.rt != rt {
+	if rec == nil || rec.rt != rt {
 		h.mu.Unlock()
+		h.dropJobs(rt)
 		return
 	}
 	rec.rt = nil
@@ -107,22 +105,39 @@ func (h *Host) crashed(rt *runtime, tail string) {
 	}
 	rec.restarts++
 	tries := rec.restarts
+	rec.restarting = tries <= 5
 	h.mu.Unlock()
 	log.Printf("[ext:%s] %s", rt.id, msg)
 	h.changed(rt.id)
 	if tries > 5 {
+		h.dropJobs(rt)
 		return
 	}
 	time.AfterFunc(time.Second<<(tries-1), func() {
 		h.op.Lock()
 		defer h.op.Unlock()
 		h.mu.RLock()
-		still := h.byID[rt.id] == rec && rec.rt == nil
+		still := h.byID[rt.id] == rec && rec.rt == nil && rec.restarting
 		h.mu.RUnlock()
 		if still && h.Enabled(rt.id) {
 			h.activate(rec)
 			h.changed(rt.id)
 		}
+		h.mu.Lock()
+		next, failed := rec.rt, rec.restarting
+		rec.restarting = false
+		h.mu.Unlock()
+		if next == nil || failed {
+			h.dropJobs(rt)
+			return
+		}
+		next.mu.Lock()
+		keep := slices.Clone(next.jobs)
+		next.mu.Unlock()
+		rt.mu.Lock()
+		rt.jobs = slices.DeleteFunc(rt.jobs, func(k string) bool { return slices.Contains(keep, k) })
+		rt.mu.Unlock()
+		h.dropJobs(rt) // what the old code registered and the new one did not
 	})
 }
 

@@ -179,6 +179,7 @@ func (h *Host) start(rec *record) (*runtime, error) {
 		"apiBase": h.d.APIBase, "dbPath": paths.DB(), "settings": json.RawMessage(settings.Stringify(s.Doc(), ""))})
 	if err != nil {
 		rt.stop(false)
+		h.dropJobs(rt) // a job register made before it threw
 		return nil, err
 	}
 	return rt, nil

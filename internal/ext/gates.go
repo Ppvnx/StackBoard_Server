@@ -46,7 +46,13 @@ func (h *Host) CheckEnabled(id string) bool { return h.OwnedEnabled("checks", id
 func (h *Host) JobEnabled(key string) bool {
 	if rest, ok := strings.CutPrefix(key, "ext:"); ok {
 		id, _, _ := strings.Cut(rest, ":")
-		return h.live(id) != nil
+		rec := h.get(id)
+		if rec == nil || !h.Enabled(id) {
+			return false
+		}
+		h.mu.RLock()
+		defer h.mu.RUnlock()
+		return rec.err == nil || rec.restarting
 	}
 	return h.OwnedEnabled("jobs", key)
 }
