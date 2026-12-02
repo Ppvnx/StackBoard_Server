@@ -242,12 +242,7 @@ func (m *Manager) Launch(spec LaunchSpec) (int64, error) {
 	}
 	rows := spec.Rows
 	if rows == 0 {
-		rows = defaultRows
-		if !spec.Fullscreen {
-			if n := int(Num(m.settings(), "terminal", "scrollback_rows")); n > 0 {
-				rows = n
-			}
-		}
+		rows = SpawnRows(m.settings(), spec.Fullscreen)
 	}
 	spawnCwd := cmd.SpawnCwd
 	if spawnCwd == "" {

@@ -4,7 +4,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/agents"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
+	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
 // test/retire-resume.test.mjs, re-expressed.
@@ -142,5 +144,37 @@ func TestMcpJSON(t *testing.T) {
 func TestStripAnsi(t *testing.T) {
 	if got := StripAnsiForScan("\x1b[1;32mok\x1b[0m \x1b]0;title\x07done"); got != "ok done" {
 		t.Fatal(got)
+	}
+}
+
+func TestClaudeArgsOrder(t *testing.T) {
+	v, _ := settings.Parse([]byte(`{"mcp":{"stackboard":true,"strict":true},"terminal":{"remote_control":true}}`))
+	store, _ := settings.Open(t.TempDir()+"/s.json", settings.Options{})
+	if _, err := store.Update(v.(*settings.Obj)); err != nil {
+		t.Fatal(err)
+	}
+	env := NewEnv()
+	got := ClaudeArgs(ClaudeStart{HooksFile: "/h.json", AppendSystemPrompt: "BE BRIEF", PluginDirs: []string{"/p"},
+		AddDirs: []string{"/a", "/b"}, ResumeTitle: "sb-1"}, store.Get(), env)
+	want := []string{"--remote-control", "--settings", "/h.json", "--mcp-config", `{"mcpServers":{}}`,
+		"--append-system-prompt", SystemPrompt + "\n\nBE BRIEF", "--strict-mcp-config", "--plugin-dir", "/p",
+		"--add-dir", "/a", "--add-dir", "/b", "--resume", "sb-1"}
+	if strings.Join(got, "\x00") != strings.Join(want, "\x00") {
+		t.Fatalf("\n got %q\nwant %q", got, want)
+	}
+	if v, _ := env.Get("STACKBOARD_REMOTE_CONTROL"); v != "1" {
+		t.Fatal("remote control stamps the statusline flag")
+	}
+	m := ManagedEnv(agents.EffectiveLauncher{Name: "l", Env: map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": "tok"}}, store.Get(),
+		ManagedEnvOpts{Orchestrator: true, GHToken: "gh"})
+	RunEnv(m, 7, []string{"a", "b"})
+	for k, want := range map[string]string{"ANTHROPIC_AUTH_TOKEN": "tok", "STACKBOARD_ORCHESTRATOR": "1", "GH_TOKEN": "gh",
+		"STACKBOARD_RUN_ID": "7", "CC_LANGFUSE_TRACE_TAGS": "a,b", "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1", "STACKBOARD_LAUNCHER_NAME": "l"} {
+		if got, _ := m.Get(k); got != want {
+			t.Errorf("%s = %q, want %q", k, got, want)
+		}
+	}
+	if afk, _ := m.Get("CLAUDE_AFK_TIMEOUT_MS"); afk == "" {
+		t.Error("the AFK timeout is always exported")
 	}
 }
