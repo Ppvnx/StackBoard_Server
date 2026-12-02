@@ -1,0 +1,4034 @@
+[
+ {
+  "body": "ship it",
+  "suffix": "🤖 by a robot",
+  "me": "",
+  "out": "ship it\n\n🤖 by a robot"
+ },
+ {
+  "body": "ship it",
+  "suffix": "🤖 by a robot",
+  "me": "",
+  "out": "ship it\n\n🤖 by a robot"
+ },
+ {
+  "body": "ship it",
+  "suffix": "🤖 by a robot",
+  "me": "  ",
+  "out": "ship it\n\n🤖 by a robot"
+ },
+ {
+  "body": "ship it",
+  "suffix": "🤖 by a robot",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 by a robot"
+ },
+ {
+  "body": "ship it",
+  "suffix": "🤖 by a robot",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 by a robot"
+ },
+ {
+  "body": "ship it",
+  "suffix": "🤖 by a robot",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 by a robot"
+ },
+ {
+  "body": "ship it",
+  "suffix": "  ",
+  "me": "",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": "  ",
+  "me": "",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": "  ",
+  "me": "  ",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": "  ",
+  "me": "@octo",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": "  ",
+  "me": " @pat ",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": "  ",
+  "me": "me@example.com",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": "",
+  "me": "",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": "",
+  "me": "",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": "",
+  "me": "  ",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": "",
+  "me": "@octo",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": "",
+  "me": " @pat ",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": "",
+  "me": "me@example.com",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed"
+ },
+ {
+  "body": "ship it",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed"
+ },
+ {
+  "body": "ship it",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "  ",
+  "out": "ship it\n\n🤖 Reviewed"
+ },
+ {
+  "body": "ship it",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 Reviewed by @pat"
+ },
+ {
+  "body": "ship it",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 Reviewed by me@example.com"
+ },
+ {
+  "body": "ship it",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "",
+  "out": "ship it\n\n:claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "ship it",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "",
+  "out": "ship it\n\n:claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "ship it",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "  ",
+  "out": "ship it\n\n:claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "ship it",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "@octo",
+  "out": "ship it\n\n:claude: Reviewed by @octo :stackboard:"
+ },
+ {
+  "body": "ship it",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": " @pat ",
+  "out": "ship it\n\n:claude: Reviewed by @pat :stackboard:"
+ },
+ {
+  "body": "ship it",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "me@example.com",
+  "out": "ship it\n\n:claude: Reviewed by me@example.com :stackboard:"
+ },
+ {
+  "body": "ship it",
+  "suffix": "{me}",
+  "me": "",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": "{me}",
+  "me": "",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": "{me}",
+  "me": "  ",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": "{me}",
+  "me": "@octo",
+  "out": "ship it\n\n@octo"
+ },
+ {
+  "body": "ship it",
+  "suffix": "{me}",
+  "me": " @pat ",
+  "out": "ship it\n\n@pat"
+ },
+ {
+  "body": "ship it",
+  "suffix": "{me}",
+  "me": "me@example.com",
+  "out": "ship it\n\nme@example.com"
+ },
+ {
+  "body": "ship it",
+  "suffix": "by{me}",
+  "me": "",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": "by{me}",
+  "me": "",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": "by{me}",
+  "me": "  ",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": "by{me}",
+  "me": "@octo",
+  "out": "ship it\n\nby @octo"
+ },
+ {
+  "body": "ship it",
+  "suffix": "by{me}",
+  "me": " @pat ",
+  "out": "ship it\n\nby @pat"
+ },
+ {
+  "body": "ship it",
+  "suffix": "by{me}",
+  "me": "me@example.com",
+  "out": "ship it\n\nby me@example.com"
+ },
+ {
+  "body": "ship it",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "  ",
+  "out": "ship it\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it",
+  "suffix": "{me} and {me}",
+  "me": "",
+  "out": "ship it\n\nand"
+ },
+ {
+  "body": "ship it",
+  "suffix": "{me} and {me}",
+  "me": "",
+  "out": "ship it\n\nand"
+ },
+ {
+  "body": "ship it",
+  "suffix": "{me} and {me}",
+  "me": "  ",
+  "out": "ship it\n\nand"
+ },
+ {
+  "body": "ship it",
+  "suffix": "{me} and {me}",
+  "me": "@octo",
+  "out": "ship it\n\n@octo and @octo"
+ },
+ {
+  "body": "ship it",
+  "suffix": "{me} and {me}",
+  "me": " @pat ",
+  "out": "ship it\n\n@pat and @pat"
+ },
+ {
+  "body": "ship it",
+  "suffix": "{me} and {me}",
+  "me": "me@example.com",
+  "out": "ship it\n\nme@example.com and me@example.com"
+ },
+ {
+  "body": "ship it",
+  "suffix": "x by {me}",
+  "me": "",
+  "out": "ship it\n\nx"
+ },
+ {
+  "body": "ship it",
+  "suffix": "x by {me}",
+  "me": "",
+  "out": "ship it\n\nx"
+ },
+ {
+  "body": "ship it",
+  "suffix": "x by {me}",
+  "me": "  ",
+  "out": "ship it\n\nx"
+ },
+ {
+  "body": "ship it",
+  "suffix": "x by {me}",
+  "me": "@octo",
+  "out": "ship it\n\nx by @octo"
+ },
+ {
+  "body": "ship it",
+  "suffix": "x by {me}",
+  "me": " @pat ",
+  "out": "ship it\n\nx by @pat"
+ },
+ {
+  "body": "ship it",
+  "suffix": "x by {me}",
+  "me": "me@example.com",
+  "out": "ship it\n\nx by me@example.com"
+ },
+ {
+  "body": "ship it",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "",
+  "out": "ship it\n\nReviewed"
+ },
+ {
+  "body": "ship it",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "",
+  "out": "ship it\n\nReviewed"
+ },
+ {
+  "body": "ship it",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "  ",
+  "out": "ship it\n\nReviewed"
+ },
+ {
+  "body": "ship it",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "@octo",
+  "out": "ship it\n\nReviewed\u000bby @octo"
+ },
+ {
+  "body": "ship it",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": " @pat ",
+  "out": "ship it\n\nReviewed\u000bby @pat"
+ },
+ {
+  "body": "ship it",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "me@example.com",
+  "out": "ship it\n\nReviewed\u000bby me@example.com"
+ },
+ {
+  "body": "ship it",
+  "suffix": "nearby{me}",
+  "me": "",
+  "out": "ship it\n\nnearby"
+ },
+ {
+  "body": "ship it",
+  "suffix": "nearby{me}",
+  "me": "",
+  "out": "ship it\n\nnearby"
+ },
+ {
+  "body": "ship it",
+  "suffix": "nearby{me}",
+  "me": "  ",
+  "out": "ship it\n\nnearby"
+ },
+ {
+  "body": "ship it",
+  "suffix": "nearby{me}",
+  "me": "@octo",
+  "out": "ship it\n\nnearby @octo"
+ },
+ {
+  "body": "ship it",
+  "suffix": "nearby{me}",
+  "me": " @pat ",
+  "out": "ship it\n\nnearby @pat"
+ },
+ {
+  "body": "ship it",
+  "suffix": "nearby{me}",
+  "me": "me@example.com",
+  "out": "ship it\n\nnearby me@example.com"
+ },
+ {
+  "body": "ship it",
+  "suffix": "{me}!",
+  "me": "",
+  "out": "ship it\n\n!"
+ },
+ {
+  "body": "ship it",
+  "suffix": "{me}!",
+  "me": "",
+  "out": "ship it\n\n!"
+ },
+ {
+  "body": "ship it",
+  "suffix": "{me}!",
+  "me": "  ",
+  "out": "ship it\n\n!"
+ },
+ {
+  "body": "ship it",
+  "suffix": "{me}!",
+  "me": "@octo",
+  "out": "ship it\n\n@octo!"
+ },
+ {
+  "body": "ship it",
+  "suffix": "{me}!",
+  "me": " @pat ",
+  "out": "ship it\n\n@pat!"
+ },
+ {
+  "body": "ship it",
+  "suffix": "{me}!",
+  "me": "me@example.com",
+  "out": "ship it\n\nme@example.com!"
+ },
+ {
+  "body": "ship it",
+  "suffix": " by  {me} by {me}",
+  "me": "",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": " by  {me} by {me}",
+  "me": "",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": " by  {me} by {me}",
+  "me": "  ",
+  "out": "ship it"
+ },
+ {
+  "body": "ship it",
+  "suffix": " by  {me} by {me}",
+  "me": "@octo",
+  "out": "ship it\n\nby @octo by @octo"
+ },
+ {
+  "body": "ship it",
+  "suffix": " by  {me} by {me}",
+  "me": " @pat ",
+  "out": "ship it\n\nby @pat by @pat"
+ },
+ {
+  "body": "ship it",
+  "suffix": " by  {me} by {me}",
+  "me": "me@example.com",
+  "out": "ship it\n\nby me@example.com by me@example.com"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "🤖 by a robot",
+  "me": "",
+  "out": "ship it\n\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "🤖 by a robot",
+  "me": "",
+  "out": "ship it\n\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "🤖 by a robot",
+  "me": "  ",
+  "out": "ship it\n\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "🤖 by a robot",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "🤖 by a robot",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "🤖 by a robot",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "  ",
+  "me": "",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "  ",
+  "me": "",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "  ",
+  "me": "  ",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "  ",
+  "me": "@octo",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "  ",
+  "me": " @pat ",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "  ",
+  "me": "me@example.com",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "",
+  "me": "",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "",
+  "me": "",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "",
+  "me": "  ",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "",
+  "me": "@octo",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "",
+  "me": " @pat ",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "",
+  "me": "me@example.com",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "  ",
+  "out": "ship it\n\n🤖 Reviewed"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 Reviewed by @pat"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 Reviewed by me@example.com"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "",
+  "out": "ship it\n\n:claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "",
+  "out": "ship it\n\n:claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "  ",
+  "out": "ship it\n\n:claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "@octo",
+  "out": "ship it\n\n:claude: Reviewed by @octo :stackboard:"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": " @pat ",
+  "out": "ship it\n\n:claude: Reviewed by @pat :stackboard:"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "me@example.com",
+  "out": "ship it\n\n:claude: Reviewed by me@example.com :stackboard:"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "{me}",
+  "me": "",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "{me}",
+  "me": "",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "{me}",
+  "me": "  ",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "{me}",
+  "me": "@octo",
+  "out": "ship it\n\n@octo"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "{me}",
+  "me": " @pat ",
+  "out": "ship it\n\n@pat"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "{me}",
+  "me": "me@example.com",
+  "out": "ship it\n\nme@example.com"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "by{me}",
+  "me": "",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "by{me}",
+  "me": "",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "by{me}",
+  "me": "  ",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "by{me}",
+  "me": "@octo",
+  "out": "ship it\n\nby @octo"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "by{me}",
+  "me": " @pat ",
+  "out": "ship it\n\nby @pat"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "by{me}",
+  "me": "me@example.com",
+  "out": "ship it\n\nby me@example.com"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "  ",
+  "out": "ship it\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "{me} and {me}",
+  "me": "",
+  "out": "ship it\n\nand"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "{me} and {me}",
+  "me": "",
+  "out": "ship it\n\nand"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "{me} and {me}",
+  "me": "  ",
+  "out": "ship it\n\nand"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "{me} and {me}",
+  "me": "@octo",
+  "out": "ship it\n\n@octo and @octo"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "{me} and {me}",
+  "me": " @pat ",
+  "out": "ship it\n\n@pat and @pat"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "{me} and {me}",
+  "me": "me@example.com",
+  "out": "ship it\n\nme@example.com and me@example.com"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "x by {me}",
+  "me": "",
+  "out": "ship it\n\nx"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "x by {me}",
+  "me": "",
+  "out": "ship it\n\nx"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "x by {me}",
+  "me": "  ",
+  "out": "ship it\n\nx"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "x by {me}",
+  "me": "@octo",
+  "out": "ship it\n\nx by @octo"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "x by {me}",
+  "me": " @pat ",
+  "out": "ship it\n\nx by @pat"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "x by {me}",
+  "me": "me@example.com",
+  "out": "ship it\n\nx by me@example.com"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "",
+  "out": "ship it\n\nReviewed"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "",
+  "out": "ship it\n\nReviewed"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "  ",
+  "out": "ship it\n\nReviewed"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "@octo",
+  "out": "ship it\n\nReviewed\u000bby @octo"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": " @pat ",
+  "out": "ship it\n\nReviewed\u000bby @pat"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "me@example.com",
+  "out": "ship it\n\nReviewed\u000bby me@example.com"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "nearby{me}",
+  "me": "",
+  "out": "ship it\n\nnearby"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "nearby{me}",
+  "me": "",
+  "out": "ship it\n\nnearby"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "nearby{me}",
+  "me": "  ",
+  "out": "ship it\n\nnearby"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "nearby{me}",
+  "me": "@octo",
+  "out": "ship it\n\nnearby @octo"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "nearby{me}",
+  "me": " @pat ",
+  "out": "ship it\n\nnearby @pat"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "nearby{me}",
+  "me": "me@example.com",
+  "out": "ship it\n\nnearby me@example.com"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "{me}!",
+  "me": "",
+  "out": "ship it\n\n!"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "{me}!",
+  "me": "",
+  "out": "ship it\n\n!"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "{me}!",
+  "me": "  ",
+  "out": "ship it\n\n!"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "{me}!",
+  "me": "@octo",
+  "out": "ship it\n\n@octo!"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "{me}!",
+  "me": " @pat ",
+  "out": "ship it\n\n@pat!"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": "{me}!",
+  "me": "me@example.com",
+  "out": "ship it\n\nme@example.com!"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": " by  {me} by {me}",
+  "me": "",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": " by  {me} by {me}",
+  "me": "",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": " by  {me} by {me}",
+  "me": "  ",
+  "out": "ship it\n"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": " by  {me} by {me}",
+  "me": "@octo",
+  "out": "ship it\n\nby @octo by @octo"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": " by  {me} by {me}",
+  "me": " @pat ",
+  "out": "ship it\n\nby @pat by @pat"
+ },
+ {
+  "body": "ship it\n",
+  "suffix": " by  {me} by {me}",
+  "me": "me@example.com",
+  "out": "ship it\n\nby me@example.com by me@example.com"
+ },
+ {
+  "body": "",
+  "suffix": "🤖 by a robot",
+  "me": "",
+  "out": "🤖 by a robot"
+ },
+ {
+  "body": "",
+  "suffix": "🤖 by a robot",
+  "me": "",
+  "out": "🤖 by a robot"
+ },
+ {
+  "body": "",
+  "suffix": "🤖 by a robot",
+  "me": "  ",
+  "out": "🤖 by a robot"
+ },
+ {
+  "body": "",
+  "suffix": "🤖 by a robot",
+  "me": "@octo",
+  "out": "🤖 by a robot"
+ },
+ {
+  "body": "",
+  "suffix": "🤖 by a robot",
+  "me": " @pat ",
+  "out": "🤖 by a robot"
+ },
+ {
+  "body": "",
+  "suffix": "🤖 by a robot",
+  "me": "me@example.com",
+  "out": "🤖 by a robot"
+ },
+ {
+  "body": "",
+  "suffix": "  ",
+  "me": "",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": "  ",
+  "me": "",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": "  ",
+  "me": "  ",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": "  ",
+  "me": "@octo",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": "  ",
+  "me": " @pat ",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": "  ",
+  "me": "me@example.com",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": "",
+  "me": "",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": "",
+  "me": "",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": "",
+  "me": "  ",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": "",
+  "me": "@octo",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": "",
+  "me": " @pat ",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": "",
+  "me": "me@example.com",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "",
+  "out": "🤖 Reviewed"
+ },
+ {
+  "body": "",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "",
+  "out": "🤖 Reviewed"
+ },
+ {
+  "body": "",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "  ",
+  "out": "🤖 Reviewed"
+ },
+ {
+  "body": "",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "@octo",
+  "out": "🤖 Reviewed by @octo"
+ },
+ {
+  "body": "",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": " @pat ",
+  "out": "🤖 Reviewed by @pat"
+ },
+ {
+  "body": "",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "me@example.com",
+  "out": "🤖 Reviewed by me@example.com"
+ },
+ {
+  "body": "",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "",
+  "out": ":claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "",
+  "out": ":claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "  ",
+  "out": ":claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "@octo",
+  "out": ":claude: Reviewed by @octo :stackboard:"
+ },
+ {
+  "body": "",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": " @pat ",
+  "out": ":claude: Reviewed by @pat :stackboard:"
+ },
+ {
+  "body": "",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "me@example.com",
+  "out": ":claude: Reviewed by me@example.com :stackboard:"
+ },
+ {
+  "body": "",
+  "suffix": "{me}",
+  "me": "",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": "{me}",
+  "me": "",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": "{me}",
+  "me": "  ",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": "{me}",
+  "me": "@octo",
+  "out": "@octo"
+ },
+ {
+  "body": "",
+  "suffix": "{me}",
+  "me": " @pat ",
+  "out": "@pat"
+ },
+ {
+  "body": "",
+  "suffix": "{me}",
+  "me": "me@example.com",
+  "out": "me@example.com"
+ },
+ {
+  "body": "",
+  "suffix": "by{me}",
+  "me": "",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": "by{me}",
+  "me": "",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": "by{me}",
+  "me": "  ",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": "by{me}",
+  "me": "@octo",
+  "out": "by @octo"
+ },
+ {
+  "body": "",
+  "suffix": "by{me}",
+  "me": " @pat ",
+  "out": "by @pat"
+ },
+ {
+  "body": "",
+  "suffix": "by{me}",
+  "me": "me@example.com",
+  "out": "by me@example.com"
+ },
+ {
+  "body": "",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "",
+  "out": "🤖 Reviewed by @someone"
+ },
+ {
+  "body": "",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "",
+  "out": "🤖 Reviewed by @someone"
+ },
+ {
+  "body": "",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "  ",
+  "out": "🤖 Reviewed by @someone"
+ },
+ {
+  "body": "",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "@octo",
+  "out": "🤖 Reviewed by @someone"
+ },
+ {
+  "body": "",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": " @pat ",
+  "out": "🤖 Reviewed by @someone"
+ },
+ {
+  "body": "",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "me@example.com",
+  "out": "🤖 Reviewed by @someone"
+ },
+ {
+  "body": "",
+  "suffix": "{me} and {me}",
+  "me": "",
+  "out": "and"
+ },
+ {
+  "body": "",
+  "suffix": "{me} and {me}",
+  "me": "",
+  "out": "and"
+ },
+ {
+  "body": "",
+  "suffix": "{me} and {me}",
+  "me": "  ",
+  "out": "and"
+ },
+ {
+  "body": "",
+  "suffix": "{me} and {me}",
+  "me": "@octo",
+  "out": "@octo and @octo"
+ },
+ {
+  "body": "",
+  "suffix": "{me} and {me}",
+  "me": " @pat ",
+  "out": "@pat and @pat"
+ },
+ {
+  "body": "",
+  "suffix": "{me} and {me}",
+  "me": "me@example.com",
+  "out": "me@example.com and me@example.com"
+ },
+ {
+  "body": "",
+  "suffix": "x by {me}",
+  "me": "",
+  "out": "x"
+ },
+ {
+  "body": "",
+  "suffix": "x by {me}",
+  "me": "",
+  "out": "x"
+ },
+ {
+  "body": "",
+  "suffix": "x by {me}",
+  "me": "  ",
+  "out": "x"
+ },
+ {
+  "body": "",
+  "suffix": "x by {me}",
+  "me": "@octo",
+  "out": "x by @octo"
+ },
+ {
+  "body": "",
+  "suffix": "x by {me}",
+  "me": " @pat ",
+  "out": "x by @pat"
+ },
+ {
+  "body": "",
+  "suffix": "x by {me}",
+  "me": "me@example.com",
+  "out": "x by me@example.com"
+ },
+ {
+  "body": "",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "",
+  "out": "Reviewed"
+ },
+ {
+  "body": "",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "",
+  "out": "Reviewed"
+ },
+ {
+  "body": "",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "  ",
+  "out": "Reviewed"
+ },
+ {
+  "body": "",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "@octo",
+  "out": "Reviewed\u000bby @octo"
+ },
+ {
+  "body": "",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": " @pat ",
+  "out": "Reviewed\u000bby @pat"
+ },
+ {
+  "body": "",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "me@example.com",
+  "out": "Reviewed\u000bby me@example.com"
+ },
+ {
+  "body": "",
+  "suffix": "nearby{me}",
+  "me": "",
+  "out": "nearby"
+ },
+ {
+  "body": "",
+  "suffix": "nearby{me}",
+  "me": "",
+  "out": "nearby"
+ },
+ {
+  "body": "",
+  "suffix": "nearby{me}",
+  "me": "  ",
+  "out": "nearby"
+ },
+ {
+  "body": "",
+  "suffix": "nearby{me}",
+  "me": "@octo",
+  "out": "nearby @octo"
+ },
+ {
+  "body": "",
+  "suffix": "nearby{me}",
+  "me": " @pat ",
+  "out": "nearby @pat"
+ },
+ {
+  "body": "",
+  "suffix": "nearby{me}",
+  "me": "me@example.com",
+  "out": "nearby me@example.com"
+ },
+ {
+  "body": "",
+  "suffix": "{me}!",
+  "me": "",
+  "out": "!"
+ },
+ {
+  "body": "",
+  "suffix": "{me}!",
+  "me": "",
+  "out": "!"
+ },
+ {
+  "body": "",
+  "suffix": "{me}!",
+  "me": "  ",
+  "out": "!"
+ },
+ {
+  "body": "",
+  "suffix": "{me}!",
+  "me": "@octo",
+  "out": "@octo!"
+ },
+ {
+  "body": "",
+  "suffix": "{me}!",
+  "me": " @pat ",
+  "out": "@pat!"
+ },
+ {
+  "body": "",
+  "suffix": "{me}!",
+  "me": "me@example.com",
+  "out": "me@example.com!"
+ },
+ {
+  "body": "",
+  "suffix": " by  {me} by {me}",
+  "me": "",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": " by  {me} by {me}",
+  "me": "",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": " by  {me} by {me}",
+  "me": "  ",
+  "out": ""
+ },
+ {
+  "body": "",
+  "suffix": " by  {me} by {me}",
+  "me": "@octo",
+  "out": "by @octo by @octo"
+ },
+ {
+  "body": "",
+  "suffix": " by  {me} by {me}",
+  "me": " @pat ",
+  "out": "by @pat by @pat"
+ },
+ {
+  "body": "",
+  "suffix": " by  {me} by {me}",
+  "me": "me@example.com",
+  "out": "by me@example.com by me@example.com"
+ },
+ {
+  "body": "   \n",
+  "suffix": "🤖 by a robot",
+  "me": "",
+  "out": "🤖 by a robot"
+ },
+ {
+  "body": "   \n",
+  "suffix": "🤖 by a robot",
+  "me": "",
+  "out": "🤖 by a robot"
+ },
+ {
+  "body": "   \n",
+  "suffix": "🤖 by a robot",
+  "me": "  ",
+  "out": "🤖 by a robot"
+ },
+ {
+  "body": "   \n",
+  "suffix": "🤖 by a robot",
+  "me": "@octo",
+  "out": "🤖 by a robot"
+ },
+ {
+  "body": "   \n",
+  "suffix": "🤖 by a robot",
+  "me": " @pat ",
+  "out": "🤖 by a robot"
+ },
+ {
+  "body": "   \n",
+  "suffix": "🤖 by a robot",
+  "me": "me@example.com",
+  "out": "🤖 by a robot"
+ },
+ {
+  "body": "   \n",
+  "suffix": "  ",
+  "me": "",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": "  ",
+  "me": "",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": "  ",
+  "me": "  ",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": "  ",
+  "me": "@octo",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": "  ",
+  "me": " @pat ",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": "  ",
+  "me": "me@example.com",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": "",
+  "me": "",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": "",
+  "me": "",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": "",
+  "me": "  ",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": "",
+  "me": "@octo",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": "",
+  "me": " @pat ",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": "",
+  "me": "me@example.com",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "",
+  "out": "🤖 Reviewed"
+ },
+ {
+  "body": "   \n",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "",
+  "out": "🤖 Reviewed"
+ },
+ {
+  "body": "   \n",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "  ",
+  "out": "🤖 Reviewed"
+ },
+ {
+  "body": "   \n",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "@octo",
+  "out": "🤖 Reviewed by @octo"
+ },
+ {
+  "body": "   \n",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": " @pat ",
+  "out": "🤖 Reviewed by @pat"
+ },
+ {
+  "body": "   \n",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "me@example.com",
+  "out": "🤖 Reviewed by me@example.com"
+ },
+ {
+  "body": "   \n",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "",
+  "out": ":claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "   \n",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "",
+  "out": ":claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "   \n",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "  ",
+  "out": ":claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "   \n",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "@octo",
+  "out": ":claude: Reviewed by @octo :stackboard:"
+ },
+ {
+  "body": "   \n",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": " @pat ",
+  "out": ":claude: Reviewed by @pat :stackboard:"
+ },
+ {
+  "body": "   \n",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "me@example.com",
+  "out": ":claude: Reviewed by me@example.com :stackboard:"
+ },
+ {
+  "body": "   \n",
+  "suffix": "{me}",
+  "me": "",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": "{me}",
+  "me": "",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": "{me}",
+  "me": "  ",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": "{me}",
+  "me": "@octo",
+  "out": "@octo"
+ },
+ {
+  "body": "   \n",
+  "suffix": "{me}",
+  "me": " @pat ",
+  "out": "@pat"
+ },
+ {
+  "body": "   \n",
+  "suffix": "{me}",
+  "me": "me@example.com",
+  "out": "me@example.com"
+ },
+ {
+  "body": "   \n",
+  "suffix": "by{me}",
+  "me": "",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": "by{me}",
+  "me": "",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": "by{me}",
+  "me": "  ",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": "by{me}",
+  "me": "@octo",
+  "out": "by @octo"
+ },
+ {
+  "body": "   \n",
+  "suffix": "by{me}",
+  "me": " @pat ",
+  "out": "by @pat"
+ },
+ {
+  "body": "   \n",
+  "suffix": "by{me}",
+  "me": "me@example.com",
+  "out": "by me@example.com"
+ },
+ {
+  "body": "   \n",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "",
+  "out": "🤖 Reviewed by @someone"
+ },
+ {
+  "body": "   \n",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "",
+  "out": "🤖 Reviewed by @someone"
+ },
+ {
+  "body": "   \n",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "  ",
+  "out": "🤖 Reviewed by @someone"
+ },
+ {
+  "body": "   \n",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "@octo",
+  "out": "🤖 Reviewed by @someone"
+ },
+ {
+  "body": "   \n",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": " @pat ",
+  "out": "🤖 Reviewed by @someone"
+ },
+ {
+  "body": "   \n",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "me@example.com",
+  "out": "🤖 Reviewed by @someone"
+ },
+ {
+  "body": "   \n",
+  "suffix": "{me} and {me}",
+  "me": "",
+  "out": "and"
+ },
+ {
+  "body": "   \n",
+  "suffix": "{me} and {me}",
+  "me": "",
+  "out": "and"
+ },
+ {
+  "body": "   \n",
+  "suffix": "{me} and {me}",
+  "me": "  ",
+  "out": "and"
+ },
+ {
+  "body": "   \n",
+  "suffix": "{me} and {me}",
+  "me": "@octo",
+  "out": "@octo and @octo"
+ },
+ {
+  "body": "   \n",
+  "suffix": "{me} and {me}",
+  "me": " @pat ",
+  "out": "@pat and @pat"
+ },
+ {
+  "body": "   \n",
+  "suffix": "{me} and {me}",
+  "me": "me@example.com",
+  "out": "me@example.com and me@example.com"
+ },
+ {
+  "body": "   \n",
+  "suffix": "x by {me}",
+  "me": "",
+  "out": "x"
+ },
+ {
+  "body": "   \n",
+  "suffix": "x by {me}",
+  "me": "",
+  "out": "x"
+ },
+ {
+  "body": "   \n",
+  "suffix": "x by {me}",
+  "me": "  ",
+  "out": "x"
+ },
+ {
+  "body": "   \n",
+  "suffix": "x by {me}",
+  "me": "@octo",
+  "out": "x by @octo"
+ },
+ {
+  "body": "   \n",
+  "suffix": "x by {me}",
+  "me": " @pat ",
+  "out": "x by @pat"
+ },
+ {
+  "body": "   \n",
+  "suffix": "x by {me}",
+  "me": "me@example.com",
+  "out": "x by me@example.com"
+ },
+ {
+  "body": "   \n",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "",
+  "out": "Reviewed"
+ },
+ {
+  "body": "   \n",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "",
+  "out": "Reviewed"
+ },
+ {
+  "body": "   \n",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "  ",
+  "out": "Reviewed"
+ },
+ {
+  "body": "   \n",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "@octo",
+  "out": "Reviewed\u000bby @octo"
+ },
+ {
+  "body": "   \n",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": " @pat ",
+  "out": "Reviewed\u000bby @pat"
+ },
+ {
+  "body": "   \n",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "me@example.com",
+  "out": "Reviewed\u000bby me@example.com"
+ },
+ {
+  "body": "   \n",
+  "suffix": "nearby{me}",
+  "me": "",
+  "out": "nearby"
+ },
+ {
+  "body": "   \n",
+  "suffix": "nearby{me}",
+  "me": "",
+  "out": "nearby"
+ },
+ {
+  "body": "   \n",
+  "suffix": "nearby{me}",
+  "me": "  ",
+  "out": "nearby"
+ },
+ {
+  "body": "   \n",
+  "suffix": "nearby{me}",
+  "me": "@octo",
+  "out": "nearby @octo"
+ },
+ {
+  "body": "   \n",
+  "suffix": "nearby{me}",
+  "me": " @pat ",
+  "out": "nearby @pat"
+ },
+ {
+  "body": "   \n",
+  "suffix": "nearby{me}",
+  "me": "me@example.com",
+  "out": "nearby me@example.com"
+ },
+ {
+  "body": "   \n",
+  "suffix": "{me}!",
+  "me": "",
+  "out": "!"
+ },
+ {
+  "body": "   \n",
+  "suffix": "{me}!",
+  "me": "",
+  "out": "!"
+ },
+ {
+  "body": "   \n",
+  "suffix": "{me}!",
+  "me": "  ",
+  "out": "!"
+ },
+ {
+  "body": "   \n",
+  "suffix": "{me}!",
+  "me": "@octo",
+  "out": "@octo!"
+ },
+ {
+  "body": "   \n",
+  "suffix": "{me}!",
+  "me": " @pat ",
+  "out": "@pat!"
+ },
+ {
+  "body": "   \n",
+  "suffix": "{me}!",
+  "me": "me@example.com",
+  "out": "me@example.com!"
+ },
+ {
+  "body": "   \n",
+  "suffix": " by  {me} by {me}",
+  "me": "",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": " by  {me} by {me}",
+  "me": "",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": " by  {me} by {me}",
+  "me": "  ",
+  "out": "   \n"
+ },
+ {
+  "body": "   \n",
+  "suffix": " by  {me} by {me}",
+  "me": "@octo",
+  "out": "by @octo by @octo"
+ },
+ {
+  "body": "   \n",
+  "suffix": " by  {me} by {me}",
+  "me": " @pat ",
+  "out": "by @pat by @pat"
+ },
+ {
+  "body": "   \n",
+  "suffix": " by  {me} by {me}",
+  "me": "me@example.com",
+  "out": "by me@example.com by me@example.com"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "🤖 by a robot",
+  "me": "",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "🤖 by a robot",
+  "me": "",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "🤖 by a robot",
+  "me": "  ",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "🤖 by a robot",
+  "me": "@octo",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "🤖 by a robot",
+  "me": " @pat ",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "🤖 by a robot",
+  "me": "me@example.com",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "  ",
+  "me": "",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "  ",
+  "me": "",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "  ",
+  "me": "  ",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "  ",
+  "me": "@octo",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "  ",
+  "me": " @pat ",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "  ",
+  "me": "me@example.com",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "",
+  "me": "",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "",
+  "me": "",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "",
+  "me": "  ",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "",
+  "me": "@octo",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "",
+  "me": " @pat ",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "",
+  "me": "me@example.com",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "",
+  "out": "ship it\n🤖 by a robot\n\n🤖 Reviewed"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "",
+  "out": "ship it\n🤖 by a robot\n\n🤖 Reviewed"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "  ",
+  "out": "ship it\n🤖 by a robot\n\n🤖 Reviewed"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "@octo",
+  "out": "ship it\n🤖 by a robot\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": " @pat ",
+  "out": "ship it\n🤖 by a robot\n\n🤖 Reviewed by @pat"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "me@example.com",
+  "out": "ship it\n🤖 by a robot\n\n🤖 Reviewed by me@example.com"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "",
+  "out": "ship it\n🤖 by a robot\n\n:claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "",
+  "out": "ship it\n🤖 by a robot\n\n:claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "  ",
+  "out": "ship it\n🤖 by a robot\n\n:claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "@octo",
+  "out": "ship it\n🤖 by a robot\n\n:claude: Reviewed by @octo :stackboard:"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": " @pat ",
+  "out": "ship it\n🤖 by a robot\n\n:claude: Reviewed by @pat :stackboard:"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "me@example.com",
+  "out": "ship it\n🤖 by a robot\n\n:claude: Reviewed by me@example.com :stackboard:"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "{me}",
+  "me": "",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "{me}",
+  "me": "",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "{me}",
+  "me": "  ",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "{me}",
+  "me": "@octo",
+  "out": "ship it\n🤖 by a robot\n\n@octo"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "{me}",
+  "me": " @pat ",
+  "out": "ship it\n🤖 by a robot\n\n@pat"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "{me}",
+  "me": "me@example.com",
+  "out": "ship it\n🤖 by a robot\n\nme@example.com"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "by{me}",
+  "me": "",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "by{me}",
+  "me": "",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "by{me}",
+  "me": "  ",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "by{me}",
+  "me": "@octo",
+  "out": "ship it\n🤖 by a robot\n\nby @octo"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "by{me}",
+  "me": " @pat ",
+  "out": "ship it\n🤖 by a robot\n\nby @pat"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "by{me}",
+  "me": "me@example.com",
+  "out": "ship it\n🤖 by a robot\n\nby me@example.com"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "",
+  "out": "ship it\n🤖 by a robot\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "",
+  "out": "ship it\n🤖 by a robot\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "  ",
+  "out": "ship it\n🤖 by a robot\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "@octo",
+  "out": "ship it\n🤖 by a robot\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": " @pat ",
+  "out": "ship it\n🤖 by a robot\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "me@example.com",
+  "out": "ship it\n🤖 by a robot\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "{me} and {me}",
+  "me": "",
+  "out": "ship it\n🤖 by a robot\n\nand"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "{me} and {me}",
+  "me": "",
+  "out": "ship it\n🤖 by a robot\n\nand"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "{me} and {me}",
+  "me": "  ",
+  "out": "ship it\n🤖 by a robot\n\nand"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "{me} and {me}",
+  "me": "@octo",
+  "out": "ship it\n🤖 by a robot\n\n@octo and @octo"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "{me} and {me}",
+  "me": " @pat ",
+  "out": "ship it\n🤖 by a robot\n\n@pat and @pat"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "{me} and {me}",
+  "me": "me@example.com",
+  "out": "ship it\n🤖 by a robot\n\nme@example.com and me@example.com"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "x by {me}",
+  "me": "",
+  "out": "ship it\n🤖 by a robot\n\nx"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "x by {me}",
+  "me": "",
+  "out": "ship it\n🤖 by a robot\n\nx"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "x by {me}",
+  "me": "  ",
+  "out": "ship it\n🤖 by a robot\n\nx"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "x by {me}",
+  "me": "@octo",
+  "out": "ship it\n🤖 by a robot\n\nx by @octo"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "x by {me}",
+  "me": " @pat ",
+  "out": "ship it\n🤖 by a robot\n\nx by @pat"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "x by {me}",
+  "me": "me@example.com",
+  "out": "ship it\n🤖 by a robot\n\nx by me@example.com"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "",
+  "out": "ship it\n🤖 by a robot\n\nReviewed"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "",
+  "out": "ship it\n🤖 by a robot\n\nReviewed"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "  ",
+  "out": "ship it\n🤖 by a robot\n\nReviewed"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "@octo",
+  "out": "ship it\n🤖 by a robot\n\nReviewed\u000bby @octo"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": " @pat ",
+  "out": "ship it\n🤖 by a robot\n\nReviewed\u000bby @pat"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "me@example.com",
+  "out": "ship it\n🤖 by a robot\n\nReviewed\u000bby me@example.com"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "nearby{me}",
+  "me": "",
+  "out": "ship it\n🤖 by a robot\n\nnearby"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "nearby{me}",
+  "me": "",
+  "out": "ship it\n🤖 by a robot\n\nnearby"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "nearby{me}",
+  "me": "  ",
+  "out": "ship it\n🤖 by a robot\n\nnearby"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "nearby{me}",
+  "me": "@octo",
+  "out": "ship it\n🤖 by a robot\n\nnearby @octo"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "nearby{me}",
+  "me": " @pat ",
+  "out": "ship it\n🤖 by a robot\n\nnearby @pat"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "nearby{me}",
+  "me": "me@example.com",
+  "out": "ship it\n🤖 by a robot\n\nnearby me@example.com"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "{me}!",
+  "me": "",
+  "out": "ship it\n🤖 by a robot\n\n!"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "{me}!",
+  "me": "",
+  "out": "ship it\n🤖 by a robot\n\n!"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "{me}!",
+  "me": "  ",
+  "out": "ship it\n🤖 by a robot\n\n!"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "{me}!",
+  "me": "@octo",
+  "out": "ship it\n🤖 by a robot\n\n@octo!"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "{me}!",
+  "me": " @pat ",
+  "out": "ship it\n🤖 by a robot\n\n@pat!"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": "{me}!",
+  "me": "me@example.com",
+  "out": "ship it\n🤖 by a robot\n\nme@example.com!"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": " by  {me} by {me}",
+  "me": "",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": " by  {me} by {me}",
+  "me": "",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": " by  {me} by {me}",
+  "me": "  ",
+  "out": "ship it\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": " by  {me} by {me}",
+  "me": "@octo",
+  "out": "ship it\n🤖 by a robot\n\nby @octo by @octo"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": " by  {me} by {me}",
+  "me": " @pat ",
+  "out": "ship it\n🤖 by a robot\n\nby @pat by @pat"
+ },
+ {
+  "body": "ship it\n🤖 by a robot",
+  "suffix": " by  {me} by {me}",
+  "me": "me@example.com",
+  "out": "ship it\n🤖 by a robot\n\nby me@example.com by me@example.com"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "🤖 by a robot",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "🤖 by a robot",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "🤖 by a robot",
+  "me": "  ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "🤖 by a robot",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "🤖 by a robot",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "🤖 by a robot",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n🤖 by a robot"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "  ",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "  ",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "  ",
+  "me": "  ",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "  ",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "  ",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "  ",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "",
+  "me": "  ",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n🤖 Reviewed"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n🤖 Reviewed"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "  ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n🤖 Reviewed"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n🤖 Reviewed by @pat"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n🤖 Reviewed by me@example.com"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n:claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n:claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "  ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n:claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n:claude: Reviewed by @octo :stackboard:"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n:claude: Reviewed by @pat :stackboard:"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n:claude: Reviewed by me@example.com :stackboard:"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "{me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "{me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "{me}",
+  "me": "  ",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "{me}",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "{me}",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n@pat"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "{me}",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nme@example.com"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "by{me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "by{me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "by{me}",
+  "me": "  ",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "by{me}",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "by{me}",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nby @pat"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "by{me}",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nby me@example.com"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "  ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "{me} and {me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nand"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "{me} and {me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nand"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "{me} and {me}",
+  "me": "  ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nand"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "{me} and {me}",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n@octo and @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "{me} and {me}",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n@pat and @pat"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "{me} and {me}",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nme@example.com and me@example.com"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "x by {me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nx"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "x by {me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nx"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "x by {me}",
+  "me": "  ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nx"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "x by {me}",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nx by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "x by {me}",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nx by @pat"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "x by {me}",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nx by me@example.com"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nReviewed"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nReviewed"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "  ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nReviewed"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nReviewed\u000bby @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nReviewed\u000bby @pat"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nReviewed\u000bby me@example.com"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "nearby{me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nnearby"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "nearby{me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nnearby"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "nearby{me}",
+  "me": "  ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nnearby"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "nearby{me}",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nnearby @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "nearby{me}",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nnearby @pat"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "nearby{me}",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nnearby me@example.com"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "{me}!",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n!"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "{me}!",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n!"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "{me}!",
+  "me": "  ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n!"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "{me}!",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n@octo!"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "{me}!",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\n@pat!"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": "{me}!",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nme@example.com!"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": " by  {me} by {me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": " by  {me} by {me}",
+  "me": "",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": " by  {me} by {me}",
+  "me": "  ",
+  "out": "ship it\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": " by  {me} by {me}",
+  "me": "@octo",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nby @octo by @octo"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": " by  {me} by {me}",
+  "me": " @pat ",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nby @pat by @pat"
+ },
+ {
+  "body": "ship it\n\n🤖 Reviewed by @octo",
+  "suffix": " by  {me} by {me}",
+  "me": "me@example.com",
+  "out": "ship it\n\n🤖 Reviewed by @octo\n\nby me@example.com by me@example.com"
+ },
+ {
+  "body": "x ",
+  "suffix": "🤖 by a robot",
+  "me": "",
+  "out": "x\n\n🤖 by a robot"
+ },
+ {
+  "body": "x ",
+  "suffix": "🤖 by a robot",
+  "me": "",
+  "out": "x\n\n🤖 by a robot"
+ },
+ {
+  "body": "x ",
+  "suffix": "🤖 by a robot",
+  "me": "  ",
+  "out": "x\n\n🤖 by a robot"
+ },
+ {
+  "body": "x ",
+  "suffix": "🤖 by a robot",
+  "me": "@octo",
+  "out": "x\n\n🤖 by a robot"
+ },
+ {
+  "body": "x ",
+  "suffix": "🤖 by a robot",
+  "me": " @pat ",
+  "out": "x\n\n🤖 by a robot"
+ },
+ {
+  "body": "x ",
+  "suffix": "🤖 by a robot",
+  "me": "me@example.com",
+  "out": "x\n\n🤖 by a robot"
+ },
+ {
+  "body": "x ",
+  "suffix": "  ",
+  "me": "",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "  ",
+  "me": "",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "  ",
+  "me": "  ",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "  ",
+  "me": "@octo",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "  ",
+  "me": " @pat ",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "  ",
+  "me": "me@example.com",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "",
+  "me": "",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "",
+  "me": "",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "",
+  "me": "  ",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "",
+  "me": "@octo",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "",
+  "me": " @pat ",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "",
+  "me": "me@example.com",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "",
+  "out": "x\n\n🤖 Reviewed"
+ },
+ {
+  "body": "x ",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "",
+  "out": "x\n\n🤖 Reviewed"
+ },
+ {
+  "body": "x ",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "  ",
+  "out": "x\n\n🤖 Reviewed"
+ },
+ {
+  "body": "x ",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "@octo",
+  "out": "x\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "x ",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": " @pat ",
+  "out": "x\n\n🤖 Reviewed by @pat"
+ },
+ {
+  "body": "x ",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "me@example.com",
+  "out": "x\n\n🤖 Reviewed by me@example.com"
+ },
+ {
+  "body": "x ",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "",
+  "out": "x\n\n:claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "x ",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "",
+  "out": "x\n\n:claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "x ",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "  ",
+  "out": "x\n\n:claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "x ",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "@octo",
+  "out": "x\n\n:claude: Reviewed by @octo :stackboard:"
+ },
+ {
+  "body": "x ",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": " @pat ",
+  "out": "x\n\n:claude: Reviewed by @pat :stackboard:"
+ },
+ {
+  "body": "x ",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "me@example.com",
+  "out": "x\n\n:claude: Reviewed by me@example.com :stackboard:"
+ },
+ {
+  "body": "x ",
+  "suffix": "{me}",
+  "me": "",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "{me}",
+  "me": "",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "{me}",
+  "me": "  ",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "{me}",
+  "me": "@octo",
+  "out": "x\n\n@octo"
+ },
+ {
+  "body": "x ",
+  "suffix": "{me}",
+  "me": " @pat ",
+  "out": "x\n\n@pat"
+ },
+ {
+  "body": "x ",
+  "suffix": "{me}",
+  "me": "me@example.com",
+  "out": "x\n\nme@example.com"
+ },
+ {
+  "body": "x ",
+  "suffix": "by{me}",
+  "me": "",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "by{me}",
+  "me": "",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "by{me}",
+  "me": "  ",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "by{me}",
+  "me": "@octo",
+  "out": "x\n\nby @octo"
+ },
+ {
+  "body": "x ",
+  "suffix": "by{me}",
+  "me": " @pat ",
+  "out": "x\n\nby @pat"
+ },
+ {
+  "body": "x ",
+  "suffix": "by{me}",
+  "me": "me@example.com",
+  "out": "x\n\nby me@example.com"
+ },
+ {
+  "body": "x ",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "",
+  "out": "x\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "x ",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "",
+  "out": "x\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "x ",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "  ",
+  "out": "x\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "x ",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "@octo",
+  "out": "x\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "x ",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": " @pat ",
+  "out": "x\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "x ",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "me@example.com",
+  "out": "x\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "x ",
+  "suffix": "{me} and {me}",
+  "me": "",
+  "out": "x\n\nand"
+ },
+ {
+  "body": "x ",
+  "suffix": "{me} and {me}",
+  "me": "",
+  "out": "x\n\nand"
+ },
+ {
+  "body": "x ",
+  "suffix": "{me} and {me}",
+  "me": "  ",
+  "out": "x\n\nand"
+ },
+ {
+  "body": "x ",
+  "suffix": "{me} and {me}",
+  "me": "@octo",
+  "out": "x\n\n@octo and @octo"
+ },
+ {
+  "body": "x ",
+  "suffix": "{me} and {me}",
+  "me": " @pat ",
+  "out": "x\n\n@pat and @pat"
+ },
+ {
+  "body": "x ",
+  "suffix": "{me} and {me}",
+  "me": "me@example.com",
+  "out": "x\n\nme@example.com and me@example.com"
+ },
+ {
+  "body": "x ",
+  "suffix": "x by {me}",
+  "me": "",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "x by {me}",
+  "me": "",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "x by {me}",
+  "me": "  ",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": "x by {me}",
+  "me": "@octo",
+  "out": "x\n\nx by @octo"
+ },
+ {
+  "body": "x ",
+  "suffix": "x by {me}",
+  "me": " @pat ",
+  "out": "x\n\nx by @pat"
+ },
+ {
+  "body": "x ",
+  "suffix": "x by {me}",
+  "me": "me@example.com",
+  "out": "x\n\nx by me@example.com"
+ },
+ {
+  "body": "x ",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "",
+  "out": "x\n\nReviewed"
+ },
+ {
+  "body": "x ",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "",
+  "out": "x\n\nReviewed"
+ },
+ {
+  "body": "x ",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "  ",
+  "out": "x\n\nReviewed"
+ },
+ {
+  "body": "x ",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "@octo",
+  "out": "x\n\nReviewed\u000bby @octo"
+ },
+ {
+  "body": "x ",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": " @pat ",
+  "out": "x\n\nReviewed\u000bby @pat"
+ },
+ {
+  "body": "x ",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "me@example.com",
+  "out": "x\n\nReviewed\u000bby me@example.com"
+ },
+ {
+  "body": "x ",
+  "suffix": "nearby{me}",
+  "me": "",
+  "out": "x\n\nnearby"
+ },
+ {
+  "body": "x ",
+  "suffix": "nearby{me}",
+  "me": "",
+  "out": "x\n\nnearby"
+ },
+ {
+  "body": "x ",
+  "suffix": "nearby{me}",
+  "me": "  ",
+  "out": "x\n\nnearby"
+ },
+ {
+  "body": "x ",
+  "suffix": "nearby{me}",
+  "me": "@octo",
+  "out": "x\n\nnearby @octo"
+ },
+ {
+  "body": "x ",
+  "suffix": "nearby{me}",
+  "me": " @pat ",
+  "out": "x\n\nnearby @pat"
+ },
+ {
+  "body": "x ",
+  "suffix": "nearby{me}",
+  "me": "me@example.com",
+  "out": "x\n\nnearby me@example.com"
+ },
+ {
+  "body": "x ",
+  "suffix": "{me}!",
+  "me": "",
+  "out": "x\n\n!"
+ },
+ {
+  "body": "x ",
+  "suffix": "{me}!",
+  "me": "",
+  "out": "x\n\n!"
+ },
+ {
+  "body": "x ",
+  "suffix": "{me}!",
+  "me": "  ",
+  "out": "x\n\n!"
+ },
+ {
+  "body": "x ",
+  "suffix": "{me}!",
+  "me": "@octo",
+  "out": "x\n\n@octo!"
+ },
+ {
+  "body": "x ",
+  "suffix": "{me}!",
+  "me": " @pat ",
+  "out": "x\n\n@pat!"
+ },
+ {
+  "body": "x ",
+  "suffix": "{me}!",
+  "me": "me@example.com",
+  "out": "x\n\nme@example.com!"
+ },
+ {
+  "body": "x ",
+  "suffix": " by  {me} by {me}",
+  "me": "",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": " by  {me} by {me}",
+  "me": "",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": " by  {me} by {me}",
+  "me": "  ",
+  "out": "x "
+ },
+ {
+  "body": "x ",
+  "suffix": " by  {me} by {me}",
+  "me": "@octo",
+  "out": "x\n\nby @octo by @octo"
+ },
+ {
+  "body": "x ",
+  "suffix": " by  {me} by {me}",
+  "me": " @pat ",
+  "out": "x\n\nby @pat by @pat"
+ },
+ {
+  "body": "x ",
+  "suffix": " by  {me} by {me}",
+  "me": "me@example.com",
+  "out": "x\n\nby me@example.com by me@example.com"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "🤖 by a robot",
+  "me": "",
+  "out": "a\n\n🤖 by a robot"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "🤖 by a robot",
+  "me": "",
+  "out": "a\n\n🤖 by a robot"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "🤖 by a robot",
+  "me": "  ",
+  "out": "a\n\n🤖 by a robot"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "🤖 by a robot",
+  "me": "@octo",
+  "out": "a\n\n🤖 by a robot"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "🤖 by a robot",
+  "me": " @pat ",
+  "out": "a\n\n🤖 by a robot"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "🤖 by a robot",
+  "me": "me@example.com",
+  "out": "a\n\n🤖 by a robot"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "  ",
+  "me": "",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "  ",
+  "me": "",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "  ",
+  "me": "  ",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "  ",
+  "me": "@octo",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "  ",
+  "me": " @pat ",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "  ",
+  "me": "me@example.com",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "",
+  "me": "",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "",
+  "me": "",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "",
+  "me": "  ",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "",
+  "me": "@octo",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "",
+  "me": " @pat ",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "",
+  "me": "me@example.com",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "",
+  "out": "a\n\n🤖 Reviewed"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "",
+  "out": "a\n\n🤖 Reviewed"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "  ",
+  "out": "a\n\n🤖 Reviewed"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "@octo",
+  "out": "a\n\n🤖 Reviewed by @octo"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": " @pat ",
+  "out": "a\n\n🤖 Reviewed by @pat"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "🤖 Reviewed by {me}",
+  "me": "me@example.com",
+  "out": "a\n\n🤖 Reviewed by me@example.com"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "",
+  "out": "a\n\n:claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "",
+  "out": "a\n\n:claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "  ",
+  "out": "a\n\n:claude: Reviewed :stackboard:"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "@octo",
+  "out": "a\n\n:claude: Reviewed by @octo :stackboard:"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": " @pat ",
+  "out": "a\n\n:claude: Reviewed by @pat :stackboard:"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": ":claude: Reviewed by {me} :stackboard:",
+  "me": "me@example.com",
+  "out": "a\n\n:claude: Reviewed by me@example.com :stackboard:"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "{me}",
+  "me": "",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "{me}",
+  "me": "",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "{me}",
+  "me": "  ",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "{me}",
+  "me": "@octo",
+  "out": "a\n\n@octo"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "{me}",
+  "me": " @pat ",
+  "out": "a\n\n@pat"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "{me}",
+  "me": "me@example.com",
+  "out": "a\n\nme@example.com"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "by{me}",
+  "me": "",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "by{me}",
+  "me": "",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "by{me}",
+  "me": "  ",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "by{me}",
+  "me": "@octo",
+  "out": "a\n\nby @octo"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "by{me}",
+  "me": " @pat ",
+  "out": "a\n\nby @pat"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "by{me}",
+  "me": "me@example.com",
+  "out": "a\n\nby me@example.com"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "",
+  "out": "a\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "",
+  "out": "a\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "  ",
+  "out": "a\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "@octo",
+  "out": "a\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": " @pat ",
+  "out": "a\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "🤖 Reviewed by @someone",
+  "me": "me@example.com",
+  "out": "a\n\n🤖 Reviewed by @someone"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "{me} and {me}",
+  "me": "",
+  "out": "a\n\nand"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "{me} and {me}",
+  "me": "",
+  "out": "a\n\nand"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "{me} and {me}",
+  "me": "  ",
+  "out": "a\n\nand"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "{me} and {me}",
+  "me": "@octo",
+  "out": "a\n\n@octo and @octo"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "{me} and {me}",
+  "me": " @pat ",
+  "out": "a\n\n@pat and @pat"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "{me} and {me}",
+  "me": "me@example.com",
+  "out": "a\n\nme@example.com and me@example.com"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "x by {me}",
+  "me": "",
+  "out": "a\n\nx"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "x by {me}",
+  "me": "",
+  "out": "a\n\nx"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "x by {me}",
+  "me": "  ",
+  "out": "a\n\nx"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "x by {me}",
+  "me": "@octo",
+  "out": "a\n\nx by @octo"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "x by {me}",
+  "me": " @pat ",
+  "out": "a\n\nx by @pat"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "x by {me}",
+  "me": "me@example.com",
+  "out": "a\n\nx by me@example.com"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "",
+  "out": "a\n\nReviewed"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "",
+  "out": "a\n\nReviewed"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "  ",
+  "out": "a\n\nReviewed"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "@octo",
+  "out": "a\n\nReviewed\u000bby @octo"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": " @pat ",
+  "out": "a\n\nReviewed\u000bby @pat"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "Reviewed\u000bby {me}",
+  "me": "me@example.com",
+  "out": "a\n\nReviewed\u000bby me@example.com"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "nearby{me}",
+  "me": "",
+  "out": "a\n\nnearby"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "nearby{me}",
+  "me": "",
+  "out": "a\n\nnearby"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "nearby{me}",
+  "me": "  ",
+  "out": "a\n\nnearby"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "nearby{me}",
+  "me": "@octo",
+  "out": "a\n\nnearby @octo"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "nearby{me}",
+  "me": " @pat ",
+  "out": "a\n\nnearby @pat"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "nearby{me}",
+  "me": "me@example.com",
+  "out": "a\n\nnearby me@example.com"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "{me}!",
+  "me": "",
+  "out": "a\n\n!"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "{me}!",
+  "me": "",
+  "out": "a\n\n!"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "{me}!",
+  "me": "  ",
+  "out": "a\n\n!"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "{me}!",
+  "me": "@octo",
+  "out": "a\n\n@octo!"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "{me}!",
+  "me": " @pat ",
+  "out": "a\n\n@pat!"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": "{me}!",
+  "me": "me@example.com",
+  "out": "a\n\nme@example.com!"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": " by  {me} by {me}",
+  "me": "",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": " by  {me} by {me}",
+  "me": "",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": " by  {me} by {me}",
+  "me": "  ",
+  "out": "a\r\n"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": " by  {me} by {me}",
+  "me": "@octo",
+  "out": "a\n\nby @octo by @octo"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": " by  {me} by {me}",
+  "me": " @pat ",
+  "out": "a\n\nby @pat by @pat"
+ },
+ {
+  "body": "a\r\n",
+  "suffix": " by  {me} by {me}",
+  "me": "me@example.com",
+  "out": "a\n\nby me@example.com by me@example.com"
+ }
+]
