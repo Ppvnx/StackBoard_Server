@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"math"
 	"strconv"
 	"strings"
 )
@@ -88,13 +89,19 @@ func (zInt) expected() string { return "number" }
 func (s zInt) parse(c *zctx, v any, path []string) any {
 	f, ok := v.(float64)
 	switch {
-	case !ok:
+	case !ok || !finite(f):
 		typeIssue(c, s, v, path)
-	case !finite(f) || f != float64(int64(f)) || f > 9007199254740991 || f < -9007199254740991:
+	case math.Trunc(f) != f:
 		c.add(path, "Invalid input: expected int, received number")
+	case f > maxSafeInt:
+		c.add(path, "Too big: expected int to be <=9007199254740991")
+	case f < -maxSafeInt:
+		c.add(path, "Too small: expected int to be >=-9007199254740991")
 	}
 	return v
 }
+
+const maxSafeInt = 9007199254740991
 
 type zEnum []string
 

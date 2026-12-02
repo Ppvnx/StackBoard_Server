@@ -100,6 +100,9 @@ func TestPatchKeepsUnknownKeysAndSecrets(t *testing.T) {
 	if next.Get("zz") != 1.0 || next.Get("new_key") == undef {
 		t.Errorf("unknown keys dropped: %s", Stringify(next, ""))
 	}
+	if p := s.Get().AutoCompactPrompt(); p != "/compact" {
+		t.Errorf("AutoCompactPrompt %q", p)
+	}
 	if !s.Get().ExtensionEnabled("jira") {
 		t.Error("ExtensionEnabled")
 	}

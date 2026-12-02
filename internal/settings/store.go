@@ -51,6 +51,16 @@ func (s Settings) ExtensionEnabled(id string) bool {
 	return true
 }
 
+// AutoCompactPrompt is the exact prompt the auto-compact sweep injects — a bare `/compact`, or
+// `/compact <instructions>` — shared by the sweep and the message queue that matches it.
+func (s Settings) AutoCompactPrompt() string {
+	instr, _ := s.Lookup("token_saving", "auto_compact", "compact_instructions").(string)
+	if instr = jsTrim(instr); instr != "" {
+		return "/compact " + instr
+	}
+	return "/compact"
+}
+
 // Options configure a Store; the zero value is this process's Env and no agent registry.
 type Options struct {
 	Env   *Env
