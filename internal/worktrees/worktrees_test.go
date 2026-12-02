@@ -432,3 +432,86 @@ func TestWorkspacesRoutesAndDetachedReviewer(t *testing.T) {
 }
 
 func itoa(n int64) string { b, _ := json.Marshal(n); return string(b) }
+
+func TestTaskGitReads(t *testing.T) {
+	f := setup(t)
+	t.Setenv("STACKBOARD_VALIDATE_RESPONSES", "1")
+	mux := http.NewServeMux()
+	worktrees.Register(mux, f.svc)
+	worktrees.RegisterTaskGit(mux, f.svc, nil)
+	srv := httptest.NewServer(contract.Handler(mux))
+	defer srv.Close()
+	get := func(path string) (int, map[string]any) {
+		res, err := http.Get(srv.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		b, _ := io.ReadAll(res.Body)
+		var out map[string]any
+		_ = json.Unmarshal(b, &out)
+		if res.StatusCode == 500 {
+			t.Fatalf("GET %s → 500 %s", path, b)
+		}
+		return res.StatusCode, out
+	}
+
+	repoID, repoDir := f.repo(t, "gitread")
+	// The cut-point: one commit past main, pushed, so the worktree is cut from origin/cut.
+	gittest.Git(t, repoDir, "checkout", "-q", "-b", "cut")
+	gittest.Write(t, filepath.Join(repoDir, "cut.txt"), "cut\n")
+	gittest.Git(t, repoDir, "add", "-A")
+	gittest.Git(t, repoDir, "commit", "-qm", "cut")
+	gittest.Git(t, repoDir, "push", "-q", "origin", "cut")
+	gittest.Git(t, repoDir, "checkout", "-q", "main")
+	taskID := f.task(t, "SBF8T1")
+	if _, err := f.svc.Attach(taskID, repoID, true, "cut", false, ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.Provision(ctx, taskID); err != nil {
+		t.Fatal(err)
+	}
+	wt := filepath.Join(f.root, "sbf8t1", "gitread")
+	gittest.Write(t, filepath.Join(wt, "agent.txt"), "agent\n")
+	gittest.Git(t, wt, "add", "-A")
+	gittest.Git(t, wt, "commit", "-qm", "agent")
+
+	base := "/api/v2/tasks/" + itoa(taskID)
+	_, files := get(base + "/files")
+	if files["base"] != "main" || files["scope"] != "branch" || files["branch"] != "me/sbf8t1" {
+		t.Fatalf("files = %v", files)
+	}
+	if mustJSON(files["files"]) != `["README.md","agent.txt","cut.txt"]` || len(files["changed"].([]any)) != 2 {
+		t.Fatalf("the diff against the default base spans both commits: %v", files)
+	}
+	_, cut := get(base + "/files?base=cut")
+	if cut["base"] != "cut" || len(cut["changed"].([]any)) != 1 {
+		t.Fatalf("?base= is honoured: %v", cut)
+	}
+	_, d := get(base + "/diff?base=main&path=agent.txt")
+	if want := gittest.Git(t, wt, "diff", "origin/main...HEAD", "--", "agent.txt"); strings.TrimSpace(d["diff"].(string)) != want || d["path"] != "agent.txt" {
+		t.Fatalf("diff not byte-identical: %v", d)
+	}
+	gittest.Write(t, filepath.Join(wt, "loose.txt"), "x\n")
+	_, working := get(base + "/files?scope=working")
+	if !strings.Contains(mustJSON(working["changed"]), `"untracked"`) {
+		t.Fatalf("working scope: %v", working)
+	}
+	if code, _ := get(base + "/files?scope=everything"); code != 400 {
+		t.Fatalf("bad scope: %d", code)
+	}
+	orphan := f.task(t, "SB-ORPHAN")
+	if code, _ := get("/api/v2/tasks/" + itoa(orphan) + "/files"); code != 404 {
+		t.Fatalf("no workspace: %d", code)
+	}
+	if code, _ := get("/api/v2/tasks/abc/files"); code != 400 {
+		t.Fatalf("bad id: %d", code)
+	}
+	_, paths := get(base + "/workspace-paths")
+	p := paths["items"].([]any)[0].(map[string]any)
+	if p["project_dir_state"] != "symlink_correct" || p["worktree_path"] != wt || p["current_branch"] != "me/sbf8t1" || p["symlink_target"] == nil {
+		t.Fatalf("workspace-paths = %v", p)
+	}
+}
+
+func mustJSON(v any) string { b, _ := json.Marshal(v); return string(b) }
