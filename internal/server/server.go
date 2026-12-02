@@ -21,6 +21,7 @@ import (
 	"slices"
 	"strconv"
 
+	soundassets "github.com/Ppvnx/StackBoard_Server/assets/sounds"
 	"github.com/Ppvnx/StackBoard_Server/internal/actionitems"
 	"github.com/Ppvnx/StackBoard_Server/internal/agents"
 	"github.com/Ppvnx/StackBoard_Server/internal/alerts"
@@ -286,6 +287,7 @@ func New(cfg Config) (http.Handler, error) {
 	mux.HandleFunc("GET /api/v2/healthz", api.Handle(func(*http.Request) (any, error) {
 		return map[string]any{"ok": true, "server": "go"}, nil
 	}))
+	soundassets.Register(mux) // the client's nag sounds, GET /sounds/<id>.wav
 	settings.Register(mux, store, settings.RouteOptions{OnPatched: func(prev settings.Settings, next, body *settings.Obj) {
 		nagSvc.SettingsPatched(prev, next, body)
 		if liveRuns == nil || !spawn.Changed(prev.Doc(), next) {

@@ -223,6 +223,10 @@ func Stage(o Options) (Manifest, error) {
 	if _, err := assets.Materialize(filepath.Join(tmp, "hooks")); err != nil {
 		return Manifest{}, err
 	}
+	// The asset generator the settings default names as <root>/scripts/… (imagen.sh, split_icons.py).
+	if err := os.CopyFS(filepath.Join(tmp, "scripts"), os.DirFS(filepath.Join(o.Source, "scripts"))); err != nil {
+		return Manifest{}, err
+	}
 
 	if native {
 		if err := Verify(bin); err != nil {
