@@ -59,7 +59,7 @@ func sameJSON(t *testing.T, what string, got any, want json.RawMessage) {
 	}
 }
 
-func str(raw json.RawMessage) string {
+func jstr(raw json.RawMessage) string {
 	var s string
 	_ = json.Unmarshal(raw, &s)
 	return s
@@ -87,10 +87,10 @@ func TestParseThreadGolden(t *testing.T) {
 func TestLeavesGolden(t *testing.T) {
 	g := loadGolden(t)
 	for _, c := range g.Addresses {
-		sameJSON(t, "parseAddress "+str(c[0]), ParseAddress(str(c[0])), c[1])
+		sameJSON(t, "parseAddress "+jstr(c[0]), ParseAddress(jstr(c[0])), c[1])
 	}
 	for _, c := range g.Lists {
-		sameJSON(t, "parseAddressList "+str(c[0]), ParseAddressList(str(c[0])), c[1])
+		sameJSON(t, "parseAddressList "+jstr(c[0]), ParseAddressList(jstr(c[0])), c[1])
 	}
 	for _, c := range g.HTML {
 		if got := HTMLToText(c[0]); got != c[1] {
@@ -115,8 +115,8 @@ func TestLeavesGolden(t *testing.T) {
 	for _, c := range g.Format {
 		var a Address
 		_ = json.Unmarshal(c[0], &a)
-		if got := FormatAddress(&a); got != str(c[1]) {
-			t.Errorf("formatAddress %s: got %q want %q", c[0], got, str(c[1]))
+		if got := FormatAddress(&a); got != jstr(c[1]) {
+			t.Errorf("formatAddress %s: got %q want %q", c[0], got, jstr(c[1]))
 		}
 	}
 	for _, c := range g.Mime {
@@ -128,8 +128,8 @@ func TestLeavesGolden(t *testing.T) {
 			InReplyTo *string   `json:"inReplyTo"`
 		}
 		_ = json.Unmarshal(c[0], &in)
-		if got := ReplyMime(in.From, in.To, in.Subject, in.Text, in.InReplyTo); got != str(c[1]) {
-			t.Errorf("buildReplyMime %s:\n got %q\nwant %q", c[0], got, str(c[1]))
+		if got := ReplyMime(in.From, in.To, in.Subject, in.Text, in.InReplyTo); got != jstr(c[1]) {
+			t.Errorf("buildReplyMime %s:\n got %q\nwant %q", c[0], got, jstr(c[1]))
 		}
 	}
 	p, _ := ParseThread(g.Thread.Input, "robin@example.com")
@@ -149,8 +149,8 @@ func TestLeavesGolden(t *testing.T) {
 		var full, empty bool
 		_ = json.Unmarshal(c[1], &full)
 		_ = json.Unmarshal(c[2], &empty)
-		if SenderTriggersActionItems(p.Messages, str(c[0])) != full || SenderTriggersActionItems(nil, str(c[0])) != empty {
-			t.Errorf("senderTriggersActionItems %q", str(c[0]))
+		if SenderTriggersActionItems(p.Messages, jstr(c[0])) != full || SenderTriggersActionItems(nil, jstr(c[0])) != empty {
+			t.Errorf("senderTriggersActionItems %q", jstr(c[0]))
 		}
 	}
 }
