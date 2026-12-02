@@ -99,6 +99,11 @@ type Deps struct {
 	TitleFor func(taskID int64) string
 	// SettleRun settles what a run's end takes with it: its task's background tasks and subagents.
 	SettleRun func(taskID int64)
+
+	// Start is start()'s seams (start.go); Harness the shared harness helpers (resume decisions,
+	// Settings → MCP ids). Both optional.
+	Start   StartDeps
+	Harness *Harness
 }
 
 type chunk struct {
@@ -178,6 +183,11 @@ func New(d Deps) *Manager {
 		restarts: map[int64]*restartCall{}, firedStuck: map[int64]bool{}, silentStops: map[int64]bool{},
 		stopping: map[int64]bool{}, crashes: map[int64]crash{}, dead: map[int64]deadBuffer{},
 		pendingAutoRename: map[int64]string{}, pendingClearFence: map[int64]bool{}, exitWaiters: map[int64][]chan struct{}{}}
+	if m.d.Relaunch == nil { // restart and retire-resume respawn through start()
+		m.d.Relaunch = func(taskID int64, resume, auto string) (int64, error) {
+			return m.Start(taskID, StartOpts{ResumeTitle: resume, AutoTitle: auto})
+		}
+	}
 	if d.Daemon != nil {
 		d.Daemon.OnRetired(m.ResumeRetired)
 	}
