@@ -232,3 +232,139 @@ func TestNotifyCarriesFixKeyAndExtension(t *testing.T) {
 		t.Fatalf("%+v %+v", n, n.Fix)
 	}
 }
+
+// A Go extension end to end: built from the SDK on install (this checkout's extension/ module, by a
+// replace), then the runner's protocol from a binary — a page, routes, setConfig and onConfig, a
+// check, a job, a tool, notify, a missing binary rebuilt at start, onDisable on the switch, the
+// uninstall.
+func TestGoExtension(t *testing.T) {
+	if _, err := exec.LookPath("go"); err != nil {
+		t.Skip("needs go")
+	}
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("needs git")
+	}
+	sdk, err := filepath.Abs("../../extension")
+	if err != nil {
+		t.Fatal(err)
+	}
+	main, err := os.ReadFile("testdata/goext/main.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, _ := newHost(t, "")
+	notes := make(chan Notification, 10)
+	h.d.Notify = func(n Notification) { notes <- n }
+	jobs := &fakeJobs{runs: map[string]func(context.Context, func(string)) error{}, name: map[string]string{}}
+	h.d.Jobs = jobs
+	ctx := context.Background()
+	repo := gitRepo(t, map[string]string{
+		"stackboard-extension.json": `{"id":"goext","name":"Go","runtime":"go","pages":[{"id":"home","label":"Home"}]}`,
+		"go.mod": "module example.com/goext\n\ngo 1.22\n\nrequire github.com/Ppvnx/StackBoard_Server/extension v0.0.0\n\n" +
+			"replace github.com/Ppvnx/StackBoard_Server/extension => " + sdk + "\n",
+		"main.go": string(main),
+	})
+	w, err := h.Install(ctx, repo)
+	if err != nil || w.Error != nil || !w.Enabled {
+		t.Fatalf("install: %+v %v", w, err)
+	}
+	t.Cleanup(h.Close)
+	bin := goBin("goext")
+	if _, err := os.Stat(bin); err != nil {
+		t.Fatalf("no binary: %v", err)
+	}
+
+	page := func() string {
+		t.Helper()
+		bs, err := h.RenderPage(ctx, "goext", "home", nil)
+		if err != nil || len(bs) != 1 {
+			t.Fatalf("page: %v %v", bs, err)
+		}
+		b, _ := json.Marshal(bs[0])
+		return string(b)
+	}
+	if got := page(); got != `{"type":"markdown","body":"# hello"}` {
+		t.Errorf("page = %s", got)
+	}
+	route := func(method, path string) (string, error) {
+		res, err := h.CallRoute(ctx, "goext", method, path, map[string]string{}, nil)
+		return string(res), err
+	}
+	if got, err := route("POST", "self"); err != nil || got != `{"greeting":"self"}` {
+		t.Errorf("self = %s %v", got, err)
+	}
+	if h.settings().Lookup("extensions", "config", "goext", "greeting") != "self" {
+		t.Error("SetConfig was not stored before the route answered")
+	}
+	if err := h.SetConfig(ctx, "goext", []byte(`{"greeting":"refuse"}`)); err == nil || err.Error() != "no" {
+		t.Errorf("onConfig did not refuse: %v", err)
+	}
+	if _, err := route("GET", "typed"); err == nil || err.Error() != "busy" {
+		t.Errorf("typed = %v", err)
+	}
+	if _, err := route("POST", "notify"); err != nil {
+		t.Fatal(err)
+	}
+	select { // processed in order: before the route's reply
+	case n := <-notes:
+		if n.Title != "hi from go" || n.Once != "hi" || n.Type != "action_items" || n.Ext != "goext" {
+			t.Errorf("notify = %+v", n)
+		}
+	default:
+		t.Error("the notification did not land before the reply")
+	}
+	var checked bool
+	for _, c := range h.Checks() {
+		if c.ID == "goext:ok" {
+			checked = true
+			if r := c.Run(ctx); !r.OK || r.Detail != "fine" {
+				t.Errorf("check = %+v", r)
+			}
+		}
+	}
+	if !checked {
+		t.Error("the check is not registered")
+	}
+	jobs.mu.Lock()
+	run := jobs.runs["ext:goext:tick"]
+	jobs.mu.Unlock()
+	if run == nil {
+		t.Fatal("job not registered")
+	}
+	var logged []string
+	if err := run(ctx, func(s string) { logged = append(logged, s) }); err != nil || len(logged) != 1 || logged[0] != "ticked" {
+		t.Errorf("job = %v %v", logged, err)
+	}
+	if res, err := h.CallTool(ctx, "goext", "boom", nil, nil, nil); err != nil || !res.IsError || res.Content != "nope" {
+		t.Errorf("tool = %+v %v", res, err)
+	}
+
+	// A missing binary is built when the extension starts.
+	h.Close()
+	if err := os.Remove(bin); err != nil {
+		t.Fatal(err)
+	}
+	h.Load(ctx)
+	if got := page(); got != `{"type":"markdown","body":"# self"}` {
+		t.Errorf("after the rebuild: %s", got)
+	}
+
+	// Off: onDisable runs (not awaited), the process lives until it returns.
+	if _, err := h.SetEnabled(ctx, "goext", false); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case n := <-notes:
+		if n.Title != "disabled" {
+			t.Errorf("onDisable = %+v", n)
+		}
+	case <-time.After(10 * time.Second):
+		t.Error("onDisable never ran")
+	}
+	if err := h.Remove(ctx, "goext"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(bin); !os.IsNotExist(err) {
+		t.Errorf("the binary outlived the uninstall: %v", err)
+	}
+}

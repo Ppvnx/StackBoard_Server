@@ -10,12 +10,14 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	goruntime "runtime"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
+	"github.com/Ppvnx/StackBoard_Server/internal/platform"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
@@ -36,7 +38,7 @@ func (h *Host) activate(rec *record) {
 		return
 	}
 	entry := filepath.Join(rec.dir, rec.m.Main)
-	if !strings.HasPrefix(entry, rec.dir+string(filepath.Separator)) {
+	if entry != rec.dir && !strings.HasPrefix(entry, rec.dir+string(filepath.Separator)) { // a Go main may be "."
 		h.setErr(rec, "main escapes the extension directory")
 		return
 	}
@@ -426,8 +428,47 @@ func (h *Host) npmBin() string {
 	return "npm"
 }
 
-// installDeps: `npm install --omit=dev` when the extension has a package.json.
-func (h *Host) installDeps(ctx context.Context, dir string) error {
+// goBin is where a Go extension's binary is built: host-owned, beside the clones, never inside one.
+func goBin(id string) string {
+	bin := filepath.Join(paths.Extensions(), ".bin", id)
+	if goruntime.GOOS == "windows" {
+		bin += ".exe"
+	}
+	return bin
+}
+
+// goBuild is `go build -o bin ./<main>` in dir, through the LOGIN shell: a host launched from the .app
+// is a launchd child whose PATH has no go.
+func goBuild(ctx context.Context, dir, main, bin string) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
+	if err := os.MkdirAll(filepath.Dir(bin), 0o755); err != nil {
+		return err
+	}
+	sh, args := platform.LoginShellRun(goruntime.GOOS, "go build -o "+platform.ShellQuote(bin)+" "+
+		platform.ShellQuote("./"+filepath.ToSlash(main)), platform.EnvMap())
+	cmd := exec.CommandContext(ctx, sh, args...)
+	cmd.Dir = dir
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		msg := strings.TrimSpace(stderr.String())
+		if msg == "" {
+			msg = err.Error()
+		}
+		if len(msg) > 500 {
+			msg = msg[len(msg)-500:]
+		}
+		return fmt.Errorf("go build: %s (a Go extension is built on install: it needs the Go toolchain, https://go.dev/dl, on the login shell's PATH)", msg)
+	}
+	return nil
+}
+
+// installDeps: `go build` for a Go extension, else `npm install --omit=dev` when it has a package.json.
+func (h *Host) installDeps(ctx context.Context, dir string, m *Manifest) error {
+	if m.Runtime == "go" {
+		return goBuild(ctx, dir, m.Main, goBin(m.ID))
+	}
 	if _, err := os.Stat(filepath.Join(dir, "package.json")); err != nil {
 		return nil
 	}
@@ -450,8 +491,8 @@ func (h *Host) installDeps(ctx context.Context, dir string) error {
 	return nil
 }
 
-// Install clones (or fast-forwards) a repo into the installed root, installs its dependencies and
-// loads it. A failure after a FRESH clone removes it, so a retry starts clean.
+// Install clones (or fast-forwards) a repo into the installed root, installs its dependencies (or
+// builds it) and loads it. A failure after a FRESH clone removes it, so a retry starts clean.
 func (h *Host) Install(ctx context.Context, rawURL string) (Wire, error) {
 	h.op.Lock()
 	defer h.op.Unlock()
@@ -487,7 +528,7 @@ func (h *Host) Install(ctx context.Context, rawURL string) (Wire, error) {
 		if taken := h.get(m.ID); taken != nil && taken.dir != dest {
 			return Wire{}, fmt.Errorf("id %s is already installed from %s", jsQuote(m.ID), taken.dir)
 		}
-		if err := h.installDeps(ctx, dest); err != nil {
+		if err := h.installDeps(ctx, dest, m); err != nil {
 			return Wire{}, err
 		}
 		return h.reload(ctx, m.ID, dest)
@@ -526,7 +567,7 @@ func (h *Host) reload(ctx context.Context, id, dir string) (Wire, error) {
 	return h.wire(rec), nil
 }
 
-// Update is `git pull --ff-only` + deps + reload. Bundled extensions update with the host.
+// Update is `git pull --ff-only` + deps (or the build) + reload. Bundled extensions update with the host.
 func (h *Host) Update(ctx context.Context, id string) (Wire, error) {
 	h.op.Lock()
 	defer h.op.Unlock()
@@ -541,7 +582,13 @@ func (h *Host) Update(ctx context.Context, id string) (Wire, error) {
 	if out, ok := git(ctx, "-C", rec.dir, "pull", "--ff-only"); !ok {
 		return Wire{}, invalid("git: " + out)
 	}
-	if err := h.installDeps(ctx, rec.dir); err != nil {
+	m := rec.m
+	if text, err := os.ReadFile(filepath.Join(rec.dir, manifestFile)); err == nil {
+		if pulled, err := ParseManifestJSON(text); err == nil {
+			m = pulled // the pull may have changed its runtime
+		}
+	}
+	if err := h.installDeps(ctx, rec.dir, m); err != nil {
 		return Wire{}, invalid(err.Error())
 	}
 	w, err := h.reload(ctx, id, rec.dir)
@@ -575,6 +622,7 @@ func (h *Host) Remove(ctx context.Context, id string) error {
 	if err := os.RemoveAll(rec.dir); err != nil && !errors.Is(err, os.ErrNotExist) {
 		log.Printf("[ext:%s] remove %s: %v", id, rec.dir, err)
 	}
+	_ = os.Remove(goBin(id))
 	s := h.settings()
 	if disabled := strList(s.Lookup("extensions", "disabled")); slices.Contains(disabled, id) {
 		_ = h.patchExtensions(map[string]any{"disabled": slices.DeleteFunc(disabled, func(d string) bool { return d == id })})

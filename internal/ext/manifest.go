@@ -106,6 +106,7 @@ type Manifest struct {
 	Description    string
 	Category       *string
 	DefaultEnabled bool
+	Runtime        string // node (main is an ESM file) | go (main is a package dir, built on install)
 	Main           string // "" for a bundled extension
 	Pages          []Page
 	Settings       []Field
@@ -184,11 +185,18 @@ func ParseManifest(raw any) (*Manifest, error) {
 	if name == "" {
 		return nil, errors.New("manifest: name is required")
 	}
+	runtime := str(m["runtime"], "node")
+	if runtime != "node" && runtime != "go" {
+		return nil, fmt.Errorf("manifest: runtime must be \"node\" or \"go\" (got %s)", jsQuote(runtime))
+	}
 	main := strings.TrimSpace(str(m["main"], ""))
+	if main == "" && runtime == "go" {
+		main = "."
+	}
 	if main != "" && (strings.HasPrefix(main, "/") || slices.Contains(strings.FieldsFunc(main, func(r rune) bool { return r == '/' || r == '\\' }), "..")) {
 		return nil, errors.New("manifest: main must be a relative path inside the extension")
 	}
-	out := &Manifest{ID: id, Name: name, Main: main, Pages: []Page{}, Settings: []Field{},
+	out := &Manifest{ID: id, Name: name, Runtime: runtime, Main: main, Pages: []Page{}, Settings: []Field{},
 		Version: str(m["version"], "0.0.0"), Description: str(m["description"], ""),
 		Category: orNil(str(m["category"], "")), DefaultEnabled: m["default_enabled"] != false}
 	pages, _ := m["pages"].([]any)

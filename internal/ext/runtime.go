@@ -26,10 +26,11 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
-// The out-of-process runtime: one `node runner.mjs` per active installed extension, newline-delimited
-// JSON-RPC 2.0 over its stdin/stdout, both directions on one ordered channel. stderr is the
-// extension's log. Registrations arrive as `reg` notifications and are kept HERE (the wire and every
-// reader asks this struct); the code they name is the runner's.
+// The out-of-process runtime: one process per active installed extension — `node runner.mjs`, or a Go
+// extension's own binary (the extension SDK, module extension/) — newline-delimited JSON-RPC 2.0 over
+// its stdin/stdout, both directions on one ordered channel. stderr is the extension's log.
+// Registrations arrive as `reg` notifications and are kept HERE (the wire and every reader asks this
+// struct); the code they name is the process's.
 
 // ToolInput is one flat parameter of an extension tool.
 type ToolInput struct {
@@ -140,14 +141,32 @@ func (h *Host) node() string {
 	return "node"
 }
 
-// start spawns the runner for rec and runs `init` (import main, call register). An error carries the
-// stack register threw; the process is gone by then.
-func (h *Host) start(rec *record) (*runtime, error) {
+// command is the process for rec: its built binary for a Go extension (built now when missing), else
+// node on the runner.
+func (h *Host) command(rec *record) (*exec.Cmd, error) {
+	if rec.m.Runtime == "go" {
+		bin := goBin(rec.m.ID)
+		if _, err := os.Stat(bin); err != nil {
+			if err := goBuild(context.Background(), rec.dir, rec.m.Main, bin); err != nil {
+				return nil, err
+			}
+		}
+		return exec.Command(bin), nil
+	}
 	script, err := runnerPath()
 	if err != nil {
 		return nil, err
 	}
-	cmd := exec.Command(h.node(), "--disable-warning=ExperimentalWarning", script)
+	return exec.Command(h.node(), "--disable-warning=ExperimentalWarning", script), nil
+}
+
+// start spawns the extension's process for rec and runs `init` (load main, call register). An error
+// carries the stack register threw; the process is gone by then.
+func (h *Host) start(rec *record) (*runtime, error) {
+	cmd, err := h.command(rec)
+	if err != nil {
+		return nil, err
+	}
 	cmd.Env = os.Environ()
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -162,7 +181,7 @@ func (h *Host) start(rec *record) (*runtime, error) {
 		return nil, err
 	}
 	if err := cmd.Start(); err != nil {
-		return nil, fmt.Errorf("could not start node for the extension: %w", err)
+		return nil, fmt.Errorf("could not start the extension's process: %w", err)
 	}
 	rt := &runtime{h: h, id: rec.m.ID, name: rec.m.Name, cmd: cmd, out: make(chan []byte, 1024),
 		done: make(chan struct{}), logDone: make(chan struct{}), pending: map[int64]chan rpcReply{}, subs: map[string]bool{},

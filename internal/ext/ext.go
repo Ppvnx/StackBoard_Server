@@ -1,15 +1,16 @@
 // Package ext is the extension system (lib/extensions.ts): the registry of BUNDLED extensions (compiled
 // into the host; their manifests carry only `owns`) and INSTALLED ones (a git repo cloned into
-// STACKBOARD_EXTENSIONS with an ESM `main`), the one on/off switch, the first-run step, and every seam
-// the host reads off it.
+// STACKBOARD_EXTENSIONS with an ESM `main`, or a Go package built on install), the one on/off switch,
+// the first-run step, and every seam the host reads off it.
 //
 // Enabled is the DEFAULT: settings.extensions.disabled is an opt-out list and Enabled(id) — "not in that
 // list" — is THE one predicate every seam reads. A manifest saying `default_enabled: false` is parked in
 // that list ONCE; a pending first-run `setup` parks it there too. No second predicate exists.
 //
 // An installed extension's code runs OUT of process: one `node runner.mjs` per active extension
-// (internal/ext/runner), JSON-RPC over stdio (runtime.go). Unloading kills it, so an update or a
-// switch-off is real; a crash costs that extension alone.
+// (internal/ext/runner), or the binary a Go one built (the SDK is the extension/ module), JSON-RPC over
+// stdio (runtime.go). Unloading kills it, so an update or a switch-off is real; a crash costs that
+// extension alone.
 package ext
 
 import (

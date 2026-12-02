@@ -149,3 +149,25 @@ func TestBundledManifests(t *testing.T) {
 		t.Errorf("bundled = %v, want %v", ids, want)
 	}
 }
+
+// runtime: node unless it says go; a Go extension's main is its package dir, "." when unset.
+func TestManifestRuntime(t *testing.T) {
+	for _, c := range []struct{ in, runtime, main, err string }{
+		{`{"id":"a","name":"A","main":"index.mjs"}`, "node", "index.mjs", ""},
+		{`{"id":"a","name":"A","runtime":"go"}`, "go", ".", ""},
+		{`{"id":"a","name":"A","runtime":"go","main":"cmd/ext"}`, "go", "cmd/ext", ""},
+		{`{"id":"a","name":"A","runtime":"go","main":"../x"}`, "", "", "manifest: main must be a relative path inside the extension"},
+		{`{"id":"a","name":"A","runtime":"rust"}`, "", "", `manifest: runtime must be "node" or "go" (got "rust")`},
+	} {
+		m, err := ParseManifestJSON([]byte(c.in))
+		if c.err != "" {
+			if err == nil || err.Error() != c.err {
+				t.Errorf("%s: err %v, want %q", c.in, err, c.err)
+			}
+			continue
+		}
+		if err != nil || m.Runtime != c.runtime || m.Main != c.main {
+			t.Errorf("%s: %+v %v", c.in, m, err)
+		}
+	}
+}
