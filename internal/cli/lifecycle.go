@@ -471,11 +471,14 @@ func (c *cli) cmdRestart() {
 	// (--build forces it) — and abort on a failed build, so a working host is not bounced into a broken one.
 	root := c.root()
 	if c.on("build") || needsBuild(root) {
+		if !isCheckout(root) {
+			c.fail("no checkout to build in at " + root + " — an installed host is rebuilt from its source with `stackboard rebuild`")
+		}
 		c.log(c.dim("building (go build) — sources changed since last build … (also in `stackboard logs`)"))
 		if c.runBuild(root, "stackboard restart") != 0 {
 			c.fail("build failed — fix the errors above; the running server was left untouched")
 		}
-	} else {
+	} else if isCheckout(root) {
 		c.log(c.dim("no rebuild needed — git HEAD unchanged since last build (uncommitted edits don't trigger one; use --build to force)"))
 	}
 	r := c.api("POST", "/api/v2/host/restart", nil)
