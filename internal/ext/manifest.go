@@ -127,7 +127,7 @@ func jsQuote(s string) string {
 	enc := json.NewEncoder(&b)
 	enc.SetEscapeHTML(false)
 	_ = enc.Encode(s)
-	return strings.NewReplacer(` `, " ", ` `, " ").Replace(strings.TrimSuffix(b.String(), "\n"))
+	return strings.NewReplacer("\\u2028", "\u2028", "\\u2029", "\u2029").Replace(strings.TrimSuffix(b.String(), "\n"))
 }
 
 func str(v any, fb string) string {

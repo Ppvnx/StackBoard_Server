@@ -421,11 +421,14 @@ func (rt *runtime) stop(graceful bool) {
 	}
 	rt.stopping = true
 	rt.mu.Unlock()
-	if graceful {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		_, _ = rt.call(ctx, "unload", nil)
-		cancel()
+	if !graceful {
+		_ = rt.cmd.Process.Kill()
+		<-rt.done
+		return
 	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	_, _ = rt.call(ctx, "unload", nil)
+	cancel()
 	rt.mu.Lock()
 	disabling := rt.disabling
 	rt.mu.Unlock()

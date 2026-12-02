@@ -1,0 +1,442 @@
+{
+ "cases": [
+  {},
+  {
+   "id": "Bad"
+  },
+  {
+   "id": "ok"
+  },
+  {
+   "id": "ok",
+   "name": "  "
+  },
+  {
+   "id": "ok",
+   "name": "N",
+   "main": "/abs.mjs"
+  },
+  {
+   "id": "ok",
+   "name": "N",
+   "main": "a/../b.mjs"
+  },
+  {
+   "id": "ok",
+   "name": "N",
+   "main": "a\\..\\b.mjs"
+  },
+  {
+   "id": "ok",
+   "name": "N",
+   "pages": [
+    {
+     "id": "Home"
+    }
+   ]
+  },
+  {
+   "id": "ok",
+   "name": "N",
+   "pages": [
+    {}
+   ]
+  },
+  {
+   "id": "ok",
+   "name": "N",
+   "settings": [
+    {
+     "label": "x"
+    }
+   ]
+  },
+  {
+   "id": "ok",
+   "name": "N",
+   "setup": {
+    "body": "b"
+   }
+  },
+  {
+   "id": "ok",
+   "name": "N",
+   "setup": {
+    "title": "t",
+    "action": {
+     "path": "/x"
+    }
+   }
+  },
+  {
+   "id": "ok",
+   "name": "N",
+   "setup": {
+    "title": "t",
+    "action": {
+     "path": "/api/v2/x",
+     "method": "put"
+    }
+   }
+  },
+  {
+   "id": "ok",
+   "name": "N",
+   "setup": {
+    "title": "t",
+    "action": {
+     "path": "/api/v2/x",
+     "method": "<x>"
+    }
+   }
+  },
+  {
+   "id": "ok-1",
+   "name": " Name ",
+   "version": 3,
+   "description": 5,
+   "category": "",
+   "default_enabled": 0,
+   "main": " index.mjs ",
+   "pages": [
+    {
+     "id": "p",
+     "placement": "nowhere",
+     "icon": "",
+     "route": "/r"
+    },
+    {
+     "id": "q",
+     "label": 7,
+     "placement": "toolbox",
+     "icon": "i"
+    }
+   ],
+   "settings": [
+    {
+     "path": " a ",
+     "type": "select",
+     "options": [
+      "x",
+      "",
+      3
+     ],
+     "default": 2
+    },
+    {
+     "path": "b",
+     "type": "weird",
+     "options": [
+      "y"
+     ],
+     "default": {}
+    },
+    {
+     "path": "c",
+     "type": "bool",
+     "help": "h",
+     "default": false
+    }
+   ],
+   "cors_origins": [
+    "https://a.example",
+    "https://a.example/path",
+    "ftp://x",
+    "http://h:8080",
+    ""
+   ],
+   "owns": {
+    "jobs": [
+     "builtin:x",
+     "",
+     4
+    ],
+    "api": [
+     "/api/v2/x"
+    ],
+    "presets": [
+     "p"
+    ]
+   },
+   "setup": {
+    "title": " T ",
+    "version": 2,
+    "body": "md",
+    "verify": [
+     "v"
+    ],
+    "action": {
+     "path": " /api/v2/do ",
+     "method": "patch",
+     "body": {
+      "k": 1
+     }
+    }
+   }
+  },
+  {
+   "id": "x",
+   "name": "N",
+   "setup": {
+    "title": "T",
+    "action": {
+     "path": "/api/v2/a"
+    }
+   },
+   "default_enabled": false
+  },
+  {
+   "id": "x",
+   "name": "N",
+   "setup": "nope"
+  },
+  {
+   "id": " <&>",
+   "name": "N"
+  }
+ ],
+ "out": [
+  {
+   "err": "manifest: id must match /^[a-z][a-z0-9_-]{0,63}$/ (got \"\")"
+  },
+  {
+   "err": "manifest: id must match /^[a-z][a-z0-9_-]{0,63}$/ (got \"Bad\")"
+  },
+  {
+   "err": "manifest: name is required"
+  },
+  {
+   "err": "manifest: name is required"
+  },
+  {
+   "err": "manifest: main must be a relative path inside the extension"
+  },
+  {
+   "err": "manifest: main must be a relative path inside the extension"
+  },
+  {
+   "err": "manifest: main must be a relative path inside the extension"
+  },
+  {
+   "err": "manifest: page id \"Home\" must match /^[a-z][a-z0-9_-]{0,63}$/"
+  },
+  {
+   "err": "manifest: page id \"\" must match /^[a-z][a-z0-9_-]{0,63}$/"
+  },
+  {
+   "err": "manifest: every settings field needs a path"
+  },
+  {
+   "err": "manifest: setup needs a title"
+  },
+  {
+   "err": "manifest: setup.action.path must start with /api/v2/"
+  },
+  {
+   "err": "manifest: setup.action.method \"PUT\" is not a method"
+  },
+  {
+   "err": "manifest: setup.action.method \"<X>\" is not a method"
+  },
+  {
+   "ok": {
+    "id": "ok-1",
+    "name": "Name",
+    "version": "0.0.0",
+    "description": "",
+    "category": null,
+    "default_enabled": true,
+    "main": "index.mjs",
+    "pages": [
+     {
+      "id": "p",
+      "label": "p",
+      "icon": null,
+      "placement": "sidebar",
+      "route": "/r"
+     },
+     {
+      "id": "q",
+      "label": "q",
+      "icon": "i",
+      "placement": "toolbox",
+      "route": null
+     }
+    ],
+    "settings": [
+     {
+      "path": "a",
+      "label": "a",
+      "type": "select",
+      "help": null,
+      "options": [
+       "x"
+      ],
+      "default": 2
+     },
+     {
+      "path": "b",
+      "label": "b",
+      "type": "text",
+      "help": null,
+      "options": null,
+      "default": null
+     },
+     {
+      "path": "c",
+      "label": "c",
+      "type": "bool",
+      "help": "h",
+      "options": null,
+      "default": false
+     }
+    ],
+    "setup": {
+     "version": 2,
+     "title": "T",
+     "body": "md",
+     "action": {
+      "label": "Run setup",
+      "method": "PATCH",
+      "path": "/api/v2/do",
+      "body": {
+       "k": 1
+      }
+     },
+     "verify": [
+      "v"
+     ]
+    },
+    "cors_origins": [
+     "https://a.example",
+     "http://h:8080"
+    ],
+    "owns": {
+     "settings_sections": [],
+     "mcp_tools": [],
+     "jobs": [
+      "builtin:x"
+     ],
+     "checks": [],
+     "harnesses": [],
+     "agents": [],
+     "flows": [],
+     "flow_events": [],
+     "api": [
+      "/api/v2/x"
+     ],
+     "guards": []
+    }
+   }
+  },
+  {
+   "ok": {
+    "id": "x",
+    "name": "N",
+    "version": "0.0.0",
+    "description": "",
+    "category": null,
+    "default_enabled": false,
+    "main": null,
+    "pages": [],
+    "settings": [],
+    "setup": {
+     "version": 1,
+     "title": "T",
+     "body": "",
+     "action": {
+      "label": "Run setup",
+      "method": "POST",
+      "path": "/api/v2/a",
+      "body": {}
+     },
+     "verify": []
+    },
+    "cors_origins": [],
+    "owns": {
+     "settings_sections": [],
+     "mcp_tools": [],
+     "jobs": [],
+     "checks": [],
+     "harnesses": [],
+     "agents": [],
+     "flows": [],
+     "flow_events": [],
+     "api": [],
+     "guards": []
+    }
+   }
+  },
+  {
+   "ok": {
+    "id": "x",
+    "name": "N",
+    "version": "0.0.0",
+    "description": "",
+    "category": null,
+    "default_enabled": true,
+    "main": null,
+    "pages": [],
+    "settings": [],
+    "setup": null,
+    "cors_origins": [],
+    "owns": {
+     "settings_sections": [],
+     "mcp_tools": [],
+     "jobs": [],
+     "checks": [],
+     "harnesses": [],
+     "agents": [],
+     "flows": [],
+     "flow_events": [],
+     "api": [],
+     "guards": []
+    }
+   }
+  },
+  {
+   "err": "manifest: id must match /^[a-z][a-z0-9_-]{0,63}$/ (got \" <&>\")"
+  }
+ ],
+ "urls": [
+  "",
+  "  ",
+  "owner/repo",
+  "own.er/re_po-1",
+  "https://github.com/a/b.git",
+  "git@github.com:a/b.git",
+  "ssh://h/x",
+  "git://h/x",
+  "file:///tmp/x",
+  "/tmp",
+  "/definitely/not/here",
+  "not a url; rm -rf /",
+  "http://x y"
+ ],
+ "norm": [
+  null,
+  null,
+  "https://github.com/owner/repo.git",
+  "https://github.com/own.er/re_po-1.git",
+  "https://github.com/a/b.git",
+  "git@github.com:a/b.git",
+  "ssh://h/x",
+  "git://h/x",
+  "file:///tmp/x",
+  "/tmp",
+  null,
+  null,
+  null
+ ],
+ "names": [
+  "Own-Repo",
+  "a-b",
+  "tmp-sb-ext-fixture-abc",
+  "tmp-x",
+  "a-b-c",
+  "x",
+  "extension",
+  "c-d.git",
+  "---"
+ ]
+}

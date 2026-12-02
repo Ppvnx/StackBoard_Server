@@ -53,6 +53,14 @@ type Block struct {
 	Rows    [][]string  `json:"rows,omitempty"`
 }
 
+// orEmpty: a query is always an object to the extension, never null.
+func orEmpty(q map[string]string) map[string]string {
+	if q == nil {
+		return map[string]string{}
+	}
+	return q
+}
+
 func markdown(body string) []Block { return []Block{{Type: "markdown", Body: &body}} }
 
 func blocks(res json.RawMessage) ([]Block, error) {
@@ -88,7 +96,7 @@ func (h *Host) RenderPage(ctx context.Context, id, pageID string, query map[stri
 	if !registered {
 		return markdown("_" + rec.m.Name + " declares this page but registered no content for it._"), nil
 	}
-	res, err := rt.call(ctx, "call.page", map[string]any{"pageId": pageID, "query": query})
+	res, err := rt.call(ctx, "call.page", map[string]any{"pageId": pageID, "query": orEmpty(query)})
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +124,7 @@ func (h *Host) RenderSlot(ctx context.Context, slot string, taskID *int64, query
 		if !has {
 			continue
 		}
-		res, err := rt.call(ctx, "call.slot", map[string]any{"slot": slot, "ctx": map[string]any{"task_id": taskID, "query": query}})
+		res, err := rt.call(ctx, "call.slot", map[string]any{"slot": slot, "ctx": map[string]any{"task_id": taskID, "query": orEmpty(query)}})
 		var bs []Block
 		if err == nil {
 			bs, err = blocks(res)
@@ -262,7 +270,7 @@ func (h *Host) CallRoute(ctx context.Context, id, method, path string, query map
 	if !known {
 		return nil, notFound(method + " " + id + "/routes/" + path)
 	}
-	params := map[string]any{"method": method, "path": path, "query": query}
+	params := map[string]any{"method": method, "path": path, "query": orEmpty(query)}
 	if body != nil {
 		params["body"] = body
 	}
