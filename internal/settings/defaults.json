@@ -1,0 +1,605 @@
+{
+  "theme": "dark",
+  "theme_colors": {},
+  "app_icon": "classic",
+  "away": false,
+  "parent_dir": "",
+  "branch_prefix": "",
+  "jira": {
+    "enabled": false,
+    "host": "",
+    "email": "",
+    "api_token": "",
+    "project_key": "",
+    "board_id": null,
+    "status_map": {
+      "backlog": "To Do",
+      "in_progress": "In Progress",
+      "done": "Done"
+    },
+    "linked_task_comment_template": "Also linked to {slack_link}",
+    "created_task_description_template": "{slack_conversation}\n\nSlack thread: {slack_link}",
+    "agent_comment_suffix": "🤖 Reviewed by {me}",
+    "blocked_comment_template": "Blocked due to: {reason}",
+    "update_delay_minutes": 10,
+    "update_on_timeout": "hold",
+    "update_on_done": true
+  },
+  "detect": {
+    "review_command_patterns": [
+      "\\bgh\\s+pr\\s+create\\b"
+    ],
+    "testing_command_patterns": [
+      "\\bgh\\s+workflow\\s+run\\b",
+      "\\bgh\\s+run\\s+watch\\b",
+      "\\bgh\\s+run\\s+view\\b\\s+--log",
+      "\\bgo\\s+test\\b"
+    ]
+  },
+  "tool_logging": {
+    "command_whitelist": [
+      "grep",
+      "rg",
+      "ls",
+      "cat",
+      "cd",
+      "echo",
+      "find",
+      "pwd",
+      "head",
+      "tail",
+      "wc",
+      "which",
+      "git status",
+      "git diff",
+      "git log",
+      "git show",
+      "git branch"
+    ]
+  },
+  "github": {
+    "labels": []
+  },
+  "concurrency": {
+    "working_heartbeat_sec": 90
+  },
+  "chat": {
+    "default_repo_id": null
+  },
+  "terminal": {
+    "prompt_cache_ttl_sec": 300,
+    "context_warning_tokens": 200000,
+    "show_last_prompt": true,
+    "show_usage_pacing": true,
+    "fullscreen": true,
+    "remote_control": true,
+    "scrollback_rows": 1000,
+    "bottom_padding_rows": 1,
+    "padding_x_px": 5,
+    "scroll_sensitivity": 1,
+    "voice_hotkey": "cmd+`",
+    "voice_wake_enabled": true,
+    "voice_wake_phrase": "hello board",
+    "voice_command_verbs": [
+      "navigate to",
+      "take me to",
+      "switch to",
+      "show me",
+      "go to",
+      "goto",
+      "open",
+      "show",
+      "visit"
+    ],
+    "voice_focus_verbs": [
+      "focus on",
+      "focus",
+      "select"
+    ],
+    "voice_select_verbs": [
+      "select",
+      "answer",
+      "pick",
+      "choose",
+      "option"
+    ],
+    "voice_type_verbs": [
+      "type",
+      "say",
+      "enter",
+      "dictate"
+    ]
+  },
+  "queue": {
+    "prompt_delay_sec": 5
+  },
+  "people": {
+    "individual": [],
+    "grouped": []
+  },
+  "priority": {
+    "scores": {},
+    "auto_resolve": {},
+    "review_stale_hours": 24,
+    "blocked_recheck_hours": 24,
+    "dismiss_hours": 24,
+    "quick_posts": [
+      "LGTM",
+      "terrateam apply",
+      "terrateam plan",
+      "/apply"
+    ],
+    "reviewer_weights": {},
+    "urgent_words": [
+      "urgent",
+      "asap",
+      "hotfix",
+      "sev0",
+      "sev1",
+      "p0",
+      "p1",
+      "incident",
+      "outage",
+      "production down",
+      "prod down",
+      "blocking the release",
+      "blocking prod"
+    ]
+  },
+  "gemini": {
+    "gcloud_account": "",
+    "project": "",
+    "billing_account": "",
+    "spend_report": ""
+  },
+  "token_saving": {
+    "cache_1h": false,
+    "clear_context_on_plan_accept": true,
+    "auto_continue_at_usage_limit": false,
+    "claude_diff_panel": false,
+    "afk_timeout_sec": 270,
+    "auto_compact": {
+      "enabled": true,
+      "idle_minutes": 4,
+      "idle_minutes_max": 5,
+      "context_threshold": 100000,
+      "compact_instructions": "",
+      "inject_only": false,
+      "notification": false
+    },
+    "bg_task_check": {
+      "enabled": true,
+      "idle_minutes": 4,
+      "idle_minutes_max": 5,
+      "message": "check the background task, do not report back if unfinished",
+      "inject_only": false,
+      "notification": false
+    }
+  },
+  "auto_close": {
+    "idle_minutes": 60
+  },
+  "stuck_bg_task": {
+    "minutes": 30
+  },
+  "worktree_gc": {
+    "keep_days": 3
+  },
+  "prompt_log": {
+    "keep_days": 30
+  },
+  "crash_guard": {
+    "max_restarts": 3
+  },
+  "cron": {
+    "keep_runs": 20
+  },
+  "meet": {
+    "enabled": true,
+    "suggest_every_sec": 20,
+    "repo_ids": [],
+    "max_suggestion_chars": 80
+  },
+  "asset_gen": {
+    "image_command": "",
+    "split_command": ""
+  },
+  "morning_warm": {
+    "trigger_ids": []
+  },
+  "providers": [
+    {
+      "id": "claude-sub",
+      "label": "Claude subscription",
+      "type": "claude-code",
+      "reset_local_env": true,
+      "env": {},
+      "models": [
+        {
+          "name": "opus",
+          "id": "opus"
+        },
+        {
+          "name": "sonnet",
+          "id": "sonnet"
+        },
+        {
+          "name": "fable",
+          "id": "fable"
+        },
+        {
+          "name": "haiku",
+          "id": "haiku"
+        }
+      ]
+    },
+    {
+      "id": "claude-api",
+      "label": "Claude Code with an API key",
+      "type": "claude-code",
+      "reset_local_env": true,
+      "env": {
+        "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+        "ANTHROPIC_API_KEY": ""
+      },
+      "models": [
+        {
+          "name": "opus",
+          "id": "opus"
+        },
+        {
+          "name": "sonnet",
+          "id": "sonnet"
+        },
+        {
+          "name": "fable",
+          "id": "fable"
+        },
+        {
+          "name": "haiku",
+          "id": "haiku"
+        }
+      ]
+    },
+    {
+      "id": "anthropic-api",
+      "label": "Anthropic API",
+      "type": "anthropic-api",
+      "env": {
+        "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+        "ANTHROPIC_API_KEY": ""
+      },
+      "models": [
+        {
+          "name": "Opus 5",
+          "id": "claude-opus-5"
+        },
+        {
+          "name": "Sonnet 5",
+          "id": "claude-sonnet-5"
+        },
+        {
+          "name": "Fable 5.1",
+          "id": "claude-fable-5-1"
+        },
+        {
+          "name": "Haiku 4.5",
+          "id": "claude-haiku-4-5-20251001"
+        }
+      ]
+    },
+    {
+      "id": "openai-api",
+      "label": "OpenAI API",
+      "type": "openai-api",
+      "env": {
+        "OPENAI_BASE_URL": "https://api.openai.com/v1",
+        "OPENAI_API_KEY": ""
+      },
+      "models": [
+        {
+          "name": "GPT-5",
+          "id": "gpt-5"
+        },
+        {
+          "name": "GPT-5 mini",
+          "id": "gpt-5-mini"
+        }
+      ]
+    },
+    {
+      "id": "antigravity",
+      "label": "Antigravity CLI (agy)",
+      "type": "agy",
+      "env": {},
+      "models": [
+        {
+          "name": "Gemini 3.8 Flash (High)",
+          "id": "gemini-3.8-flash-high"
+        },
+        {
+          "name": "Gemini 3.8 Flash (Medium)",
+          "id": "gemini-3.8-flash-medium"
+        },
+        {
+          "name": "Gemini 3.8 Flash (Low)",
+          "id": "gemini-3.8-flash-low"
+        }
+      ]
+    },
+    {
+      "id": "pi",
+      "label": "Pi coding agent",
+      "type": "pi",
+      "env": {}
+    },
+    {
+      "id": "codex",
+      "label": "Codex CLI",
+      "type": "codex",
+      "env": {}
+    }
+  ],
+  "launchers": [
+    {
+      "name": "anthropic-opus",
+      "provider": "claude-sub",
+      "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+      "model": "opus"
+    },
+    {
+      "name": "anthropic-fable",
+      "provider": "claude-sub",
+      "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+      "model": "fable"
+    },
+    {
+      "name": "anthropic-sonnet",
+      "provider": "claude-sub",
+      "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+      "model": "sonnet"
+    },
+    {
+      "name": "api-opus",
+      "provider": "claude-api",
+      "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+      "model": "opus"
+    },
+    {
+      "name": "api-sonnet",
+      "provider": "anthropic-api",
+      "model": "claude-sonnet-5"
+    },
+    {
+      "name": "api-haiku",
+      "provider": "anthropic-api",
+      "model": "claude-haiku-4-5-20251001"
+    },
+    {
+      "name": "waterfall-opus",
+      "waterfall": [
+        "anthropic-opus",
+        "api-opus"
+      ]
+    },
+    {
+      "name": "waterfall-fable",
+      "waterfall": [
+        "anthropic-fable"
+      ]
+    },
+    {
+      "name": "gemini-flash",
+      "provider": "antigravity",
+      "cmd": "agy --dangerously-skip-permissions",
+      "model": "gemini-3.8-flash-high"
+    },
+    {
+      "name": "pi",
+      "provider": "pi",
+      "cmd": "pi"
+    },
+    {
+      "name": "codex",
+      "provider": "codex",
+      "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen"
+    }
+  ],
+  "default_launcher": "anthropic-opus",
+  "launcher_roles": {
+    "oneshot_easy": "api-haiku",
+    "oneshot_medium": "api-sonnet",
+    "interactive_medium": "waterfall-opus",
+    "interactive_hard": "waterfall-fable"
+  },
+  "codex": {
+    "cost": {
+      "enabled": true,
+      "custom_rates": false,
+      "input_usd_per_1m": 5,
+      "cached_input_usd_per_1m": 0.5,
+      "output_usd_per_1m": 30
+    },
+    "web_search": "default",
+    "reasoning_summary": "default"
+  },
+  "agy": {
+    "fullscreen": true,
+    "terminal_sandbox": false,
+    "remote_control": true
+  },
+  "google": {
+    "client_id": "",
+    "client_secret": "",
+    "refresh_token": "",
+    "account": ""
+  },
+  "gmail": {
+    "query": "in:inbox newer_than:7d -category:promotions -category:social",
+    "action_items_from": "docs.google.com",
+    "retention_days": 30,
+    "send_delay_minutes": 10,
+    "send_on_timeout": "hold",
+    "agent_reply_suffix": "🤖 Reviewed by {me}"
+  },
+  "slack": {
+    "user_token": "",
+    "bot_token": "",
+    "oauth_broker_url": "",
+    "message_template": "Hi team, can I get a review for <{pr_link}/files|{pr_title}>? Thanks :pray:",
+    "reask_message_template": "Friendly bump on <{pr_link}|{pr_title}>. Thanks :pray:",
+    "ask_review_comment_template": "👀 Asked for review in [{channel_name}]({channel_link})",
+    "self_review_words": [
+      "lgtm",
+      "self-review"
+    ],
+    "pending_work_words": [
+      "pending work"
+    ],
+    "default_channel": "",
+    "channel_overrides": {},
+    "review_workflows": [],
+    "created_task_reply_template": "Created <{jira_link}|{jira_title}> to track.",
+    "agent_post_suffix": "🤖 Reviewed by {me}",
+    "send_delay_minutes": 10,
+    "send_on_timeout": "hold",
+    "pr_comment_suffix": "🤖 Reviewed by {me}",
+    "pr_comment_delay_minutes": 10,
+    "pr_comment_on_timeout": "hold",
+    "activity": {
+      "dm_count": 5,
+      "fetch_days": 7,
+      "retention_days": 10,
+      "exclude_app_dms": true,
+      "usergroup_whitelist": [],
+      "usergroup_blacklist": [],
+      "channels": []
+    }
+  },
+  "slack_conversation": {
+    "inject_only": false,
+    "notification": false,
+    "prompt_template": "Please try to investigate the following:\n\n{slack_conversation}"
+  },
+  "notifications": {
+    "mac_enabled": true,
+    "notification_sound": "system",
+    "nag_enabled": false,
+    "nag_sound": "chime",
+    "nag_quiet_seconds": 30,
+    "nag_delay_seconds": 10,
+    "nag_max_seconds": null,
+    "nag_background_only": false,
+    "push_delay_seconds": 5,
+    "fcm_service_account": "",
+    "categories": {
+      "session_stopped": true,
+      "ask_user_question": true,
+      "session_crashed": true,
+      "pr_merged": true,
+      "ci_failed": false,
+      "auto_start": true,
+      "morning_warm": true,
+      "compacted": true
+    },
+    "category_sounds": {
+      "session_stopped": "default",
+      "ask_user_question": "default",
+      "session_crashed": "default",
+      "pr_merged": "default",
+      "ci_failed": "default",
+      "auto_start": "default",
+      "morning_warm": "default",
+      "compacted": "default",
+      "research_round": "default",
+      "action_items": "default",
+      "oneshot_failing": "default",
+      "extension_setup": "default",
+      "memecho": "default",
+      "extension": "default",
+      "bulk_approved": "default"
+    }
+  },
+  "toasts": {
+    "enabled": true,
+    "position": "bottom-left",
+    "duration_sec": 10,
+    "opacity": 40,
+    "offset_x": 0,
+    "offset_y": 0
+  },
+  "mcp": {
+    "strict": true,
+    "stackboard": true,
+    "servers": [
+      {
+        "id": "grafana",
+        "label": "Grafana",
+        "enabled": false,
+        "transport": "http",
+        "url": "http://127.0.0.1:13543/mcp"
+      },
+      {
+        "id": "playwright",
+        "label": "Playwright",
+        "enabled": false,
+        "transport": "stdio",
+        "command": "npx",
+        "args": [
+          "@playwright/mcp@latest"
+        ]
+      },
+      {
+        "id": "google-docs",
+        "label": "Google Docs",
+        "enabled": false,
+        "transport": "stdio",
+        "command": "npx",
+        "args": [
+          "@a-bonus/google-docs-mcp"
+        ],
+        "env": {
+          "GOOGLE_CLIENT_ID": "",
+          "GOOGLE_CLIENT_SECRET": ""
+        }
+      },
+      {
+        "id": "figma",
+        "label": "Figma",
+        "enabled": false,
+        "transport": "http",
+        "url": "https://mcp.figma.com/mcp"
+      }
+    ]
+  },
+  "skills": {
+    "entries": []
+  },
+  "plugins": {
+    "entries": []
+  },
+  "tools": {
+    "defaults": {}
+  },
+  "disabled_hooks": [],
+  "custom_tabs": [],
+  "nav_placement": {},
+  "extensions": {
+    "disabled": [],
+    "config": {},
+    "setup_done": {},
+    "defaulted": []
+  },
+  "nav_order": [],
+  "nav_bottom": [],
+  "setup": {
+    "preset": null
+  },
+  "sessions": {
+    "columns": 3,
+    "height_pct": 100
+  },
+  "ui": {},
+  "agents": [],
+  "flows": []
+}
