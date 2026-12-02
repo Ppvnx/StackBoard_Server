@@ -12,8 +12,9 @@ package usage
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"net/http"
-	"slices"
+	"os"
 	"sync"
 	"time"
 
@@ -21,6 +22,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
 	"github.com/Ppvnx/StackBoard_Server/internal/claudeplatform"
+	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
@@ -115,6 +117,10 @@ type Service struct {
 
 	mu   sync.Mutex
 	snap *Snapshot
+	// good is each seat's last SUCCESSFUL buckets (by id and alias), persisted at paths.SeatUsage: the
+	// token caches die with the process, and "never read" right after a bounce would point every
+	// waterfall back at a seat that was full a minute ago. Guarded by mu; nil until loaded.
+	good map[string][]Bucket
 
 	seats   seatCaches
 	vendors vendorCaches
@@ -153,9 +159,38 @@ func (s *Service) Refresh(ctx context.Context, force bool) Snapshot {
 	snap.SnapshotAt = &at
 	s.mu.Lock()
 	s.snap = &snap
+	s.rememberSeats(snap.Seats)
 	s.mu.Unlock()
 	s.bus().Emit(bus.UsageChanged, bus.Empty{})
 	return snap
+}
+
+// loadGood reads the persisted readings once. Caller holds mu.
+func (s *Service) loadGood() {
+	if s.good != nil {
+		return
+	}
+	s.good = map[string][]Bucket{}
+	if b, err := os.ReadFile(paths.SeatUsage()); err == nil {
+		_ = json.Unmarshal(b, &s.good)
+	}
+}
+
+// rememberSeats records every seat the snapshot READ (it holds no other kind) and persists them. A seat
+// missing from this snapshot keeps its last reading. Caller holds mu.
+func (s *Service) rememberSeats(seats []Seat) {
+	if len(seats) == 0 {
+		return
+	}
+	s.loadGood()
+	for _, seat := range seats {
+		for _, id := range append([]string{seat.ID}, seat.Aliases...) {
+			s.good[id] = seat.Buckets
+		}
+	}
+	if b, err := json.Marshal(s.good); err == nil {
+		_ = os.WriteFile(paths.SeatUsage(), b, 0o600)
+	}
 }
 
 // view is the slice of settings the snapshot reads.
@@ -221,27 +256,24 @@ func (s *Service) compute(ctx context.Context) Snapshot {
 	return out
 }
 
-// SeatUsage is the reader agents.SetSeatUsage installs: a seat's bucket utilizations from the snapshot;
-// ok=false when the snapshot has not READ that seat — ignorance, never exhaustion.
+// SeatUsage is the reader agents.SetSeatUsage installs: a seat's bucket utilizations from its last good
+// reading (this process or a previous one); ok=false when that seat was NEVER read — ignorance, never
+// exhaustion. A bucket whose window has reset since the reading is empty again, so it is left out.
 func (s *Service) SeatUsage(seatID string) (map[string]float64, bool) {
-	snap := s.Current()
-	if snap == nil {
+	s.mu.Lock()
+	s.loadGood()
+	buckets, ok := s.good[seatID]
+	s.mu.Unlock()
+	if !ok {
 		return nil, false
 	}
-	for _, seat := range snap.Seats {
-		if seat.ID != seatID && !slices.Contains(seat.Aliases, seatID) {
-			continue
-		}
-		if !seat.Available {
-			return nil, false
-		}
-		out := map[string]float64{}
-		for _, b := range seat.Buckets {
+	out := map[string]float64{}
+	for _, b := range buckets {
+		if b.ResetsAt == nil || *b.ResetsAt > now() {
 			out[b.ID] = b.Utilization
 		}
-		return out, true
 	}
-	return nil, false
+	return out, true
 }
 
 // Install makes this snapshot the one waterfall failover reads.

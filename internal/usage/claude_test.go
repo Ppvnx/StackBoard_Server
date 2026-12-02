@@ -100,12 +100,17 @@ func TestSeatBackoffAndStaleGood(t *testing.T) {
 }
 
 func TestRouteShapeAndSeatUsage(t *testing.T) {
+	var failUsage atomic.Bool
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/oauth/profile" {
 			_, _ = w.Write([]byte(`{"account":{"email":"p@example.invalid"}}`))
 			return
 		}
-		_, _ = w.Write([]byte(`{"five_hour":{"utilization":96,"resets_at":"2026-12-05T10:00:00Z"}}`))
+		if failUsage.Load() {
+			w.WriteHeader(http.StatusTooManyRequests)
+			return
+		}
+		_, _ = w.Write([]byte(`{"five_hour":{"utilization":96,"resets_at":"2099-12-05T10:00:00Z"}}`))
 	}))
 	defer srv.Close()
 	AnthropicBase = srv.URL
@@ -165,6 +170,14 @@ func TestRouteShapeAndSeatUsage(t *testing.T) {
 	}
 	if _, ok := s.SeatUsage("default"); ok {
 		t.Fatal("an unread seat is ignorance")
+	}
+	// A bounce (fresh Service, empty caches) whose first read 429s still knows the seat is full — else
+	// every waterfall flips back onto it and each live terminal asks to switch.
+	failUsage.Store(true)
+	s2 := &Service{Settings: st.Get, Bus: b}
+	s2.Refresh(context.Background(), true)
+	if u, ok := s2.SeatUsage("provider:sub"); !ok || u["session"] != 96 {
+		t.Fatal("a restart keeps the last good reading", u, ok)
 	}
 }
 

@@ -178,8 +178,8 @@ func (w *Swapper) MaybeAdoptModelLauncher(runID int64, modelID, modelName string
 	}
 }
 
-// AnnounceWaterfallMoves re-announces (task.changed) every live task whose WATERFALL now resolves
-// elsewhere, so the client raises its launcher-swap overlay. Writes nothing; restarting stays the
+// AnnounceWaterfallMoves re-announces (task.changed) every live task pinned to a WATERFALL, so the
+// client raises — or drops — its launcher-swap overlay. Writes nothing; restarting stays the
 // user's click.
 func (w *Swapper) AnnounceWaterfallMoves() {
 	as := w.agentSettings()
@@ -196,10 +196,9 @@ func (w *Swapper) AnnounceWaterfallMoves() {
 		if t == nil || as.WaterfallMember(launcherPin(t.LauncherName, as)) == nil {
 			continue
 		}
-		resolved, err := as.ResolveInteractiveLauncher(deref(t.LauncherName))
-		if err != nil || (t.LastLaunchedWith != nil && resolved.Name == *t.LastLaunchedWith) {
-			continue
-		}
+		// Both ways: a waterfall resolving BACK onto the running launcher must clear the overlay it
+		// raised, or the client sits on a stale launcher_resolved until some unrelated edit.
+		// ponytail: announces every waterfall run per usage.changed; diff against the last resolution if that gets noisy.
 		w.Bus.Emit(bus.TaskChanged, bus.TaskRef{TaskID: r.TaskID})
 	}
 }

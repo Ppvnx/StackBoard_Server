@@ -80,6 +80,9 @@ func Processes() string { return env("STACKBOARD_PROCESSES", besideDB("processes
 // AuthTokens is auth-tokens.json beside the DB — the tokens a client off this machine must present.
 func AuthTokens() string { return besideDB("auth-tokens.json") }
 
+// SeatUsage is each Claude seat's last good usage reading, kept across restarts for waterfall failover.
+func SeatUsage() string { return besideDB("seat-usage.json") }
+
 // Bin holds the session hardlinks ("StackBoard Sessions"), beside the DB.
 func Bin() string { return besideDB("bin") }
 
