@@ -90,6 +90,21 @@ func (c *cli) staleSupervisors() []ledger.Record {
 	return out
 }
 
+// persistentStale are the stale supervisors that STAYED stale — re-probed every step for the whole
+// window, a pid dropping out the moment it takes the port (its recycle landed).
+func (c *cli) persistentStale(window, step time.Duration) []ledger.Record {
+	stale := c.staleSupervisors()
+	for deadline := time.Now().Add(window); len(stale) > 0 && time.Now().Before(deadline); {
+		sleep(step)
+		again := map[int]bool{}
+		for _, r := range c.staleSupervisors() {
+			again[r.PID] = true
+		}
+		stale = filterRows(stale, func(r ledger.Record) bool { return again[r.PID] })
+	}
+	return stale
+}
+
 // devSupervisorRunning: THIS host runs in dev mode (the restart trigger respawns the same supervisor,
 // so it cannot switch dev → prod; that takes a stop and a fresh start).
 func (c *cli) devSupervisorRunning() bool {
@@ -199,16 +214,7 @@ func (c *cli) cmdStart() {
 	// is believed — a healthy supervisor mid-recycle holds no listener either, and a restart fired into
 	// another's recycle window once reaped the live one. Re-probe until each suspect takes the port or
 	// stays portless past the longest recycle.
-	stale := c.staleSupervisors()
-	for deadline := time.Now().Add(20 * time.Second); len(stale) > 0 && time.Now().Before(deadline); {
-		sleep(2 * time.Second)
-		again := map[int]bool{}
-		for _, r := range c.staleSupervisors() {
-			again[r.PID] = true
-		}
-		stale = filterRows(stale, func(r ledger.Record) bool { return again[r.PID] })
-	}
-	if len(stale) > 0 {
+	if stale := c.persistentStale(20*time.Second, 2*time.Second); len(stale) > 0 {
 		var ids []string
 		for _, r := range stale {
 			ids = append(ids, strconv.Itoa(r.PID))
@@ -249,7 +255,7 @@ func (c *cli) cmdStart() {
 	// Nothing answers, but a dying worker can still hold the socket for a beat.
 	c.waitPortFree(6*time.Second, 4*time.Second)
 
-	exe, err := os.Executable()
+	exe, err := executable()
 	if err != nil {
 		c.fail("cannot find this binary: " + err.Error())
 	}
@@ -313,6 +319,18 @@ func withoutEnv(env, keys []string) []string {
 	return out
 }
 
+// executable is this binary, symlinks resolved (a /usr/local/bin link names the real one).
+func executable() (string, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	if r, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = r
+	}
+	return exe, nil
+}
+
 // portOpen: something accepts a TCP connection on 127.0.0.1:port within a second.
 func portOpen(port int) bool {
 	conn, err := net.DialTimeout("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)), time.Second)
@@ -366,7 +384,7 @@ func (c *cli) startHTTPSProxy(root string) {
 		httpsPort = p
 	}
 	logs := paths.Logs(root)
-	exe, err := os.Executable()
+	exe, err := executable()
 	if err != nil {
 		c.log(c.red("HTTPS proxy did not start: " + err.Error()))
 		return

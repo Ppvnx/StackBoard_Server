@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"math"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -312,6 +313,48 @@ func TestHostRowsAreScopedToThisPort(t *testing.T) {
 	// No listener holds 9555, so the row is a stale candidate — and only a candidate: start re-probes.
 	if got := ours.staleSupervisors(); len(got) != 1 {
 		t.Errorf("stale = %+v", got)
+	}
+}
+
+// Staleness must PERSIST before a supervisor is reaped: one mid-recycle holds no listener either. A
+// row that takes the port during the window drops out; one that stays portless is returned.
+func TestStaleMustPersist(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("STACKBOARD_PROCESSES", dir)
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := ln.Addr().(*net.TCPAddr).Port
+	ln.Close()
+	// Two "supervisors" on our port: a sleeper that never binds, and this test process, which binds the
+	// port a second into the window — a recycle landing.
+	sleeper := exec.Command("sleep", "30")
+	if err := sleeper.Start(); err != nil {
+		t.Skip("no sleep binary:", err)
+	}
+	defer sleeper.Process.Kill()
+	writeRow := func(name string, pid int) {
+		body := `{"kind":"host","pid":` + itoa(pid) + `,"started_at":1,"worker_pid":0,"port":` + itoa(port) + `,"mode":"prod","root":"/x"}`
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeRow("host-1.json", sleeper.Process.Pid)
+	writeRow("host-2.json", os.Getpid())
+	c := newCLI([]string{"--url", "http://127.0.0.1:" + itoa(port)}, nil, nil, nil, func(string) string { return "" })
+	if got := c.staleSupervisors(); len(got) != 2 {
+		t.Fatalf("both are stale at the first probe: %+v", got)
+	}
+	go func() {
+		time.Sleep(time.Second)
+		if l, err := net.Listen("tcp", "127.0.0.1:"+itoa(port)); err == nil {
+			t.Cleanup(func() { l.Close() })
+		}
+	}()
+	got := c.persistentStale(3*time.Second, 500*time.Millisecond)
+	if len(got) != 1 || got[0].PID != sleeper.Process.Pid {
+		t.Errorf("persistently stale = %+v, want only the sleeper", got)
 	}
 }
 
