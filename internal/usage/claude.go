@@ -508,7 +508,7 @@ func (s *Service) claudeSeats(ctx context.Context, st settings.Settings, v view)
 			seenEmails[*r.acct.email] = true
 		}
 	}
-	seenAccounts := map[string]bool{}
+	seenAccounts := map[string]int{} // fingerprint → index in seats
 	var seats []Seat
 	for _, r := range res {
 		if !r.acct.subscribed {
@@ -525,10 +525,19 @@ func (s *Service) claudeSeats(ctx context.Context, st settings.Settings, v view)
 			}
 		}
 		if fp != "" {
-			if seenAccounts[fp] {
+			if i, dup := seenAccounts[fp]; dup {
+				// One account, two tokens: keep one row, but remember the other id — the waterfall
+				// looks a launcher's seat up by it, and a miss reads as "unknown, has budget".
+				kept := &seats[i]
+				if !kept.Available && r.seat.Available { // prefer the token whose read succeeded
+					r.seat.Aliases = append(kept.Aliases, kept.ID)
+					*kept = r.seat
+				} else {
+					kept.Aliases = append(kept.Aliases, r.seat.ID)
+				}
 				continue
 			}
-			seenAccounts[fp] = true
+			seenAccounts[fp] = len(seats)
 		}
 		seats = append(seats, r.seat)
 	}

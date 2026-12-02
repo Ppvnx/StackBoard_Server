@@ -13,6 +13,7 @@ import (
 	"context"
 	"database/sql"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -40,6 +41,9 @@ type Seat struct {
 	Available bool     `json:"available"`
 	Buckets   []Bucket `json:"buckets"`
 	Reason    *string  `json:"reason"`
+	// Aliases are the seat ids collapsed into this one (the same account behind another token), so
+	// waterfall failover reading `provider:<id>` finds the keychain seat it was folded into.
+	Aliases []string `json:"-"`
 }
 
 // Budget is bifrostBudgetSchema.
@@ -225,7 +229,7 @@ func (s *Service) SeatUsage(seatID string) (map[string]float64, bool) {
 		return nil, false
 	}
 	for _, seat := range snap.Seats {
-		if seat.ID != seatID {
+		if seat.ID != seatID && !slices.Contains(seat.Aliases, seatID) {
 			continue
 		}
 		if !seat.Available {

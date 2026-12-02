@@ -147,7 +147,8 @@ func TestRouteShapeAndSeatUsage(t *testing.T) {
 	if changed.Load() != 1 {
 		t.Fatal("a plain read serves the snapshot")
 	}
-	_ = os.WriteFile(p, []byte(`{"providers":[{"id":"sub","label":"Sub","type":"claude-code","env":{"CLAUDE_CODE_OAUTH_TOKEN":"t1"}}]}`), 0o600)
+	// sub2 is the SAME account (one email) behind another token: collapsed into provider:sub's row.
+	_ = os.WriteFile(p, []byte(`{"providers":[{"id":"sub","label":"Sub","type":"claude-code","env":{"CLAUDE_CODE_OAUTH_TOKEN":"t1"}},{"id":"sub2","label":"Sub2","type":"claude-code","env":{"CLAUDE_CODE_OAUTH_TOKEN":"t2"}}]}`), 0o600)
 	time.Sleep(20 * time.Millisecond)
 	m = get("?refresh=1")
 	seats := m["seats"].([]any)
@@ -158,6 +159,9 @@ func TestRouteShapeAndSeatUsage(t *testing.T) {
 	defer agents.SetSeatUsage(nil)
 	if u, ok := s.SeatUsage("provider:sub"); !ok || u["session"] != 96 {
 		t.Fatal(u, ok)
+	}
+	if u, ok := s.SeatUsage("provider:sub2"); !ok || u["session"] != 96 {
+		t.Fatal("a collapsed seat answers for the id folded into it — else the waterfall reads it as unknown", u, ok)
 	}
 	if _, ok := s.SeatUsage("default"); ok {
 		t.Fatal("an unread seat is ignorance")
