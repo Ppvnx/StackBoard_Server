@@ -147,6 +147,37 @@ export function cliCommand() {
   if (TARGET === "go") return [STACKBOARD_BIN];
   return [process.execPath, process.env.STACKBOARD_CLI || path.join(REPO_ROOT, "cli", "stackboard.mjs")];
 }
+/**
+ * How to run the PTY daemon under test, for the files that stand up their own:
+ * [command, ...args]. The TypeScript one is `node scripts/pty-daemon.mjs`; the Go
+ * one is `stackboard pty-daemon`, building the binary first when no booter has
+ * (those files never call startHost). Built to a temp name and renamed, so a
+ * sibling file building at the same moment never runs half a binary.
+ */
+export function daemonCommand() {
+  if (TARGET === "ts") return [process.execPath, path.join(REPO_ROOT, "scripts", "pty-daemon.mjs")];
+  if (!process.env.STACKBOARD_BIN && !fs.existsSync(STACKBOARD_BIN)) {
+    fs.mkdirSync(path.dirname(STACKBOARD_BIN), { recursive: true });
+    const tmp = `${STACKBOARD_BIN}.${process.pid}.tmp`;
+    const r = spawnSync("go", ["build", "-o", tmp, "./cmd/stackboard"], {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+      stdio: ["ignore", "ignore", "pipe"],
+    });
+    if (r.status !== 0) throw new Error(`go build ./cmd/stackboard failed: ${r.error?.message ?? r.stderr}`);
+    fs.renameSync(tmp, STACKBOARD_BIN);
+  }
+  return [STACKBOARD_BIN, "pty-daemon"];
+}
+
+/** lib/paths.mjs `processesDir`: the process ledger beside `env.STACKBOARD_DB`
+ *  (STACKBOARD_PROCESSES wins) — a frozen on-disk location both hosts share. */
+export function processesDir(env = process.env) {
+  if (env.STACKBOARD_PROCESSES) return env.STACKBOARD_PROCESSES;
+  const db = env.STACKBOARD_DB || path.join(os.homedir(), ".stackboard", "db.sqlite");
+  return path.join(path.dirname(db), "processes");
+}
+
 const POLL_MS = 250;
 
 // ── small utilities ───────────────────────────────────────────────────────
@@ -607,6 +638,9 @@ async function attachOrBoot() {
     delete env.STACKBOARD_UPSTREAM;
     delete env.STACKBOARD_LEGACY_ROOT;
     delete env.STACKBOARD_ADDR;
+    // The TS kit validated every 200 against its declared schema, so a 2xx in this suite IS a
+    // schema assertion; the Go host does the same against schema/v2 only when asked to.
+    env.STACKBOARD_VALIDATE_RESPONSES = "1";
   }
 
   // The daemon is started eagerly (rather than lazily by next-server on first
@@ -617,7 +651,8 @@ async function attachOrBoot() {
   if (TARGET === "go") {
     // One binary, three subcommands, standing in for the three scripts below.
     daemon = spawnDetached(STACKBOARD_BIN, ["pty-daemon"], env, logFd);
-    host = spawnDetached(STACKBOARD_BIN, ["serve", "--addr", `127.0.0.1:${PORT}`], env, logFd);
+    // --dev: the TS harness runs the DEV supervisor, so the ledger row says mode "dev".
+    host = spawnDetached(STACKBOARD_BIN, ["serve", "--dev", "--addr", `127.0.0.1:${PORT}`], env, logFd);
     proxy = spawnDetached(STACKBOARD_BIN, ["https-proxy"], proxyEnv, logFd);
   } else {
     daemon = spawnDetached(process.execPath, [path.join(REPO_ROOT, "scripts", "pty-daemon.mjs")], env, logFd);
