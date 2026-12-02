@@ -1,0 +1,1490 @@
+{
+ "normalise": [
+  {
+   "name": "Jane Doe",
+   "suffixes": [],
+   "out": "janedoe"
+  },
+  {
+   "name": "jane.doe@acme.example",
+   "suffixes": [],
+   "out": "janedoe"
+  },
+  {
+   "name": "janedoe-acme",
+   "suffixes": [
+    "-acme"
+   ],
+   "out": "janedoe"
+  },
+  {
+   "name": "Jane-Doe",
+   "suffixes": [],
+   "out": "janedoe"
+  },
+  {
+   "name": null,
+   "suffixes": [],
+   "out": ""
+  },
+  {
+   "name": "acme",
+   "suffixes": [
+    "-acme"
+   ],
+   "out": "acme"
+  },
+  {
+   "name": "ÉLodie Ünal",
+   "suffixes": [],
+   "out": "lodienal"
+  },
+  {
+   "name": "@handle",
+   "suffixes": [],
+   "out": "handle"
+  },
+  {
+   "name": "x@y",
+   "suffixes": [
+    "-y"
+   ],
+   "out": "x"
+  },
+  {
+   "name": "janedoe-ACME",
+   "suffixes": [
+    "-Acme",
+    "-other"
+   ],
+   "out": "janedoe"
+  }
+ ],
+ "merge": [
+  {
+   "records": [
+    {
+     "name": "Janet Doe",
+     "email": "jane.doe@acme.example",
+     "jira_account_id": "j1",
+     "channels": {
+      "jira": 2
+     },
+     "sources": [
+      "jira"
+     ],
+     "last_seen": 5
+    },
+    {
+     "name": "Jane Doe",
+     "email": "jane.doe@acme.example",
+     "slack_id": "U1",
+     "avatar": "a.png",
+     "channels": {
+      "slack": 9
+     },
+     "sources": [
+      "slack"
+     ],
+     "last_seen": 9
+    },
+    {
+     "name": "janedoe-acme",
+     "github_login": "janedoe-acme",
+     "channels": {
+      "github": 4
+     },
+     "sources": [
+      "github"
+     ]
+    }
+   ],
+   "suffixes": [
+    "-acme"
+   ],
+   "out": [
+    {
+     "name": "Janet Doe",
+     "email": "jane.doe@acme.example",
+     "jira_account_id": "j1",
+     "channels": {
+      "jira": 2,
+      "slack": 9,
+      "github": 4
+     },
+     "sources": [
+      "jira",
+      "slack",
+      "github"
+     ],
+     "last_seen": 9,
+     "name_rank": 9,
+     "keys": [
+      "email:jane.doe@acme.example",
+      "jira:j1",
+      "name:janetdoe",
+      "name:janedoe",
+      "slack:U1",
+      "gh:janedoe-acme"
+     ],
+     "slack_id": "U1",
+     "avatar": "a.png",
+     "is_me": false,
+     "team": false,
+     "github_login": "janedoe-acme"
+    }
+   ]
+  },
+  {
+   "records": [
+    {
+     "name": "Eleanor Quill",
+     "email": "nora.quill@x.com",
+     "name_rank": 2,
+     "channels": {
+      "jira": 4
+     }
+    },
+    {
+     "name": "Nora Quill",
+     "slack_id": "U4",
+     "name_rank": 0,
+     "channels": {
+      "slack": 18
+     }
+    }
+   ],
+   "suffixes": [],
+   "out": [
+    {
+     "name": "Nora Quill",
+     "email": "nora.quill@x.com",
+     "name_rank": 0,
+     "channels": {
+      "jira": 4,
+      "slack": 18
+     },
+     "sources": [],
+     "keys": [
+      "email:nora.quill@x.com",
+      "name:eleanorquill",
+      "name:noraquill",
+      "slack:U4"
+     ],
+     "slack_id": "U4",
+     "is_me": false,
+     "team": false,
+     "last_seen": null
+    }
+   ]
+  },
+  {
+   "records": [
+    {
+     "name": "alex.brook",
+     "slack_id": "U7",
+     "name_rank": 0
+    },
+    {
+     "name": "Alexandra Brook",
+     "email": "alex.brook@x.com",
+     "name_rank": 2
+    }
+   ],
+   "suffixes": [],
+   "out": [
+    {
+     "name": "Alexandra Brook",
+     "slack_id": "U7",
+     "name_rank": 2,
+     "channels": {},
+     "sources": [],
+     "keys": [
+      "slack:U7",
+      "name:alexbrook",
+      "email:alex.brook@x.com",
+      "name:alexandrabrook"
+     ],
+     "email": "alex.brook@x.com",
+     "is_me": false,
+     "team": false,
+     "last_seen": null
+    }
+   ]
+  },
+  {
+   "records": [
+    {
+     "name": "ted.marsh",
+     "slack_id": "U9",
+     "channels": {
+      "slack": 3
+     }
+    },
+    {
+     "name": "Ted Marsh",
+     "channels": {
+      "meetings": 7
+     }
+    }
+   ],
+   "suffixes": [],
+   "out": [
+    {
+     "name": "Ted Marsh",
+     "slack_id": "U9",
+     "channels": {
+      "slack": 3,
+      "meetings": 7
+     },
+     "sources": [],
+     "keys": [
+      "slack:U9",
+      "name:tedmarsh"
+     ],
+     "is_me": false,
+     "team": false,
+     "last_seen": null
+    }
+   ]
+  },
+  {
+   "records": [
+    {
+     "name": "Ted Marsh",
+     "slack_id": "U9"
+    },
+    {
+     "name": "ted.marsh",
+     "slack_id": "U9"
+    }
+   ],
+   "suffixes": [],
+   "out": [
+    {
+     "name": "Ted Marsh",
+     "slack_id": "U9",
+     "name_rank": 9,
+     "channels": {},
+     "sources": [],
+     "keys": [
+      "slack:U9",
+      "name:tedmarsh"
+     ],
+     "is_me": false,
+     "team": false,
+     "last_seen": null
+    }
+   ]
+  },
+  {
+   "records": [
+    {
+     "name": "Ivo Lind",
+     "email": "ivo.lind@x.com"
+    },
+    {
+     "name": "Pia Ro Sand",
+     "email": "piaro.sand@x.com"
+    }
+   ],
+   "suffixes": [],
+   "out": [
+    {
+     "name": "Ivo Lind",
+     "email": "ivo.lind@x.com",
+     "name_rank": 9,
+     "channels": {},
+     "sources": [],
+     "keys": [
+      "email:ivo.lind@x.com",
+      "name:ivolind"
+     ]
+    },
+    {
+     "name": "Pia Ro Sand",
+     "email": "piaro.sand@x.com",
+     "name_rank": 9,
+     "channels": {},
+     "sources": [],
+     "keys": [
+      "email:piaro.sand@x.com",
+      "name:piarosand"
+     ]
+    }
+   ]
+  },
+  {
+   "records": [
+    {
+     "name": "Dana Hughes",
+     "email": "dana@x.com"
+    },
+    {
+     "name": "Sam Reyes",
+     "email": "sam@x.com"
+    }
+   ],
+   "suffixes": [],
+   "out": [
+    {
+     "name": "Dana Hughes",
+     "email": "dana@x.com",
+     "name_rank": 9,
+     "channels": {},
+     "sources": [],
+     "keys": [
+      "email:dana@x.com",
+      "name:danahughes",
+      "name:dana"
+     ]
+    },
+    {
+     "name": "Sam Reyes",
+     "email": "sam@x.com",
+     "name_rank": 9,
+     "channels": {},
+     "sources": [],
+     "keys": [
+      "email:sam@x.com",
+      "name:samreyes",
+      "name:sam"
+     ]
+    }
+   ]
+  },
+  {
+   "records": [
+    {
+     "name": "A",
+     "is_me": true,
+     "slack_id": "UME",
+     "github_login": "me-gh",
+     "email": "me@x.com",
+     "jira_account_id": "jme",
+     "sources": [
+      "jira",
+      "slack",
+      "github"
+     ]
+    },
+    {
+     "name": "UZED",
+     "name_rank": 99,
+     "slack_id": "UZED",
+     "team": true,
+     "sources": [
+      "slack"
+     ]
+    },
+    {
+     "name": "Zed Q",
+     "slack_id": "UZED",
+     "name_rank": 0,
+     "channels": {
+      "slack": 2
+     },
+     "last_seen": 7
+    },
+    {
+     "name": "zedq",
+     "github_login": "zedq",
+     "name_rank": 3,
+     "channels": {
+      "github": 1
+     },
+     "last_seen": 3
+    },
+    {
+     "name": "me-gh",
+     "github_login": "me-gh",
+     "name_rank": 3,
+     "channels": {
+      "github": 2
+     }
+    },
+    {
+     "name": "Bo B",
+     "channels": {
+      "meetings": 1
+     },
+     "sources": [
+      "meet"
+     ],
+     "name_rank": 1
+    },
+    {
+     "name": "",
+     "channels": {
+      "meetings": 1
+     }
+    },
+    {
+     "name": "",
+     "channels": {
+      "meetings": 2
+     }
+    }
+   ],
+   "suffixes": [
+    "-acme"
+   ],
+   "out": [
+    {
+     "name": "me-gh",
+     "is_me": true,
+     "slack_id": "UME",
+     "github_login": "me-gh",
+     "email": "me@x.com",
+     "jira_account_id": "jme",
+     "sources": [
+      "jira",
+      "slack",
+      "github"
+     ],
+     "name_rank": 3,
+     "channels": {
+      "github": 2
+     },
+     "keys": [
+      "email:me@x.com",
+      "slack:UME",
+      "gh:me-gh",
+      "jira:jme",
+      "name:a",
+      "name:megh",
+      "name:me"
+     ],
+     "team": false,
+     "last_seen": null
+    },
+    {
+     "name": "Zed Q",
+     "name_rank": 0,
+     "slack_id": "UZED",
+     "team": true,
+     "sources": [
+      "slack"
+     ],
+     "channels": {
+      "slack": 2,
+      "github": 1
+     },
+     "keys": [
+      "slack:UZED",
+      "name:uzed",
+      "name:zedq",
+      "gh:zedq"
+     ],
+     "is_me": false,
+     "last_seen": 7,
+     "github_login": "zedq"
+    },
+    {
+     "name": "Bo B",
+     "channels": {
+      "meetings": 1
+     },
+     "sources": [
+      "meet"
+     ],
+     "name_rank": 1,
+     "keys": [
+      "name:bob"
+     ]
+    },
+    {
+     "name": "",
+     "channels": {
+      "meetings": 1
+     },
+     "name_rank": 9,
+     "sources": [],
+     "keys": []
+    },
+    {
+     "name": "",
+     "channels": {
+      "meetings": 2
+     },
+     "name_rank": 9,
+     "sources": [],
+     "keys": []
+    }
+   ]
+  }
+ ],
+ "score": [
+  {
+   "people": [
+    {
+     "name": "Me",
+     "is_me": true,
+     "channels": {
+      "slack": 1000
+     },
+     "sources": []
+    },
+    {
+     "name": "A",
+     "channels": {
+      "slack": 10,
+      "github": 4
+     },
+     "sources": []
+    },
+    {
+     "name": "B",
+     "channels": {
+      "slack": 5
+     },
+     "sources": []
+    }
+   ],
+   "out": [
+    {
+     "closeness": 40,
+     "close": false,
+     "why": [
+      "1000 Slack threads"
+     ]
+    },
+    {
+     "closeness": 70,
+     "close": true,
+     "why": [
+      "10 Slack threads",
+      "4 pull requests"
+     ]
+    },
+    {
+     "closeness": 20,
+     "close": true,
+     "why": [
+      "5 Slack threads"
+     ]
+    }
+   ]
+  },
+  {
+   "people": [
+    {
+     "name": "C",
+     "channels": {},
+     "sources": []
+    }
+   ],
+   "out": [
+    {
+     "closeness": 0,
+     "close": false,
+     "why": []
+    }
+   ]
+  },
+  {
+   "people": [
+    {
+     "name": "Me",
+     "is_me": true,
+     "channels": {},
+     "sources": []
+    },
+    {
+     "name": "A",
+     "channels": {
+      "slack": 20,
+      "github": 40
+     },
+     "sources": []
+    },
+    {
+     "name": "B",
+     "channels": {
+      "slack": 12
+     },
+     "sources": []
+    },
+    {
+     "name": "alertbot",
+     "channels": {
+      "slack": 348
+     },
+     "sources": []
+    },
+    {
+     "name": "gh",
+     "channels": {
+      "github": 172,
+      "meetings": 1,
+      "jira": 1
+     },
+     "sources": []
+    }
+   ],
+   "out": [
+    {
+     "closeness": 0,
+     "close": false,
+     "why": []
+    },
+    {
+     "closeness": 9,
+     "close": false,
+     "why": [
+      "20 Slack threads",
+      "40 pull requests"
+     ]
+    },
+    {
+     "closeness": 1,
+     "close": false,
+     "why": [
+      "12 Slack threads"
+     ]
+    },
+    {
+     "closeness": 40,
+     "close": true,
+     "why": [
+      "348 Slack threads"
+     ]
+    },
+    {
+     "closeness": 60,
+     "close": true,
+     "why": [
+      "172 pull requests",
+      "1 meeting",
+      "1 shared epic"
+     ]
+    }
+   ]
+  },
+  {
+   "people": [
+    {
+     "name": "X",
+     "channels": {
+      "slack": 1,
+      "jira": 0
+     }
+    },
+    {
+     "name": "Y",
+     "channels": {
+      "slack": 3,
+      "meetings": 2,
+      "jira": 1
+     }
+    }
+   ],
+   "out": [
+    {
+     "closeness": 13,
+     "close": false,
+     "why": [
+      "1 Slack thread"
+     ]
+    },
+    {
+     "closeness": 70,
+     "close": true,
+     "why": [
+      "3 Slack threads",
+      "2 meetings",
+      "1 shared epic"
+     ]
+    }
+   ]
+  }
+ ],
+ "load": [
+  [
+   0,
+   "free"
+  ],
+  [
+   1,
+   "light"
+  ],
+  [
+   2,
+   "light"
+  ],
+  [
+   3,
+   "steady"
+  ],
+  [
+   5,
+   "steady"
+  ],
+  [
+   6,
+   "busy"
+  ],
+  [
+   9,
+   "busy"
+  ],
+  [
+   10,
+   "heavy"
+  ],
+  [
+   -1,
+   "free"
+  ]
+ ],
+ "rollup": [
+  {
+   "tickets": [
+    {
+     "key": "ABC-1",
+     "title": "a",
+     "parent_key": "ABC-100",
+     "updated_at": 10
+    },
+    {
+     "key": "ABC-2",
+     "title": "b",
+     "parent_key": "ABC-100",
+     "updated_at": 30
+    },
+    {
+     "key": "ABC-3",
+     "title": "standalone",
+     "parent_key": null,
+     "updated_at": 20
+    },
+    {
+     "key": "ABC-4",
+     "title": "c",
+     "parent_key": "ABC-404",
+     "updated_at": 30
+    },
+    {
+     "key": "ABC-5",
+     "title": "d",
+     "parent_key": null,
+     "updated_at": 5
+    },
+    {
+     "key": "ABC-6",
+     "title": "e",
+     "parent_key": null,
+     "updated_at": 1
+    }
+   ],
+   "epics": [
+    [
+     "ABC-100",
+     "The migration"
+    ]
+   ],
+   "limit": 4,
+   "out": [
+    {
+     "key": "ABC-100",
+     "title": "The migration",
+     "is_epic": true,
+     "count": 2,
+     "updated_at": 30
+    },
+    {
+     "key": "ABC-404",
+     "title": "c",
+     "is_epic": true,
+     "count": 1,
+     "updated_at": 30
+    },
+    {
+     "key": "ABC-3",
+     "title": "standalone",
+     "is_epic": false,
+     "count": 1,
+     "updated_at": 20
+    },
+    {
+     "key": "ABC-5",
+     "title": "d",
+     "is_epic": false,
+     "count": 1,
+     "updated_at": 5
+    }
+   ]
+  },
+  {
+   "tickets": [
+    {
+     "key": "A",
+     "title": "t",
+     "parent_key": null,
+     "updated_at": 1
+    }
+   ],
+   "epics": [],
+   "limit": 0,
+   "out": []
+  }
+ ],
+ "tiers": [
+  {
+   "id": "dana",
+   "in_sprint": true,
+   "cfg": {
+    "individual": [],
+    "grouped": []
+   },
+   "out": "individual"
+  },
+  {
+   "id": "sam",
+   "in_sprint": false,
+   "cfg": {
+    "individual": [],
+    "grouped": []
+   },
+   "out": "group"
+  },
+  {
+   "id": "sam",
+   "in_sprint": false,
+   "cfg": {
+    "individual": [
+     "sam"
+    ],
+    "grouped": []
+   },
+   "out": "individual"
+  },
+  {
+   "id": "dana",
+   "in_sprint": true,
+   "cfg": {
+    "individual": [],
+    "grouped": [
+     "dana"
+    ]
+   },
+   "out": "group"
+  },
+  {
+   "id": "dana",
+   "in_sprint": true,
+   "cfg": {
+    "individual": [
+     "dana"
+    ],
+    "grouped": [
+     "dana"
+    ]
+   },
+   "out": "group"
+  },
+  {
+   "id": "dana",
+   "in_sprint": true,
+   "cfg": null,
+   "out": "individual"
+  }
+ ],
+ "budget": [
+  {
+   "tier": "group",
+   "items": [
+    {
+     "kind": "meeting",
+     "where": "Standup 0",
+     "who": null,
+     "text": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x ",
+     "link": null,
+     "at": 0
+    },
+    {
+     "kind": "meeting",
+     "where": "Standup 1",
+     "who": null,
+     "text": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x ",
+     "link": null,
+     "at": 1
+    },
+    {
+     "kind": "meeting",
+     "where": "Standup 2",
+     "who": null,
+     "text": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x ",
+     "link": null,
+     "at": 2
+    },
+    {
+     "kind": "meeting",
+     "where": "Standup 3",
+     "who": null,
+     "text": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x ",
+     "link": null,
+     "at": 3
+    },
+    {
+     "kind": "meeting",
+     "where": "Standup 4",
+     "who": null,
+     "text": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x ",
+     "link": null,
+     "at": 4
+    },
+    {
+     "kind": "ticket",
+     "where": "PEO-1",
+     "who": null,
+     "text": "  Checkout\n\nretries  ",
+     "link": null,
+     "at": 3
+    },
+    {
+     "kind": "ticket",
+     "where": "PEO-2",
+     "who": null,
+     "text": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+     "link": null,
+     "at": null
+    },
+    {
+     "kind": "slack",
+     "where": "#c",
+     "who": null,
+     "text": "a\tb",
+     "link": null,
+     "at": 3
+    },
+    {
+     "kind": "pr",
+     "where": "acme/w#1",
+     "who": null,
+     "text": "Opened",
+     "link": null,
+     "at": 2
+    },
+    {
+     "kind": "email",
+     "where": "Re: x",
+     "who": null,
+     "text": "hello",
+     "link": null,
+     "at": 9
+    },
+    {
+     "kind": "other",
+     "where": "?",
+     "who": null,
+     "text": "q",
+     "link": null,
+     "at": 4
+    }
+   ],
+   "out": [
+    {
+     "kind": "email",
+     "where": "Re: x",
+     "who": null,
+     "text": "hello",
+     "link": null,
+     "at": 9,
+     "ref": "E1"
+    },
+    {
+     "kind": "meeting",
+     "where": "Standup 4",
+     "who": null,
+     "text": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x…",
+     "link": null,
+     "at": 4,
+     "ref": "M1"
+    },
+    {
+     "kind": "other",
+     "where": "?",
+     "who": null,
+     "text": "q",
+     "link": null,
+     "at": 4,
+     "ref": "X1"
+    },
+    {
+     "kind": "meeting",
+     "where": "Standup 3",
+     "who": null,
+     "text": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x…",
+     "link": null,
+     "at": 3,
+     "ref": "M2"
+    },
+    {
+     "kind": "ticket",
+     "where": "PEO-1",
+     "who": null,
+     "text": "Checkout retries",
+     "link": null,
+     "at": 3,
+     "ref": "J1"
+    },
+    {
+     "kind": "slack",
+     "where": "#c",
+     "who": null,
+     "text": "a b",
+     "link": null,
+     "at": 3,
+     "ref": "S1"
+    },
+    {
+     "kind": "pr",
+     "where": "acme/w#1",
+     "who": null,
+     "text": "Opened",
+     "link": null,
+     "at": 2,
+     "ref": "G1"
+    },
+    {
+     "kind": "ticket",
+     "where": "PEO-2",
+     "who": null,
+     "text": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé…",
+     "link": null,
+     "at": null,
+     "ref": "J2"
+    }
+   ]
+  },
+  {
+   "tier": "individual",
+   "items": [
+    {
+     "kind": "meeting",
+     "where": "Standup 0",
+     "who": null,
+     "text": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x ",
+     "link": null,
+     "at": 0
+    },
+    {
+     "kind": "meeting",
+     "where": "Standup 1",
+     "who": null,
+     "text": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x ",
+     "link": null,
+     "at": 1
+    },
+    {
+     "kind": "meeting",
+     "where": "Standup 2",
+     "who": null,
+     "text": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x ",
+     "link": null,
+     "at": 2
+    },
+    {
+     "kind": "meeting",
+     "where": "Standup 3",
+     "who": null,
+     "text": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x ",
+     "link": null,
+     "at": 3
+    },
+    {
+     "kind": "meeting",
+     "where": "Standup 4",
+     "who": null,
+     "text": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x ",
+     "link": null,
+     "at": 4
+    },
+    {
+     "kind": "ticket",
+     "where": "PEO-1",
+     "who": null,
+     "text": "  Checkout\n\nretries  ",
+     "link": null,
+     "at": 3
+    },
+    {
+     "kind": "ticket",
+     "where": "PEO-2",
+     "who": null,
+     "text": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+     "link": null,
+     "at": null
+    },
+    {
+     "kind": "slack",
+     "where": "#c",
+     "who": null,
+     "text": "a\tb",
+     "link": null,
+     "at": 3
+    },
+    {
+     "kind": "pr",
+     "where": "acme/w#1",
+     "who": null,
+     "text": "Opened",
+     "link": null,
+     "at": 2
+    },
+    {
+     "kind": "email",
+     "where": "Re: x",
+     "who": null,
+     "text": "hello",
+     "link": null,
+     "at": 9
+    },
+    {
+     "kind": "other",
+     "where": "?",
+     "who": null,
+     "text": "q",
+     "link": null,
+     "at": 4
+    }
+   ],
+   "out": [
+    {
+     "kind": "email",
+     "where": "Re: x",
+     "who": null,
+     "text": "hello",
+     "link": null,
+     "at": 9,
+     "ref": "E1"
+    },
+    {
+     "kind": "meeting",
+     "where": "Standup 4",
+     "who": null,
+     "text": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x…",
+     "link": null,
+     "at": 4,
+     "ref": "M1"
+    },
+    {
+     "kind": "other",
+     "where": "?",
+     "who": null,
+     "text": "q",
+     "link": null,
+     "at": 4,
+     "ref": "X1"
+    },
+    {
+     "kind": "meeting",
+     "where": "Standup 3",
+     "who": null,
+     "text": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x…",
+     "link": null,
+     "at": 3,
+     "ref": "M2"
+    },
+    {
+     "kind": "ticket",
+     "where": "PEO-1",
+     "who": null,
+     "text": "Checkout retries",
+     "link": null,
+     "at": 3,
+     "ref": "J1"
+    },
+    {
+     "kind": "slack",
+     "where": "#c",
+     "who": null,
+     "text": "a b",
+     "link": null,
+     "at": 3,
+     "ref": "S1"
+    },
+    {
+     "kind": "meeting",
+     "where": "Standup 2",
+     "who": null,
+     "text": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x…",
+     "link": null,
+     "at": 2,
+     "ref": "M3"
+    },
+    {
+     "kind": "pr",
+     "where": "acme/w#1",
+     "who": null,
+     "text": "Opened",
+     "link": null,
+     "at": 2,
+     "ref": "G1"
+    },
+    {
+     "kind": "meeting",
+     "where": "Standup 1",
+     "who": null,
+     "text": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x…",
+     "link": null,
+     "at": 1,
+     "ref": "M4"
+    },
+    {
+     "kind": "meeting",
+     "where": "Standup 0",
+     "who": null,
+     "text": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x…",
+     "link": null,
+     "at": 0,
+     "ref": "M5"
+    },
+    {
+     "kind": "ticket",
+     "where": "PEO-2",
+     "who": null,
+     "text": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé…",
+     "link": null,
+     "at": null,
+     "ref": "J2"
+    }
+   ]
+  }
+ ],
+ "hash": [
+  {
+   "items": [
+    {
+     "kind": "ticket",
+     "where": "PEO-1",
+     "who": null,
+     "text": "Checkout retries",
+     "link": null,
+     "at": 1
+    }
+   ],
+   "out": "80a2ff165f1a325d1b25f4dbfedd282de1b19938"
+  },
+  {
+   "items": [],
+   "out": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+  },
+  {
+   "items": [
+    {
+     "kind": "slack",
+     "where": "a|#b",
+     "who": null,
+     "text": "ü 🤖",
+     "link": null,
+     "at": 1
+    },
+    {
+     "kind": "pr",
+     "where": "x",
+     "who": null,
+     "text": "y",
+     "link": null,
+     "at": 2
+    }
+   ],
+   "out": "b96f507ca654285f6728fd6e736481085e3c8749"
+  }
+ ],
+ "render": {
+  "people": [
+   {
+    "tag": "P1",
+    "name": "Dana Li",
+    "items": [
+     {
+      "kind": "ticket",
+      "where": "PEO-1",
+      "who": null,
+      "text": "Checkout retries",
+      "link": null,
+      "at": 1795132800000,
+      "ref": "J1"
+     },
+     {
+      "kind": "slack",
+      "where": "#pay",
+      "who": null,
+      "text": "backoff is in",
+      "link": null,
+      "at": 0,
+      "ref": "S1"
+     }
+    ]
+   },
+   {
+    "tag": "P2",
+    "name": "Sam Wu",
+    "items": [
+     {
+      "kind": "pr",
+      "where": "acme/web#4",
+      "who": null,
+      "text": "Opened: tax rounding",
+      "link": null,
+      "at": 1767394800000,
+      "ref": "G1"
+     }
+    ]
+   }
+  ],
+  "out": "## P1 — Dana Li\n[J1] ticket · PEO-1 · 2026-11-20 · Checkout retries\n[S1] slack · #pay · undated · backoff is in\n\n## P2 — Sam Wu\n[G1] pr · acme/web#4 · 2026-01-02 · Opened: tax rounding"
+ },
+ "parse": [
+  {
+   "text": "{\"p\":\"P1\",\"headline\":\"On checkout retries\",\"items\":[{\"title\":\"Checkout retries\",\"summary\":\"Adding backoff.\",\"refs\":[\"J1\",\"S1\",\"S9\",\"J1\"]},{\"title\":\"Invented\",\"summary\":\"x\",\"refs\":[\"J7\"]},{\"title\":\"No receipts\",\"summary\":\"Nothing cited.\"}]}\n{\"p\":\"P2\",\"headline\":\"Tax rounding\",\"items\":[{\"title\":\"Tax rounding\",\"summary\":\"A fix.\",\"refs\":[\"J1\"]}]}\n{\"p\":\"P9\",\"headline\":\"Nobody asked\",\"items\":[{\"title\":\"x\",\"summary\":\"y\",\"refs\":[\"J1\"]}]}",
+   "max": 5,
+   "out": [
+    [
+     "P1",
+     {
+      "headline": "On checkout retries",
+      "items": [
+       {
+        "title": "Checkout retries",
+        "summary": "Adding backoff.",
+        "refs": [
+         "J1",
+         "S1"
+        ]
+       }
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "text": "{\"p\":\"P1\",\"headline\":\"On checkout retries\",\"items\":[{\"title\":\"Checkout retries\",\"summary\":\"Adding backoff.\",\"refs\":[\"J1\",\"S1\",\"S9\",\"J1\"]},{\"title\":\"Invented\",\"summary\":\"x\",\"refs\":[\"J7\"]},{\"title\":\"No receipts\",\"summary\":\"Nothing cited.\"}]}\n{\"p\":\"P2\",\"headline\":\"Tax rounding\",\"items\":[{\"title\":\"Tax rounding\",\"summary\":\"A fix.\",\"refs\":[\"J1\"]}]}\n{\"p\":\"P9\",\"headline\":\"Nobody asked\",\"items\":[{\"title\":\"x\",\"summary\":\"y\",\"refs\":[\"J1\"]}]}",
+   "max": 2,
+   "out": [
+    [
+     "P1",
+     {
+      "headline": "On checkout retries",
+      "items": [
+       {
+        "title": "Checkout retries",
+        "summary": "Adding backoff.",
+        "refs": [
+         "J1",
+         "S1"
+        ]
+       }
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "text": "```json\n{\"p\":\"P1\",\"headline\":\"On checkout\",\"items\":[{\"title\":\"Retries\",\"summary\":\"s\",\"refs\":[\"J1\"]}]}\n{\"p\":\"P2\",\"headline\":\"Tax rou",
+   "max": 5,
+   "out": [
+    [
+     "P1",
+     {
+      "headline": "On checkout",
+      "items": [
+       {
+        "title": "Retries",
+        "summary": "s",
+        "refs": [
+         "J1"
+        ]
+       }
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "text": "```json\n{\"p\":\"P1\",\"headline\":\"On checkout\",\"items\":[{\"title\":\"Retries\",\"summary\":\"s\",\"refs\":[\"J1\"]}]}\n{\"p\":\"P2\",\"headline\":\"Tax rou",
+   "max": 2,
+   "out": [
+    [
+     "P1",
+     {
+      "headline": "On checkout",
+      "items": [
+       {
+        "title": "Retries",
+        "summary": "s",
+        "refs": [
+         "J1"
+        ]
+       }
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "text": "the model apologised instead",
+   "max": 5,
+   "out": []
+  },
+  {
+   "text": "the model apologised instead",
+   "max": 2,
+   "out": []
+  },
+  {
+   "text": "x {\"p\":\"P1\",\"headline\":\"  hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh  \",\"items\":[{\"title\":\"tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"summary\":null,\"refs\":[\"J1\"]},{\"title\":\"   \",\"refs\":[\"S1\"]},{\"title\":\"b\",\"summary\":42,\"refs\":[\"S1\"]}]},\n{\"p\":\"P1\",\"headline\":\"later wins\",\"items\":[{\"title\":\"c\",\"summary\":\"\",\"refs\":[\"S1\"]}]}",
+   "max": 5,
+   "out": [
+    [
+     "P1",
+     {
+      "headline": "later wins",
+      "items": [
+       {
+        "title": "c",
+        "summary": "",
+        "refs": [
+         "S1"
+        ]
+       }
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "text": "x {\"p\":\"P1\",\"headline\":\"  hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh  \",\"items\":[{\"title\":\"tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"summary\":null,\"refs\":[\"J1\"]},{\"title\":\"   \",\"refs\":[\"S1\"]},{\"title\":\"b\",\"summary\":42,\"refs\":[\"S1\"]}]},\n{\"p\":\"P1\",\"headline\":\"later wins\",\"items\":[{\"title\":\"c\",\"summary\":\"\",\"refs\":[\"S1\"]}]}",
+   "max": 2,
+   "out": [
+    [
+     "P1",
+     {
+      "headline": "later wins",
+      "items": [
+       {
+        "title": "c",
+        "summary": "",
+        "refs": [
+         "S1"
+        ]
+       }
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "text": "{\"p\":\"P2\",\"headline\":\"   \",\"items\":[{\"title\":\"a\",\"refs\":[\"G1\"]}]}\n{\"p\":\"P2\",\"headline\":\"h\",\"items\":\"nope\"}\n{\"p\":2,\"headline\":\"h\",\"items\":[]}",
+   "max": 5,
+   "out": []
+  },
+  {
+   "text": "{\"p\":\"P2\",\"headline\":\"   \",\"items\":[{\"title\":\"a\",\"refs\":[\"G1\"]}]}\n{\"p\":\"P2\",\"headline\":\"h\",\"items\":\"nope\"}\n{\"p\":2,\"headline\":\"h\",\"items\":[]}",
+   "max": 2,
+   "out": []
+  }
+ ]
+}
