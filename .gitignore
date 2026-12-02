@@ -5,3 +5,6 @@
 # What a host materialises beside its binary (internal/assets) when built into the checkout root.
 /hooks/
 /lib/
+# A checkout host's writable dirs (paths.Logs / paths.Certs): the LAN key lives in certs/.
+/logs/
+/certs/
