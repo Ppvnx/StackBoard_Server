@@ -483,8 +483,7 @@ func (s *Service) callingTask(ctx context.Context, r *http.Request, bodyCwd *str
 			t, _ := s.Tasks.Get(ctx, rr.TaskID)
 			return t
 		}
-		return nil
-	}
+	} // an unknown run falls through to the cwd, as TS does
 	cwd := r.URL.Query().Get("cwd")
 	if bodyCwd != nil {
 		cwd = *bodyCwd
