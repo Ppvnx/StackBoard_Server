@@ -24,14 +24,14 @@ func TestReadPrefersPrivateSAN(t *testing.T) {
 	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	tmpl := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "x"},
 		NotBefore: time.Now(), NotAfter: time.Now().Add(time.Hour),
-		IPAddresses: []net.IP{net.ParseIP("127.0.0.1"), net.ParseIP("203.0.113.5"), net.ParseIP("192.168.7.9")}}
+		IPAddresses: []net.IP{net.ParseIP("127.0.0.1"), net.ParseIP("203.0.113.5"), net.ParseIP("10.11.12.13")}}
 	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
 	if err != nil {
 		t.Fatal(err)
 	}
 	_ = os.WriteFile(p.Leaf, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0o644)
 	got := p.Read(8443, 8442)
-	if *got.IP != "192.168.7.9" || *got.AppURL != "https://192.168.7.9:8443" || *got.CertURL != "http://192.168.7.9:8442/api/lan-https/cert" || !got.RootCAReady {
+	if *got.IP != "10.11.12.13" || *got.AppURL != "https://10.11.12.13:8443" || *got.CertURL != "http://10.11.12.13:8442/api/lan-https/cert" || !got.RootCAReady {
 		t.Fatalf("%+v", got)
 	}
 	if _, name, _ := p.TrustAnchor(); name != "stackboard-lan.crt" {
