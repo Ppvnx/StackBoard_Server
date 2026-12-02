@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/http/httptest"
 	"net/http/httputil"
 	"net/url"
 
@@ -127,10 +128,31 @@ func New(cfg Config) (http.Handler, error) {
 
 	served := contract.Handler(mux, selfChecked...)
 	return auth.Gate(tokens, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if _, pattern := mux.Handler(r); pattern != "" && !(cfg.Upstream != "" && upstreamOwned[pattern]) {
+		h, pattern := mux.Handler(r)
+		if pattern != "" && !(cfg.Upstream != "" && upstreamOwned[pattern]) {
 			served.ServeHTTP(w, r)
 			return
 		}
+		if cfg.Upstream == "" {
+			if allow := methodNotAllowed(h, r); allow != "" {
+				// A path Go serves, in a method it does not: Next's 405 (no body), plus the Allow it omits.
+				w.Header().Set("Allow", allow)
+				w.WriteHeader(http.StatusMethodNotAllowed)
+				return
+			}
+		}
 		fwd.ServeHTTP(w, r)
 	})), nil
+}
+
+// methodNotAllowed is the Allow list when the mux matched r's path but no pattern takes its method,
+// else "". h is what mux.Handler returned with no pattern: the mux's own 404 or 405 writer, which has
+// no side effect, so running it into a recorder is how the two are told apart.
+func methodNotAllowed(h http.Handler, r *http.Request) string {
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, r)
+	if rec.Code != http.StatusMethodNotAllowed {
+		return ""
+	}
+	return rec.Header().Get("Allow")
 }
