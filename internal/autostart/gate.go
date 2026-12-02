@@ -54,7 +54,11 @@ func (a *AutoStart) IsAutoStartBusy(taskID int64) bool {
 	if runID == 0 {
 		return false
 	}
-	if a.working(runID) {
+	// Parked on a live background task is NOT mid-turn: that Stop holds the run "working" on purpose
+	// and a Workflow's agents keep refreshing it, so without this the bg-task nudge (and every rule)
+	// read a session waiting at its prompt as busy for the workflow's whole life. Wake already sends
+	// in this state.
+	if a.working(runID) && (a.d.Queue == nil || !a.d.Queue.ParkedOnBgTask(runID)) {
 		return true
 	}
 	run, err := a.d.Runs.Get(runID)

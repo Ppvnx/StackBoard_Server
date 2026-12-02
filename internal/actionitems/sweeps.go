@@ -84,7 +84,9 @@ func (s *Service) SweepReviewedPrItems(ctx context.Context) int {
 // SweepStuckBackgroundTaskItems is builtin:session-sweep's stuck-background-task half: a card in a
 // working column whose session has waited on background work past settings.stuck_bg_task.minutes
 // gets ONE `other` item per card per wait (ref `<task>:bg:<bg_wait_since>`) plus a notification
-// folded into it; a pending one whose wait is over closes itself as dismissed.
+// folded into it; a dismissed one comes back (a new row, a new notification) once the same wait has
+// run another `minutes` past its dismissal; a pending one whose wait is over closes itself as
+// dismissed.
 func (s *Service) SweepStuckBackgroundTaskItems(ctx context.Context, logf func(string)) error {
 	minutes := 30.0
 	if s.Settings != nil {
@@ -146,8 +148,19 @@ func (s *Service) SweepStuckBackgroundTaskItems(ctx context.Context, logf func(s
 		list := byTask[taskID]
 		st := list[0] // the oldest
 		ref := refOf(st)
-		if s.HasProposalsFor(ctx, "session", ref) {
-			continue
+		// Still pending, or resolved under `minutes` ago: wait. A dismissed item comes back once the
+		// same wait has run another `minutes` past it.
+		var status string
+		var resolvedAt *int64
+		if s.DB.QueryRowContext(ctx, `SELECT status, resolved_at FROM action_item WHERE source = 'session' AND source_ref = ? ORDER BY id DESC LIMIT 1`,
+			ref).Scan(&status, &resolvedAt) == nil {
+			var at int64
+			if resolvedAt != nil {
+				at = *resolvedAt
+			}
+			if status == "pending" || float64(minsSince(at)) < minutes {
+				continue
+			}
 		}
 		mins := minsSince(st.waitSince)
 		what := make([]string, len(list))

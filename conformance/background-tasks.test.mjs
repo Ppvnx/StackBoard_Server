@@ -466,4 +466,11 @@ describe("bg-task-check nudge", () => {
     assert.match(sweep, /parkedOnBgTask\(runId\) \? ptyManager\.getBufferState\(runId\)\.inputLocked : isFenced\(runId\)/);
     assert.doesNotMatch(sweep.slice(0, sweep.indexOf("void wake(")), /if \(isFenced\(runId\)\) continue;/);
   });
+
+  // The sweep then asks isAutoStartBusy, whose working check had no carve-out:
+  // SB-413 parked 40m on a Workflow, never nudged.
+  it("is not read as busy by the Auto Start gate either", () => {
+    const src = fs.readFileSync(new URL("../lib/auto_start_gate.ts", import.meta.url), "utf8");
+    assert.match(src, /workingRunIds\(\)\.includes\(runId\) && !parkedOnBgTask\(runId\)\) return true;/);
+  });
 });
