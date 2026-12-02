@@ -18,7 +18,8 @@ import (
 )
 
 // The goldens are the TS server's own answers (mcp-servers/agent-state/server.mjs run under node
-// against a stub host): tools/list per session config, and every tool's request + result.
+// against a stub host): tools/list per session config, and every tool's request + result. One scrub
+// applies to them and to tools.json alike: mark_obsolete's example ticket key reads ABC-1234.
 
 const testCwd = "/tmp/sb test/cwd" // a space and slashes: the query encoding is exercised
 

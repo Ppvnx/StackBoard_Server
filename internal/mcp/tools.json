@@ -104,7 +104,7 @@
     "reason": {
      "type": "string",
      "minLength": 1,
-     "description": "Short, concrete reason for the state change, e.g. 'superseded by IVY-1234' or 'requirement dropped per product decision'."
+     "description": "Short, concrete reason for the state change, e.g. 'superseded by ABC-1234' or 'requirement dropped per product decision'."
     }
    },
    "required": [
