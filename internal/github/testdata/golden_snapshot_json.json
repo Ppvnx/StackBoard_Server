@@ -1,0 +1,218 @@
+[
+ {
+  "kind": "reviews",
+  "value": [
+   {
+    "author": null,
+    "state": null,
+    "body": "plain",
+    "submittedAt": null
+   },
+   {
+    "author": {
+     "login": "user1",
+     "__typename": "User"
+    },
+    "state": "COMMENTED",
+    "body": "",
+    "submittedAt": "2026-10-02T10:00:00Z"
+   },
+   {
+    "author": {
+     "login": "user2",
+     "__typename": "Bot"
+    },
+    "state": "COMMENTED",
+    "body": "<b>&amp;</b> \"quoted\" \\ back",
+    "submittedAt": "2026-10-03T10:00:00Z"
+   },
+   {
+    "author": null,
+    "state": "COMMENTED",
+    "body": "line\nbreak\r\ttab\b\f",
+    "submittedAt": "2026-10-04T10:00:00Z"
+   },
+   {
+    "author": {
+     "login": "user4",
+     "__typename": "Bot"
+    },
+    "state": null,
+    "body": "\u0001\u001f",
+    "submittedAt": "2026-10-05T10:00:00Z"
+   },
+   {
+    "author": {
+     "login": "user5",
+     "__typename": "User"
+    },
+    "state": "COMMENTED",
+    "body": "emoji 🤖 and CJK 漢字",
+    "submittedAt": null
+   },
+   {
+    "author": null,
+    "state": "COMMENTED",
+    "body": "sep par ",
+    "submittedAt": "2026-10-07T10:00:00Z"
+   },
+   {
+    "author": {
+     "login": "user7",
+     "__typename": "User"
+    },
+    "state": "COMMENTED",
+    "body": "zwj‍ nbsp ",
+    "submittedAt": "2026-10-08T10:00:00Z"
+   },
+   {
+    "author": {
+     "login": "user8",
+     "__typename": "Bot"
+    },
+    "state": null,
+    "body": "a/b",
+    "submittedAt": "2026-10-09T10:00:00Z"
+   },
+   {
+    "author": null,
+    "state": "COMMENTED",
+    "body": "@user ```suggestion\nx\n```",
+    "submittedAt": "2026-10-01T10:00:00Z"
+   }
+  ],
+  "json": "[{\"author\":null,\"state\":null,\"body\":\"plain\",\"submittedAt\":null},{\"author\":{\"login\":\"user1\",\"__typename\":\"User\"},\"state\":\"COMMENTED\",\"body\":\"\",\"submittedAt\":\"2026-10-02T10:00:00Z\"},{\"author\":{\"login\":\"user2\",\"__typename\":\"Bot\"},\"state\":\"COMMENTED\",\"body\":\"<b>&amp;</b> \\\"quoted\\\" \\\\ back\",\"submittedAt\":\"2026-10-03T10:00:00Z\"},{\"author\":null,\"state\":\"COMMENTED\",\"body\":\"line\\nbreak\\r\\ttab\\b\\f\",\"submittedAt\":\"2026-10-04T10:00:00Z\"},{\"author\":{\"login\":\"user4\",\"__typename\":\"Bot\"},\"state\":null,\"body\":\"\\u0001\\u001f\",\"submittedAt\":\"2026-10-05T10:00:00Z\"},{\"author\":{\"login\":\"user5\",\"__typename\":\"User\"},\"state\":\"COMMENTED\",\"body\":\"emoji 🤖 and CJK 漢字\",\"submittedAt\":null},{\"author\":null,\"state\":\"COMMENTED\",\"body\":\"sep par \",\"submittedAt\":\"2026-10-07T10:00:00Z\"},{\"author\":{\"login\":\"user7\",\"__typename\":\"User\"},\"state\":\"COMMENTED\",\"body\":\"zwj‍ nbsp \",\"submittedAt\":\"2026-10-08T10:00:00Z\"},{\"author\":{\"login\":\"user8\",\"__typename\":\"Bot\"},\"state\":null,\"body\":\"a/b\",\"submittedAt\":\"2026-10-09T10:00:00Z\"},{\"author\":null,\"state\":\"COMMENTED\",\"body\":\"@user ```suggestion\\nx\\n```\",\"submittedAt\":\"2026-10-01T10:00:00Z\"}]"
+ },
+ {
+  "kind": "comments",
+  "value": [
+   {
+    "author": {
+     "login": "c0"
+    },
+    "body": null,
+    "createdAt": "2026-10-22T10:00:00Z"
+   },
+   {
+    "author": {
+     "login": "c1",
+     "__typename": "User"
+    },
+    "body": "",
+    "createdAt": "2026-10-22T10:00:00Z"
+   },
+   {
+    "author": {
+     "login": "c2"
+    },
+    "body": "<b>&amp;</b> \"quoted\" \\ back",
+    "createdAt": "2026-10-22T10:00:00Z"
+   },
+   {
+    "author": {
+     "login": "c3",
+     "__typename": "User"
+    },
+    "body": "line\nbreak\r\ttab\b\f",
+    "createdAt": "2026-10-22T10:00:00Z"
+   },
+   {
+    "author": {
+     "login": "c4"
+    },
+    "body": null,
+    "createdAt": "2026-10-22T10:00:00Z"
+   },
+   {
+    "author": {
+     "login": "c5",
+     "__typename": "User"
+    },
+    "body": "emoji 🤖 and CJK 漢字",
+    "createdAt": "2026-10-22T10:00:00Z"
+   },
+   {
+    "author": {
+     "login": "c6"
+    },
+    "body": "sep par ",
+    "createdAt": "2026-10-22T10:00:00Z"
+   },
+   {
+    "author": {
+     "login": "c7",
+     "__typename": "User"
+    },
+    "body": "zwj‍ nbsp ",
+    "createdAt": "2026-10-22T10:00:00Z"
+   },
+   {
+    "author": {
+     "login": "c8"
+    },
+    "body": null,
+    "createdAt": "2026-10-22T10:00:00Z"
+   },
+   {
+    "author": {
+     "login": "c9",
+     "__typename": "User"
+    },
+    "body": "@user ```suggestion\nx\n```",
+    "createdAt": "2026-10-22T10:00:00Z"
+   }
+  ],
+  "json": "[{\"author\":{\"login\":\"c0\"},\"body\":null,\"createdAt\":\"2026-10-22T10:00:00Z\"},{\"author\":{\"login\":\"c1\",\"__typename\":\"User\"},\"body\":\"\",\"createdAt\":\"2026-10-22T10:00:00Z\"},{\"author\":{\"login\":\"c2\"},\"body\":\"<b>&amp;</b> \\\"quoted\\\" \\\\ back\",\"createdAt\":\"2026-10-22T10:00:00Z\"},{\"author\":{\"login\":\"c3\",\"__typename\":\"User\"},\"body\":\"line\\nbreak\\r\\ttab\\b\\f\",\"createdAt\":\"2026-10-22T10:00:00Z\"},{\"author\":{\"login\":\"c4\"},\"body\":null,\"createdAt\":\"2026-10-22T10:00:00Z\"},{\"author\":{\"login\":\"c5\",\"__typename\":\"User\"},\"body\":\"emoji 🤖 and CJK 漢字\",\"createdAt\":\"2026-10-22T10:00:00Z\"},{\"author\":{\"login\":\"c6\"},\"body\":\"sep par \",\"createdAt\":\"2026-10-22T10:00:00Z\"},{\"author\":{\"login\":\"c7\",\"__typename\":\"User\"},\"body\":\"zwj‍ nbsp \",\"createdAt\":\"2026-10-22T10:00:00Z\"},{\"author\":{\"login\":\"c8\"},\"body\":null,\"createdAt\":\"2026-10-22T10:00:00Z\"},{\"author\":{\"login\":\"c9\",\"__typename\":\"User\"},\"body\":\"@user ```suggestion\\nx\\n```\",\"createdAt\":\"2026-10-22T10:00:00Z\"}]"
+ },
+ {
+  "kind": "labels",
+  "value": [
+   {
+    "name": "plain",
+    "color": null
+   },
+   {
+    "name": "x",
+    "color": "ededed"
+   },
+   {
+    "name": "<b>&amp;</b> \"quoted\" \\ back",
+    "color": null
+   },
+   {
+    "name": "line\nbreak\r\ttab\b\f",
+    "color": "ededed"
+   },
+   {
+    "name": "\u0001\u001f",
+    "color": null
+   },
+   {
+    "name": "emoji 🤖 and CJK 漢字",
+    "color": "ededed"
+   },
+   {
+    "name": "sep par ",
+    "color": null
+   },
+   {
+    "name": "zwj‍ nbsp ",
+    "color": "ededed"
+   },
+   {
+    "name": "a/b",
+    "color": null
+   },
+   {
+    "name": "@user ```suggestion\nx\n```",
+    "color": "ededed"
+   }
+  ],
+  "json": "[{\"name\":\"plain\",\"color\":null},{\"name\":\"x\",\"color\":\"ededed\"},{\"name\":\"<b>&amp;</b> \\\"quoted\\\" \\\\ back\",\"color\":null},{\"name\":\"line\\nbreak\\r\\ttab\\b\\f\",\"color\":\"ededed\"},{\"name\":\"\\u0001\\u001f\",\"color\":null},{\"name\":\"emoji 🤖 and CJK 漢字\",\"color\":\"ededed\"},{\"name\":\"sep par \",\"color\":null},{\"name\":\"zwj‍ nbsp \",\"color\":\"ededed\"},{\"name\":\"a/b\",\"color\":null},{\"name\":\"@user ```suggestion\\nx\\n```\",\"color\":\"ededed\"}]"
+ },
+ {
+  "kind": "reviews",
+  "value": [],
+  "json": "[]"
+ }
+]

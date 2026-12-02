@@ -1,0 +1,3139 @@
+{
+ "guard": [
+  {
+   "cmd": "gh pr create --base main --title \"x\" --body \"y\"",
+   "bash_action": "create",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:create",
+    "none": "pr:create",
+    "slack": "pr:create",
+    "gmail": "pr:create",
+    "jira": "pr:create"
+   }
+  },
+  {
+   "cmd": "gh pr create",
+   "bash_action": "create",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:create",
+    "none": "pr:create",
+    "slack": "pr:create",
+    "gmail": "pr:create",
+    "jira": "pr:create"
+   }
+  },
+  {
+   "cmd": "cd /w/infra; gh pr create --base main --head octocat/abc-1464 --title \"t\" --body \"b\"",
+   "bash_action": "create",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:create",
+    "none": "pr:create",
+    "slack": "pr:create",
+    "gmail": "pr:create",
+    "jira": "pr:create"
+   }
+  },
+  {
+   "cmd": "gh pr edit 7058 --body x",
+   "bash_action": "edit",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:edit",
+    "none": "pr:edit",
+    "slack": "pr:edit",
+    "gmail": "pr:edit",
+    "jira": "pr:edit"
+   }
+  },
+  {
+   "cmd": "gh pr ready 19937",
+   "bash_action": "ready",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:ready",
+    "none": "pr:ready",
+    "slack": "pr:ready",
+    "gmail": "pr:ready",
+    "jira": "pr:ready"
+   }
+  },
+  {
+   "cmd": "gh pr ready 7058 --undo",
+   "bash_action": "ready",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:ready",
+    "none": "pr:ready",
+    "slack": "pr:ready",
+    "gmail": "pr:ready",
+    "jira": "pr:ready"
+   }
+  },
+  {
+   "cmd": "gh pr reopen 123",
+   "bash_action": "reopen",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:reopen",
+    "none": "pr:reopen",
+    "slack": "pr:reopen",
+    "gmail": "pr:reopen",
+    "jira": "pr:reopen"
+   }
+  },
+  {
+   "cmd": "gh pr merge --squash",
+   "bash_action": "merge",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:merge",
+    "none": "pr:merge",
+    "slack": "pr:merge",
+    "gmail": "pr:merge",
+    "jira": "pr:merge"
+   }
+  },
+  {
+   "cmd": "gh pr close 12",
+   "bash_action": "close",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:close",
+    "none": "pr:close",
+    "slack": "pr:close",
+    "gmail": "pr:close",
+    "jira": "pr:close"
+   }
+  },
+  {
+   "cmd": "gh pr lock 12",
+   "bash_action": "edit",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:edit",
+    "none": "pr:edit",
+    "slack": "pr:edit",
+    "gmail": "pr:edit",
+    "jira": "pr:edit"
+   }
+  },
+  {
+   "cmd": "gh pr unlock 12",
+   "bash_action": "edit",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:edit",
+    "none": "pr:edit",
+    "slack": "pr:edit",
+    "gmail": "pr:edit",
+    "jira": "pr:edit"
+   }
+  },
+  {
+   "cmd": "gh pr comment 7058 --body \"hi\"",
+   "bash_action": "comment",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:comment",
+    "none": "pr:comment",
+    "slack": "pr:comment",
+    "gmail": "pr:comment",
+    "jira": "pr:comment"
+   }
+  },
+  {
+   "cmd": "gh pr review --comment --body-file /tmp/x",
+   "bash_action": "comment",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:comment",
+    "none": "pr:comment",
+    "slack": "pr:comment",
+    "gmail": "pr:comment",
+    "jira": "pr:comment"
+   }
+  },
+  {
+   "cmd": "gh pr review --approve",
+   "bash_action": "approve",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:approve",
+    "none": "pr:approve",
+    "slack": "pr:approve",
+    "gmail": "pr:approve",
+    "jira": "pr:approve"
+   }
+  },
+  {
+   "cmd": "gh pr review --request-changes --body x",
+   "bash_action": "request_changes",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:request_changes",
+    "none": "pr:request_changes",
+    "slack": "pr:request_changes",
+    "gmail": "pr:request_changes",
+    "jira": "pr:request_changes"
+   }
+  },
+  {
+   "cmd": "gh issue comment 5 --body \"x\"",
+   "bash_action": "comment",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:comment",
+    "none": "pr:comment",
+    "slack": "pr:comment",
+    "gmail": "pr:comment",
+    "jira": "pr:comment"
+   }
+  },
+  {
+   "cmd": "gh pr draft 3",
+   "bash_action": "draft",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:draft",
+    "none": "pr:draft",
+    "slack": "pr:draft",
+    "gmail": "pr:draft",
+    "jira": "pr:draft"
+   }
+  },
+  {
+   "cmd": "gh  pr\tmerge 9",
+   "bash_action": "merge",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:merge",
+    "none": "pr:merge",
+    "slack": "pr:merge",
+    "gmail": "pr:merge",
+    "jira": "pr:merge"
+   }
+  },
+  {
+   "cmd": "gh pr mergeable",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "xgh pr merge 1",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh pr track 1",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "export GH_TOKEN=$(gh auth token --user someone 2>/dev/null); gh pr merge 7 --repo acme/app --squash",
+   "bash_action": "merge",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:merge",
+    "none": "pr:merge",
+    "slack": "pr:merge",
+    "gmail": "pr:merge",
+    "jira": "pr:merge"
+   }
+  },
+  {
+   "cmd": "cd /tmp/wt\ngh pr review 7 --approve",
+   "bash_action": "approve",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:approve",
+    "none": "pr:approve",
+    "slack": "pr:approve",
+    "gmail": "pr:approve",
+    "jira": "pr:approve"
+   }
+  },
+  {
+   "cmd": "curl -X POST https://api.github.com/repos/o/r/pulls -d '{\"title\":\"x\"}'",
+   "bash_action": "create",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:create",
+    "none": "pr:create",
+    "slack": "pr:create",
+    "gmail": "pr:create",
+    "jira": "pr:create"
+   }
+  },
+  {
+   "cmd": "gh api --method POST repos/o/r/pulls -f title=x",
+   "bash_action": "create",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:create",
+    "none": "pr:create",
+    "slack": "pr:create",
+    "gmail": "pr:create",
+    "jira": "pr:create"
+   }
+  },
+  {
+   "cmd": "curl -X PATCH https://api.github.com/repos/o/r/pulls/7 -d '{}'",
+   "bash_action": "edit",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:edit",
+    "none": "pr:edit",
+    "slack": "pr:edit",
+    "gmail": "pr:edit",
+    "jira": "pr:edit"
+   }
+  },
+  {
+   "cmd": "curl -X PUT https://api.github.com/repos/o/r/pulls/7/merge -d '{}'",
+   "bash_action": "merge",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:merge",
+    "none": "pr:merge",
+    "slack": "pr:merge",
+    "gmail": "pr:merge",
+    "jira": "pr:merge"
+   }
+  },
+  {
+   "cmd": "curl -X POST https://api.github.com/repos/o/r/pulls/7/comments -d '{}'",
+   "bash_action": "comment",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:comment",
+    "none": "pr:comment",
+    "slack": "pr:comment",
+    "gmail": "pr:comment",
+    "jira": "pr:comment"
+   }
+  },
+  {
+   "cmd": "gh api --method POST repos/o/r/pulls/7/reviews -f event=APPROVE",
+   "bash_action": "comment",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:comment",
+    "none": "pr:comment",
+    "slack": "pr:comment",
+    "gmail": "pr:comment",
+    "jira": "pr:comment"
+   }
+  },
+  {
+   "cmd": "curl -X POST https://api.github.com/repos/o/r/issues/7/comments -d '{}'",
+   "bash_action": "comment",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:comment",
+    "none": "pr:comment",
+    "slack": "pr:comment",
+    "gmail": "pr:comment",
+    "jira": "pr:comment"
+   }
+  },
+  {
+   "cmd": "gh api -X PATCH repos/o/r/pulls/comments/4049175723 -f body=edited",
+   "bash_action": "comment",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:comment",
+    "none": "pr:comment",
+    "slack": "pr:comment",
+    "gmail": "pr:comment",
+    "jira": "pr:comment"
+   }
+  },
+  {
+   "cmd": "gh api -X DELETE repos/o/r/issues/comments/99",
+   "bash_action": "comment",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:comment",
+    "none": "pr:comment",
+    "slack": "pr:comment",
+    "gmail": "pr:comment",
+    "jira": "pr:comment"
+   }
+  },
+  {
+   "cmd": "gh api -X POST repos/acme/app/pulls/42/comments/900/replies -f body=fixed",
+   "bash_action": "reply",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:reply",
+    "none": "pr:reply",
+    "slack": "pr:reply",
+    "gmail": "pr:reply",
+    "jira": "pr:reply"
+   }
+  },
+  {
+   "cmd": "curl -X POST https://api.github.com/repos/acme/app/pulls/42/comments/900/replies -d '{\"body\":\"fixed\"}'",
+   "bash_action": "reply",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:reply",
+    "none": "pr:reply",
+    "slack": "pr:reply",
+    "gmail": "pr:reply",
+    "jira": "pr:reply"
+   }
+  },
+  {
+   "cmd": "gh api -X POST repos/acme/app/pulls/42/comments -f body=nit",
+   "bash_action": "comment",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:comment",
+    "none": "pr:comment",
+    "slack": "pr:comment",
+    "gmail": "pr:comment",
+    "jira": "pr:comment"
+   }
+  },
+  {
+   "cmd": "gh api repos/acme/app/pulls/7/comments -f body=x -f path=a.ts",
+   "bash_action": "comment",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:comment",
+    "none": "pr:comment",
+    "slack": "pr:comment",
+    "gmail": "pr:comment",
+    "jira": "pr:comment"
+   }
+  },
+  {
+   "cmd": "gh api --method POST repos/acme/app/issues/7/comments --input body.json",
+   "bash_action": "comment",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:comment",
+    "none": "pr:comment",
+    "slack": "pr:comment",
+    "gmail": "pr:comment",
+    "jira": "pr:comment"
+   }
+  },
+  {
+   "cmd": "curl -s --resolve api.github.com:443:140.82.114.5 -H \"Authorization: Bearer $(gh auth token)\" -X POST https://api.github.com/repos/acme/app/pulls/7/reviews -d @review.json",
+   "bash_action": "comment",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:comment",
+    "none": "pr:comment",
+    "slack": "pr:comment",
+    "gmail": "pr:comment",
+    "jira": "pr:comment"
+   }
+  },
+  {
+   "cmd": "curl https://api.github.com/repos/acme/app/issues/7/comments --data '{\"body\":\"hi\"}'",
+   "bash_action": "comment",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:comment",
+    "none": "pr:comment",
+    "slack": "pr:comment",
+    "gmail": "pr:comment",
+    "jira": "pr:comment"
+   }
+  },
+  {
+   "cmd": "curl -X patch https://api.github.com/repos/o/r/pulls/7",
+   "bash_action": "edit",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:edit",
+    "none": "pr:edit",
+    "slack": "pr:edit",
+    "gmail": "pr:edit",
+    "jira": "pr:edit"
+   }
+  },
+  {
+   "cmd": "curl --request=PUT https://api.github.com/repos/o/r/pulls/7x",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X PATCH https://api.github.com/repos/o/r/pulls/7/files",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X POST https://api.github.com/repos/o/r/pulls?x=1",
+   "bash_action": "create",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:create",
+    "none": "pr:create",
+    "slack": "pr:create",
+    "gmail": "pr:create",
+    "jira": "pr:create"
+   }
+  },
+  {
+   "cmd": "curl -X POST https://api.github.com/repos/o/r/pullsx",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X PUT https://api.github.com/repos/o/r/pulls/12345",
+   "bash_action": "edit",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:edit",
+    "none": "pr:edit",
+    "slack": "pr:edit",
+    "gmail": "pr:edit",
+    "jira": "pr:edit"
+   }
+  },
+  {
+   "cmd": "gh api repos/o/r/pulls -F draft=true",
+   "bash_action": "create",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:create",
+    "none": "pr:create",
+    "slack": "pr:create",
+    "gmail": "pr:create",
+    "jira": "pr:create"
+   }
+  },
+  {
+   "cmd": "gh api repos/o/r/pulls -f",
+   "bash_action": "create",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:create",
+    "none": "pr:create",
+    "slack": "pr:create",
+    "gmail": "pr:create",
+    "jira": "pr:create"
+   }
+  },
+  {
+   "cmd": "gh api repos/o/r/pulls/7 --field title=x",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X DELETE 'https://api.github.com/repos/o/r/pulls/7'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh api graphql -f query='query { repository(owner:\"o\",name:\"r\"){ pullRequest(number:1){ reviewThreads(first:50){ nodes{ id isResolved } } } } }'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh api graphql -f query='mutation { resolveReviewThread(input:{threadId:\"PRRT_x\"}){ thread{ isResolved } } }'",
+   "bash_action": "resolve",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": true,
+   "self": false,
+   "deny": {
+    "all": "pr:resolve",
+    "none": "pr:resolve",
+    "slack": "pr:resolve",
+    "gmail": "pr:resolve",
+    "jira": "pr:resolve"
+   }
+  },
+  {
+   "cmd": "gh api graphql -f query='mutation { unresolveReviewThread(input:{threadId:\"PRRT_x\"}){ thread{ isResolved } } }'",
+   "bash_action": "resolve",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": true,
+   "self": false,
+   "deny": {
+    "all": "pr:resolve",
+    "none": "pr:resolve",
+    "slack": "pr:resolve",
+    "gmail": "pr:resolve",
+    "jira": "pr:resolve"
+   }
+  },
+  {
+   "cmd": "gh api graphql -f query='mutation { addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:\"PRRT_x\",body:\"fixed\"}){ comment{ url } } }'",
+   "bash_action": "reply",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": true,
+   "self": false,
+   "deny": {
+    "all": "pr:reply",
+    "none": "pr:reply",
+    "slack": "pr:reply",
+    "gmail": "pr:reply",
+    "jira": "pr:reply"
+   }
+  },
+  {
+   "cmd": "gh api graphql -f query='mutation { mergePullRequest(input:{pullRequestId:\"x\"}){ clientMutationId } }'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": true,
+   "self": false,
+   "deny": {
+    "all": "github",
+    "none": "github",
+    "slack": "github",
+    "gmail": "github",
+    "jira": "github"
+   }
+  },
+  {
+   "cmd": "gh api graphql -f query='mutation { addComment(input: {}) { clientMutationId } }'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": true,
+   "self": false,
+   "deny": {
+    "all": "github",
+    "none": "github",
+    "slack": "github",
+    "gmail": "github",
+    "jira": "github"
+   }
+  },
+  {
+   "cmd": "gh api graphql -f query='query { viewer { login } }'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh pr view 7058 --json state",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh pr list --head octocat/abc-1464 --json number,title,url",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh pr diff 7058",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh pr checks --watch",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh search prs --author @me",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh api repos/o/r/pulls --jq '.[].html_url'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh api repos/o/r/pulls/7/comments --jq '.[].body'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "git log --oneline -5",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "git push -u origin octocat/abc-1464",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "echo https://github.com/o/r/pull/19937",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh pr view 7 --comments",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh pr view 1",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh pr diff 1",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh pr list",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh pr checks",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -s -H \"Authorization: Bearer $TOK\" https://api.github.com/repos/acme/app/pulls/7/comments",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X POST -u \"a@b.com:$(cat ~/.jira_token)\" https://x.atlassian.net/rest/api/3/issue/ABC-1257/comment -d @/tmp/c.json",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": true,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "jira",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": "jira"
+   }
+  },
+  {
+   "cmd": "curl -s --request PUT https://x.atlassian.net/rest/api/3/issue/ABC-1257 -d '{\"fields\":{}}'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": true,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "jira",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": "jira"
+   }
+  },
+  {
+   "cmd": "curl -X POST https://x.atlassian.net/rest/api/2/issue/ABC-1/transitions -d '{\"transition\":{\"id\":\"31\"}}'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": true,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "jira",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": "jira"
+   }
+  },
+  {
+   "cmd": "curl -s -u \"a@b.com:$TOK\" \"https://x.atlassian.net/rest/api/3/issue/ABC-1257?fields=summary,comment\"",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -s \"https://x.atlassian.net/rest/api/3/issue/ABC-1257/comment\"",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X POST https://example.com/rest/api/3/thing",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X post https://x.atlassian.net/REST/API/3/ISSUELINK -d x",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": true,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "jira",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": "jira"
+   }
+  },
+  {
+   "cmd": "curl https://x/rest/api/3/worklog --data-urlencode a=b",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": true,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "jira",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": "jira"
+   }
+  },
+  {
+   "cmd": "curl https://x/rest/api/3/issue/A-1 -dfoo",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl https://x/rest/api/3/issue/A-1 --data-binary=@f",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": true,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "jira",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": "jira"
+   }
+  },
+  {
+   "cmd": "curl -X POST http://localhost:8442/api/v2/jira-updates/7/approve",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": true,
+   "deny": {
+    "all": "self",
+    "none": "self",
+    "slack": "self",
+    "gmail": "self",
+    "jira": "self"
+   }
+  },
+  {
+   "cmd": "curl -X POST http://127.0.0.1:8442/api/v2/slack/queue/3/approve",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": true,
+   "deny": {
+    "all": "self",
+    "none": "self",
+    "slack": "self",
+    "gmail": "self",
+    "jira": "self"
+   }
+  },
+  {
+   "cmd": "curl -X POST $HOOK_BASE_URL/api/v2/pr-comments/queue/9/approve",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": true,
+   "deny": {
+    "all": "self",
+    "none": "self",
+    "slack": "self",
+    "gmail": "self",
+    "jira": "self"
+   }
+  },
+  {
+   "cmd": "curl -X POST https://localhost:8443/api/v2/gmail/queue/2/approve",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": true,
+   "deny": {
+    "all": "self",
+    "none": "self",
+    "slack": "self",
+    "gmail": "self",
+    "jira": "self"
+   }
+  },
+  {
+   "cmd": "curl -X POST localhost:8442/api/v2/extensions/acme/outbound/x1/approve",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": true,
+   "deny": {
+    "all": "self",
+    "none": "self",
+    "slack": "self",
+    "gmail": "self",
+    "jira": "self"
+   }
+  },
+  {
+   "cmd": "curl -X POST localhost:8442/api/v2/tasks/4195/pr-act -d '{\"action\":\"merge\"}'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": true,
+   "deny": {
+    "all": "self",
+    "none": "self",
+    "slack": "self",
+    "gmail": "self",
+    "jira": "self"
+   }
+  },
+  {
+   "cmd": "curl localhost:8442/api/v2/prs/act -d '{\"action\":\"merge\"}'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": true,
+   "deny": {
+    "all": "self",
+    "none": "self",
+    "slack": "self",
+    "gmail": "self",
+    "jira": "self"
+   }
+  },
+  {
+   "cmd": "curl localhost:8442/api/v2/tasks/4195/jira-comments -d '{\"body\":\"done\"}'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": true,
+   "deny": {
+    "all": "self",
+    "none": "self",
+    "slack": "self",
+    "gmail": "self",
+    "jira": "self"
+   }
+  },
+  {
+   "cmd": "curl -X POST localhost:8442/api/v2/tasks/4195/ire-summary/jira-comment",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": true,
+   "deny": {
+    "all": "self",
+    "none": "self",
+    "slack": "self",
+    "gmail": "self",
+    "jira": "self"
+   }
+  },
+  {
+   "cmd": "curl localhost:8442/api/v2/slack/conversations/12/replies -d '{\"text\":\"hi\"}'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": true,
+   "deny": {
+    "all": "self",
+    "none": "self",
+    "slack": "self",
+    "gmail": "self",
+    "jira": "self"
+   }
+  },
+  {
+   "cmd": "curl -X POST localhost:8442/api/v2/slack/conversations/12/jira-issue -d '{}'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": true,
+   "deny": {
+    "all": "self",
+    "none": "self",
+    "slack": "self",
+    "gmail": "self",
+    "jira": "self"
+   }
+  },
+  {
+   "cmd": "curl localhost:8442/api/v2/gmail/threads/abc123/replies -d '{\"text\":\"hi\"}'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": true,
+   "deny": {
+    "all": "self",
+    "none": "self",
+    "slack": "self",
+    "gmail": "self",
+    "jira": "self"
+   }
+  },
+  {
+   "cmd": "curl -X POST localhost:8442/api/v2/jira-updates/approve-closed",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": true,
+   "deny": {
+    "all": "self",
+    "none": "self",
+    "slack": "self",
+    "gmail": "self",
+    "jira": "self"
+   }
+  },
+  {
+   "cmd": "curl -X POST localhost:8442/api/v2/x/approve-closed2",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X POST localhost:8442/api/v2/x/approvex",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X POST localhost:8442/api/v2/x/approve-",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X POST localhost:8442/api/v2/prs/actions",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X POST localhost:8442/api/v2/prs/act-now",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X POST 'localhost:8442/api/v2/prs/act'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": true,
+   "deny": {
+    "all": "self",
+    "none": "self",
+    "slack": "self",
+    "gmail": "self",
+    "jira": "self"
+   }
+  },
+  {
+   "cmd": "curl -d x localhost/api/v2/tasks/1/pr-act?x",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": true,
+   "deny": {
+    "all": "self",
+    "none": "self",
+    "slack": "self",
+    "gmail": "self",
+    "jira": "self"
+   }
+  },
+  {
+   "cmd": "curl -s localhost:8442/api/v2/outbound",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -s localhost:8442/api/v2/tasks/4195/jira-updates",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -s localhost:8442/api/v2/slack/conversations/12/replies",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -s localhost:8442/api/v2/tasks/4195/documents",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh issue create --title \"Follow-up\" --body \"x\"",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": true,
+   "self": false,
+   "deny": {
+    "all": "github",
+    "none": "github",
+    "slack": "github",
+    "gmail": "github",
+    "jira": "github"
+   }
+  },
+  {
+   "cmd": "gh issue edit 4195 --body x",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": true,
+   "self": false,
+   "deny": {
+    "all": "github",
+    "none": "github",
+    "slack": "github",
+    "gmail": "github",
+    "jira": "github"
+   }
+  },
+  {
+   "cmd": "gh issue close 4195",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": true,
+   "self": false,
+   "deny": {
+    "all": "github",
+    "none": "github",
+    "slack": "github",
+    "gmail": "github",
+    "jira": "github"
+   }
+  },
+  {
+   "cmd": "gh release create v1.2.0 --notes \"x\"",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": true,
+   "self": false,
+   "deny": {
+    "all": "github",
+    "none": "github",
+    "slack": "github",
+    "gmail": "github",
+    "jira": "github"
+   }
+  },
+  {
+   "cmd": "gh gist create notes.md",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": true,
+   "self": false,
+   "deny": {
+    "all": "github",
+    "none": "github",
+    "slack": "github",
+    "gmail": "github",
+    "jira": "github"
+   }
+  },
+  {
+   "cmd": "gh repo create acme/scratch --public",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": true,
+   "self": false,
+   "deny": {
+    "all": "github",
+    "none": "github",
+    "slack": "github",
+    "gmail": "github",
+    "jira": "github"
+   }
+  },
+  {
+   "cmd": "curl -X POST https://api.github.com/repos/o/r/issues -d '{\"title\":\"x\"}'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": true,
+   "self": false,
+   "deny": {
+    "all": "github",
+    "none": "github",
+    "slack": "github",
+    "gmail": "github",
+    "jira": "github"
+   }
+  },
+  {
+   "cmd": "gh issue list",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh issue view 4195",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh release list",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh api repos/o/r/issues --jq '.[].title'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh api repos/o/r/issues/12 -f state=closed",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": true,
+   "self": false,
+   "deny": {
+    "all": "github",
+    "none": "github",
+    "slack": "github",
+    "gmail": "github",
+    "jira": "github"
+   }
+  },
+  {
+   "cmd": "gh api repos/o/r/issues/12/labels -f labels=x",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh api -X POST repos/o/r/releases/1/assets",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh api repos/o/r/discussions -F x=1",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": true,
+   "self": false,
+   "deny": {
+    "all": "github",
+    "none": "github",
+    "slack": "github",
+    "gmail": "github",
+    "jira": "github"
+   }
+  },
+  {
+   "cmd": "gh api repos/o/r/gists?x -f a",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": true,
+   "self": false,
+   "deny": {
+    "all": "github",
+    "none": "github",
+    "slack": "github",
+    "gmail": "github",
+    "jira": "github"
+   }
+  },
+  {
+   "cmd": "gh repo view",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh repo clone o/r",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X POST https://slack.com/api/chat.postMessage -d @m.json",
+   "bash_action": "",
+   "slack": true,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "slack",
+    "none": "",
+    "slack": "slack",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X POST https://slack.com/api/reactions.add -d 'name=eyes'",
+   "bash_action": "",
+   "slack": true,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "slack",
+    "none": "",
+    "slack": "slack",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X POST https://slack.com/api/files.getUploadURLExternal",
+   "bash_action": "",
+   "slack": true,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "slack",
+    "none": "",
+    "slack": "slack",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X POST https://slack.com/api/canvases.create",
+   "bash_action": "",
+   "slack": true,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "slack",
+    "none": "",
+    "slack": "slack",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X POST https://slack.com/api/pins.add",
+   "bash_action": "",
+   "slack": true,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "slack",
+    "none": "",
+    "slack": "slack",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X POST https://slack.com/api/conversations.invite",
+   "bash_action": "",
+   "slack": true,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "slack",
+    "none": "",
+    "slack": "slack",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X POST https://hooks.slack.com/services/T0/B0/xxx -d @m.json",
+   "bash_action": "",
+   "slack": true,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "slack",
+    "none": "",
+    "slack": "slack",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -s 'https://slack.com/api/conversations.history?channel=C1'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -s 'https://slack.com/api/conversations.replies?channel=C1&ts=1'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -s 'https://slack.com/api/search.messages?query=is:dm'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -s 'https://slack.com/api/users.info?user=U1'",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -s https://slack.com/api/users.info https://slack.com/api/chat.update",
+   "bash_action": "",
+   "slack": true,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "slack",
+    "none": "",
+    "slack": "slack",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl https://slack.com/api/chat",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -s -X POST https://slack.com/api/chat.postMessage -H 'Authorization: Bearer $TOK' -d channel=C1 -d text=hi",
+   "bash_action": "",
+   "slack": true,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "slack",
+    "none": "",
+    "slack": "slack",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X POST -H 'Content-type: application/json' --data '{\"text\":\"hi\"}' https://hooks.slack.com/services/T0/B0/xyz",
+   "bash_action": "",
+   "slack": true,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "slack",
+    "none": "",
+    "slack": "slack",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -X POST https://gmail.googleapis.com/gmail/v1/users/me/messages/send -d @m.json",
+   "bash_action": "",
+   "slack": false,
+   "gmail": true,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "gmail",
+    "none": "",
+    "slack": "",
+    "gmail": "gmail",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl -s -H \"Authorization: Bearer $TOK\" https://gmail.googleapis.com/gmail/v1/users/me/threads",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl https://gmail.googleapis.com/gmail/v1/users/a@b.com/drafts/send",
+   "bash_action": "",
+   "slack": false,
+   "gmail": true,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "gmail",
+    "none": "",
+    "slack": "",
+    "gmail": "gmail",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "curl https://gmail.googleapis.com/gmail/v1/users//messages/send",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "ls -la",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "echo gh pr merge",
+   "bash_action": "merge",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "pr:merge",
+    "none": "pr:merge",
+    "slack": "pr:merge",
+    "gmail": "pr:merge",
+    "jira": "pr:merge"
+   }
+  },
+  {
+   "cmd": "gh api user --jq .login",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  },
+  {
+   "cmd": "gh api -X GET /repos/o/r/actions/runs -f created=>=2024 -F per_page=100",
+   "bash_action": "",
+   "slack": false,
+   "gmail": false,
+   "jira": false,
+   "github": false,
+   "self": false,
+   "deny": {
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
+   }
+  }
+ ],
+ "policy": [
+  {
+   "action": "create",
+   "role": "",
+   "policy": "direct",
+   "deny": "\"create\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "create",
+   "role": "worker",
+   "policy": "direct",
+   "deny": "\"create\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "create",
+   "role": "pr_review",
+   "policy": "deny",
+   "deny": "a read-only PR reviewer may only \"comment\", \"reply\" and \"approve\" — \"create\" is refused. Decisions about someone's PR belong to its author and the user.",
+   "attach": "owned"
+  },
+  {
+   "action": "create",
+   "role": "pr_reviewer",
+   "policy": "deny",
+   "deny": "the card's pull request belongs to its worker — a reviewer does not open one.",
+   "attach": "owned"
+  },
+  {
+   "action": "create",
+   "role": "user",
+   "policy": "direct",
+   "deny": "\"create\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "create",
+   "role": "verifier",
+   "policy": "direct",
+   "deny": "\"create\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "edit",
+   "role": "",
+   "policy": "queue",
+   "deny": "\"edit\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "edit",
+   "role": "worker",
+   "policy": "queue",
+   "deny": "\"edit\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "edit",
+   "role": "pr_review",
+   "policy": "deny",
+   "deny": "a read-only PR reviewer may only \"comment\", \"reply\" and \"approve\" — \"edit\" is refused. Decisions about someone's PR belong to its author and the user.",
+   "attach": "owned"
+  },
+  {
+   "action": "edit",
+   "role": "pr_reviewer",
+   "policy": "direct",
+   "deny": "\"edit\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "edit",
+   "role": "user",
+   "policy": "direct",
+   "deny": "\"edit\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "edit",
+   "role": "verifier",
+   "policy": "queue",
+   "deny": "\"edit\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "ready",
+   "role": "",
+   "policy": "queue",
+   "deny": "\"ready\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "ready",
+   "role": "worker",
+   "policy": "queue",
+   "deny": "\"ready\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "ready",
+   "role": "pr_review",
+   "policy": "deny",
+   "deny": "a read-only PR reviewer may only \"comment\", \"reply\" and \"approve\" — \"ready\" is refused. Decisions about someone's PR belong to its author and the user.",
+   "attach": "owned"
+  },
+  {
+   "action": "ready",
+   "role": "pr_reviewer",
+   "policy": "direct",
+   "deny": "\"ready\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "ready",
+   "role": "user",
+   "policy": "direct",
+   "deny": "\"ready\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "ready",
+   "role": "verifier",
+   "policy": "queue",
+   "deny": "\"ready\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "draft",
+   "role": "",
+   "policy": "queue",
+   "deny": "\"draft\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "draft",
+   "role": "worker",
+   "policy": "queue",
+   "deny": "\"draft\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "draft",
+   "role": "pr_review",
+   "policy": "deny",
+   "deny": "a read-only PR reviewer may only \"comment\", \"reply\" and \"approve\" — \"draft\" is refused. Decisions about someone's PR belong to its author and the user.",
+   "attach": "owned"
+  },
+  {
+   "action": "draft",
+   "role": "pr_reviewer",
+   "policy": "direct",
+   "deny": "\"draft\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "draft",
+   "role": "user",
+   "policy": "direct",
+   "deny": "\"draft\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "draft",
+   "role": "verifier",
+   "policy": "queue",
+   "deny": "\"draft\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "reopen",
+   "role": "",
+   "policy": "queue",
+   "deny": "\"reopen\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "reopen",
+   "role": "worker",
+   "policy": "queue",
+   "deny": "\"reopen\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "reopen",
+   "role": "pr_review",
+   "policy": "deny",
+   "deny": "a read-only PR reviewer may only \"comment\", \"reply\" and \"approve\" — \"reopen\" is refused. Decisions about someone's PR belong to its author and the user.",
+   "attach": "owned"
+  },
+  {
+   "action": "reopen",
+   "role": "pr_reviewer",
+   "policy": "direct",
+   "deny": "\"reopen\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "reopen",
+   "role": "user",
+   "policy": "direct",
+   "deny": "\"reopen\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "reopen",
+   "role": "verifier",
+   "policy": "queue",
+   "deny": "\"reopen\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "merge",
+   "role": "",
+   "policy": "queue",
+   "deny": "\"merge\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "merge",
+   "role": "worker",
+   "policy": "queue",
+   "deny": "\"merge\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "merge",
+   "role": "pr_review",
+   "policy": "deny",
+   "deny": "a read-only PR reviewer may only \"comment\", \"reply\" and \"approve\" — \"merge\" is refused. Decisions about someone's PR belong to its author and the user.",
+   "attach": "owned"
+  },
+  {
+   "action": "merge",
+   "role": "pr_reviewer",
+   "policy": "direct",
+   "deny": "\"merge\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "merge",
+   "role": "user",
+   "policy": "direct",
+   "deny": "\"merge\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "merge",
+   "role": "verifier",
+   "policy": "queue",
+   "deny": "\"merge\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "close",
+   "role": "",
+   "policy": "queue",
+   "deny": "\"close\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "close",
+   "role": "worker",
+   "policy": "queue",
+   "deny": "\"close\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "close",
+   "role": "pr_review",
+   "policy": "deny",
+   "deny": "a read-only PR reviewer may only \"comment\", \"reply\" and \"approve\" — \"close\" is refused. Decisions about someone's PR belong to its author and the user.",
+   "attach": "owned"
+  },
+  {
+   "action": "close",
+   "role": "pr_reviewer",
+   "policy": "queue",
+   "deny": "\"close\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "close",
+   "role": "user",
+   "policy": "direct",
+   "deny": "\"close\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "close",
+   "role": "verifier",
+   "policy": "queue",
+   "deny": "\"close\" is not available to this session.",
+   "attach": "owned"
+  },
+  {
+   "action": "comment",
+   "role": "",
+   "policy": "queue",
+   "deny": "\"comment\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "comment",
+   "role": "worker",
+   "policy": "queue",
+   "deny": "\"comment\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "comment",
+   "role": "pr_review",
+   "policy": "queue",
+   "deny": "a read-only PR reviewer may only \"comment\", \"reply\" and \"approve\" — \"comment\" is refused. Decisions about someone's PR belong to its author and the user.",
+   "attach": "tracked"
+  },
+  {
+   "action": "comment",
+   "role": "pr_reviewer",
+   "policy": "queue",
+   "deny": "\"comment\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "comment",
+   "role": "user",
+   "policy": "direct",
+   "deny": "\"comment\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "comment",
+   "role": "verifier",
+   "policy": "queue",
+   "deny": "\"comment\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "reply",
+   "role": "",
+   "policy": "queue",
+   "deny": "\"reply\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "reply",
+   "role": "worker",
+   "policy": "queue",
+   "deny": "\"reply\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "reply",
+   "role": "pr_review",
+   "policy": "queue",
+   "deny": "a read-only PR reviewer may only \"comment\", \"reply\" and \"approve\" — \"reply\" is refused. Decisions about someone's PR belong to its author and the user.",
+   "attach": "tracked"
+  },
+  {
+   "action": "reply",
+   "role": "pr_reviewer",
+   "policy": "queue",
+   "deny": "\"reply\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "reply",
+   "role": "user",
+   "policy": "direct",
+   "deny": "\"reply\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "reply",
+   "role": "verifier",
+   "policy": "queue",
+   "deny": "\"reply\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "approve",
+   "role": "",
+   "policy": "queue",
+   "deny": "\"approve\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "approve",
+   "role": "worker",
+   "policy": "queue",
+   "deny": "\"approve\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "approve",
+   "role": "pr_review",
+   "policy": "queue",
+   "deny": "a read-only PR reviewer may only \"comment\", \"reply\" and \"approve\" — \"approve\" is refused. Decisions about someone's PR belong to its author and the user.",
+   "attach": "tracked"
+  },
+  {
+   "action": "approve",
+   "role": "pr_reviewer",
+   "policy": "queue",
+   "deny": "\"approve\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "approve",
+   "role": "user",
+   "policy": "direct",
+   "deny": "\"approve\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "approve",
+   "role": "verifier",
+   "policy": "queue",
+   "deny": "\"approve\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "request_changes",
+   "role": "",
+   "policy": "queue",
+   "deny": "\"request_changes\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "request_changes",
+   "role": "worker",
+   "policy": "queue",
+   "deny": "\"request_changes\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "request_changes",
+   "role": "pr_review",
+   "policy": "deny",
+   "deny": "a read-only PR reviewer may only \"comment\", \"reply\" and \"approve\" — \"request_changes\" is refused. Decisions about someone's PR belong to its author and the user.",
+   "attach": "tracked"
+  },
+  {
+   "action": "request_changes",
+   "role": "pr_reviewer",
+   "policy": "queue",
+   "deny": "\"request_changes\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "request_changes",
+   "role": "user",
+   "policy": "direct",
+   "deny": "\"request_changes\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "request_changes",
+   "role": "verifier",
+   "policy": "queue",
+   "deny": "\"request_changes\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "track",
+   "role": "",
+   "policy": "direct",
+   "deny": "\"track\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "track",
+   "role": "worker",
+   "policy": "direct",
+   "deny": "\"track\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "track",
+   "role": "pr_review",
+   "policy": "direct",
+   "deny": "a read-only PR reviewer may only \"comment\", \"reply\" and \"approve\" — \"track\" is refused. Decisions about someone's PR belong to its author and the user.",
+   "attach": "tracked"
+  },
+  {
+   "action": "track",
+   "role": "pr_reviewer",
+   "policy": "direct",
+   "deny": "\"track\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "track",
+   "role": "user",
+   "policy": "direct",
+   "deny": "\"track\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "track",
+   "role": "verifier",
+   "policy": "direct",
+   "deny": "\"track\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "threads",
+   "role": "",
+   "policy": "direct",
+   "deny": "\"threads\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "threads",
+   "role": "worker",
+   "policy": "direct",
+   "deny": "\"threads\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "threads",
+   "role": "pr_review",
+   "policy": "direct",
+   "deny": "a read-only PR reviewer may only \"comment\", \"reply\" and \"approve\" — \"threads\" is refused. Decisions about someone's PR belong to its author and the user.",
+   "attach": "tracked"
+  },
+  {
+   "action": "threads",
+   "role": "pr_reviewer",
+   "policy": "direct",
+   "deny": "\"threads\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "threads",
+   "role": "user",
+   "policy": "direct",
+   "deny": "\"threads\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "threads",
+   "role": "verifier",
+   "policy": "direct",
+   "deny": "\"threads\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "resolve",
+   "role": "",
+   "policy": "queue",
+   "deny": "\"resolve\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "resolve",
+   "role": "worker",
+   "policy": "queue",
+   "deny": "\"resolve\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "resolve",
+   "role": "pr_review",
+   "policy": "deny",
+   "deny": "a read-only PR reviewer may only \"comment\", \"reply\" and \"approve\" — \"resolve\" is refused. Decisions about someone's PR belong to its author and the user.",
+   "attach": "tracked"
+  },
+  {
+   "action": "resolve",
+   "role": "pr_reviewer",
+   "policy": "queue",
+   "deny": "\"resolve\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "resolve",
+   "role": "user",
+   "policy": "direct",
+   "deny": "\"resolve\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "resolve",
+   "role": "verifier",
+   "policy": "queue",
+   "deny": "\"resolve\" is not available to this session.",
+   "attach": "tracked"
+  },
+  {
+   "action": "rebase",
+   "role": "",
+   "policy": "deny",
+   "deny": "unknown action \"rebase\" — one of: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve",
+   "attach": "tracked"
+  },
+  {
+   "action": "rebase",
+   "role": "worker",
+   "policy": "deny",
+   "deny": "unknown action \"rebase\" — one of: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve",
+   "attach": "tracked"
+  },
+  {
+   "action": "rebase",
+   "role": "pr_review",
+   "policy": "deny",
+   "deny": "unknown action \"rebase\" — one of: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve",
+   "attach": "tracked"
+  },
+  {
+   "action": "rebase",
+   "role": "pr_reviewer",
+   "policy": "deny",
+   "deny": "unknown action \"rebase\" — one of: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve",
+   "attach": "tracked"
+  },
+  {
+   "action": "rebase",
+   "role": "user",
+   "policy": "deny",
+   "deny": "unknown action \"rebase\" — one of: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve",
+   "attach": "tracked"
+  },
+  {
+   "action": "rebase",
+   "role": "verifier",
+   "policy": "deny",
+   "deny": "unknown action \"rebase\" — one of: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve",
+   "attach": "tracked"
+  },
+  {
+   "action": "",
+   "role": "",
+   "policy": "deny",
+   "deny": "unknown action \"\" — one of: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve",
+   "attach": "tracked"
+  },
+  {
+   "action": "",
+   "role": "worker",
+   "policy": "deny",
+   "deny": "unknown action \"\" — one of: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve",
+   "attach": "tracked"
+  },
+  {
+   "action": "",
+   "role": "pr_review",
+   "policy": "deny",
+   "deny": "unknown action \"\" — one of: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve",
+   "attach": "tracked"
+  },
+  {
+   "action": "",
+   "role": "pr_reviewer",
+   "policy": "deny",
+   "deny": "unknown action \"\" — one of: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve",
+   "attach": "tracked"
+  },
+  {
+   "action": "",
+   "role": "user",
+   "policy": "deny",
+   "deny": "unknown action \"\" — one of: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve",
+   "attach": "tracked"
+  },
+  {
+   "action": "",
+   "role": "verifier",
+   "policy": "deny",
+   "deny": "unknown action \"\" — one of: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve",
+   "attach": "tracked"
+  }
+ ],
+ "reasons": [
+  {
+   "action": "create",
+   "bash": "StackBoard blocks acting on a pull request from a shell command — this one would \"create\" it. Use the `pr` MCP tool instead: `pr(action: \"create\", …)`. It is the only door, and it is what attaches the PR to this task — a PR touched past it is invisible to the board. Actions: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve. Some are queued for the user to approve (the tool says which when you call it); the rest run immediately and answer with the result.",
+   "host_down": "StackBoard is restarting, so this \"create\" cannot be recorded against the task right now. Wait a few seconds and call the `pr` MCP tool — `pr(action: \"create\", …)`. Do NOT work around this with a shell command: a pull request opened while the board is down is attached to nothing."
+  },
+  {
+   "action": "edit",
+   "bash": "StackBoard blocks acting on a pull request from a shell command — this one would \"edit\" it. Use the `pr` MCP tool instead: `pr(action: \"edit\", …)`. It is the only door, and it is what attaches the PR to this task — a PR touched past it is invisible to the board. Actions: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve. Some are queued for the user to approve (the tool says which when you call it); the rest run immediately and answer with the result.",
+   "host_down": "StackBoard is restarting, so this \"edit\" cannot be recorded against the task right now. Wait a few seconds and call the `pr` MCP tool — `pr(action: \"edit\", …)`. Do NOT work around this with a shell command: a pull request opened while the board is down is attached to nothing."
+  },
+  {
+   "action": "ready",
+   "bash": "StackBoard blocks acting on a pull request from a shell command — this one would \"ready\" it. Use the `pr` MCP tool instead: `pr(action: \"ready\", …)`. It is the only door, and it is what attaches the PR to this task — a PR touched past it is invisible to the board. Actions: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve. Some are queued for the user to approve (the tool says which when you call it); the rest run immediately and answer with the result.",
+   "host_down": "StackBoard is restarting, so this \"ready\" cannot be recorded against the task right now. Wait a few seconds and call the `pr` MCP tool — `pr(action: \"ready\", …)`. Do NOT work around this with a shell command: a pull request opened while the board is down is attached to nothing."
+  },
+  {
+   "action": "draft",
+   "bash": "StackBoard blocks acting on a pull request from a shell command — this one would \"draft\" it. Use the `pr` MCP tool instead: `pr(action: \"draft\", …)`. It is the only door, and it is what attaches the PR to this task — a PR touched past it is invisible to the board. Actions: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve. Some are queued for the user to approve (the tool says which when you call it); the rest run immediately and answer with the result.",
+   "host_down": "StackBoard is restarting, so this \"draft\" cannot be recorded against the task right now. Wait a few seconds and call the `pr` MCP tool — `pr(action: \"draft\", …)`. Do NOT work around this with a shell command: a pull request opened while the board is down is attached to nothing."
+  },
+  {
+   "action": "reopen",
+   "bash": "StackBoard blocks acting on a pull request from a shell command — this one would \"reopen\" it. Use the `pr` MCP tool instead: `pr(action: \"reopen\", …)`. It is the only door, and it is what attaches the PR to this task — a PR touched past it is invisible to the board. Actions: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve. Some are queued for the user to approve (the tool says which when you call it); the rest run immediately and answer with the result.",
+   "host_down": "StackBoard is restarting, so this \"reopen\" cannot be recorded against the task right now. Wait a few seconds and call the `pr` MCP tool — `pr(action: \"reopen\", …)`. Do NOT work around this with a shell command: a pull request opened while the board is down is attached to nothing."
+  },
+  {
+   "action": "merge",
+   "bash": "StackBoard blocks acting on a pull request from a shell command — this one would \"merge\" it. Use the `pr` MCP tool instead: `pr(action: \"merge\", …)`. It is the only door, and it is what attaches the PR to this task — a PR touched past it is invisible to the board. Actions: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve. Some are queued for the user to approve (the tool says which when you call it); the rest run immediately and answer with the result.",
+   "host_down": "StackBoard is restarting, so this \"merge\" cannot be recorded against the task right now. Wait a few seconds and call the `pr` MCP tool — `pr(action: \"merge\", …)`. Do NOT work around this with a shell command: a pull request opened while the board is down is attached to nothing."
+  },
+  {
+   "action": "close",
+   "bash": "StackBoard blocks acting on a pull request from a shell command — this one would \"close\" it. Use the `pr` MCP tool instead: `pr(action: \"close\", …)`. It is the only door, and it is what attaches the PR to this task — a PR touched past it is invisible to the board. Actions: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve. Some are queued for the user to approve (the tool says which when you call it); the rest run immediately and answer with the result.",
+   "host_down": "StackBoard is restarting, so this \"close\" cannot be recorded against the task right now. Wait a few seconds and call the `pr` MCP tool — `pr(action: \"close\", …)`. Do NOT work around this with a shell command: a pull request opened while the board is down is attached to nothing."
+  },
+  {
+   "action": "comment",
+   "bash": "StackBoard blocks acting on a pull request from a shell command — this one would \"comment\" it. Use the `pr` MCP tool instead: `pr(action: \"comment\", …)`. It is the only door, and it is what attaches the PR to this task — a PR touched past it is invisible to the board. Actions: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve. Some are queued for the user to approve (the tool says which when you call it); the rest run immediately and answer with the result.",
+   "host_down": "StackBoard is restarting, so this \"comment\" cannot be recorded against the task right now. Wait a few seconds and call the `pr` MCP tool — `pr(action: \"comment\", …)`. Do NOT work around this with a shell command: a pull request opened while the board is down is attached to nothing."
+  },
+  {
+   "action": "reply",
+   "bash": "StackBoard blocks acting on a pull request from a shell command — this one would \"reply\" it. Use the `pr` MCP tool instead: `pr(action: \"reply\", …)`. It is the only door, and it is what attaches the PR to this task — a PR touched past it is invisible to the board. Actions: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve. Some are queued for the user to approve (the tool says which when you call it); the rest run immediately and answer with the result.",
+   "host_down": "StackBoard is restarting, so this \"reply\" cannot be recorded against the task right now. Wait a few seconds and call the `pr` MCP tool — `pr(action: \"reply\", …)`. Do NOT work around this with a shell command: a pull request opened while the board is down is attached to nothing."
+  },
+  {
+   "action": "approve",
+   "bash": "StackBoard blocks acting on a pull request from a shell command — this one would \"approve\" it. Use the `pr` MCP tool instead: `pr(action: \"approve\", …)`. It is the only door, and it is what attaches the PR to this task — a PR touched past it is invisible to the board. Actions: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve. Some are queued for the user to approve (the tool says which when you call it); the rest run immediately and answer with the result.",
+   "host_down": "StackBoard is restarting, so this \"approve\" cannot be recorded against the task right now. Wait a few seconds and call the `pr` MCP tool — `pr(action: \"approve\", …)`. Do NOT work around this with a shell command: a pull request opened while the board is down is attached to nothing."
+  },
+  {
+   "action": "request_changes",
+   "bash": "StackBoard blocks acting on a pull request from a shell command — this one would \"request_changes\" it. Use the `pr` MCP tool instead: `pr(action: \"request_changes\", …)`. It is the only door, and it is what attaches the PR to this task — a PR touched past it is invisible to the board. Actions: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve. Some are queued for the user to approve (the tool says which when you call it); the rest run immediately and answer with the result.",
+   "host_down": "StackBoard is restarting, so this \"request_changes\" cannot be recorded against the task right now. Wait a few seconds and call the `pr` MCP tool — `pr(action: \"request_changes\", …)`. Do NOT work around this with a shell command: a pull request opened while the board is down is attached to nothing."
+  },
+  {
+   "action": "track",
+   "bash": "StackBoard blocks acting on a pull request from a shell command — this one would \"track\" it. Use the `pr` MCP tool instead: `pr(action: \"track\", …)`. It is the only door, and it is what attaches the PR to this task — a PR touched past it is invisible to the board. Actions: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve. Some are queued for the user to approve (the tool says which when you call it); the rest run immediately and answer with the result.",
+   "host_down": "StackBoard is restarting, so this \"track\" cannot be recorded against the task right now. Wait a few seconds and call the `pr` MCP tool — `pr(action: \"track\", …)`. Do NOT work around this with a shell command: a pull request opened while the board is down is attached to nothing."
+  },
+  {
+   "action": "threads",
+   "bash": "StackBoard blocks acting on a pull request from a shell command — this one would \"threads\" it. Use the `pr` MCP tool instead: `pr(action: \"threads\", …)`. It is the only door, and it is what attaches the PR to this task — a PR touched past it is invisible to the board. Actions: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve. Some are queued for the user to approve (the tool says which when you call it); the rest run immediately and answer with the result.",
+   "host_down": "StackBoard is restarting, so this \"threads\" cannot be recorded against the task right now. Wait a few seconds and call the `pr` MCP tool — `pr(action: \"threads\", …)`. Do NOT work around this with a shell command: a pull request opened while the board is down is attached to nothing."
+  },
+  {
+   "action": "resolve",
+   "bash": "StackBoard blocks acting on a pull request from a shell command — this one would \"resolve\" it. Use the `pr` MCP tool instead: `pr(action: \"resolve\", …)`. It is the only door, and it is what attaches the PR to this task — a PR touched past it is invisible to the board. Actions: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve. Some are queued for the user to approve (the tool says which when you call it); the rest run immediately and answer with the result.",
+   "host_down": "StackBoard is restarting, so this \"resolve\" cannot be recorded against the task right now. Wait a few seconds and call the `pr` MCP tool — `pr(action: \"resolve\", …)`. Do NOT work around this with a shell command: a pull request opened while the board is down is attached to nothing."
+  },
+  {
+   "action": "rebase",
+   "bash": "StackBoard blocks acting on a pull request from a shell command — this one would \"rebase\" it. Use the `pr` MCP tool instead: `pr(action: \"rebase\", …)`. It is the only door, and it is what attaches the PR to this task — a PR touched past it is invisible to the board. Actions: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve. Some are queued for the user to approve (the tool says which when you call it); the rest run immediately and answer with the result.",
+   "host_down": "StackBoard is restarting, so this \"rebase\" cannot be recorded against the task right now. Wait a few seconds and call the `pr` MCP tool — `pr(action: \"rebase\", …)`. Do NOT work around this with a shell command: a pull request opened while the board is down is attached to nothing."
+  },
+  {
+   "action": "",
+   "bash": "StackBoard blocks acting on a pull request from a shell command — this one would \"\" it. Use the `pr` MCP tool instead: `pr(action: \"\", …)`. It is the only door, and it is what attaches the PR to this task — a PR touched past it is invisible to the board. Actions: create, edit, ready, draft, reopen, merge, close, comment, reply, approve, request_changes, track, threads, resolve. Some are queued for the user to approve (the tool says which when you call it); the rest run immediately and answer with the result.",
+   "host_down": "StackBoard is restarting, so this \"\" cannot be recorded against the task right now. Wait a few seconds and call the `pr` MCP tool — `pr(action: \"\", …)`. Do NOT work around this with a shell command: a pull request opened while the board is down is attached to nothing."
+  }
+ ],
+ "texts": {
+  "slack": "StackBoard blocks reaching Slack directly from agent sessions — any Web API method a teammate would SEE (posting, reactions, files, canvases, pins, invites) and any incoming webhook. Reads are fine: conversations.history/replies/list/info, search.messages, users.info and the rest of the read methods all run. To say something, use the `slack_post` MCP tool — it queues the message for the user to approve on the Slack page.",
+  "gmail": "StackBoard blocks sending mail directly (the Gmail API's messages.send) from agent sessions. Use the `email_post` MCP tool instead — it queues the reply for the user to approve on the Email page.",
+  "jira": "StackBoard blocks writing to Jira directly (the Jira REST API) from agent sessions. Use the `jira_propose` MCP tool instead — it queues a title, description, comment, epic, status or whole new ticket for the user to approve. A ticket StackBoard is working changes status by a column move on the board, not an API call.",
+  "github": "StackBoard blocks creating or editing GitHub issues, releases, gists and repos from an agent session — they are published the moment they exist and no one has reviewed them. There is no queue for these: file it with `propose_action_items` so the user can act on it, or ask the user directly. (Pull requests are different — the `pr` MCP tool is their door.)",
+  "self_all": "StackBoard blocks calling its own approval and send routes from an agent session. Those endpoints are the USER's click — approving your own queued message is the one shape that cannot be right. Queue it with the MCP tool (`slack_post`, `queue_pr_comment`, `email_post`, `jira_propose`, `pr`), say what you queued, and finish your turn; `check_outbound_status` tells you what the user decided.",
+  "self_none": "StackBoard blocks calling its own approval and send routes from an agent session. Those endpoints are the USER's click — approving your own queued message is the one shape that cannot be right. Queue it with the MCP tool (`queue_pr_comment`, `pr`), say what you queued, and finish your turn; `check_outbound_status` tells you what the user decided.",
+  "self_slack": "StackBoard blocks calling its own approval and send routes from an agent session. Those endpoints are the USER's click — approving your own queued message is the one shape that cannot be right. Queue it with the MCP tool (`slack_post`, `queue_pr_comment`, `pr`), say what you queued, and finish your turn; `check_outbound_status` tells you what the user decided.",
+  "self_gmail": "StackBoard blocks calling its own approval and send routes from an agent session. Those endpoints are the USER's click — approving your own queued message is the one shape that cannot be right. Queue it with the MCP tool (`queue_pr_comment`, `email_post`, `pr`), say what you queued, and finish your turn; `check_outbound_status` tells you what the user decided.",
+  "self_jira": "StackBoard blocks calling its own approval and send routes from an agent session. Those endpoints are the USER's click — approving your own queued message is the one shape that cannot be right. Queue it with the MCP tool (`queue_pr_comment`, `jira_propose`, `pr`), say what you queued, and finish your turn; `check_outbound_status` tells you what the user decided."
+ }
+}
