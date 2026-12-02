@@ -66,9 +66,9 @@ func StackboardMcpServer() McpServer {
 }
 
 // McpServersToJSON serialises servers into the --mcp-config JSON, keys in the order TS writes them.
-// For a remote session the stackboard server points at the remote standalone copy, and playwright
-// becomes an http entry so its browser runs locally.
-func McpServersToJSON(servers []McpServer, stackboardServerPath, stackboardNodePath, playwrightURL string) string {
+// For a remote session the stackboard server runs the binary shipped there (stackboardBin), and
+// playwright becomes an http entry so its browser runs locally.
+func McpServersToJSON(servers []McpServer, stackboardBin, playwrightURL string) string {
 	var b bytes.Buffer
 	b.WriteString(`{"mcpServers":{`)
 	for i, s := range servers {
@@ -96,11 +96,8 @@ func McpServersToJSON(servers []McpServer, stackboardServerPath, stackboardNodeP
 			b.WriteByte('}')
 		default:
 			cmd, args := s.Command, s.Args
-			if s.ID == "stackboard" && stackboardServerPath != "" {
-				args = []string{stackboardServerPath}
-			}
-			if s.ID == "stackboard" && stackboardNodePath != "" {
-				cmd = stackboardNodePath
+			if s.ID == "stackboard" && stackboardBin != "" {
+				cmd = stackboardBin
 			}
 			if args == nil {
 				args = []string{}
@@ -155,7 +152,7 @@ func BuildSessionRestraintArgs(a agents.Agent, s settings.Settings, kind string,
 		}
 	}
 	if len(servers) > 0 {
-		args = append(args, "--mcp-config", McpServersToJSON(servers, "", "", ""), "--strict-mcp-config")
+		args = append(args, "--mcp-config", McpServersToJSON(servers, "", ""), "--strict-mcp-config")
 	}
 	var picked struct{ Skills, Plugins map[string]bool }
 	if a.Extras != nil {

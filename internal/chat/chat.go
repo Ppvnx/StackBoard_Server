@@ -220,7 +220,7 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 			args = append(args, "--settings", h.HooksConfig("chat", launcher, s))
 		}
 		if pty.Bool(s, "mcp", "stackboard") {
-			args = append(args, "--mcp-config", pty.McpServersToJSON([]pty.McpServer{pty.StackboardMcpServer()}, "", "", ""))
+			args = append(args, "--mcp-config", pty.McpServersToJSON([]pty.McpServer{pty.StackboardMcpServer()}, "", ""))
 		}
 		sessionName := ""
 		if agent != nil {

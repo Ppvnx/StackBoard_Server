@@ -20,15 +20,12 @@ import (
 )
 
 // File is one runtime file, at its path under the runtime root in the TypeScript layout (hooks/…,
-// lib/pr_actions.mjs, mcp-servers/agent-state/server.standalone.mjs).
+// lib/pr_actions.mjs).
 type File struct {
 	Rel  string
 	Data []byte
 	Mode fs.FileMode
 }
-
-// RemoteOnly is under the runtime root only on a remote host: locally the binary is the MCP server.
-const RemoteOnly = "mcp-servers/"
 
 // executable are the files the TypeScript tree carries with +x. Every one is run through an
 // interpreter (bash, python), so this is fidelity, not function.
@@ -75,16 +72,13 @@ func Target(hooksDir, rel string) string {
 	return filepath.Join(filepath.Dir(hooksDir), filepath.FromSlash(rel))
 }
 
-// Materialize writes the local runtime files (all but RemoteOnly) for hooksDir and returns the paths
+// Materialize writes the runtime files for hooksDir and returns the paths
 // it wrote. A file already holding the same bytes is not touched, so a host bundle — staged from the
 // same binary, code-signed, never written into — costs only reads. Each write is tmp + rename: a live
 // session may be running the statusline that very moment.
 func Materialize(hooksDir string) ([]string, error) {
 	var wrote []string
 	for _, f := range Files() {
-		if strings.HasPrefix(f.Rel, RemoteOnly) {
-			continue
-		}
 		dst := Target(hooksDir, f.Rel)
 		if cur, err := os.ReadFile(dst); err == nil && bytes.Equal(cur, f.Data) {
 			continue

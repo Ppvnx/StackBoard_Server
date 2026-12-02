@@ -5,8 +5,9 @@
 // browser opens through. Runtime() hands it to the PTY host as pty.StartDeps.Remote.
 //
 // The bundle carries the binary itself (BinaryFor: this one, or one built for the remote's platform),
-// so a remote session reaches the host exactly as a local one does — `stackboard hook post` through
-// the reverse tunnel; the pushed --settings file is re-pointed at the remote's copy (remoteSettings).
+// so a remote session reaches the host exactly as a local one does — `stackboard hook post` and
+// `stackboard mcp agent-state` through the reverse tunnel; the pushed --settings file and the
+// --mcp-config are re-pointed at the remote's copy (remoteSettings, pty.RemoteRuntime.Bin).
 package remote
 
 import (
@@ -39,13 +40,10 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/ssh"
 )
 
-// McpServerFile is the standalone MCP server's path under the runtime dir.
-const McpServerFile = "mcp-servers/agent-state/server.standalone.mjs"
-
 // Deps are what the runtime reads from other subsystems. Every one is optional.
 type Deps struct {
-	// Bundle overrides the tree shipped to a remote host (hooks/… and
-	// mcp-servers/agent-state/server.standalone.mjs are taken from it). nil: the embedded runtime.
+	// Bundle overrides the tree shipped to a remote host (hooks/… is taken from it). nil: the
+	// embedded runtime.
 	Bundle fs.FS
 	// Binary is the stackboard binary for a remote's goos/goarch, shipped as BinFile. nil: BinaryFor.
 	Binary func(goos, goarch string) (string, error)
@@ -90,7 +88,7 @@ type file struct {
 	mode fs.FileMode
 }
 
-// bundleFiles reads the bundle: every file under hooks/ plus the MCP server.
+// bundleFiles reads the bundle: every file under hooks/.
 func bundleFiles(b fs.FS) ([]file, error) {
 	var out []file
 	read := func(rel string) error {
@@ -115,9 +113,6 @@ func bundleFiles(b fs.FS) ([]file, error) {
 		return read(p)
 	})
 	if err != nil {
-		return nil, fmt.Errorf("remote runtime bundle: %w", err)
-	}
-	if err := read(McpServerFile); err != nil {
 		return nil, fmt.Errorf("remote runtime bundle: %w", err)
 	}
 	return out, nil
@@ -194,58 +189,15 @@ func sshIn(host, command string, stdin []byte, timeout time.Duration) error {
 
 // Paths is where a host's runtime pieces live.
 type Paths struct {
-	RuntimeDir, HooksDir, McpServerPath string
-	Bin                                 string // the stackboard binary there
-	// NodePath is a Node ≥ 18 for the MCP server, or "" when none was found (the bare `node` can be
-	// v12 in the wild, which cannot even parse the server — and every stackboard tool dies there).
-	NodePath string
+	RuntimeDir, HooksDir string
+	Bin                  string // the stackboard binary there: hooks, statusline and MCP server
 }
 
 var (
 	mu       sync.Mutex
 	synced   = map[string]string{} // host → bundle hash pushed this process
-	nodeOf   = map[string]string{} // host → resolved Node ≥ 18 ("" = none); the answer is stable
 	bypassed = map[string]bool{}   // hosts whose ~/.claude/settings.json is seeded
 )
-
-// nodeProbe gathers nvm installs, the login PATH's node and /usr/local/bin, keeping the highest
-// major ≥ 18.
-var nodeProbe = strings.Join([]string{
-	`best=""; bestmaj=0;`,
-	`for n in "$HOME"/.nvm/versions/node/*/bin/node "$(command -v node 2>/dev/null)" /usr/local/bin/node; do`,
-	`  [ -x "$n" ] || continue;`,
-	`  v=$("$n" -v 2>/dev/null) || continue;`,
-	`  v=${v#v}; maj=${v%%.*};`,
-	`  case "$maj" in ""|*[!0-9]*) continue;; esac;`,
-	`  if [ "$maj" -ge 18 ] && [ "$maj" -gt "$bestmaj" ]; then bestmaj="$maj"; best="$n"; fi;`,
-	`done;`,
-	`printf "SBNODE:%s\n" "$best"`,
-}, " ")
-
-var sbNode = regexp.MustCompile(`SBNODE:(\S+)`)
-
-func resolveNode(host string) string {
-	mu.Lock()
-	v, ok := nodeOf[host]
-	mu.Unlock()
-	if ok {
-		return v
-	}
-	out, err := ssh.RunRemoteLogin(host, nodeProbe, 20*time.Second)
-	if err != nil {
-		log.Printf("[remote-runtime] node probe failed on %s: %v", host, err)
-	}
-	if m := sbNode.FindStringSubmatch(out); m != nil {
-		v = m[1]
-	}
-	if v == "" {
-		log.Printf("[remote-runtime] no Node >=18 found on %s — the stackboard MCP server needs global fetch, so ALL its tools (mark_*, finalize_prd, finish_review_round, pastebin, slack, jira) will be unavailable there. Install a modern node (e.g. nvm install --lts).", host)
-	}
-	mu.Lock()
-	nodeOf[host] = v
-	mu.Unlock()
-	return v
-}
 
 // Sync makes the bundle present and current on host. Cheap on the hot path: skipped when this
 // process already pushed that hash, or when the remote's .bundle-hash matches; otherwise one
@@ -259,8 +211,7 @@ func (d Deps) Sync(host string) (Paths, error) {
 	if err != nil {
 		return Paths{}, err
 	}
-	p := Paths{RuntimeDir: dir, HooksDir: dir + "/hooks", McpServerPath: dir + "/" + McpServerFile, Bin: dir + "/" + BinFile,
-		NodePath: resolveNode(host)}
+	p := Paths{RuntimeDir: dir, HooksDir: dir + "/hooks", Bin: dir + "/" + BinFile}
 	files, err := d.files(goos, goarch)
 	if err != nil {
 		return Paths{}, err
@@ -608,11 +559,7 @@ func (d Deps) Prepare(host, hooksFile string, playwright bool) (pty.RemoteRuntim
 	if err != nil {
 		return pty.RemoteRuntime{}, err
 	}
-	node := p.NodePath
-	if node == "" {
-		node = "node" // none >= 18 found: the box's own, and the probe has logged what that costs
-	}
-	rt := pty.RemoteRuntime{HooksDir: p.HooksDir, McpServerPath: p.McpServerPath, NodePath: node}
+	rt := pty.RemoteRuntime{HooksDir: p.HooksDir, Bin: p.Bin}
 	if playwright {
 		d.EnsureLocalPlaywright(host)
 		ssh.EnsureReverseTunnel(host, PlaywrightPort)

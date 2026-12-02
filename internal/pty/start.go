@@ -79,7 +79,7 @@ func ClaudeArgs(c ClaudeStart, s settings.Settings, env *Env) []string {
 	if c.HooksFile != "" { // no hooks writer wired: leave it off rather than hand claude an empty path
 		args = append(args, "--settings", c.HooksFile)
 	}
-	args = append(args, "--mcp-config", McpServersToJSON(c.McpServers, "", "", ""))
+	args = append(args, "--mcp-config", McpServersToJSON(c.McpServers, "", ""))
 	var parts []string
 	if Bool(s, "mcp", "stackboard") {
 		parts = append(parts, SystemPrompt)
@@ -225,7 +225,7 @@ type Remote struct {
 
 // RemoteRuntime is where a remote session's pieces live on its host.
 type RemoteRuntime struct {
-	HooksDir, SettingsPath, McpServerPath, NodePath, PlaywrightURL string
+	HooksDir, SettingsPath, Bin, PlaywrightURL string // Bin: the stackboard binary there
 }
 
 // startTask is the slice of the task start() reads.
@@ -660,12 +660,12 @@ func (m *Manager) Start(taskID int64, o StartOpts) (int64, error) {
 	return m.Launch(spec)
 }
 
-// claudeArgsRemote re-points the --mcp-config at the remote standalone server (and a stdio Playwright
-// at the local http one).
+// claudeArgsRemote re-points the --mcp-config's stackboard server at the remote binary (and a stdio
+// Playwright at the local http one).
 func claudeArgsRemote(args []string, mcp []McpServer, rt RemoteRuntime) []string {
 	for i := 0; i+1 < len(args); i++ {
 		if args[i] == "--mcp-config" {
-			args[i+1] = McpServersToJSON(mcp, rt.McpServerPath, rt.NodePath, rt.PlaywrightURL)
+			args[i+1] = McpServersToJSON(mcp, rt.Bin, rt.PlaywrightURL)
 			break
 		}
 	}

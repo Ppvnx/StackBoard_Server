@@ -7,19 +7,16 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"testing"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
 )
 
-// The scripts sessions exec are the TypeScript host's own, unchanged (its tree at 45165a2e; the MCP
-// server re-synced at 210894a5, mark_blocked withdrawn). A change here is a deliberate re-sync, never an
-// edit.
+// The scripts sessions exec are the TypeScript host's own, unchanged (its tree at 45165a2e). A change
+// here is a deliberate re-sync, never an edit.
 var upstream = map[string]string{
-	"hooks/statusline-command.sh":                   "453579fb35fdb17016522f11f03e8d20b0a7d0fbb597dab80c1e2a0869f178e0",
-	"hooks/pi-extension.mjs":                        "0a08b4eb7017c61296ca49794283f9e799aae8134a1465d2475002774d959e62",
-	"mcp-servers/agent-state/server.standalone.mjs": "0344e9f1db682672649a61979c2c691e06b254f26f645d3e47a3b6a3869a4653",
+	"hooks/statusline-command.sh": "453579fb35fdb17016522f11f03e8d20b0a7d0fbb597dab80c1e2a0869f178e0",
+	"hooks/pi-extension.mjs":      "0a08b4eb7017c61296ca49794283f9e799aae8134a1465d2475002774d959e62",
 }
 
 func TestFilesAreTheTypeScriptRuntimeTree(t *testing.T) {
@@ -55,18 +52,12 @@ func TestMaterialize(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(wrote) != len(Files())-1 { // all but the remote-only MCP server
+	if len(wrote) != len(Files()) {
 		t.Fatalf("wrote %d of %d", len(wrote), len(Files()))
 	}
 	for _, f := range Files() {
 		dst := Target(hooksDir, f.Rel)
-		b, err := os.ReadFile(dst)
-		if strings.HasPrefix(f.Rel, RemoteOnly) {
-			if err == nil {
-				t.Fatalf("%s is remote-only", f.Rel)
-			}
-			continue
-		}
+		b, _ := os.ReadFile(dst)
 		if !bytes.Equal(b, f.Data) {
 			t.Fatalf("%s is not byte-identical", dst)
 		}
