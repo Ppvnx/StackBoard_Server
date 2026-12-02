@@ -57,7 +57,7 @@ func Post(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) 
 		body, _ = io.ReadAll(stdin) // drained to EOF: a non-blocking read posted empty bodies under load
 	}
 	denyIfPRWrite := func() {
-		if pr == nil || !preToolUseRe.MatchString(url) {
+		if pr == nil || pr.BashAction == nil || pr.HostDownDenyReason == nil || !preToolUseRe.MatchString(url) {
 			return
 		}
 		var p struct {
