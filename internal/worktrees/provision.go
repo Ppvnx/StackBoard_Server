@@ -128,11 +128,11 @@ func (s *Service) provision(taskID int64, captureSource bool) error {
 				b = &branch
 			}
 			_ = setRow(w, &path, b, "failed")
-			invalidate()
+			s.invalidate()
 			return err
 		}
 	}
-	invalidate()
+	s.invalidate()
 	return nil
 }
 
@@ -216,7 +216,7 @@ func (s *Service) RealignToKey(_ context.Context, taskID int64, newKey string) e
 			return err
 		}
 	}
-	invalidate()
+	s.invalidate()
 	return nil
 }
 
@@ -252,6 +252,6 @@ func (s *Service) deprovision(taskID int64, force bool) error {
 			return err
 		}
 	}
-	invalidate()
+	s.invalidate()
 	return nil
 }

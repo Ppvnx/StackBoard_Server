@@ -34,7 +34,12 @@ func CanonicalURL(raw string) string {
 }
 
 // Store reads and writes the two association tables.
-type Store struct{ DB *sql.DB }
+type Store struct {
+	DB *sql.DB
+	// Invalidate is lib/tasks invalidateTaskCache (the task model's stats cache + stats.dirty); nil
+	// emits stats.dirty alone.
+	Invalidate func()
+}
 
 // Intent is what a session's touch of a PR means: a write owns it, a comment or verdict tracks it.
 type Intent string
@@ -61,7 +66,7 @@ func (s *Store) Attach(taskID int64, rawURL string, intent Intent, role string) 
 			return false, err
 		}
 		if n, _ := res.RowsAffected(); n > 0 {
-			invalidate()
+			s.invalidate()
 			bus.Default.Emit(bus.CISnapshotChanged, bus.CISnapshotChangedPayload{TaskID: taskID, Kind: "pr", URL: url})
 			return true, nil
 		}
@@ -76,7 +81,7 @@ func (s *Store) Attach(taskID int64, rawURL string, intent Intent, role string) 
 		return added, err
 	}
 	if n, _ := res.RowsAffected(); n > 0 {
-		invalidate()
+		s.invalidate()
 	}
 	return added, nil
 }
@@ -92,7 +97,7 @@ func (s *Store) Record(taskID int64, url string) (bool, error) {
 		return false, err
 	}
 	if n, _ := res.RowsAffected(); n > 0 {
-		invalidate()
+		s.invalidate()
 		bus.Default.Emit(bus.CISnapshotChanged, bus.CISnapshotChangedPayload{TaskID: taskID, Kind: "pr", URL: url})
 		return true, nil
 	}
@@ -106,7 +111,7 @@ func (s *Store) Remove(taskID int64, url string) error {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n > 0 {
-		invalidate()
+		s.invalidate()
 		bus.Default.Emit(bus.CISnapshotChanged, bus.CISnapshotChangedPayload{TaskID: taskID, Kind: "pr", URL: url})
 	}
 	return nil
@@ -123,7 +128,7 @@ func (s *Store) Track(taskID int64, rawURL string) error {
 	if _, err := s.DB.Exec("INSERT OR IGNORE INTO task_tracking_pr (task_id, url) VALUES (?, ?)", taskID, url); err != nil {
 		return err
 	}
-	invalidate()
+	s.invalidate()
 	return nil
 }
 
@@ -132,7 +137,7 @@ func (s *Store) Untrack(taskID int64, url string) error {
 	if _, err := s.DB.Exec("DELETE FROM task_tracking_pr WHERE task_id = ? AND url = ?", taskID, url); err != nil {
 		return err
 	}
-	invalidate()
+	s.invalidate()
 	return nil
 }
 
@@ -286,5 +291,10 @@ func (s *Store) AbsorbableMirror(taskID int64, orchestrator string) (bool, error
 	return n == 0, err
 }
 
-// invalidate is lib/tasks invalidateTaskCache's observable half (stats.dirty).
-func invalidate() { bus.Default.Emit(bus.StatsDirty, bus.Empty{}) }
+func (s *Store) invalidate() {
+	if s.Invalidate != nil {
+		s.Invalidate()
+		return
+	}
+	bus.Default.Emit(bus.StatsDirty, bus.Empty{})
+}

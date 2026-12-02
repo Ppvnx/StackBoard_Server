@@ -27,6 +27,10 @@ type Service struct {
 	// provision wrote its workspace row synchronously, so the orphan sweep's directory listing could
 	// never interleave with one — and a GC deprovision could never race a task dragged back and
 	// re-provisioned. Go needs the lock to keep both true.
+	// Invalidate is lib/tasks invalidateTaskCache (the task model's stats cache + stats.dirty); nil
+	// emits stats.dirty alone.
+	Invalidate func()
+
 	// ponytail: one global lock — provisions serialise as they did in TS (where they blocked the whole
 	// host); per-task locks plus an RWMutex for the sweep if concurrent provisions ever matter.
 	mu sync.Mutex
@@ -142,7 +146,7 @@ func (s *Service) Attach(taskID, repoID int64, useWorktree bool, baseBranch stri
 	if err != nil {
 		return 0, err
 	}
-	invalidate()
+	s.invalidate()
 	return res.LastInsertId()
 }
 
@@ -166,7 +170,7 @@ func (s *Service) SetPrimary(taskID, workspaceID int64) (bool, error) {
 	}
 	n, _ := res.RowsAffected()
 	if n > 0 {
-		invalidate()
+		s.invalidate()
 	}
 	return n > 0, nil
 }
@@ -179,7 +183,7 @@ func (s *Service) Detach(taskID, workspaceID int64) (bool, error) {
 	}
 	n, _ := res.RowsAffected()
 	if n > 0 {
-		invalidate()
+		s.invalidate()
 	}
 	return n > 0, nil
 }
@@ -189,7 +193,7 @@ func (s *Service) Detach(taskID, workspaceID int64) (bool, error) {
 func (s *Service) SetUseWorktree(taskID, workspaceID int64, on bool) error {
 	_, err := s.DB.Exec("UPDATE workspace SET use_worktree = ? WHERE id = ? AND task_id = ?", on, workspaceID, taskID)
 	if err == nil {
-		invalidate()
+		s.invalidate()
 	}
 	return err
 }
@@ -316,8 +320,13 @@ func (s *Service) PathsFor(taskID int64) ([]PathInfo, error) {
 	return out, nil
 }
 
-// invalidate is lib/tasks invalidateTaskCache's observable half (stats.dirty); Go keeps no board memo.
-func invalidate() { bus.Default.Emit(bus.StatsDirty, bus.Empty{}) }
+func (s *Service) invalidate() {
+	if s.Invalidate != nil {
+		s.Invalidate()
+		return
+	}
+	bus.Default.Emit(bus.StatsDirty, bus.Empty{})
+}
 
 func branchPrefix(st *settings.Store) string {
 	v, _ := st.Get().Lookup("branch_prefix").(string)

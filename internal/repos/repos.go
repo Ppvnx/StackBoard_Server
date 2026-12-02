@@ -66,7 +66,12 @@ func (r Repo) MarshalJSON() ([]byte, error) {
 }
 
 // Store reads and writes the repo table.
-type Store struct{ DB *sql.DB }
+type Store struct {
+	DB *sql.DB
+	// Invalidate is lib/tasks invalidateTaskCache, run when a sync rewrites workspace paths; nil emits
+	// stats.dirty alone.
+	Invalidate func()
+}
 
 const repoCols = "id, name, path, default_base, remote_url, color, ci_ignore_checks, ssh_host, created_at"
 
@@ -488,6 +493,10 @@ func (s *Store) Scan(parent, host string) (added []Repo, skipped []string, err e
 	return added, skipped, nil
 }
 
-// invalidate is lib/tasks invalidateTaskCache's observable half: the stats cache drops and the Stats
-// page hears stats.dirty. Go keeps no board memo to drop.
-func invalidate() { bus.Default.Emit(bus.StatsDirty, bus.Empty{}) }
+func (s *Store) invalidate() {
+	if s.Invalidate != nil {
+		s.Invalidate()
+		return
+	}
+	bus.Default.Emit(bus.StatsDirty, bus.Empty{})
+}

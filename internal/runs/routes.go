@@ -94,6 +94,9 @@ type Deps struct {
 	ManagerActed func(managerID int64)
 	// AdoptModel is launcher_swap maybeAdoptModelLauncher (legacy /api/runs/model).
 	AdoptModel func(runID int64, modelID, modelName string)
+	// Invalidate is lib/tasks invalidateTaskCache (after the auto_resume_suppressed write); nil emits
+	// stats.dirty alone.
+	Invalidate func()
 	// NudgeRunMeta pushes run.meta_changed so viewers refetch (cache_expiry nudgeRunMeta). nil: the bus
 	// event is emitted directly.
 	NudgeRunMeta func(runID, taskID int64)
@@ -511,7 +514,11 @@ func (s *Service) setAutoResumeSuppressed(taskID int64, on bool) error {
 	if _, err := s.d.Runs.DB.Exec("UPDATE task SET auto_resume_suppressed = ? WHERE id = ?", on, taskID); err != nil {
 		return err
 	}
-	bus.Default.Emit(bus.StatsDirty, bus.Empty{})
+	if s.d.Invalidate != nil {
+		s.d.Invalidate()
+	} else {
+		bus.Default.Emit(bus.StatsDirty, bus.Empty{})
+	}
 	return nil
 }
 

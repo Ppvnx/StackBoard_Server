@@ -278,7 +278,7 @@ func (s *Store) moveWorktrees(repo Repo, warnings *[]string) ([]string, error) {
 		changed = true
 	}
 	if changed {
-		invalidate()
+		s.invalidate()
 	}
 	return moved, nil
 }
