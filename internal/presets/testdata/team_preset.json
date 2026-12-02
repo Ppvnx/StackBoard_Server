@@ -1,0 +1,136 @@
+{
+  "id": "acme",
+  "label": "Acme",
+  "description": "Acme's gateway, Jira and Slack.",
+  "checks": [
+    "acme:probe"
+  ],
+  "extensions": [
+    "jira",
+    "slack",
+    "acme-org/stackboard-acme"
+  ],
+  "repos": [
+    {
+      "name": "widgets",
+      "url": "git@github.com:acme-org/widgets.git",
+      "color": "#ff8800"
+    }
+  ],
+  "hints": {
+    "api_key_label": "Gateway key",
+    "api_key_url": null,
+    "api_key_help": "Ask your admin.",
+    "slack_help": "Use the broker."
+  },
+  "settings": {
+    "parent_dir": "/work/acme",
+    "jira": {
+      "enabled": true,
+      "host": "acme.jira.example",
+      "project_key": "ACME",
+      "status_map": {
+        "backlog": "Open",
+        "in_review": "Under Review"
+      }
+    },
+    "github": {
+      "labels": [
+        "acme-epic"
+      ]
+    },
+    "slack": {
+      "oauth_broker_url": "https://broker.example.com",
+      "default_channel": "#reviews",
+      "channel_overrides": {
+        "widgets": "#widgets"
+      },
+      "activity": {
+        "channels": [
+          "C1"
+        ]
+      }
+    },
+    "providers": [
+      {
+        "id": "claude-api",
+        "label": "Acme gateway",
+        "type": "claude-code",
+        "reset_local_env": true,
+        "env": {
+          "ANTHROPIC_BASE_URL": "https://gw.acme.example",
+          "ANTHROPIC_API_KEY": "",
+          "ANTHROPIC_DEFAULT_OPUS_MODEL": "acme-opus"
+        },
+        "models": [
+          {
+            "name": "opus",
+            "id": "opus"
+          }
+        ]
+      },
+      {
+        "id": "anthropic-api",
+        "label": "Acme API",
+        "type": "anthropic-api",
+        "env": {
+          "ANTHROPIC_BASE_URL": "https://gw.acme.example",
+          "ANTHROPIC_API_KEY": "",
+          "ANTHROPIC_AUTH_TOKEN": "preset-token",
+          "NOT_A_SECRET": "x"
+        }
+      },
+      {
+        "id": "acme-extra",
+        "label": "Extra",
+        "type": "openai-api",
+        "env": {
+          "OPENAI_BASE_URL": "https://llm.acme.example",
+          "OPENAI_API_KEY": ""
+        }
+      }
+    ],
+    "launchers": [
+      {
+        "name": "api-sonnet",
+        "provider": "anthropic-api",
+        "model": "acme-sonnet"
+      },
+      {
+        "name": "acme-opus",
+        "provider": "claude-api",
+        "cmd": "claude",
+        "model": "opus"
+      }
+    ],
+    "launcher_roles": {
+      "oneshot_medium": "api-sonnet",
+      "interactive_hard": "acme-opus"
+    },
+    "default_launcher": "acme-opus",
+    "mcp_servers": [
+      {
+        "id": "grafana",
+        "label": "Grafana",
+        "enabled": true,
+        "transport": "http",
+        "url": "https://grafana.acme.example/mcp"
+      },
+      {
+        "id": "acme-docs",
+        "label": "Docs",
+        "enabled": true,
+        "transport": "stdio",
+        "command": "npx",
+        "args": [
+          "acme-docs-mcp"
+        ]
+      }
+    ],
+    "priority": {
+      "auto_resolve": {
+        "review_pr": "accept"
+      }
+    }
+  }
+}

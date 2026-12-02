@@ -1,0 +1,14 @@
+[
+  {
+    "id": "standard",
+    "label": "Standard",
+    "description": "The defaults: the public Anthropic API and/or a Claude subscription, your own Jira and Slack.",
+    "hints": {
+      "api_key_label": "Anthropic API key",
+      "api_key_url": "https://console.anthropic.com/settings/keys",
+      "api_key_help": "Backs the api-* launchers and every headless one-shot — the judge, PR triage, Jira updates. Interactive sessions can run on a Claude subscription without it, but the one-shot agents cannot: with no key they fail, and Status says so.",
+      "slack_help": "Create a Slack app for your workspace at api.slack.com/apps, give it the user scopes chat:write, reactions:write, channels:history, groups:history, im:history, mpim:history, im:write, mpim:write, search:read, users:read, usergroups:read, emoji:read, install it, and paste the user token (xoxp-) here."
+    },
+    "settings": {}
+  }
+]
