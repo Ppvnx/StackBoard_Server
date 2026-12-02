@@ -137,7 +137,7 @@ func TestMcpJSON(t *testing.T) {
 		{ID: "web", Transport: "http", URL: "https://x/<mcp>", Headers: map[string]string{"A": "1"}},
 		{ID: "playwright", Transport: "stdio", Command: "npx"},
 	}, "/r/bin/stackboard", "http://localhost:9/mcp")
-	want := `{"mcpServers":{"stackboard":{"command":"/r/bin/stackboard","args":["mcp","agent-state"]},"web":{"type":"http","url":"https://x/<mcp>","headers":{"A":"1"}},"playwright":{"type":"http","url":"http://localhost:9/mcp"}}}`
+	want := `{"mcpServers":{"stackboard":{"command":"/r/bin/stackboard","args":["mcp","agent-state","--remote"]},"web":{"type":"http","url":"https://x/<mcp>","headers":{"A":"1"}},"playwright":{"type":"http","url":"http://localhost:9/mcp"}}}`
 	if got != want {
 		t.Fatalf("\n got %s\nwant %s", got, want)
 	}

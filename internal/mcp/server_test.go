@@ -217,3 +217,29 @@ func TestRunReturnsOnEOF(t *testing.T) {
 		t.Fatalf("EOF must be a clean exit: %v", err)
 	}
 }
+
+// A remote (SSH) session is never offered a tool that names a path on the host.
+func TestRemoteOmitsHostPathTools(t *testing.T) {
+	host := &hostStub{}
+	srv := host.serve(t)
+	host.ext = golden{404, map[string]any{}}
+	for _, remote := range []bool{false, true} {
+		cs := connect(t, Config{Remote: remote, HookBase: srv.URL, RunID: "42", Cwd: testCwd})
+		res, err := cs.ListTools(context.Background(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := map[string]bool{}
+		for _, tl := range res.Tools {
+			got[tl.Name] = true
+		}
+		for _, n := range hostPathTools {
+			if got[n] == remote {
+				t.Errorf("remote=%v: %s offered=%v", remote, n, got[n])
+			}
+		}
+		if !got["mark_pending_done"] {
+			t.Errorf("remote=%v: lost the rest of the tools", remote)
+		}
+	}
+}

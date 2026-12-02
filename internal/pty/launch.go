@@ -66,7 +66,8 @@ func StackboardMcpServer() McpServer {
 }
 
 // McpServersToJSON serialises servers into the --mcp-config JSON, keys in the order TS writes them.
-// For a remote session the stackboard server runs the binary shipped there (stackboardBin), and
+// For a remote session the stackboard server runs the binary shipped there (stackboardBin) with
+// --remote, and
 // playwright becomes an http entry so its browser runs locally.
 func McpServersToJSON(servers []McpServer, stackboardBin, playwrightURL string) string {
 	var b bytes.Buffer
@@ -98,6 +99,7 @@ func McpServersToJSON(servers []McpServer, stackboardBin, playwrightURL string) 
 			cmd, args := s.Command, s.Args
 			if s.ID == "stackboard" && stackboardBin != "" {
 				cmd = stackboardBin
+				args = append(args[:len(args):len(args)], "--remote") // no host-path tools there
 			}
 			if args == nil {
 				args = []string{}

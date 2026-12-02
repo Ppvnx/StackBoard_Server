@@ -37,6 +37,7 @@ type Config struct {
 	RunID        string // STACKBOARD_RUN_ID — used only when all digits
 	Chat         bool   // STACKBOARD_CHAT_ID set: a Terminal-page chat, no task
 	Orchestrator bool   // STACKBOARD_ORCHESTRATOR=1
+	Remote       bool   // `agent-state --remote`: an SSH session, offered no tool that names a host path
 	Cwd          string // the session's cwd (claude spawns this server in it)
 	HTTP         *http.Client
 }
@@ -105,6 +106,9 @@ type toolDef struct {
 // orchestratorTools register only with STACKBOARD_ORCHESTRATOR=1 (the stage agents' finish lines).
 var orchestratorTools = []string{"finalize_prd", "finalize_design", "finish_review_round", "create_subtask",
 	"finalize_plan", "report_pr_review", "report_verification", "report_blocked", "report_action_result", "finish_audit"}
+
+// hostPathTools name a path on the HOST, which a remote (SSH) session's paths are not: Config.Remote drops them.
+var hostPathTools = []string{"share_file", "generate_image"}
 
 // owned are the compiled-in tools a bundled extension owns: switched off, it WITHDRAWS them (`tool()`).
 var owned = []string{"slack_post", "email_post", "jira_propose", "generate_image"}
@@ -204,6 +208,9 @@ func (h *relay) tools(ext *extTools) []toolDef {
 			continue
 		}
 		if !h.cfg.Orchestrator && slices.Contains(orchestratorTools, t.Name) {
+			continue
+		}
+		if h.cfg.Remote && slices.Contains(hostPathTools, t.Name) {
 			continue
 		}
 		if !keep(t.Name) {

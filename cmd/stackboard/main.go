@@ -131,11 +131,14 @@ func runMCP(args []string) int {
 		}
 		return 0
 	}
-	if len(args) != 1 || args[0] != "agent-state" {
-		fmt.Fprintln(os.Stderr, "usage: stackboard mcp agent-state | stackboard mcp colab")
+	remote := len(args) == 2 && args[1] == "--remote"
+	if len(args) < 1 || args[0] != "agent-state" || (len(args) == 2 && !remote) || len(args) > 2 {
+		fmt.Fprintln(os.Stderr, "usage: stackboard mcp agent-state [--remote] | stackboard mcp colab")
 		return 2
 	}
-	if err := mcp.Run(context.Background(), mcp.ConfigFromEnv()); err != nil {
+	cfg := mcp.ConfigFromEnv()
+	cfg.Remote = remote
+	if err := mcp.Run(context.Background(), cfg); err != nil {
 		fmt.Fprintf(os.Stderr, "stackboard mcp: %v\n", err)
 		return 1
 	}
