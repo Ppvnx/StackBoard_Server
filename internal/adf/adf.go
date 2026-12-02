@@ -39,13 +39,16 @@ type Doc struct {
 	Content []Node `json:"content"`
 }
 
+// jsS is JavaScript's \s (RE2's \s is ASCII only): "- \u3000x" is a bullet "x" in TS.
+const jsS = `[\t\n\v\f\r \x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]`
+
 var (
 	linkRe    = regexp.MustCompile(`\[([^\]]+)\]\(([^)]+)\)`)
 	fenceRe   = regexp.MustCompile("^```(.*)$")
-	headingRe = regexp.MustCompile(`^(#{1,2})\s+(.*)$`)
-	bulletRe  = regexp.MustCompile(`^[-*]\s+(.*)$`)
-	tableSep  = regexp.MustCompile(`^\|?[\s:|-]+\|?$`)
-	rowEnd    = regexp.MustCompile(`\|\s*$`)
+	headingRe = regexp.MustCompile(`^(#{1,2})` + jsS + `+(.*)$`)
+	bulletRe  = regexp.MustCompile(`^[-*]` + jsS + `+(.*)$`)
+	tableSep  = regexp.MustCompile(`^\|?(?:` + jsS + `|[:|-])+\|?$`)
+	rowEnd    = regexp.MustCompile(`\|` + jsS + `*$`)
 )
 
 func trim(s string) string { return strings.TrimFunc(s, api.JSSpace) }

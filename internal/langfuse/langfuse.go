@@ -1,7 +1,8 @@
 // Package langfuse is Langfuse tracing for every session StackBoard spawns (lib/langfuse.ts, the
 // bundled `langfuse` extension):
 //
-//   - Claude Code runs Langfuse's own transcript hook (assets/langfuse) on Stop + SessionEnd, added to
+//   - Claude Code runs Langfuse's own transcript hook (assets/hooks/langfuse, materialised
+//     into the hooks dir with the other runtime scripts by internal/assets) on Stop + SessionEnd, added to
 //     every session's --settings file (HookGroup). The keys ride the hook COMMAND, never the session
 //     env: the session gets only STACKBOARD_TRACING=langfuse (ClaudeEnv). No hook on Windows.
 //   - Codex, agy, pi and one-shot calls have no hook of their own: the host builds OTLP/JSON traces
@@ -23,7 +24,6 @@ import (
 	"os"
 	"os/exec"
 	"os/user"
-	"path/filepath"
 	"regexp"
 	"runtime"
 	"strconv"
@@ -31,7 +31,6 @@ import (
 	"time"
 	"unicode/utf16"
 
-	asset "github.com/Ppvnx/StackBoard_Server/assets/langfuse"
 	"github.com/Ppvnx/StackBoard_Server/internal/platform"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
@@ -96,19 +95,6 @@ func HookGroup(s settings.Settings) *settings.Obj {
 		`S="$STACKBOARD_HOOKS_DIR/langfuse/langfuse_hook.py"; ` +
 		`if command -v uv >/dev/null 2>&1; then exec uv run --quiet --script "$S"; else exec python3 "$S"; fi`
 	return settings.NewObj("hooks", []any{settings.NewObj("type", "command", "command", command)})
-}
-
-// EnsureHook writes the embedded hook script to <hooksDir>/langfuse/langfuse_hook.py when it is
-// missing or stale. A bundle stages it at build time instead (its hooks dir is read-only).
-func EnsureHook(hooksDir string) error {
-	p := filepath.Join(hooksDir, "langfuse", "langfuse_hook.py")
-	if b, err := os.ReadFile(p); err == nil && string(b) == string(asset.Hook) {
-		return nil
-	}
-	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-		return err
-	}
-	return os.WriteFile(p, asset.Hook, 0o755)
 }
 
 // hookRuntime asks the login shell sessions inherit their PATH from whether the hook can run at all.

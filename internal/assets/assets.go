@@ -31,7 +31,7 @@ const RemoteOnly = "mcp-servers/"
 
 // executable are the files the TypeScript tree carries with +x. Every one is run through an
 // interpreter (bash, node), so this is fidelity, not function.
-var executable = map[string]bool{"hooks/statusline-command.sh": true, "hooks/agy-hook.mjs": true}
+var executable = map[string]bool{"hooks/statusline-command.sh": true, "hooks/agy-hook.mjs": true, "hooks/langfuse/langfuse_hook.py": true}
 
 // families are the committed --settings files (internal/hooks embeds them): hooks.Writer falls back
 // to <hooks dir>/<family>.json when a generated file cannot be written.

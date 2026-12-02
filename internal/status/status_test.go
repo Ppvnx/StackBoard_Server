@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
+	"github.com/Ppvnx/StackBoard_Server/internal/ext"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
@@ -37,6 +38,8 @@ func newService(t *testing.T, doc string) *Service {
 	p := filepath.Join(dir, "settings.json")
 	_ = os.WriteFile(p, []byte(doc), 0o600)
 	st, _ := settings.Open(p, settings.Options{})
+	ext.Use(ext.New(ext.Deps{Settings: st})) // the registry is what says which extension owns a probe
+	t.Cleanup(func() { ext.Use(nil) })
 	return &Service{Settings: st.Get, Bus: bus.New()}
 }
 

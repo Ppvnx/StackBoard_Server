@@ -1,6 +1,6 @@
-// Regenerates internal/markdown's ADF golden from lib/markdown.ts (read-only, jiti fs cache off).
+// Regenerates internal/adf testdata/markdown_golden_md.json from lib/markdown.ts (read-only, jiti fs cache off).
 //
-//   STACKBOARD_TS=/path/to/StackBoard node internal/markdown/testdata/gen/gen.mjs
+//   STACKBOARD_TS=/path/to/StackBoard node internal/adf/testdata/gen/gen.mjs
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,4 +26,4 @@ const cases = [
   "[]() \n\r\n - nbsp bullet\n- 　ideographic",
   "| x |  \n| - |",
 ];
-writeFileSync(join(here, "..", "adf_golden.json"), JSON.stringify(cases.map((md) => ({ md, adf: markdownToAdf(md) })), null, 1) + "\n");
+writeFileSync(join(here, "..", "markdown_golden_md.json"), JSON.stringify(cases.map((md) => ({ md, adf: markdownToAdf(md) })), null, 1) + "\n");

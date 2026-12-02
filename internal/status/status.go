@@ -12,6 +12,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/agents"
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
+	"github.com/Ppvnx/StackBoard_Server/internal/ext"
 	"github.com/Ppvnx/StackBoard_Server/internal/notify"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
@@ -19,11 +20,6 @@ import (
 // builtinIDs are the builtin probes, in the order the Status panel lists them (verbatim).
 var builtinIDs = []string{"jira", "gh", "slack", "aws", "claude", "oneshot", "git", "langfuse", "grafana", "colab",
 	"google-flow", "claude-platform", "stackboard-mcp"}
-
-// owners are the probes a bundled extension owns (`owns.checks`): each is owned by the extension of the
-// same id. checkEnabled(id) is that extension's switch; an unowned probe always runs.
-var owners = map[string]bool{"jira": true, "slack": true, "claude": true, "codex": true, "agy": true, "pi": true,
-	"langfuse": true, "grafana": true, "colab": true, "google-flow": true, "claude-platform": true}
 
 // ExtProbe is a live installed extension's probe, id `<extension>:<probe>`.
 type ExtProbe struct {
@@ -78,9 +74,9 @@ func (s *Service) agents() *agents.Settings {
 	return as
 }
 
-func (s *Service) checkEnabled(id string) bool {
-	return !owners[id] || s.settings().ExtensionEnabled(id)
-}
+// checkEnabled is checkEnabled(id): off only while the bundled extension owning the probe
+// (`owns.checks`) is off; an unowned probe always runs.
+func (s *Service) checkEnabled(id string) bool { return ext.OwnedEnabled("checks", id) }
 
 // harnessChecksInUse are the harness probes the panel lists: an ENABLED harness in use — the default
 // launcher's or an interactive role's.

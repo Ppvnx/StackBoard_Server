@@ -8,8 +8,15 @@ import (
 )
 
 // The golden is lib/markdown.ts markdownToAdf run over each case (node --experimental-strip-types).
+// The second golden (testdata/gen/gen.mjs) adds the JS-whitespace edge cases (nbsp, U+3000 bullets).
 func TestFromMarkdownMatchesTS(t *testing.T) {
-	b, err := os.ReadFile("testdata/markdown_golden.json")
+	for _, f := range []string{"testdata/markdown_golden.json", "testdata/markdown_golden_md.json"} {
+		t.Run(f, func(t *testing.T) { matchGolden(t, f) })
+	}
+}
+
+func matchGolden(t *testing.T, file string) {
+	b, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -327,7 +327,8 @@ func (h *Host) Checks() []Check {
 // stamps `source` and coerces them.
 type AlertSource struct {
 	ID, Name string
-	List     func(ctx context.Context) ([]any, error)
+	// List answers the rows exactly as the extension sent them (key order kept for the labels).
+	List func(ctx context.Context) (json.RawMessage, error)
 }
 
 func (h *Host) AlertSources() []AlertSource {
@@ -343,8 +344,8 @@ func (h *Host) AlertSources() []AlertSource {
 		if !has {
 			continue
 		}
-		out = append(out, AlertSource{ID: rec.m.ID, Name: rec.m.Name, List: func(ctx context.Context) ([]any, error) {
-			var rows []any
+		out = append(out, AlertSource{ID: rec.m.ID, Name: rec.m.Name, List: func(ctx context.Context) (json.RawMessage, error) {
+			var rows json.RawMessage
 			err := rt.callInto(ctx, "call.alerts", nil, &rows)
 			return rows, err
 		}})
