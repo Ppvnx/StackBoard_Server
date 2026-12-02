@@ -70,6 +70,15 @@ func Defaults(env Env) *Obj {
 	return d
 }
 
+// python3Candidates: PATH's interpreter first on every platform; the POSIX fallback is only reached
+// when PATH's cannot import the splitter's deps (Homebrew's python3 has no scipy).
+func python3Candidates(goos string) [][]string {
+	if goos == "windows" {
+		return [][]string{{"python"}, {"py", "-3"}}
+	}
+	return [][]string{{"python3"}, {"/usr/bin/python3"}}
+}
+
 var (
 	python3Once sync.Once
 	python3Cmd  string
@@ -80,10 +89,7 @@ var (
 // ponytail: lives here, not in a platform package, because the settings default is its only caller.
 func ResolvePython3() string {
 	python3Once.Do(func() {
-		cands := [][]string{{"python3"}, {"/usr/bin/python3"}}
-		if runtime.GOOS == "windows" {
-			cands = [][]string{{"python"}, {"py", "-3"}}
-		}
+		cands := python3Candidates(runtime.GOOS)
 		python3Cmd = strings.Join(cands[0], " ")
 		for _, c := range cands {
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
