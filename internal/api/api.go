@@ -60,7 +60,9 @@ func WriteError(w http.ResponseWriter, err error) {
 func WriteJSON(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
+	enc := json.NewEncoder(w)
+	enc.SetEscapeHTML(false) // as Response.json: "<", ">" and "&" ship as themselves
+	_ = enc.Encode(v)
 }
 
 // Handle wraps a handler that returns a value (sent as 200 JSON) or an error (sent as the v2 shape).
