@@ -16,8 +16,8 @@ type Harness struct {
 	// statusline plus that family's activity hooks, with the launcher's env-reset spliced in — and
 	// returns its path (lib/hooks.ts resolve{Chat,Aux}HooksConfigPath).
 	HooksConfig func(family string, l agents.EffectiveLauncher, s settings.Settings) string
-	// ResolveLocalResume is lib/sessionResume.ts: "resume" when title (a name or a uuid) resolves
-	// to a transcript in cwd's pool, healing duplicates; nil → a uuid file check only.
+	// ResolveLocalResume overrides the resume decision ("resume" when title — a name or a uuid —
+	// resolves to a transcript in cwd's pool); nil → ResolveLocalResume (resume.go).
 	ResolveLocalResume func(cwd, title string) string
 	// ResolveMcp turns a Settings → MCP id into a launchable server (lib/tasks.ts toResolvedMcpServer).
 	ResolveMcp func(id string) (McpServer, bool)
@@ -36,10 +36,7 @@ func (h *Harness) LocalResume(cwd, title string) string {
 	if h != nil && h.ResolveLocalResume != nil {
 		return h.ResolveLocalResume(cwd, title)
 	}
-	if TranscriptExists(cwd, title) {
-		return "resume"
-	}
-	return "fresh"
+	return ResolveLocalResume(cwd, title)
 }
 
 // NewUUID is crypto.randomUUID.

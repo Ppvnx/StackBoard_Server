@@ -37,11 +37,14 @@ type Deps struct {
 	// killed under the host that owns them.
 	Standalone bool
 
-	// Optional seams into subsystems ported elsewhere (nil skips them; see pty.Deps and pty.Harness).
+	// Optional seams into subsystems ported elsewhere (nil skips them; see pty.Deps, pty.StartDeps
+	// and pty.Harness).
 	Harness       *pty.Harness
-	Queue         pty.QueueStore         // tasks' queue storage; nil leaves the message queue out
-	Working       func(runID int64) bool // agent-driver's working heartbeat
-	Relaunch      func(taskID int64, resumeTitle, autoTitle string) (int64, error)
+	Start         pty.StartDeps // start()'s seams: createRun, MCP servers, hooks file, harness builders…
+	SetIdleClosed func(taskID int64, closed bool)
+	Queue         pty.QueueStore                                                   // tasks' queue storage; nil leaves the message queue out
+	Working       func(runID int64) bool                                           // agent-driver's working heartbeat
+	Relaunch      func(taskID int64, resumeTitle, autoTitle string) (int64, error) // nil = Runs.Start
 	Notify        func(pty.Notification)
 	RunWorking    func(runID int64, working bool)
 	ExtendWorking func(runID int64)
@@ -78,7 +81,7 @@ func Mount(mux *http.ServeMux, d Deps) *Host {
 	h.Subagents = &subagents.Store{DB: d.DB, Bus: b}
 	h.Runs = pty.New(pty.Deps{DB: d.DB, Bus: b, Daemon: h.Daemon, Settings: d.Settings, Relaunch: d.Relaunch,
 		Notify: d.Notify, RunWorking: d.RunWorking, ExtendWorking: d.ExtendWorking, ParkStuck: d.ParkStuck,
-		TaskName: d.TaskName, TitleFor: d.TitleFor,
+		TaskName: d.TaskName, TitleFor: d.TitleFor, SetIdleClosed: d.SetIdleClosed, Start: d.Start, Harness: d.Harness,
 		SettleRun: func(taskID int64) {
 			h.BgTasks.Reconcile(taskID, nil, "")
 			h.Subagents.Settle(taskID)
