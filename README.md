@@ -78,7 +78,7 @@ stackboard gate        # go vet (this OS + Windows), go test, then the conforman
 
 The client's verbs — `show`, `flutter`, `package`, `ios-release` — belong to the client repository: run with
 a client checkout around (the one you stand in, `$STACKBOARD_CLIENT`, or one beside this checkout), the CLI
-hands them to that checkout's own `cli/stackboard.mjs`, and `test`/`install` too from inside one.
+hands them to that checkout's own `cli/stackboard`, and `test`/`install` too from inside one.
 
 ### Cutting a release
 

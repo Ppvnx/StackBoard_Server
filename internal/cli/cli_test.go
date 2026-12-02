@@ -561,15 +561,14 @@ func TestDevVerbsMovedToClient(t *testing.T) {
 // and its exit code; test and install only from inside one.
 func TestClientHandOff(t *testing.T) {
 	if runtime.GOOS == "windows" {
-		t.Skip("a shell-script stand-in for node")
+		t.Skip("a shell-script stand-in for the client's CLI")
 	}
 	client := t.TempDir()
 	_ = os.MkdirAll(filepath.Join(client, "flutter_client"), 0o755)
 	_ = os.WriteFile(filepath.Join(client, "flutter_client", "pubspec.yaml"), nil, 0o644)
-	tool := clientCLI(client) // a stand-in for its interpreter, on PATH, echoing what it was handed
-	bin := t.TempDir()
-	_ = os.WriteFile(filepath.Join(bin, tool[0]), []byte("#!/bin/sh\necho \"$0 $*\"\nexit 3\n"), 0o755)
-	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	tool := clientCLI(client) // a stand-in for it, echoing what it was handed
+	_ = os.MkdirAll(filepath.Dir(tool[0]), 0o755)
+	_ = os.WriteFile(tool[0], []byte("#!/bin/sh\necho \"$0 $*\"\nexit 3\n"), 0o755)
 	t.Chdir(t.TempDir()) // outside any checkout
 	run := func(env map[string]string, argv ...string) (string, int) {
 		var out bytes.Buffer
@@ -579,7 +578,7 @@ func TestClientHandOff(t *testing.T) {
 		return out.String(), code
 	}
 	handed := func(argv ...string) string {
-		return filepath.Join(bin, tool[0]) + " " + strings.Join(append(tool[1:], argv...), " ") + "\n"
+		return tool[0] + " " + strings.Join(append(tool[1:], argv...), " ") + "\n"
 	}
 	env := map[string]string{"STACKBOARD_CLIENT": client}
 	for _, argv := range [][]string{{"show", "--dev"}, {"open"}, {"flutter", "reload"}, {"fl", "analyze", "--help"}, {"package", "--no-notarize"}, {"ios-release"}} {
@@ -587,14 +586,15 @@ func TestClientHandOff(t *testing.T) {
 			t.Errorf("%v: exit %d, %q", argv, code, out)
 		}
 	}
-	if out, code := run(env, "test"); code != 1 || strings.Contains(out, bin) {
+	if out, code := run(env, "test"); code != 1 || strings.Contains(out, tool[0]) {
 		t.Errorf("test outside a client checkout went to it: exit %d, %q", code, out)
 	}
 	if err := exec.Command("git", "init", "-q", client).Run(); err != nil {
 		t.Skip("no git:", err)
 	}
 	t.Chdir(client)
-	if out, code := run(nil, "test", "x.test.mjs"); code != 3 || !strings.HasPrefix(out, filepath.Join(bin, tool[0])+" ") || !strings.HasSuffix(out, " test x.test.mjs\n") {
+	real, _ := filepath.EvalSymlinks(client) // git names the checkout by its real path
+	if out, code := run(nil, "test", "x_test.dart"); code != 3 || out != clientCLI(real)[0]+" test x_test.dart\n" {
 		t.Errorf("test inside a client checkout: exit %d, %q", code, out)
 	}
 }

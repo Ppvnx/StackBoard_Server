@@ -13,7 +13,7 @@ import (
 
 // The dev verbs, mapped onto this repository (docs/port/realtime-cli-packaging.md §11): the Node/Next
 // ones become their Go equivalents, and the Flutter ones — the client, its packaging, its release —
-// moved to the client repo with flutter_client/, whose cli/stackboard.mjs they are handed to when a
+// moved to the client repo with flutter_client/, whose cli/stackboard they are handed to when a
 // client checkout is found (clientCheckout). Like the TS CLI they act on the tree you are STANDING IN
 // (git's toplevel), not the one the binary lives in.
 
@@ -56,9 +56,9 @@ func (c *cli) clientCheckout() string {
 }
 
 // clientCLI is the client checkout's own dev tool, as the argv the client verbs are appended to. The
-// ONE place that names it.
+// ONE place that names it: an executable sh that runs the client's Dart CLI on its pinned SDK.
 func clientCLI(client string) []string {
-	return []string{"node", filepath.Join(client, "cli", "stackboard.mjs")}
+	return []string{filepath.Join(client, "cli", "stackboard")}
 }
 
 // handToClient runs clientCLI with this argv — stdio inherited (the real stdin, so `show --dev`'s
