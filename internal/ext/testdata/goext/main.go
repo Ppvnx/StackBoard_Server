@@ -4,8 +4,12 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"sync"
+	"time"
 
 	"github.com/Ppvnx/StackBoard_Server/extension"
 )
@@ -24,6 +28,24 @@ func main() {
 				return nil, err
 			}
 			return h.Config(), nil
+		})
+		var mu sync.Mutex
+		seen := ""
+		h.On("extension.changed", func(_ string, payload json.RawMessage) {
+			var p struct{ ID string }
+			_ = json.Unmarshal(payload, &p)
+			mu.Lock()
+			seen = p.ID
+			mu.Unlock()
+		})
+		h.Route("GET", "seen", func(context.Context, extension.Request) (any, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			return map[string]string{"seen": seen}, nil
+		})
+		h.Route("POST", "die", func(context.Context, extension.Request) (any, error) {
+			go func() { time.Sleep(20 * time.Millisecond); os.Exit(3) }()
+			return nil, nil
 		})
 		h.Route("POST", "notify", func(context.Context, extension.Request) (any, error) {
 			h.Notify(extension.Notification{Title: "hi from go", Once: "hi"})

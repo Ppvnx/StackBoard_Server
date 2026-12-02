@@ -1,16 +1,16 @@
 // Package ext is the extension system (lib/extensions.ts): the registry of BUNDLED extensions (compiled
 // into the host; their manifests carry only `owns`) and INSTALLED ones (a git repo cloned into
-// STACKBOARD_EXTENSIONS with an ESM `main`, or a Go package built on install), the one on/off switch,
-// the first-run step, and every seam the host reads off it.
+// STACKBOARD_EXTENSIONS: a Go package, built on install), the one on/off switch, the first-run step,
+// and every seam the host reads off it.
 //
 // Enabled is the DEFAULT: settings.extensions.disabled is an opt-out list and Enabled(id) — "not in that
 // list" — is THE one predicate every seam reads. A manifest saying `default_enabled: false` is parked in
 // that list ONCE; a pending first-run `setup` parks it there too. No second predicate exists.
 //
-// An installed extension's code runs OUT of process: one `node runner.mjs` per active extension
-// (internal/ext/runner), or the binary a Go one built (the SDK is the extension/ module), JSON-RPC over
-// stdio (runtime.go). Unloading kills it, so an update or a switch-off is real; a crash costs that
-// extension alone.
+// An installed extension's code runs OUT of process: the binary it built (the SDK is the extension/
+// module), one per active extension, JSON-RPC over stdio (runtime.go). Its manifest says
+// `"runtime": "go"`; one with other code is refused at install and at load (errNotGo). Unloading kills
+// it, so an update or a switch-off is real; a crash costs that extension alone.
 package ext
 
 import (
@@ -81,8 +81,6 @@ type Deps struct {
 	// APIBase is the host's own base URL, for host.api (loopback passes the token gate); "" =
 	// $STACKBOARD_HOOK_URL, else http://127.0.0.1:8442.
 	APIBase string
-	// Node runs the runner; "" = $STACKBOARD_NODE, else node on PATH.
-	Node string
 
 	Notify      func(Notification)
 	ClearNotify func(typ, once string)

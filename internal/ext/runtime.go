@@ -3,8 +3,6 @@ package ext
 import (
 	"bufio"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,7 +11,6 @@ import (
 	"math"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -21,13 +18,12 @@ import (
 
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
-	"github.com/Ppvnx/StackBoard_Server/internal/ext/runner"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
-// The out-of-process runtime: one process per active installed extension — `node runner.mjs`, or a Go
-// extension's own binary (the extension SDK, module extension/) — newline-delimited JSON-RPC 2.0 over
+// The out-of-process runtime: one process per active installed extension — the binary its Go code built
+// (the extension SDK, module extension/) — newline-delimited JSON-RPC 2.0 over
 // its stdin/stdout, both directions on one ordered channel. stderr is the extension's log.
 // Registrations arrive as `reg` notifications and are kept HERE (the wire and every reader asks this
 // struct); the code they name is the process's.
@@ -112,52 +108,19 @@ type rpcReply struct {
 
 var errGone = errors.New("the extension's process is not running")
 
-// runnerPath writes the embedded runner beside the database once (content-addressed, so two hosts or
-// two versions never share a half-written file) and returns it.
-func runnerPath() (string, error) {
-	sum := sha256.Sum256(runner.Source)
-	dir := filepath.Join(filepath.Dir(paths.DB()), "ext-runner")
-	path := filepath.Join(dir, "runner-"+hex.EncodeToString(sum[:6])+".mjs")
-	if _, err := os.Stat(path); err == nil {
-		return path, nil
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return "", err
-	}
-	tmp := fmt.Sprintf("%s.%d.tmp", path, os.Getpid())
-	if err := os.WriteFile(tmp, runner.Source, 0o644); err != nil {
-		return "", err
-	}
-	return path, os.Rename(tmp, path)
-}
-
-func (h *Host) node() string {
-	if h.d.Node != "" {
-		return h.d.Node
-	}
-	if n := os.Getenv("STACKBOARD_NODE"); n != "" {
-		return n
-	}
-	return "node"
-}
-
-// command is the process for rec: its built binary for a Go extension (built now when missing), else
-// node on the runner.
+// command is the process for rec: its built binary (built now when missing). An extension whose code
+// is not Go — one installed while the host still ran JavaScript — is refused, its row saying why.
 func (h *Host) command(rec *record) (*exec.Cmd, error) {
-	if rec.m.Runtime == "go" {
-		bin := goBin(rec.m.ID)
-		if _, err := os.Stat(bin); err != nil {
-			if err := goBuild(context.Background(), rec.dir, rec.m.Main, bin); err != nil {
-				return nil, err
-			}
+	if rec.m.Runtime != "go" {
+		return nil, errNotGo
+	}
+	bin := goBin(rec.m.ID)
+	if _, err := os.Stat(bin); err != nil {
+		if err := goBuild(context.Background(), rec.dir, rec.m.Main, bin); err != nil {
+			return nil, err
 		}
-		return exec.Command(bin), nil
 	}
-	script, err := runnerPath()
-	if err != nil {
-		return nil, err
-	}
-	return exec.Command(h.node(), "--disable-warning=ExperimentalWarning", script), nil
+	return exec.Command(bin), nil
 }
 
 // start spawns the extension's process for rec and runs `init` (load main, call register). An error

@@ -1,13 +1,14 @@
-// Package extension is the SDK for a StackBoard extension written in Go. The extension is a program
-// whose main calls Run; the host builds it on install (`"runtime": "go"` in its manifest), spawns it
-// while it is enabled, and speaks newline-delimited JSON-RPC 2.0 over its stdin/stdout — the protocol
-// internal/ext/runner/runner.mjs speaks for a JavaScript extension, message for message:
+// Package extension is the SDK for a StackBoard extension, which is written in Go. The extension is a
+// program whose main calls Run; the host builds it on install (`"runtime": "go"` in its manifest),
+// spawns it while it is enabled, and speaks newline-delimited JSON-RPC 2.0 over its stdin/stdout, both
+// ways, strictly ordered on one channel:
 //
-//   - REGISTRATIONS (Route, Page, Check, Job, Tool, …) are kept here and announced to the host as `reg`
-//     notifications; the host calls back `call.*`, each served on its own goroutine.
+//   - REGISTRATIONS (Route, Page, Check, Job, Tool, Slot, …) are kept here and announced to the host as
+//     `reg` notifications; the host calls back `call.*`, each served on its own goroutine.
 //   - Synchronous reads (Config, Settings) read a mirror the host pushes after every settings change.
-//   - Writes the host owns (Notify, SetConfig, …) are notifications, processed by the host in order —
-//     before the reply of the call that made them.
+//   - Writes the host owns (Notify, Badge, SetConfig, …) are notifications, processed by the host in
+//     order — before the reply of the call that made them.
+//   - What needs the host's answer (ProposeActionItems, Oneshot) is a request TO the host.
 //
 // stdout IS the protocol: Run points os.Stdout at stderr, which the host logs as `[ext:<id>] …`.
 //
@@ -20,8 +21,6 @@
 //		})
 //	}
 package extension
-
-// ponytail: v1 has no slot, cards, badge, outbound, proposeActionItems, onAcceptReply, alerts or oneshot; add one when a Go extension needs it.
 
 import (
 	"bufio"
@@ -85,6 +84,7 @@ type (
 	checkFn = func(ctx context.Context) (any, error)
 	jobFn   = func(ctx context.Context, log func(string)) error
 	toolFn  = func(ctx context.Context, input map[string]any) (string, error)
+	slotFn  = func(ctx context.Context, c SlotContext) (any, error)
 )
 
 // Host is the extension's handle on the board, handed to register.
@@ -95,17 +95,24 @@ type Host struct {
 	wmu sync.Mutex // one line at a time on the protocol
 	out io.Writer
 
-	mu        sync.Mutex
-	settings  json.RawMessage
-	pages     map[string]pageFn
-	routes    map[string]routeFn
-	checks    map[string]checkFn
-	jobs      map[string]jobFn
-	tools     map[string]toolFn
-	listeners map[string][]*listener
-	onConfig  func(next, prev map[string]any) error
-	onDisable func(ctx context.Context)
-	mcpServer func(harness string) (any, error)
+	mu            sync.Mutex
+	settings      json.RawMessage
+	pages         map[string]pageFn
+	routes        map[string]routeFn
+	checks        map[string]checkFn
+	jobs          map[string]jobFn
+	tools         map[string]toolFn
+	slots         map[string]slotFn
+	listeners     map[string][]*listener
+	cards         func(ctx context.Context, taskIDs []int64) (map[int64]Card, error)
+	outbound      *OutboundBuffer
+	onAcceptReply func(ctx context.Context, item map[string]any) (*int64, error)
+	alerts        func(ctx context.Context) (any, error)
+	onConfig      func(next, prev map[string]any) error
+	onDisable     func(ctx context.Context)
+	mcpServer     func(harness string) (any, error)
+	nextID        int64
+	waiting       map[int64]chan message // requests to the host, by id
 
 	disabling sync.WaitGroup // a running OnDisable: the process outlives the unload until it returns
 }
@@ -141,7 +148,8 @@ func serve(in io.Reader, out io.Writer, register func(h *Host) error) {
 	defer cancel()
 	h := &Host{ctx: ctx, out: out, settings: json.RawMessage(`{}`), pages: map[string]pageFn{},
 		routes: map[string]routeFn{}, checks: map[string]checkFn{}, jobs: map[string]jobFn{},
-		tools: map[string]toolFn{}, listeners: map[string][]*listener{}}
+		tools: map[string]toolFn{}, slots: map[string]slotFn{}, listeners: map[string][]*listener{},
+		waiting: map[int64]chan message{}}
 	r := bufio.NewReader(in)
 	for {
 		line, err := r.ReadBytes('\n')
@@ -163,7 +171,8 @@ func serve(in io.Reader, out io.Writer, register func(h *Host) error) {
 // order; every other call on its own goroutine (a slow route never holds up the stream).
 func (h *Host) handle(m message, register func(h *Host) error) bool {
 	switch {
-	case m.Method == "": // a reply: v1 sends the host no requests
+	case m.Method == "": // the host's answer to one of our requests
+		h.answered(m)
 	case len(m.ID) == 0 || string(m.ID) == "null":
 		h.notified(m.Method, m.Params)
 	case m.Method == "init":
@@ -304,11 +313,15 @@ func (h *Host) call(method string, params json.RawMessage) (any, error) {
 		Body    json.RawMessage `json:"body"`
 		Name    string          `json:"name"`
 		Input   map[string]any  `json:"input"`
-		ID      string          `json:"id"`
+		ID      json.RawMessage `json:"id"` // a check's or job's name; an outbound row's number
 		Run     json.RawMessage `json:"run"`
 		Next    map[string]any  `json:"next"`
 		Prev    map[string]any  `json:"prev"`
 		Harness string          `json:"harness"`
+		Slot    string          `json:"slot"`
+		Ctx     json.RawMessage `json:"ctx"`
+		TaskIDs []int64         `json:"taskIds"`
+		Item    map[string]any  `json:"item"`
 	}
 	if err := json.Unmarshal(params, &p); err != nil && len(params) > 0 {
 		return nil, err
@@ -316,9 +329,14 @@ func (h *Host) call(method string, params json.RawMessage) (any, error) {
 	if p.Query == nil {
 		p.Query = map[string]any{}
 	}
+	var id string
+	var row int64
+	_ = json.Unmarshal(p.ID, &id)
+	_ = json.Unmarshal(p.ID, &row)
 	ctx := h.ctx
 	h.mu.Lock()
-	page, route, check, job, tool := h.pages[p.PageID], h.routes[p.Method+" "+p.Path], h.checks[p.ID], h.jobs[p.ID], h.tools[p.Name]
+	page, route, check, job, tool, slot := h.pages[p.PageID], h.routes[p.Method+" "+p.Path], h.checks[id], h.jobs[id], h.tools[p.Name], h.slots[p.Slot]
+	cards, outbound, acceptReply, alerts := h.cards, h.outbound, h.onAcceptReply, h.alerts
 	onConfig, onDisable, mcpServer := h.onConfig, h.onDisable, h.mcpServer
 	h.mu.Unlock()
 	switch method {
@@ -339,6 +357,9 @@ func (h *Host) call(method string, params json.RawMessage) (any, error) {
 		if p.Input == nil {
 			p.Input = map[string]any{}
 		}
+		var call ToolCall
+		_ = json.Unmarshal(p.Ctx, &call)
+		ctx = context.WithValue(ctx, toolCallKey{}, call)
 		text, err := try(false, func() (string, error) { return tool(ctx, p.Input) })
 		if err != nil {
 			return map[string]any{"content": err.Error(), "is_error": true}, nil
@@ -347,7 +368,7 @@ func (h *Host) call(method string, params json.RawMessage) (any, error) {
 	case "call.check":
 		res, err := try(false, func() (any, error) {
 			if check == nil {
-				return nil, fmt.Errorf("check %s is not registered", p.ID)
+				return nil, fmt.Errorf("check %s is not registered", id)
 			}
 			return check(ctx)
 		})
@@ -357,7 +378,7 @@ func (h *Host) call(method string, params json.RawMessage) (any, error) {
 		return res, nil
 	case "call.job":
 		if job == nil {
-			return nil, fmt.Errorf("job %s is not registered", p.ID)
+			return nil, fmt.Errorf("job %s is not registered", id)
 		}
 		return nil, job(ctx, func(msg string) { h.notify("job.log", map[string]any{"run": p.Run, "msg": msg}) })
 	case "call.disable":
@@ -382,8 +403,103 @@ func (h *Host) call(method string, params json.RawMessage) (any, error) {
 			return nil, nil
 		}
 		return mcpServer(p.Harness)
+	case "call.slot":
+		if slot == nil {
+			return nil, fmt.Errorf("slot %s is not registered", p.Slot)
+		}
+		var c SlotContext
+		_ = json.Unmarshal(p.Ctx, &c)
+		if c.Query == nil {
+			c.Query = map[string]any{}
+		}
+		return slot(ctx, c)
+	case "call.cards":
+		if cards == nil {
+			return nil, errors.New("cards are not registered")
+		}
+		pills, err := cards(ctx, p.TaskIDs)
+		if pills == nil {
+			pills = map[int64]Card{}
+		}
+		return pills, err
+	case "call.outbound.list", "call.outbound.approve", "call.outbound.cancel":
+		if outbound == nil {
+			return nil, errors.New("outbound is not registered")
+		}
+		switch method {
+		case "call.outbound.list":
+			return outbound.List(ctx)
+		case "call.outbound.approve":
+			return nil, outbound.Approve(ctx, row)
+		}
+		return nil, outbound.Cancel(ctx, row)
+	case "call.acceptReply":
+		if acceptReply == nil {
+			return nil, errors.New("onAcceptReply is not registered")
+		}
+		return acceptReply(ctx, orEmpty(p.Item))
+	case "call.alerts":
+		if alerts == nil {
+			return nil, errors.New("alerts are not registered")
+		}
+		return alerts(ctx)
 	}
 	return nil, fmt.Errorf("unknown method %s", method)
+}
+
+// answered hands the host's answer to the request waiting on its id.
+func (h *Host) answered(m message) {
+	var id int64
+	if json.Unmarshal(m.ID, &id) != nil {
+		return
+	}
+	h.mu.Lock()
+	ch := h.waiting[id]
+	delete(h.waiting, id)
+	h.mu.Unlock()
+	if ch != nil {
+		ch <- m
+	}
+}
+
+// request asks the host and decodes its answer into out (nil = ignored). The answer is read on the
+// protocol's read loop, so never call it from register or an On listener: from a route, a job, a slot,
+// any goroutine.
+func (h *Host) request(ctx context.Context, method string, params, out any) error {
+	b, err := json.Marshal(params)
+	if err != nil {
+		return err
+	}
+	ch := make(chan message, 1)
+	h.mu.Lock()
+	h.nextID++
+	id := h.nextID
+	h.waiting[id] = ch
+	h.mu.Unlock()
+	idText, _ := json.Marshal(id)
+	h.send(message{ID: idText, Method: method, Params: b})
+	select {
+	case m := <-ch:
+		if m.Error != nil {
+			if m.Error.Data != nil && m.Error.Data.Type != "" {
+				return &httpError{m.Error.Data.Type, m.Error.Message}
+			}
+			return errors.New(m.Error.Message)
+		}
+		if out == nil || len(m.Result) == 0 {
+			return nil
+		}
+		return json.Unmarshal(m.Result, out)
+	case <-ctx.Done():
+	case <-h.ctx.Done():
+	}
+	h.mu.Lock()
+	delete(h.waiting, id)
+	h.mu.Unlock()
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return errors.New("the host unloaded the extension")
 }
 
 func orEmpty(m map[string]any) map[string]any {
@@ -597,7 +713,7 @@ func (h *Host) Job(id, name, schedule string, run func(ctx context.Context, log 
 }
 
 // Tool is an MCP tool every agent session gets; handler returns the text the agent reads, and an
-// error is answered to the agent as an error result.
+// error is answered to the agent as an error result. ToolCallOf(ctx) is the calling session.
 func (h *Host) Tool(name, description string, input map[string]ToolInput, handler func(ctx context.Context, input map[string]any) (string, error)) {
 	if input == nil {
 		input = map[string]ToolInput{}
@@ -606,6 +722,20 @@ func (h *Host) Tool(name, description string, input map[string]ToolInput, handle
 	h.tools[name] = handler
 	h.mu.Unlock()
 	h.reg("tool", map[string]any{"name": name, "description": description, "input": input})
+}
+
+// ToolCall is the session a Tool call came from: its run (nil outside a task run) and cwd.
+type ToolCall struct {
+	RunID *int64  `json:"runId"`
+	Cwd   *string `json:"cwd"`
+}
+
+type toolCallKey struct{}
+
+// ToolCallOf is the session a Tool handler's ctx carries.
+func ToolCallOf(ctx context.Context) ToolCall {
+	c, _ := ctx.Value(toolCallKey{}).(ToolCall)
+	return c
 }
 
 // Notify files a notification in the hub.
@@ -657,4 +787,128 @@ func (h *Host) MCPServer(fn func(harness string) (any, error)) {
 	h.mcpServer = fn
 	h.mu.Unlock()
 	h.reg("mcpServer", map[string]any{})
+}
+
+// SlotContext is what a Slot render gets: the task the page shows (nil when none) and its query.
+type SlotContext struct {
+	TaskID *int64         `json:"task_id"`
+	Query  map[string]any `json:"query"`
+}
+
+// Slot fills a host contribution point with blocks — "task" is the task page's, rendered for each task
+// it shows.
+func (h *Host) Slot(slot string, render func(ctx context.Context, c SlotContext) (any, error)) {
+	h.mu.Lock()
+	h.slots[slot] = render
+	h.mu.Unlock()
+	h.reg("slot", map[string]any{"slot": slot})
+}
+
+// Card is one board-card pill: Badge is its text ("" draws none), Tooltip its hover text.
+type Card struct {
+	Badge   string `json:"badge"`
+	Tooltip string `json:"tooltip,omitempty"`
+}
+
+// Cards marks board cards: ONE call for the whole board's task ids, answered as the pills by task id
+// (a task left out gets none).
+func (h *Host) Cards(render func(ctx context.Context, taskIDs []int64) (map[int64]Card, error)) {
+	h.mu.Lock()
+	h.cards = render
+	h.mu.Unlock()
+	h.reg("cards", map[string]any{})
+}
+
+// Badge sets the count on one of the extension's pages in the nav; 0 clears it.
+func (h *Host) Badge(pageID string, count int) {
+	h.notify("badge", map[string]any{"pageId": pageID, "count": count})
+}
+
+// OutboundRow is one row of an extension's review buffer. Times are epoch SECONDS.
+type OutboundRow struct {
+	ID        int64   `json:"id"`
+	TaskID    *int64  `json:"task_id"`
+	Action    string  `json:"action"`
+	Target    string  `json:"target"`
+	Body      string  `json:"body"`
+	Status    string  `json:"status"` // pending | sent | cancelled | failed
+	FireAt    *int64  `json:"fire_at"`
+	Error     *string `json:"error"`
+	CreatedAt int64   `json:"created_at"`
+}
+
+// OutboundBuffer is a review buffer of the extension's own: its pending rows list beside the host's on
+// the Approvals tab and the Focus queue, and the user's decision comes back to Approve or Cancel.
+type OutboundBuffer struct {
+	List    func(ctx context.Context) ([]OutboundRow, error)
+	Approve func(ctx context.Context, id int64) error
+	Cancel  func(ctx context.Context, id int64) error
+}
+
+// Outbound registers the extension's review buffer.
+func (h *Host) Outbound(b OutboundBuffer) {
+	h.mu.Lock()
+	h.outbound = &b
+	h.mu.Unlock()
+	h.reg("outbound", map[string]any{})
+}
+
+// ProposeActionItems files items ([{kind: "reply" | "other", title, detail}]) on the Action Items
+// queue under source_ref `<id>:<ref>`, link its button, and answers the rows filed — a title the ref
+// already carries is not filed twice. Not from register or an On listener (see request).
+func (h *Host) ProposeActionItems(ctx context.Context, ref string, link *string, items any) ([]map[string]any, error) {
+	var rows []map[string]any
+	err := h.request(ctx, "proposeActionItems", struct {
+		Ref   string  `json:"ref"`
+		Link  *string `json:"link"`
+		Items any     `json:"items"`
+	}{ref, link, items}, &rows)
+	return rows, err
+}
+
+// OnAcceptReply runs when the user Accepts one of the extension's "reply" action items: fn drafts the
+// reply and answers the task it opened, or nil for none.
+func (h *Host) OnAcceptReply(fn func(ctx context.Context, item map[string]any) (*int64, error)) {
+	h.mu.Lock()
+	h.onAcceptReply = fn
+	h.mu.Unlock()
+	h.reg("onAcceptReply", map[string]any{})
+}
+
+// Alerts is an alert source on Monitoring › Alerts: list answers the firing alerts, [{id, title,
+// severity, summary, labels, annotations, started_at (epoch ms), url}]; the host stamps the source,
+// drops a row with no id and coerces the rest to the wire shape.
+func (h *Host) Alerts(list func(ctx context.Context) (any, error)) {
+	h.mu.Lock()
+	h.alerts = list
+	h.mu.Unlock()
+	h.reg("alerts", map[string]any{})
+}
+
+// OneShot is one headless model call on settings.launcher_roles[Role] (oneshot_easy when ""), filed as
+// agent `ext:<id>:<Name>`.
+type OneShot struct {
+	Name      string `json:"name"`
+	System    string `json:"system"`
+	User      string `json:"user"`
+	Role      string `json:"role,omitempty"`
+	MaxTokens int    `json:"maxTokens,omitempty"`
+	TimeoutMs int    `json:"timeoutMs,omitempty"`
+	TaskID    *int64 `json:"taskId,omitempty"`
+}
+
+// Oneshot runs q and answers the model's text; a host with no model for the role, or a failed call,
+// is the error. Not from register or an On listener (see request).
+func (h *Host) Oneshot(ctx context.Context, q OneShot) (string, error) {
+	var r struct {
+		Text  string  `json:"text"`
+		Error *string `json:"error"`
+	}
+	if err := h.request(ctx, "oneshot", q, &r); err != nil {
+		return "", err
+	}
+	if r.Error != nil {
+		return "", errors.New(*r.Error)
+	}
+	return r.Text, nil
 }

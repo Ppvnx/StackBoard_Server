@@ -106,7 +106,7 @@ type Manifest struct {
 	Description    string
 	Category       *string
 	DefaultEnabled bool
-	Runtime        string // node (main is an ESM file) | go (main is a package dir, built on install)
+	Runtime        string // go (main is a package dir, built on install) | node (unset: refused when it has a main)
 	Main           string // "" for a bundled extension
 	Pages          []Page
 	Settings       []Field

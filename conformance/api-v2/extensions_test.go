@@ -8,9 +8,9 @@ package apiv2
 // (`POST /api/v2/extensions/installs` with a local path, which `git clone` takes exactly like a
 // GitHub URL), so every seam it registers is proven over the wire: its declarative page, its own
 // route, its MCP tool, its cron job, its probe, its settings form. Then the switch: off withdraws all
-// of them, on brings them back, uninstall deletes the clone. The fixture is a JavaScript extension —
-// the runtime that has the slot, cards, badge, outbound, action-item, alerts and one-shot seams (the
-// Go SDK has none of them yet) — so its source below is extension DATA the host runs, not test code.
+// of them, on brings them back, uninstall deletes the clone. The fixture is a Go extension built
+// against this checkout's SDK (extension/), so its source below is extension DATA the host builds and
+// runs, not test code.
 //
 // The bundled extensions are proven the other way round — their seams are compiled in, so what is
 // asserted is that switching one OFF withdraws the jobs, probes, tools and routes its manifest says
@@ -42,7 +42,7 @@ var extensionsManifest = J{
 	"version":      "0.1.0",
 	"description":  "The extension the suite installs.",
 	"category":     "test",
-	"main":         "index.mjs",
+	"runtime":      "go",
 	"cors_origins": A{"https://captions.example.invalid"},
 	"pages":        A{J{"id": "home", "label": "Fixture", "icon": "puzzle", "placement": "toolbox"}},
 	"settings": A{
@@ -51,69 +51,225 @@ var extensionsManifest = J{
 	},
 }
 
-// extensionsIndex is the fixture extension's main module.
-const extensionsIndex = `
-export function register(host) {
-  host.db.exec("CREATE TABLE IF NOT EXISTS ext_fixture_ext_hits (n INTEGER)");
-  host.db.exec("CREATE TABLE IF NOT EXISTS ext_fixture_ext_sends (id INTEGER PRIMARY KEY, task_id INTEGER, body TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL)");
-  host.page("home", ({ query }) => [
-    { type: "markdown", body: "# " + (host.config().greeting ?? "hello") + (query.who ? " " + query.who : "") },
-    { type: "actions", actions: [{ label: "Ping", method: "POST", path: "ping", body: { from: "page" } }, { label: "Detail", navigate: "ext:fixture-ext/home?who=you" }] },
-    { type: "table", columns: ["k", "v"], rows: [["a", "1"]] },
-  ]);
-  // ── contribution points ──
-  host.slot("task", ({ task_id }) => [{ type: "markdown", body: "slot for task " + task_id }]);
-  host.cards((ids) => Object.fromEntries(ids.filter((i) => i % 2 === 1).map((i) => [i, { badge: "odd", tooltip: "task " + i }])));
-  host.route("POST", "badge", ({ body }) => { host.badge("home", body.count); return {}; });
-  // ── a review buffer of its own ──
-  host.outbound({
-    list: () => host.db.prepare("SELECT id, task_id, 'send' AS action, 'nowhere' AS target, body, status, NULL AS fire_at, NULL AS error, created_at FROM ext_fixture_ext_sends ORDER BY id DESC").all(),
-    approve: (id) => host.db.prepare("UPDATE ext_fixture_ext_sends SET status = 'sent' WHERE id = ?").run(id),
-    cancel: (id) => host.db.prepare("UPDATE ext_fixture_ext_sends SET status = 'cancelled' WHERE id = ?").run(id),
-  });
-  host.route("POST", "queue", ({ body }) => {
-    const r = host.db.prepare("INSERT INTO ext_fixture_ext_sends (task_id, body, created_at) VALUES (?, ?, unixepoch())").run(body.task_id ?? null, body.text);
-    return { id: Number(r.lastInsertRowid) };
-  });
-  // ── action items + the accept hook ──
-  host.onAcceptReply((item) => { host.db.prepare("INSERT INTO ext_fixture_ext_hits (n) VALUES (?)").run(item.id); return null; });
-  host.route("POST", "propose", async ({ body }) => ({ rows: (await host.proposeActionItems({ ref: body.ref, link: "https://example.invalid/t", items: body.items })).map((r) => r.id) }));
-  // ── a standing fault: one unread row however often it is reported, filed as an item, cleared when over ──
-  host.route("POST", "fault", ({ body }) => {
-    if (body?.clear) host.clearNotify("extension_setup", "Fixture fault");
-    else host.notify({ type: "extension_setup", once: "Fixture fault", title: "Fixture fault, pass " + body?.n, fix: { title: "Fix the fixture", detail: "d", link: "/api/v2/extensions/fixture-ext/routes/ping" } });
-    return {};
-  });
-  // ── lifecycle hooks: refuse a bad Save, take back what setup installed on the way off ──
-  host.onConfig((next) => { if (next.greeting === "refuse me") throw host.httpError("invalid_request", "not that greeting"); });
-  host.onDisable(() => host.db.prepare("INSERT INTO ext_fixture_ext_hits (n) VALUES (-1)").run());
-  host.route("GET", "undone", () => ({ count: host.db.prepare("SELECT COUNT(*) AS c FROM ext_fixture_ext_hits WHERE n = -1").get().c }));
-  // ── a one-shot through the configured launcher roles (no model on the harness host, so it answers an error) ──
-  host.route("POST", "ask", async () => host.oneshot({ name: "ask", system: "s", user: "u", timeoutMs: 2000 }));
-  // ── a setup preset — registered on demand, so the preset exists only for
-  // the moments the preset test asks (other files assert the stock list) ──
-  host.route("POST", "preset", ({ body }) => { host.preset(body?.preset ?? { id: "fixture-team", label: "Fixture team", description: "from the extension", hints: { api_key_label: "k", api_key_url: null, api_key_help: "", slack_help: "" }, settings: {}, extensions: body?.extensions ?? [] }); return {}; });
-  host.route("POST", "ping", ({ body }) => {
-    host.db.prepare("INSERT INTO ext_fixture_ext_hits (n) VALUES (1)").run();
-    host.changed();
-    return { pong: body?.from ?? null };
-  });
-  host.route("GET", "missing", () => { throw host.httpError("not_found", "nothing here"); });
-  host.tool({
-    name: "fixture_echo",
-    description: "Echo the input back.",
-    input: { text: { type: "string", description: "What to echo", required: true } },
-    handler: (input, ctx) => "echo:" + input.text + ":" + (ctx.runId ?? "none"),
-  });
-  host.job({ id: "tick", name: "Tick", schedule: "0 0 1 1 *", run: async (log) => log("ticked") });
-  host.check({ id: "ok", label: "Fixture probe", run: async () => ({ ok: true, detail: "fine" }) });
-  // ── an alert source: one good row, one with no id (dropped), one with junk fields (coerced) ──
-  host.alerts(() => [
-    { id: "a1", title: "Disk full", severity: "critical", summary: "/ at 99%", labels: { host: "db-1" }, started_at: 1700000000000, url: "https://example.invalid/a1" },
-    { title: "no id" },
-    { id: 7, title: 42, labels: { ok: "y", bad: 3 } },
-  ]);
-  return () => host.log("bye");
+// extensionsMain is the fixture extension's main package.
+const extensionsMain = `package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/Ppvnx/StackBoard_Server/extension"
+)
+
+func main() {
+	extension.Run(func(h *extension.Host) error {
+		in := func(r extension.Request) map[string]any {
+			var b map[string]any
+			_ = json.Unmarshal(r.Body, &b)
+			return b
+		}
+		h.Page("home", func(_ context.Context, query map[string]any) (any, error) {
+			greeting, ok := h.Config()["greeting"].(string)
+			if !ok {
+				greeting = "hello"
+			}
+			if who, _ := query["who"].(string); who != "" {
+				greeting += " " + who
+			}
+			return []any{
+				map[string]any{"type": "markdown", "body": "# " + greeting},
+				map[string]any{"type": "actions", "actions": []any{
+					map[string]any{"label": "Ping", "method": "POST", "path": "ping", "body": map[string]any{"from": "page"}},
+					map[string]any{"label": "Detail", "navigate": "ext:fixture-ext/home?who=you"},
+				}},
+				map[string]any{"type": "table", "columns": []string{"k", "v"}, "rows": [][]string{{"a", "1"}}},
+			}, nil
+		})
+		// ── contribution points ──
+		h.Slot("task", func(_ context.Context, c extension.SlotContext) (any, error) {
+			id := "null"
+			if c.TaskID != nil {
+				id = fmt.Sprint(*c.TaskID)
+			}
+			return []any{map[string]any{"type": "markdown", "body": "slot for task " + id}}, nil
+		})
+		h.Cards(func(_ context.Context, ids []int64) (map[int64]extension.Card, error) {
+			out := map[int64]extension.Card{}
+			for _, id := range ids {
+				if id%2 == 1 {
+					out[id] = extension.Card{Badge: "odd", Tooltip: fmt.Sprintf("task %d", id)}
+				}
+			}
+			return out, nil
+		})
+		h.Route("POST", "badge", func(_ context.Context, r extension.Request) (any, error) {
+			n, _ := in(r)["count"].(float64)
+			h.Badge("home", int(n))
+			return map[string]any{}, nil
+		})
+		// ── a review buffer of its own ──
+		var mu sync.Mutex
+		var sends []extension.OutboundRow
+		decide := func(status string) func(context.Context, int64) error {
+			return func(_ context.Context, id int64) error {
+				mu.Lock()
+				defer mu.Unlock()
+				for i := range sends {
+					if sends[i].ID == id {
+						sends[i].Status = status
+					}
+				}
+				return nil
+			}
+		}
+		h.Outbound(extension.OutboundBuffer{
+			List: func(context.Context) ([]extension.OutboundRow, error) {
+				mu.Lock()
+				defer mu.Unlock()
+				out := slices.Clone(sends)
+				slices.Reverse(out) // newest first
+				return out, nil
+			},
+			Approve: decide("sent"),
+			Cancel:  decide("cancelled"),
+		})
+		h.Route("POST", "queue", func(_ context.Context, r extension.Request) (any, error) {
+			b := in(r)
+			row := extension.OutboundRow{Action: "send", Target: "nowhere", Status: "pending", CreatedAt: time.Now().Unix()}
+			row.Body, _ = b["text"].(string)
+			if n, ok := b["task_id"].(float64); ok {
+				task := int64(n)
+				row.TaskID = &task
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			row.ID = int64(len(sends) + 1)
+			sends = append(sends, row)
+			return map[string]any{"id": row.ID}, nil
+		})
+		// ── action items + the accept hook ──
+		h.OnAcceptReply(func(context.Context, map[string]any) (*int64, error) { return nil, nil })
+		h.Route("POST", "propose", func(ctx context.Context, r extension.Request) (any, error) {
+			b := in(r)
+			ref, _ := b["ref"].(string)
+			link := "https://example.invalid/t"
+			rows, err := h.ProposeActionItems(ctx, ref, &link, b["items"])
+			if err != nil {
+				return nil, err
+			}
+			ids := []any{}
+			for _, row := range rows {
+				ids = append(ids, row["id"])
+			}
+			return map[string]any{"rows": ids}, nil
+		})
+		// ── a standing fault: one unread row however often it is reported, filed as an item, cleared when over ──
+		h.Route("POST", "fault", func(_ context.Context, r extension.Request) (any, error) {
+			b := in(r)
+			if b["clear"] == true {
+				h.ClearNotify("extension_setup", "Fixture fault")
+			} else {
+				h.Notify(extension.Notification{Type: "extension_setup", Once: "Fixture fault", Title: fmt.Sprint("Fixture fault, pass ", b["n"]),
+					Fix: map[string]any{"title": "Fix the fixture", "detail": "d", "link": "/api/v2/extensions/fixture-ext/routes/ping"}})
+			}
+			return map[string]any{}, nil
+		})
+		// ── lifecycle hooks: refuse a bad Save, leave a mark on the way off (a file: it outlives the process) ──
+		h.OnConfig(func(next, _ map[string]any) error {
+			if next["greeting"] == "refuse me" {
+				return extension.HTTPError("invalid_request", "not that greeting")
+			}
+			return nil
+		})
+		undone := filepath.Join(filepath.Dir(h.DBPath()), "fixture-ext-undone")
+		h.OnDisable(func(context.Context) {
+			if f, err := os.OpenFile(undone, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
+				_, _ = f.WriteString("x")
+				_ = f.Close()
+			}
+		})
+		h.Route("GET", "undone", func(context.Context, extension.Request) (any, error) {
+			b, _ := os.ReadFile(undone)
+			return map[string]any{"count": len(b)}, nil
+		})
+		// ── a one-shot through the configured launcher roles (no model on the harness host, so it answers an error) ──
+		h.Route("POST", "ask", func(ctx context.Context, _ extension.Request) (any, error) {
+			text, err := h.Oneshot(ctx, extension.OneShot{Name: "ask", System: "s", User: "u", TimeoutMs: 2000})
+			if err != nil {
+				return map[string]any{"error": err.Error()}, nil
+			}
+			return map[string]any{"text": text}, nil
+		})
+		// ── a setup preset — registered on demand, so the preset exists only for
+		// the moments the preset test asks (other files assert the stock list) ──
+		h.Route("POST", "preset", func(_ context.Context, r extension.Request) (any, error) {
+			b := in(r)
+			preset := b["preset"]
+			if preset == nil {
+				exts := b["extensions"]
+				if exts == nil {
+					exts = []any{}
+				}
+				preset = map[string]any{"id": "fixture-team", "label": "Fixture team", "description": "from the extension",
+					"hints":    map[string]any{"api_key_label": "k", "api_key_url": nil, "api_key_help": "", "slack_help": ""},
+					"settings": map[string]any{}, "extensions": exts}
+			}
+			h.Preset(preset)
+			return map[string]any{}, nil
+		})
+		h.Route("POST", "ping", func(_ context.Context, r extension.Request) (any, error) {
+			h.Changed()
+			return map[string]any{"pong": in(r)["from"]}, nil
+		})
+		h.Route("GET", "missing", func(context.Context, extension.Request) (any, error) {
+			return nil, extension.HTTPError("not_found", "nothing here")
+		})
+		h.Tool("fixture_echo", "Echo the input back.", map[string]extension.ToolInput{"text": {Type: "string", Description: "What to echo", Required: true}},
+			func(ctx context.Context, input map[string]any) (string, error) {
+				run := "none"
+				if id := extension.ToolCallOf(ctx).RunID; id != nil {
+					run = fmt.Sprint(*id)
+				}
+				return fmt.Sprint("echo:", input["text"], ":", run), nil
+			})
+		h.Job("tick", "Tick", "0 0 1 1 *", func(_ context.Context, log func(string)) error {
+			log("ticked")
+			return nil
+		})
+		h.Check("ok", "Fixture probe", func(context.Context) (any, error) {
+			return map[string]any{"ok": true, "detail": "fine"}, nil
+		})
+		// ── an alert source: one good row, one with no id (dropped), one with junk fields (coerced) ──
+		h.Alerts(func(context.Context) (any, error) {
+			return []any{
+				map[string]any{"id": "a1", "title": "Disk full", "severity": "critical", "summary": "/ at 99%",
+					"labels": map[string]any{"host": "db-1"}, "started_at": 1700000000000, "url": "https://example.invalid/a1"},
+				map[string]any{"title": "no id"},
+				map[string]any{"id": 7, "title": 42, "labels": map[string]any{"ok": "y", "bad": 3}},
+			}, nil
+		})
+		return nil
+	})
+}
+`
+
+// extensionsBroken is an extension whose register fails.
+const extensionsBroken = `package main
+
+import (
+	"errors"
+
+	"github.com/Ppvnx/StackBoard_Server/extension"
+)
+
+func main() {
+	extension.Run(func(*extension.Host) error { return errors.New("boom at register") })
 }
 `
 
@@ -172,19 +328,25 @@ var extensionsTeamPreset = J{
 	},
 }
 
-// extensionsFixtureRepo is a git repo holding an extension (manifest + index.mjs), in a temp dir.
-func extensionsFixtureRepo(t *testing.T, manifest J, index string) string {
+// extensionsFixtureRepo is a git repo holding an extension, in a temp dir: the manifest and, unless
+// main is "", main.go with a go.mod that builds it against this checkout's SDK.
+func extensionsFixtureRepo(t *testing.T, manifest J, main string) string {
 	t.Helper()
 	dir, err := os.MkdirTemp("", "sb-ext-fixture-")
 	if err != nil {
 		t.Fatal(err)
 	}
 	b, _ := json.MarshalIndent(manifest, "", "  ")
-	if err := os.WriteFile(filepath.Join(dir, "stackboard-extension.json"), b, 0o644); err != nil {
-		t.Fatal(err)
+	files := map[string]string{"stackboard-extension.json": string(b)}
+	if main != "" {
+		files["main.go"] = main
+		files["go.mod"] = "module example.invalid/fixture\n\ngo 1.22\n\nrequire github.com/Ppvnx/StackBoard_Server/extension v0.0.0\n\n" +
+			"replace github.com/Ppvnx/StackBoard_Server/extension => " + filepath.Join(RepoRoot(), "extension") + "\n"
 	}
-	if err := os.WriteFile(filepath.Join(dir, "index.mjs"), []byte(index), 0o644); err != nil {
-		t.Fatal(err)
+	for name, body := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 	Git(t, dir, "init", "-q")
 	Git(t, dir, "add", ".")
@@ -357,7 +519,7 @@ func TestExtensions(t *testing.T) {
 	})
 
 	t.Run("an installed extension", func(t *testing.T) {
-		repo := extensionsFixtureRepo(t, extensionsManifest, extensionsIndex)
+		repo := extensionsFixtureRepo(t, extensionsManifest, extensionsMain)
 		t.Cleanup(func() {
 			_ = os.RemoveAll(repo)
 			// A run cut short must not leave the fixture's alert source and seams on the host.
@@ -545,8 +707,7 @@ func TestExtensions(t *testing.T) {
 		})
 
 		t.Run("a preset switches the team's extensions on, and installs one it names by path", func(t *testing.T) {
-			second := extensionsFixtureRepo(t, J{"id": "preset-ext", "name": "Preset ext", "version": "0.1.0", "description": "", "pages": A{}},
-				"export function register() {}")
+			second := extensionsFixtureRepo(t, J{"id": "preset-ext", "name": "Preset ext", "version": "0.1.0", "description": "", "pages": A{}}, "")
 			defer func() {
 				_ = os.RemoveAll(second)
 				extensionsPatch(t, "jira", J{"enabled": true})
@@ -785,8 +946,8 @@ func TestExtensions(t *testing.T) {
 		})
 
 		t.Run("updates from its origin and reloads", func(t *testing.T) {
-			index := strings.Replace(extensionsIndex, `"hello"`, `"hello v2"`, 1)
-			if err := os.WriteFile(filepath.Join(repo, "index.mjs"), []byte(index), 0o644); err != nil {
+			main := strings.Replace(extensionsMain, `"hello"`, `"hello v2"`, 1)
+			if err := os.WriteFile(filepath.Join(repo, "main.go"), []byte(main), 0o644); err != nil {
 				t.Fatal(err)
 			}
 			b, _ := json.Marshal(extensionsWith(Of(extensionsManifest), "version", "0.2.0"))
@@ -822,8 +983,7 @@ func TestExtensions(t *testing.T) {
 				"body":    "One click.",
 				"action":  J{"label": "Sign in", "method": "POST", "path": "/api/v2/extensions/setup-ext/routes/sign-in", "body": J{}},
 			}
-			repo2 := extensionsFixtureRepo(t, J{"id": "setup-ext", "name": "Setup ext", "version": "0.1.0", "description": "", "pages": A{}, "setup": setup},
-				"export function register() {}")
+			repo2 := extensionsFixtureRepo(t, J{"id": "setup-ext", "name": "Setup ext", "version": "0.1.0", "description": "", "pages": A{}, "setup": setup}, "")
 			defer os.RemoveAll(repo2)
 
 			ext := API(t, "POST", "/api/v2/extensions/installs", J{"url": repo2})
@@ -857,7 +1017,7 @@ func TestExtensions(t *testing.T) {
 		t.Run("a broken extension installs with its error on the row, and a bad manifest does not install", func(t *testing.T) {
 			manifest := extensionsWith(Of(extensionsManifest), "id", "broken-ext")
 			manifest["name"] = "Broken"
-			broken := extensionsFixtureRepo(t, manifest, "export function register() { throw new Error('boom at register'); }")
+			broken := extensionsFixtureRepo(t, manifest, extensionsBroken)
 			defer os.RemoveAll(broken)
 			ext := API(t, "POST", "/api/v2/extensions/installs", J{"url": broken})
 			Eq(t, ext.Get("id"), "broken-ext")

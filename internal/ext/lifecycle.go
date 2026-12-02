@@ -417,17 +417,6 @@ func git(ctx context.Context, args ...string) (string, bool) {
 	return strings.TrimSpace(stdout.String()), true
 }
 
-// npmBin is the npm beside the runner's node, else PATH.
-func (h *Host) npmBin() string {
-	if node, err := exec.LookPath(h.node()); err == nil {
-		beside := filepath.Join(filepath.Dir(node), "npm")
-		if _, err := os.Stat(beside); err == nil {
-			return beside
-		}
-	}
-	return "npm"
-}
-
 // goBin is where a Go extension's binary is built: host-owned, beside the clones, never inside one.
 func goBin(id string) string {
 	bin := filepath.Join(paths.Extensions(), ".bin", id)
@@ -464,35 +453,22 @@ func goBuild(ctx context.Context, dir, main, bin string) error {
 	return nil
 }
 
-// installDeps: `go build` for a Go extension, else `npm install --omit=dev` when it has a package.json.
+// errNotGo refuses an extension with code that is not Go (a JavaScript main): the host runs no Node.
+var errNotGo = errors.New(`extensions are Go now — see docs/extensions.md (this manifest names a main but not "runtime": "go")`)
+
+// installDeps builds a Go extension. Code that is not Go is refused; an extension with no code (a
+// manifest alone) needs nothing.
 func (h *Host) installDeps(ctx context.Context, dir string, m *Manifest) error {
-	if m.Runtime == "go" {
-		return goBuild(ctx, dir, m.Main, goBin(m.ID))
-	}
-	if _, err := os.Stat(filepath.Join(dir, "package.json")); err != nil {
+	if m.Runtime != "go" {
+		if m.Main != "" {
+			return errNotGo
+		}
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, h.npmBin(), "install", "--omit=dev", "--no-audit", "--no-fund")
-	cmd.Dir = dir
-	var stderr strings.Builder
-	cmd.Stderr = &stderr
-	if err := cmd.Run(); err != nil {
-		msg := strings.TrimSpace(stderr.String())
-		if msg == "" {
-			msg = err.Error()
-		}
-		if len(msg) > 500 {
-			msg = msg[len(msg)-500:]
-		}
-		return fmt.Errorf("npm install: %s", msg)
-	}
-	return nil
+	return goBuild(ctx, dir, m.Main, goBin(m.ID))
 }
 
-// Install clones (or fast-forwards) a repo into the installed root, installs its dependencies (or
-// builds it) and loads it. A failure after a FRESH clone removes it, so a retry starts clean.
+// Install clones (or fast-forwards) a repo into the installed root, builds it and loads it. A failure after a FRESH clone removes it, so a retry starts clean.
 func (h *Host) Install(ctx context.Context, rawURL string) (Wire, error) {
 	h.op.Lock()
 	defer h.op.Unlock()
@@ -567,7 +543,7 @@ func (h *Host) reload(ctx context.Context, id, dir string) (Wire, error) {
 	return h.wire(rec), nil
 }
 
-// Update is `git pull --ff-only` + deps (or the build) + reload. Bundled extensions update with the host.
+// Update is `git pull --ff-only` + the build + reload. Bundled extensions update with the host.
 func (h *Host) Update(ctx context.Context, id string) (Wire, error) {
 	h.op.Lock()
 	defer h.op.Unlock()
