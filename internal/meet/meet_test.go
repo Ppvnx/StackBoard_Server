@@ -58,7 +58,7 @@ func newRig(t *testing.T, meetJSON string) *rig {
 	b := bus.New()
 	f := &fakePTY{live: map[int64]int64{}}
 	s := New(Deps{Settings: st.Get, Bus: b, Tasks: &tasks.Service{DB: d, Bus: b, Settings: st}, Runs: &runs.Store{DB: d},
-		Repos: &repos.Store{DB: d},
+		Repos:            &repos.Store{DB: d},
 		LiveRunIDForTask: func(id int64) int64 { f.mu.Lock(); defer f.mu.Unlock(); return f.live[id] },
 		Start: func(id int64, o pty.StartOpts) (int64, error) {
 			f.mu.Lock()
@@ -105,7 +105,7 @@ func TestTranscriptStateMachine(t *testing.T) {
 		t.Fatal(p)
 	}
 	s.Ingest(code, []Incoming{{"x1", "Carol", "move the"}}, IngestOpts{})
-	s.Ingest(code, []Incoming{{"y1", "Carol", "move the"}}, IngestOpts{})          // a second script's twin
+	s.Ingest(code, []Incoming{{"y1", "Carol", "move the"}}, IngestOpts{})         // a second script's twin
 	s.Ingest(code, []Incoming{{"y1", "Carol", "move the standup"}}, IngestOpts{}) // refined through the twin's id
 	st := s.State()
 	var got []string

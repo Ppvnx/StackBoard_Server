@@ -178,7 +178,9 @@ func TestOptions(t *testing.T) {
 	if _, err := s.Options(context.Background(), &nobody); !errors.As(err, &e) || !strings.Contains(e.Message, "not a gcloud login on this machine") {
 		t.Fatal(err)
 	}
-	s.Gcloud = func(context.Context, string) (string, error) { return "", errors.New("Command failed: gcloud auth list\nnot found") }
+	s.Gcloud = func(context.Context, string) (string, error) {
+		return "", errors.New("Command failed: gcloud auth list\nnot found")
+	}
 	o, err := s.Options(context.Background(), nil)
 	if err != nil || o.Available || o.Reason == nil || !strings.HasPrefix(*o.Reason, "gcloud is not installed or not runnable here: Command failed") ||
 		o.BillingAccounts == nil || o.Connection.SpendReport != "" {
