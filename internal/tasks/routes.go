@@ -54,6 +54,7 @@ func Register(mux *http.ServeMux, s *Service) {
 	}
 	mux.HandleFunc("GET /api/v2/user-prompts", h(s.userPromptsRoute))
 	registerInsight(mux, s)
+	registerCards(mux, s)
 }
 
 // ── shared ────────────────────────────────────────────────────────────────

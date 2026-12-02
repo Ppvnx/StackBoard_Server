@@ -95,6 +95,10 @@ type Hooks struct {
 
 	// Orchestrator: applyFeatureBranchToCards then resumeProject, in that order.
 	RetargetIntegrationBranch func(taskID int64)
+	// Orchestrator dispatch: finishReportBlocked(card, blocker, null) — never stops a run — answering
+	// its message; and clearCardBlocker(card, index, answer), false when already cleared.
+	FileCardBlocker  func(ctx context.Context, cardID int64, b CardBlocker) (string, error)
+	ClearCardBlocker func(ctx context.Context, cardID int64, index int, answer *string) (bool, error)
 
 	// Documents. Confluence rides the Jira credentials (lib/jira.ts fetchConfluenceTitle,
 	// copyConfluencePage — a DRAFT copy, answering its url); Google rides the Drive scope
