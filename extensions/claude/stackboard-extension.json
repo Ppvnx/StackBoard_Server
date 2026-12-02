@@ -1,0 +1,34 @@
+{
+  "id": "claude",
+  "name": "Claude Code",
+  "version": "1.0.0",
+  "description": "The Claude Code harness: task, chat and Terminal sessions run as an interactive `claude` in a PTY, wired to the board through Claude Code's own hooks (--settings), the StackBoard and task MCP servers (--mcp-config) and the task's skills (--plugin-dir). Off: launchers on a claude-code provider stop being offered for interactive sessions and a session started on one moves to the next enabled harness, carrying its conversation. Providers and launchers stay configured — a switch withdraws code, not configuration — and headless one-shots on an API launcher are unaffected.",
+  "category": "harness",
+  "pages": [
+    {
+      "id": "manager",
+      "label": "Manager",
+      "icon": "bot",
+      "route": "/manager"
+    }
+  ],
+  "settings": [],
+  "owns": {
+    "settings_sections": [
+      "claude"
+    ],
+    "mcp_tools": [],
+    "jobs": [
+      "builtin:cost-scan"
+    ],
+    "checks": [
+      "claude"
+    ],
+    "harnesses": [
+      "claude"
+    ],
+    "api": [
+      "/api/v2/morning-warm"
+    ]
+  }
+}

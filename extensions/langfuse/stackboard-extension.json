@@ -1,0 +1,43 @@
+{
+  "id": "langfuse",
+  "name": "Langfuse",
+  "version": "1.0.0",
+  "description": "Traces every session StackBoard spawns — Claude Code and Codex — into a Langfuse server over OTLP: prompts, responses, tool calls and timings, one trace per turn. Nothing is installed; both harnesses already export OpenTelemetry, and this points them at Langfuse when they launch. Sessions already running keep what they started with. Off, or with a field blank: no tracing, and spawns are exactly as before. Your own terminal's Claude Code is not touched.",
+  "category": "observability",
+  "default_enabled": false,
+  "pages": [],
+  "settings": [
+    {
+      "path": "url",
+      "label": "Langfuse URL",
+      "type": "text",
+      "help": "The server's base URL, e.g. https://langfuse.example.com — traces go to /api/public/otel/v1/traces under it."
+    },
+    {
+      "path": "public_key",
+      "label": "Public key",
+      "type": "text",
+      "help": "pk-lf-… from the project's Settings → API Keys. The project the keys belong to is where traces land."
+    },
+    {
+      "path": "secret_key",
+      "label": "Secret key",
+      "type": "secret",
+      "help": "sk-lf-… from the same key pair."
+    },
+    {
+      "path": "user_id",
+      "label": "User ID",
+      "type": "text",
+      "help": "Who the traces belong to on Langfuse's Users page, e.g. your email. Blank: your login name."
+    }
+  ],
+  "owns": {
+    "settings_sections": [],
+    "mcp_tools": [],
+    "jobs": [],
+    "checks": [
+      "langfuse"
+    ]
+  }
+}

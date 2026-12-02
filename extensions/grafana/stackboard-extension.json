@@ -1,0 +1,53 @@
+{
+  "id": "grafana",
+  "name": "Grafana",
+  "version": "1.0.0",
+  "description": "Your Grafana's firing alerts in StackBoard. Each new one lands as a notification and a Start-task action item; on Monitoring › Alerts, pick one or more and Investigate starts a task whose agent is briefed with them. Sign in once in a browser window — a Viewer service-account token named StackBoard is minted there, and a sign-in gate in front of Grafana (Google SSO, Cloudflare Access) is passed with that window's session. Off: no Grafana source, no items, no probe.",
+  "category": "observability",
+  "default_enabled": false,
+  "pages": [],
+  "settings": [
+    {
+      "path": "url",
+      "label": "Grafana URL",
+      "type": "text",
+      "help": "Where your Grafana is, e.g. https://grafana.example.com. Sign in opens it."
+    },
+    {
+      "path": "token",
+      "label": "Service account token",
+      "type": "secret",
+      "help": "glsa_… — minted by Sign in on a Viewer service account named StackBoard."
+    },
+    {
+      "path": "ignore",
+      "label": "Leave out alerts labelled",
+      "type": "text",
+      "help": "Comma-separated key=value, e.g. heartbeat=true — for an always-firing heartbeat, which is the pipeline's pulse, not an incident."
+    }
+  ],
+  "owns": {
+    "settings_sections": [],
+    "mcp_tools": [],
+    "jobs": [],
+    "checks": [
+      "grafana"
+    ],
+    "api": [
+      "/api/v2/grafana"
+    ]
+  },
+  "setup": {
+    "version": 1,
+    "title": "Sign in to Grafana",
+    "body": "Set the Grafana URL above, then Sign in: a Chrome window opens on it. Sign in the way you always do — through any SSO page in front of it. Once Grafana is open, StackBoard makes itself a Viewer service account (`StackBoard`) with a token, keeps the window's sign-in for the gate, and closes the window. From then on its firing alerts show up here — and each new one as a notification and an action item. If the gate's sign-in lapses, the Grafana probe says so; Sign in again.",
+    "action": {
+      "label": "Sign in",
+      "method": "POST",
+      "path": "/api/v2/grafana/connect"
+    },
+    "verify": [
+      "grafana"
+    ]
+  }
+}

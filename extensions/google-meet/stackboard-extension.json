@@ -1,0 +1,19 @@
+{
+  "id": "google-meet",
+  "name": "Google Meet captions",
+  "version": "1.0.0",
+  "description": "The Google Meet half of the meeting copilot: the caption script (bookmarklet or Chrome extension) that streams a Meet call's captions to the host, and BBot's Chrome auto-start. Off: the Meetings page's setup card and the pet's install offer go. The copilot itself — the transcript, the meeting agent, its suggestions — is native, and any other caption source (Zoom, Teams) is an extension that POSTs the same transcript route.",
+  "category": "meetings",
+  "pages": [],
+  "owns": {
+    "settings_sections": [],
+    "mcp_tools": [],
+    "jobs": [],
+    "checks": [],
+    "api": [
+      "/api/v2/meet/script",
+      "/api/v2/meet/extension",
+      "/api/v2/meet/autostart"
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "id": "forced-break",
+  "name": "Forced Break",
+  "version": "1.0.0",
+  "description": "Makes you step away. A timer in the bottom-right corner counts how long you have been working — it starts at your first keystroke or mouse move (in any app on this Mac, or typing into StackBoard anywhere) and resets after a break's length with no input; at 30 minutes every StackBoard window and device locks for a 5-minute break. A due break waits while a Google Meet call is live (the meeting copilot's captions) or you typed into StackBoard in the last 10 seconds, so it never lands mid-sentence or mid-call. The break ends on its own, or after 20 clicks of the button that keeps asking whether you are sure. Idle as long as a break counts as one. Off: the timer and the lock go.",
+  "category": "wellbeing",
+  "default_enabled": false,
+  "pages": [],
+  "settings": [
+    {
+      "path": "work_minutes",
+      "label": "Minutes of work before a break",
+      "type": "number",
+      "default": 30,
+      "help": "How long you work before every StackBoard window locks. A due break still waits for a live Meet call or typing in the last 10 seconds."
+    },
+    {
+      "path": "break_minutes",
+      "label": "Break length in minutes",
+      "type": "number",
+      "default": 5,
+      "help": "How long the lock lasts. Twenty clicks of Keep working end it sooner. This long with no input also resets the work timer."
+    }
+  ],
+  "owns": {
+    "settings_sections": [],
+    "mcp_tools": [],
+    "jobs": [],
+    "checks": [],
+    "api": [
+      "/api/v2/forced-break"
+    ]
+  }
+}

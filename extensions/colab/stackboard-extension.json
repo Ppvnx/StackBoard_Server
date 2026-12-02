@@ -1,0 +1,41 @@
+{
+  "id": "colab",
+  "name": "Colab",
+  "version": "1.0.0",
+  "description": "Google's hosted Colab MCP for the sessions StackBoard spawns — on by default once connected, and a per-session toggle in Sessions → Tools like any MCP server: agents list your runtimes, start a GPU runtime, run code on it and read the output, billed to your own Colab compute units — no browser tab. Your compute-unit balance shows in the sidebar's usage rail. Sessions reach it through a small stdio bridge that refreshes the hour-long Google token itself, so a session that lives for days keeps working. Off: no session gets the server, whatever Tools says, the probe stops and the balance leaves the sidebar. Sessions already running keep what they started with.",
+  "category": "compute",
+  "pages": [],
+  "settings": [
+    {
+      "path": "max_units",
+      "label": "Max compute units",
+      "type": "number",
+      "default": 200,
+      "help": "What a full balance is to you — Colab reports none. The sidebar's Colab bar fills as your balance drops from this."
+    }
+  ],
+  "owns": {
+    "settings_sections": [],
+    "mcp_tools": [],
+    "jobs": [],
+    "checks": [
+      "colab"
+    ],
+    "api": [
+      "/api/v2/colab"
+    ]
+  },
+  "setup": {
+    "version": 1,
+    "title": "Connect Colab",
+    "body": "Signs StackBoard into Colab with your Google account. A Chrome window opens on Google's consent page — sign in with the account that has your Colab plan and allow it; the window then reads your compute-unit balance off Colab's signup page and closes. It keeps that sign-in so the sidebar's balance stays current. It uses the Google OAuth client from Settings → Google and asks for Colab and nothing else.\n\nSessions started afterwards get the Colab tools; runs bill to that account's Colab compute units. Pressing it again signs in afresh.",
+    "action": {
+      "label": "Connect",
+      "method": "POST",
+      "path": "/api/v2/colab/connect"
+    },
+    "verify": [
+      "colab"
+    ]
+  }
+}

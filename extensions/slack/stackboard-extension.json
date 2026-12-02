@@ -1,0 +1,54 @@
+{
+  "id": "slack",
+  "name": "Slack",
+  "version": "1.0.0",
+  "description": "The Slack feed and send queue: mentions, DMs and watched channels pulled every minute, replies and review asks queued for approval, the slack_post tool for agents. Off: both cron jobs stop, the Slack page and its Settings sections go, slack_post leaves the agent's toolbox, the `slack` probe stops, and StackBoard stops guarding Slack — agents can post to it from a shell with no approval.",
+  "category": "chat",
+  "pages": [
+    {
+      "id": "slack",
+      "label": "Slack",
+      "icon": "message-square",
+      "route": "/slack"
+    }
+  ],
+  "owns": {
+    "settings_sections": [
+      "slack",
+      "slack_conversation"
+    ],
+    "mcp_tools": [
+      "slack_post"
+    ],
+    "jobs": [
+      "builtin:slack-queue-sweep",
+      "builtin:slack-activity"
+    ],
+    "checks": [
+      "slack"
+    ],
+    "agents": [
+      "slack_reply",
+      "slack_suggest",
+      "slack_title",
+      "slack_link",
+      "slack_actions"
+    ],
+    "flows": [
+      "slack_actions"
+    ],
+    "flow_events": [
+      "slack.message",
+      "slack.conversation_seen"
+    ],
+    "api": [
+      "/api/v2/slack",
+      "/api/v2/tasks/*/slack-threads",
+      "/api/v2/tasks/*/review-request",
+      "/api/v2/jira/slack-link-backfill"
+    ],
+    "guards": [
+      "slack"
+    ]
+  }
+}

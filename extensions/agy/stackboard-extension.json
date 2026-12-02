@@ -1,0 +1,23 @@
+{
+  "id": "agy",
+  "name": "Antigravity CLI",
+  "version": "1.0.0",
+  "description": "The Google Antigravity CLI (`agy`) harness: sessions run as an interactive `agy` in a PTY with lifecycle hooks in the worktree's `.agents/`, the StackBoard and task MCP servers and the task's skills, plus its quota on the usage gauge. Off: launchers on an agy provider stop being offered for interactive sessions, a session started on one moves to the next enabled harness carrying its conversation, the quota stops being read, and its Settings → Harness tab goes away. Providers and launchers stay configured.",
+  "category": "harness",
+  "default_enabled": false,
+  "pages": [],
+  "settings": [],
+  "owns": {
+    "settings_sections": [
+      "agy"
+    ],
+    "mcp_tools": [],
+    "jobs": [],
+    "checks": [
+      "agy"
+    ],
+    "harnesses": [
+      "agy"
+    ]
+  }
+}

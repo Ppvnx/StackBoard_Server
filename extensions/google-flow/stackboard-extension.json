@@ -1,0 +1,43 @@
+{
+  "id": "google-flow",
+  "name": "Google Flow",
+  "version": "1.0.0",
+  "description": "Image generation from Google Flow in every session StackBoard spawns: agents get a `generate_image` tool that makes an image on your Google AI Pro or Ultra plan and saves it where they ask. Images spend no Flow credits — Flow counts them against a daily image quota — and the tool makes no video, which would. It works through gflow-cli, an unofficial tool that drives Flow's own page in a Chrome window on this machine: a window opens for each image, one image is made at a time, and a change to Flow's page can break it until gflow-cli catches up. Your Flow credit balance shows in the sidebar's usage rail, as a bar against Max credits. Off: the tool, the probe and the balance go. Sessions already running keep what they started with.",
+  "category": "media",
+  "pages": [],
+  "settings": [
+    {
+      "path": "max_credits",
+      "label": "Max credits",
+      "type": "number",
+      "default": 1050,
+      "help": "What a full balance is to you — Flow reports none (every account gets 50 a day; Google AI Pro adds 1,000 a month, Ultra 25,000). The sidebar's Google Flow bar fills as your credits drop from this. 0 shows the number alone."
+    }
+  ],
+  "owns": {
+    "settings_sections": [],
+    "mcp_tools": [
+      "generate_image"
+    ],
+    "jobs": [],
+    "checks": [
+      "google-flow"
+    ],
+    "api": [
+      "/api/v2/google-flow"
+    ]
+  },
+  "setup": {
+    "version": 1,
+    "title": "Sign in to Google Flow",
+    "body": "Opens Chrome on Google's sign-in page — choose the account with your Google AI Pro or Ultra plan, then come back here. The session lives in gflow-cli's own browser profile on this machine, not in StackBoard. If gflow-cli isn't installed yet, this installs it first (with uv).\n\nSessions started afterwards get `generate_image`. Pressing it again signs in afresh.",
+    "action": {
+      "label": "Sign in",
+      "method": "POST",
+      "path": "/api/v2/google-flow/login"
+    },
+    "verify": [
+      "google-flow"
+    ]
+  }
+}
