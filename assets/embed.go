@@ -1,12 +1,17 @@
 // Package assets embeds the files sessions read from disk, laid out as the TypeScript host's runtime
-// tree: hooks/ (the POSIX statusline, pi's extension, Langfuse's hook) and lib/pr_actions.mjs (which
-// pi's extension imports as ../lib/ to deny a PR write while the host is down). Copied from the
-// TypeScript host unchanged but for scrubbed comments; internal/assets materialises them. The hooks,
-// the statusline's exec form, agy's hook and the MCP server are the binary itself (`stackboard hook …`,
+// tree: hooks/ (the POSIX statusline, pi's extension, Langfuse's hook), copied from the TypeScript
+// host; internal/assets materialises them. The hooks, the
+// statusline's exec form, agy's hook and the MCP server are the binary itself (`stackboard hook …`,
 // `stackboard mcp agent-state`), locally and on a remote host alike.
+//
+// The host runs no JavaScript. Three of our files are JavaScript because a runtime that is not ours
+// loads them — deliberate exceptions: hooks/pi-extension.mjs (pi loads it in-process; it calls back
+// into `stackboard hook pr-deny`), meet/ (Chrome's content and extension scripts) and
+// playwright/playwright-shared-login.cjs (@playwright/mcp's --init-page hook, in its own Node).
+// mermaid/mermaid.min.js is a vendored library, run in headless Chrome.
 package assets
 
 import "embed"
 
-//go:embed hooks lib
+//go:embed hooks
 var Runtime embed.FS

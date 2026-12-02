@@ -7,16 +7,17 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
 )
 
-// The scripts sessions exec are the TypeScript host's own, unchanged (its tree at 45165a2e). A change
-// here is a deliberate re-sync, never an edit.
+// The scripts sessions exec are the TypeScript host's own (its tree at 45165a2e; pi's extension since
+// asks `stackboard hook pr-deny` for the host-down PR deny). A change here is deliberate, never drift.
 var upstream = map[string]string{
 	"hooks/statusline-command.sh": "453579fb35fdb17016522f11f03e8d20b0a7d0fbb597dab80c1e2a0869f178e0",
-	"hooks/pi-extension.mjs":      "0a08b4eb7017c61296ca49794283f9e799aae8134a1465d2475002774d959e62",
+	"hooks/pi-extension.mjs":      "d892fc5edb6d466129aaf227a76d1e1de943531dba7ca88d50b991f11e812132",
 }
 
 func TestFilesAreTheTypeScriptRuntimeTree(t *testing.T) {
@@ -30,9 +31,12 @@ func TestFilesAreTheTypeScriptRuntimeTree(t *testing.T) {
 			t.Errorf("%s differs from the TypeScript host's copy", rel)
 		}
 	}
-	for _, rel := range []string{"lib/pr_actions.mjs"} {
-		if len(got[rel].Data) == 0 {
-			t.Errorf("%s missing", rel)
+	// No JavaScript but pi's extension, which runs inside pi's own Node (assets/embed.go).
+	for rel := range got {
+		if strings.HasSuffix(rel, ".mjs") || strings.HasSuffix(rel, ".js") || strings.HasSuffix(rel, ".cjs") {
+			if rel != "hooks/pi-extension.mjs" {
+				t.Errorf("%s: the hooks are the binary now", rel)
+			}
 		}
 	}
 	for _, fam := range families {
@@ -62,10 +66,6 @@ func TestMaterialize(t *testing.T) {
 			t.Fatalf("%s is not byte-identical", dst)
 		}
 	}
-	// The scripts' ../lib import resolves.
-	if _, err := os.Stat(filepath.Join(hooksDir, "..", "lib", "pr_actions.mjs")); err != nil {
-		t.Fatal(err)
-	}
 	if runtime.GOOS != "windows" {
 		if st, _ := os.Stat(filepath.Join(hooksDir, "statusline-command.sh")); st.Mode().Perm() != 0o755 {
 			t.Fatalf("mode %v", st.Mode())
@@ -93,7 +93,7 @@ func TestMaterialize(t *testing.T) {
 
 func TestTarget(t *testing.T) {
 	d := filepath.Join("x", "myhooks")
-	if Target(d, "hooks/a/b.py") != filepath.Join(d, "a", "b.py") || Target(d, "lib/pr_actions.mjs") != filepath.Join("x", "lib", "pr_actions.mjs") {
-		t.Fatal(Target(d, "hooks/a/b.py"), Target(d, "lib/pr_actions.mjs"))
+	if Target(d, "hooks/a/b.py") != filepath.Join(d, "a", "b.py") {
+		t.Fatal(Target(d, "hooks/a/b.py"))
 	}
 }

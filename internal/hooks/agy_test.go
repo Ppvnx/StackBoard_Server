@@ -81,3 +81,13 @@ func TestAgyLifecycle(t *testing.T) {
 		t.Errorf("StopFailure %q", r[4])
 	}
 }
+
+// pi's extension asks the binary for the host-down deny of a bash command: the reason, or nothing.
+func TestPRDeny(t *testing.T) {
+	for cmd, want := range map[string]string{"gh pr " + "create --fill": "host down: create", "ls": ""} {
+		var out bytes.Buffer
+		if RunCLI([]string{"pr-deny"}, strings.NewReader(cmd), &out, nil, nil, stubPR) != 0 || out.String() != want {
+			t.Errorf("%q → %q", cmd, out.String())
+		}
+	}
+}

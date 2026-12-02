@@ -13,8 +13,7 @@ import (
 	"time"
 )
 
-// PRActions is lib/pr_actions.mjs as the hooks need it — the pure, dependency-free PR classifier the
-// github port owns (its package-level funcs drop straight in). One table decides the PreToolUse deny,
+// PRActions is internal/prclassify as the hooks need it (its package-level funcs drop straight in). One table decides the PreToolUse deny,
 // the host-down deny and the PostToolUse attach, so a command cannot be a write in one place and a
 // read in another. A nil *PRActions decides nothing locally.
 type PRActions struct {
@@ -41,7 +40,7 @@ const postTimeout = 10 * time.Second
 // becomes the compaction's instructions). The exit code is always 0 — a hook never fails a turn —
 // with ONE exception to failing open: a PreToolUse Bash command that would mutate a pull request is
 // denied locally when the host is unreachable or answers without a verdict, so no PR is opened that
-// no task records. pr nil degrades to report-only, exactly as a missing pr_actions.mjs did.
+// no task records. pr nil degrades to report-only.
 //
 // `--retry-refused` is the task Stop's retry: re-POST once a second, up to 30 more times, while the
 // host REFUSES the connection (a bounce). Refused means it never saw the request, so a retry cannot
@@ -107,11 +106,12 @@ func Post(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) 
 }
 
 // RunCLI is `stackboard hook …`: `post <url template> [--retry-refused]` (what the generated settings'
-// exec form runs), `statusline` (the exec-form statusline), `agy <Event> [tool]` (agy's hooks.json), or
+// exec form runs), `statusline` (the exec-form statusline), `agy <Event> [tool]` (agy's hooks.json),
+// `pr-deny` (pi's extension: the host-down deny for the bash command on stdin, or nothing), or
 // `<Event>` — shorthand for the task report of that event.
 func RunCLI(args []string, stdin io.Reader, stdout, stderr io.Writer, getenv func(string) string, pr *PRActions) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "usage: stackboard hook post <url template> [--retry-refused] | statusline | agy <Event> [tool] | <Event>")
+		fmt.Fprintln(stderr, "usage: stackboard hook post <url template> [--retry-refused] | statusline | agy <Event> [tool] | pr-deny | <Event>")
 		return 2
 	}
 	switch args[0] {
@@ -121,6 +121,14 @@ func RunCLI(args []string, stdin io.Reader, stdout, stderr io.Writer, getenv fun
 		return Statusline(stdin, stdout, getenv)
 	case "agy":
 		return Agy(args[1:], stdin, stdout, getenv, pr)
+	case "pr-deny":
+		if stdin != nil && pr != nil && pr.BashAction != nil && pr.HostDownDenyReason != nil {
+			b, _ := io.ReadAll(stdin)
+			if action := pr.BashAction(string(b)); action != "" {
+				_, _ = io.WriteString(stdout, pr.HostDownDenyReason(action))
+			}
+		}
+		return 0
 	}
 	if strings.ContainsAny(args[0], "/?$ ") {
 		fmt.Fprintf(stderr, "stackboard hook: %q is not an event name\n", args[0])

@@ -1,6 +1,5 @@
 // Package assets materialises the files sessions read from disk — the POSIX statusline, pi's
-// extension, the PR-action table it imports, Langfuse's hook, and the committed hook settings
-// families — out of the binary (go:embed) into the hooks dir, byte-identical to what is embedded.
+// extension, Langfuse's hook, and the committed hook settings families — out of the binary (go:embed) into the hooks dir, byte-identical to what is embedded.
 // The same list is what a remote host is shipped (internal/remote) and what a host bundle stages
 // (internal/bundle).
 package assets
@@ -19,8 +18,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
 )
 
-// File is one runtime file, at its path under the runtime root in the TypeScript layout (hooks/…,
-// lib/pr_actions.mjs).
+// File is one runtime file, at its path under the runtime root in the TypeScript layout (hooks/…).
 type File struct {
 	Rel  string
 	Data []byte
@@ -63,13 +61,9 @@ func mode(rel string) fs.FileMode {
 	return 0o644
 }
 
-// Target is where rel lands for a host whose hooks dir is hooksDir: hooks/x in hooksDir itself, any
-// other top-level dir beside it — the scripts import ../lib/pr_actions.mjs relative to themselves.
+// Target is where rel (hooks/x) lands for a host whose hooks dir is hooksDir.
 func Target(hooksDir, rel string) string {
-	if r, ok := strings.CutPrefix(rel, "hooks/"); ok {
-		return filepath.Join(hooksDir, filepath.FromSlash(r))
-	}
-	return filepath.Join(filepath.Dir(hooksDir), filepath.FromSlash(rel))
+	return filepath.Join(hooksDir, filepath.FromSlash(strings.TrimPrefix(rel, "hooks/")))
 }
 
 // Materialize writes the runtime files for hooksDir and returns the paths

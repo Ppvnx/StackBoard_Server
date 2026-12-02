@@ -1,7 +1,8 @@
 // Package meetassets is the Google Meet caption script the host ships: meet-content.js (what
 // GET /api/v2/meet/script serves to the bookmarklet loader, with __HOST__ filled in) and the MV3
 // extension directory a Chrome that allows unpacked extensions loads. chrome-extension/content.js
-// is the SAME script, byte for byte (TestOneScript).
+// is the SAME script, byte for byte (TestOneScript). JavaScript because Chrome runs it — one of the
+// three deliberate exceptions (assets/embed.go).
 package meetassets
 
 import (

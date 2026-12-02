@@ -35,7 +35,8 @@ func TestRunConfigFiles(t *testing.T) {
 		t.Fatalf("path %s: run files live beside the database", p)
 	}
 	b, _ := os.ReadFile(p)
-	want := "{\n  \"runId\": 7,\n  \"hookBaseUrl\": \"http://h\",\n  \"mcpServers\": [\n    {\n      \"id\": \"stackboard\",\n      \"transport\": \"stdio\",\n      \"command\": \"node\",\n      \"args\": [\n        \"/s.mjs\"\n      ]\n    }\n  ],\n  \"disabledHooks\": [\n    \"stop-report\"\n  ]\n}"
+	exe, _ := json.Marshal(bin())
+	want := "{\n  \"runId\": 7,\n  \"hookBaseUrl\": \"http://h\",\n  \"stackboardBin\": " + string(exe) + ",\n  \"mcpServers\": [\n    {\n      \"id\": \"stackboard\",\n      \"transport\": \"stdio\",\n      \"command\": \"node\",\n      \"args\": [\n        \"/s.mjs\"\n      ]\n    }\n  ],\n  \"disabledHooks\": [\n    \"stop-report\"\n  ]\n}"
 	if string(b) != want {
 		t.Fatalf("config:\n%s", b)
 	}
@@ -53,7 +54,7 @@ func TestRunConfigFiles(t *testing.T) {
 	var guard map[string]any
 	b, _ = os.ReadFile(g)
 	_ = json.Unmarshal(b, &guard)
-	if !reflect.DeepEqual(guard, map[string]any{"guardOnly": true, "hookBaseUrl": "http://h", "activityScope": "chat=3", "activityEvents": []any{"SessionStart"}}) {
+	if !reflect.DeepEqual(guard, map[string]any{"guardOnly": true, "hookBaseUrl": "http://h", "stackboardBin": bin(), "activityScope": "chat=3", "activityEvents": []any{"SessionStart"}}) {
 		t.Fatalf("guard %v", guard)
 	}
 

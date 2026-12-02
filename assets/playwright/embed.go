@@ -1,6 +1,7 @@
 // Package playwrightassets is the @playwright/mcp `--init-page` hook (playwright-shared-login.cjs),
 // the WRITE half of the shared agent-browser login. It runs inside the MCP's own Node, so it ships
-// unchanged; internal/pwlogin is the READ half and points every playwright entry at it.
+// unchanged — one of the three deliberate JavaScript exceptions (assets/embed.go); internal/pwlogin
+// is the READ half and points every playwright entry at it.
 package playwrightassets
 
 import (

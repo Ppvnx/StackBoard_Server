@@ -326,8 +326,8 @@ func New(cfg Config) (http.Handler, error) {
 	// The generated --settings files (hooks, statusline, reset env) and the pane harness: the hooks
 	// family for chats, aux panes and the Manager pool, plus agy's and pi's unmanaged launch parts.
 	exe, _ := os.Executable()
-	// The scripts sessions exec from disk (statusline, agy's hook, pi's extension, Langfuse's hook,
-	// ../lib/pr_actions.mjs), out of the binary, before anything can spawn — the boot re-attach included.
+	// The scripts sessions exec from disk (statusline, pi's extension, Langfuse's hook), out of the
+	// binary, before anything can spawn — the boot re-attach included.
 	if _, err := assets.Materialize(paths.HooksDir(paths.Root())); err != nil {
 		log.Printf("[assets] %v", err)
 	}

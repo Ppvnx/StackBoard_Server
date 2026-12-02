@@ -144,7 +144,7 @@ type RunConfig struct {
 
 // WriteRunConfig writes the run's config; the path goes to the session as STACKBOARD_PI_CONFIG.
 func WriteRunConfig(runID int64, c RunConfig) (string, error) {
-	body := harness.O("runId", runID, "hookBaseUrl", c.HookBaseURL, "mcpServers", servers(c.McpServers))
+	body := harness.O("runId", runID, "hookBaseUrl", c.HookBaseURL, "stackboardBin", bin(), "mcpServers", servers(c.McpServers))
 	if len(c.AddDirs) > 0 {
 		body = body.Add("addDirs", c.AddDirs)
 	}
@@ -153,6 +153,9 @@ func WriteRunConfig(runID int64, c RunConfig) (string, error) {
 	}
 	return writeRunFile(jsonInt(runID)+".json", harness.JSONIndent(body))
 }
+
+// bin is this binary: the extension runs `<bin> hook pr-deny` when the host gives no verdict.
+func bin() string { p, _ := os.Executable(); return p }
 
 func jsonInt(n int64) string { b, _ := json.Marshal(n); return string(b) }
 
@@ -173,7 +176,7 @@ func fileKey(key string) string { return notWord.ReplaceAllString(key, "_") }
 
 // WriteGuardConfig writes a guard-only config keyed by whatever names the session.
 func WriteGuardConfig(key string, c GuardConfig) (string, error) {
-	body := harness.O("guardOnly", true, "hookBaseUrl", c.HookBaseURL)
+	body := harness.O("guardOnly", true, "hookBaseUrl", c.HookBaseURL, "stackboardBin", bin())
 	if c.ActivityScope != "" {
 		body = body.Add("activityScope", c.ActivityScope)
 	}

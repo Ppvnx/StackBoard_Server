@@ -33,6 +33,7 @@
  * timeout: nothing here may crash pi or hold up its startup. Plain ESM with
  * node: builtins only — pi loads it from this tree, outside any bundle.
  */
+import { execFile } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 
@@ -61,6 +62,7 @@ function loadConfig(env) {
     guardOnly: cfg.guardOnly === true,
     activityScope: typeof cfg.activityScope === "string" ? cfg.activityScope : "",
     activityEvents: new Set(Array.isArray(cfg.activityEvents) ? cfg.activityEvents : []),
+    stackboardBin: typeof cfg.stackboardBin === "string" ? cfg.stackboardBin : "",
   };
 }
 
@@ -165,12 +167,15 @@ export function statusLines(s, width) {
   return [line1, line2, ...(s.statuses ?? []).map((t) => `${A.dimGray}${t}${A.reset}`)].map((l) => fit(l, width));
 }
 
-async function prActions() {
-  try {
-    return await import(new URL("../lib/pr_actions.mjs", import.meta.url).href);
-  } catch {
-    return null;
-  }
+/** The host-down deny for a bash command that writes a pull request, "" for any
+ *  other: `stackboard hook pr-deny` classifies it (the host's own PR table). */
+function prDenyReason(bin, command) {
+  if (!bin) return Promise.resolve("");
+  return new Promise((resolve) => {
+    const child = execFile(bin, ["hook", "pr-deny"], { timeout: 5000 }, (err, stdout) => resolve(err ? "" : String(stdout).trim()));
+    child.stdin?.on("error", noop);
+    child.stdin?.end(command);
+  });
 }
 
 export default function stackboard(pi) {
@@ -309,11 +314,10 @@ export default function stackboard(pi) {
       // unreachable — fall through
     }
     // No verdict. Fail OPEN, except a PR write: that must go through the `pr`
-    // MCP tool, which is what attaches it to the task (hooks/post-hook.mjs).
+    // MCP tool, which is what attaches it to the task (`stackboard hook post`).
     if (!bash) return;
-    const mod = await prActions();
-    const action = mod?.prBashAction(command);
-    if (action) return { block: true, reason: mod.prHostDownDenyReason(action) };
+    const reason = await prDenyReason(cfg.stackboardBin, command);
+    if (reason) return { block: true, reason };
   });
 
   pi.on("tool_result", (ev, ctx) => {
