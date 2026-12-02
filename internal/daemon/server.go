@@ -91,7 +91,9 @@ func RunServer() int {
 		<-sigs
 		s.shutdown()
 	}()
-	signal.Ignore(syscall.SIGHUP, syscall.SIGPIPE) // detached: a terminal hangup is not ours to act on
+	// Never signal.Ignore anything here: an ignored disposition survives exec into every session — a
+	// login shell that ignores SIGHUP can no longer be stopped. Detached in our own session, no
+	// terminal will send us a hangup anyway.
 	go s.watchdog()
 
 	for {
