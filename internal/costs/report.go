@@ -650,27 +650,6 @@ func SyncRunCosts(ctx context.Context, db *sql.DB) (int, error) {
 	return len(list), tx.Commit()
 }
 
-// GeminiSpendSince is geminiSpendSince: list-price USD of the one-shot calls since fromMs whose model
-// resolves to a gemini rate — the part of the AI Studio gauge Google has not reported yet.
-func GeminiSpendSince(ctx context.Context, db *sql.DB, fromMs int64) float64 {
-	rows, err := db.QueryContext(ctx, `SELECT model, input_tokens, cache_write_tokens, cache_read_tokens, output_tokens
-         FROM oneshot_run WHERE started_at >= ?`, floorDiv(fromMs, 1000))
-	if err != nil {
-		return 0
-	}
-	defer rows.Close()
-	usd := 0.0
-	for rows.Next() {
-		var model *string
-		var in, cw, crd, out *float64
-		if rows.Scan(&model, &in, &cw, &crd, &out) != nil || model == nil || *model == "" || !strings.HasPrefix(RateKey(*model), "gemini-") {
-			continue
-		}
-		usd += CostOf(*model, Tokens{Input: deref(in), CacheWrite5m: deref(cw), CacheRead: deref(crd), Output: deref(out)})
-	}
-	return usd
-}
-
 // Scan is the cron body and the route's refresh: scan, then price the runs.
 func (s *Service) Scan(ctx context.Context) (ScanStats, int, error) {
 	st, err := ScanTranscripts(ctx, s.DB)

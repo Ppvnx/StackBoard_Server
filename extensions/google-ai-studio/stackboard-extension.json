@@ -2,7 +2,7 @@
   "id": "google-ai-studio",
   "name": "Google AI Studio",
   "version": "1.0.0",
-  "description": "Gemini models on your own Google account: Connect (Settings → General → Google AI Studio) sets up a project, a key that can only call the Gemini API and the spend report behind the Status gauge, and adds the provider your Gemini launchers run on. Off: the Settings card and Connect go away, the gauge stops being read, and every launcher on a Gemini API provider is switched off with it — one-shot agents fall back to another API launcher. The connection, provider and launchers stay configured.",
+  "description": "Gemini models on your own Google account: Connect (Settings → General → Google AI Studio) sets up a project and a key that can only call the Gemini API, and adds the provider your Gemini launchers run on. Sign in, on the same card, lets the Status gauge show the billing account's AI Studio credits: a Chrome window opens on AI Studio's billing page once, and StackBoard reads the credits off that page in the background afterwards. Off: the Settings card, Connect and Sign in go away, the gauge stops being read, and every launcher on a Gemini API provider is switched off with it — one-shot agents fall back to another API launcher. The connection, provider and launchers stay configured.",
   "category": "models",
   "pages": [],
   "settings": [],

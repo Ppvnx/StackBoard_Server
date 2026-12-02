@@ -651,6 +651,10 @@
       "body": null,
       "response": "google_ai_studio.json#/$defs/aiStudioOptionsSchema"
     },
+    "POST /api/v2/google-ai-studio/sign-in": {
+      "body": null,
+      "response": "google_ai_studio.json#/$defs/aiStudioSignInResult"
+    },
     "POST /api/v2/google-flow/images": {
       "body": "google_flow.json#/$defs/googleFlowImageBody.input",
       "response": "google_flow.json#/$defs/googleFlowImageResult"

@@ -110,6 +110,8 @@ type Service struct {
 	// Colab / GoogleFlow are the google key's balance reads (colabBalance, flowCredits); nil = none.
 	Colab      func(ctx context.Context) *Colab
 	GoogleFlow func(ctx context.Context) *Flow
+	// GeminiCredits is googleai's credit read: AI Studio's GCP Credits dialog text; nil = none.
+	GeminiCredits func(ctx context.Context) (string, error)
 	// RemoteHosts are the distinct repo ssh_hosts (each a remote seat); nil = none.
 	RemoteHosts func() []string
 	// HTTP is the vendor client (tests point it at fakes); nil = http.DefaultClient.
@@ -205,10 +207,6 @@ type view struct {
 		Name     string `json:"name"`
 		Provider string `json:"provider"`
 	} `json:"launchers"`
-	Gemini struct {
-		SpendReport   string `json:"spend_report"`
-		GcloudAccount string `json:"gcloud_account"`
-	} `json:"gemini"`
 	Codex struct {
 		Cost struct {
 			Enabled *bool `json:"enabled"`
@@ -235,7 +233,7 @@ func (s *Service) compute(ctx context.Context) Snapshot {
 	run(func() { out.Bifrost = s.gateways(ctx, v) })
 	run(func() { out.Minimax = s.minimax(ctx, v) })
 	run(func() { out.Antigravity = s.antigravity(ctx, st, v) })
-	run(func() { out.Gemini = s.geminiSeats(ctx, st, v) })
+	run(func() { out.Gemini = s.geminiSeats(ctx) })
 	run(func() { out.Codex = s.codexUsage(ctx, st, v) })
 	run(func() {
 		if s.Colab != nil {

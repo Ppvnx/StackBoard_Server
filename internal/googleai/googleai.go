@@ -59,6 +59,11 @@ type Service struct {
 	HTTP   *http.Client
 	// Pause is how long a not-yet-enabled API or a running operation is waited on between polls.
 	Pause func(d time.Duration)
+	// RefreshUsage rebuilds the usage snapshot after a sign-in, so the gauge shows the credits now.
+	RefreshUsage func()
+
+	mu          sync.Mutex // one headless credit read at a time
+	lastCredits string
 }
 
 func (s *Service) gcloud(ctx context.Context, command string) (string, error) {
@@ -850,8 +855,11 @@ func jsNum(f float64) any {
 	return f
 }
 
-// Register mounts the two routes.
+// Register mounts the three routes.
 func Register(mux *http.ServeMux, s *Service) {
+	mux.HandleFunc("POST /api/v2/google-ai-studio/sign-in", api.Handle(func(r *http.Request) (any, error) {
+		return s.SignIn(r.Context())
+	}))
 	mux.HandleFunc("GET /api/v2/google-ai-studio/options", api.Handle(func(r *http.Request) (any, error) {
 		var account *string
 		if v, ok := r.URL.Query()["account"]; ok {

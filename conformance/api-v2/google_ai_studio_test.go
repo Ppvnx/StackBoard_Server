@@ -66,6 +66,15 @@ func TestGoogleAiStudio(t *testing.T) {
 		})
 	})
 
+	t.Run("POST /api/v2/google-ai-studio/sign-in", func(t *testing.T) {
+		t.Run("not connected: says so instead of opening a browser", func(t *testing.T) {
+			r := Do(t, "POST", "/api/v2/google-ai-studio/sign-in", nil)
+			Eq(t, r.Status, 200, r.Text)
+			Eq(t, r.JSON.Get("ok"), false)
+			Match(t, r.JSON.Get("detail").Str(), `Connect first`)
+		})
+	})
+
 	// The switch. Other files rewrite `providers` wholesale (restoring the list they saved), so each
 	// read re-plants this file's fixtures and re-asserts its premise.
 	t.Run("the google-ai-studio switch", func(t *testing.T) {

@@ -24,7 +24,6 @@ type golden struct {
 	Priced     int               `json:"priced"`
 	RunCosts   []map[string]any  `json:"runCosts"`
 	Report     map[string]any    `json:"report"`
-	Gemini     float64           `json:"gemini"`
 	RateKeys   map[string]string `json:"rateKeys"`
 }
 
@@ -148,9 +147,6 @@ func TestGolden(t *testing.T) {
 	_ = json.Unmarshal([]byte(unsub(string(j))), &m)
 	delete(m, "window")
 	same("report", m, g.Report)
-	if got := GeminiSpendSince(ctx, d, 0); got != g.Gemini {
-		t.Errorf("gemini %v want %v", got, g.Gemini)
-	}
 }
 
 func TestWindowSpansEveryDay(t *testing.T) {

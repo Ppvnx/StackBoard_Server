@@ -3,27 +3,20 @@ package usage
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"math"
 	"net/http"
 	"net/url"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/Ppvnx/StackBoard_Server/internal/costs"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/agy"
-	"github.com/Ppvnx/StackBoard_Server/internal/paths"
-	"github.com/Ppvnx/StackBoard_Server/internal/platform"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
@@ -514,186 +507,9 @@ func (s *Service) readAgy(ctx context.Context) []Seat {
 
 // ── Google AI Studio gauge ───────────────────────────────────────────────
 
-// SpendReport is gemini-spend-report.json beside the database.
-type SpendReport struct {
-	Cost            float64 `json:"cost"`
-	Budget          float64 `json:"budget"`
-	Currency        string  `json:"currency"`
-	IntervalStartMs float64 `json:"intervalStartMs"`
-	At              float64 `json:"at"`
-}
-
-var (
-	subscriptionRE = regexp.MustCompile(`^projects/[a-z][a-z0-9-]{4,29}/subscriptions/[A-Za-z][\w.~+%-]{2,254}$`)
-	accountRE      = regexp.MustCompile(`^[\w.+-]+@[\w-]+(\.[\w-]+)+$`)
-)
-
-// PubSubBase is the Pub/Sub host (a var for tests).
-var PubSubBase = "https://pubsub.googleapis.com"
-
-func reportFile() string { return filepath.Join(filepath.Dir(paths.DB()), "gemini-spend-report.json") }
-
-func readReport() *SpendReport {
-	b, err := os.ReadFile(reportFile())
-	if err != nil {
-		return nil
-	}
-	var raw map[string]any
-	if json.Unmarshal(b, &raw) != nil {
-		return nil
-	}
-	_, c := raw["cost"].(float64)
-	_, bu := raw["budget"].(float64)
-	_, cu := raw["currency"].(string)
-	_, at := raw["at"].(float64)
-	if !c || !bu || !cu || !at { // an older shape (no budget) is no report
-		return nil
-	}
-	var r SpendReport
-	_ = json.Unmarshal(b, &r)
-	if _, ok := raw["intervalStartMs"].(float64); !ok {
-		r.IntervalStartMs = math.NaN()
-	}
-	return &r
-}
-
-// spendReport is geminiSpendReport: the newest report a budget published to the Pub/Sub subscription,
-// pulled with the user's own gcloud login. The file is written BEFORE the ack — an acked report that
-// never reached disk is a figure lost for good. Any failure falls back to the last report.
-func (s *Service) spendReport(ctx context.Context, sub, account string) *SpendReport {
-	last := readReport()
-	sub, account = strings.TrimSpace(sub), strings.TrimSpace(account)
-	if !subscriptionRE.MatchString(sub) || !accountRE.MatchString(account) {
-		return last
-	}
-	fail := func(err error) *SpendReport {
-		log.Printf("[gemini] spend report pull failed: %v", err)
-		return last
-	}
-	env := map[string]string{}
-	for _, kv := range os.Environ() {
-		if k, v, ok := strings.Cut(kv, "="); ok {
-			env[k] = v
-		}
-	}
-	name, args := platform.LoginShellRun(runtime.GOOS, "gcloud auth print-access-token --account="+account, env)
-	c, cancel := context.WithTimeout(ctx, 15*time.Second)
-	raw, err := exec.CommandContext(c, name, args...).Output()
-	cancel()
-	if err != nil {
-		return fail(err)
-	}
-	lines := strings.Split(strings.TrimSpace(string(raw)), "\n")
-	token := strings.TrimSpace(lines[len(lines)-1])
-	if token == "" {
-		return fail(fmt.Errorf("gcloud printed no token"))
-	}
-	call := func(verb string, body any) (*http.Response, func(), error) {
-		b, _ := json.Marshal(body)
-		c, cancel := context.WithTimeout(ctx, 15*time.Second)
-		req, _ := http.NewRequestWithContext(c, http.MethodPost, PubSubBase+"/v1/"+sub+":"+verb, bytes.NewReader(b))
-		req.Header.Set("authorization", "Bearer "+token)
-		req.Header.Set("content-type", "application/json")
-		res, err := s.client().Do(req)
-		if err != nil {
-			cancel()
-			return nil, nil, err
-		}
-		return res, func() { res.Body.Close(); cancel() }, nil
-	}
-	res, done, err := call("pull", map[string]any{"maxMessages": 100, "returnImmediately": true})
-	if err != nil {
-		return fail(err)
-	}
-	body, _ := io.ReadAll(res.Body)
-	done()
-	if res.StatusCode < 200 || res.StatusCode > 299 {
-		t := string(body)
-		if len(t) > 160 {
-			t = t[:160]
-		}
-		return fail(fmt.Errorf("pull %d: %s", res.StatusCode, t))
-	}
-	var pulled struct {
-		Received []struct {
-			AckID   string `json:"ackId"`
-			Message struct {
-				Data        string `json:"data"`
-				PublishTime string `json:"publishTime"`
-			} `json:"message"`
-		} `json:"receivedMessages"`
-	}
-	_ = json.Unmarshal(body, &pulled)
-	if len(pulled.Received) == 0 {
-		return last
-	}
-	for _, m := range pulled.Received {
-		at := math.NaN()
-		if t := isoMs(m.Message.PublishTime); t != nil {
-			at = float64(*t)
-		}
-		data, err := base64.StdEncoding.DecodeString(m.Message.Data)
-		if err != nil {
-			continue
-		}
-		var d map[string]any
-		if json.Unmarshal(data, &d) != nil {
-			continue
-		}
-		cost, ok1 := d["costAmount"].(float64)
-		budget, ok2 := d["budgetAmount"].(float64)
-		cur, ok3 := d["currencyCode"].(string)
-		if !ok1 || !ok2 || !ok3 {
-			continue
-		}
-		if last != nil && last.At >= at { // delivery order is not publish order
-			continue
-		}
-		start := math.NaN()
-		if t := isoMs(jsString(d["costIntervalStart"])); t != nil {
-			start = float64(*t)
-		}
-		last = &SpendReport{Cost: cost, Budget: budget, Currency: cur, IntervalStartMs: start, At: at}
-	}
-	if last != nil {
-		b, _ := json.Marshal(reportJSON(last))
-		if err := os.WriteFile(reportFile(), b, 0o644); err != nil {
-			return fail(err)
-		}
-	}
-	ids := make([]string, len(pulled.Received))
-	for i, m := range pulled.Received {
-		ids[i] = m.AckID
-	}
-	if _, done, err := call("acknowledge", map[string]any{"ackIds": ids}); err == nil {
-		done()
-	} else {
-		return fail(err)
-	}
-	return last
-}
-
-// reportJSON writes NaN as null, as JSON.stringify does.
-func reportJSON(r *SpendReport) map[string]any {
-	m := map[string]any{"cost": r.Cost, "budget": r.Budget, "currency": r.Currency, "intervalStartMs": nil, "at": r.At}
-	if !math.IsNaN(r.IntervalStartMs) {
-		m["intervalStartMs"] = r.IntervalStartMs
-	}
-	return m
-}
-
-func (s *Service) geminiSeats(ctx context.Context, st settings.Settings, v view) []Seat {
-	if strings.TrimSpace(v.Gemini.SpendReport) == "" || !st.ExtensionEnabled("google-ai-studio") {
+func (s *Service) geminiSeats(ctx context.Context) []Seat {
+	if s.GeminiCredits == nil {
 		return []Seat{}
 	}
-	report := s.spendReport(ctx, v.Gemini.SpendReport, v.Gemini.GcloudAccount)
-	t := time.Now()
-	month := time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.Local)
-	next := time.Date(t.Year(), t.Month()+1, 1, 0, 0, 0, 0, time.Local)
-	return GeminiCreditSeat(true, report, func(from int64) float64 {
-		if s.DB == nil {
-			return 0
-		}
-		return costs.GeminiSpendSince(ctx, s.DB, from)
-	}, t, month, next)
+	return GeminiCreditSeat(s.GeminiCredits(ctx))
 }

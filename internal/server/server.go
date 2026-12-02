@@ -708,7 +708,8 @@ func New(cfg Config) (http.Handler, error) {
 	ts.Hooks.DriveName, ts.Hooks.CopyDrive = gmailSvc.DriveName, gmailSvc.CopyDrive
 	gmail.Register(mux, gmailSvc)
 	colab.Register(mux, colabSvc)
-	googleai.Register(mux, &googleai.Service{Store: store})
+	aiStudioSvc := &googleai.Service{Store: store, RefreshUsage: refreshUsage}
+	googleai.Register(mux, aiStudioSvc)
 	reviewFiles := &reviewfiles.Store{DB: sqlDB, Items: items}
 	reviewfiles.Register(mux, reviewFiles)
 	flowSvc := &googleflow.Service{Settings: store.Get, Runs: runStore,
@@ -780,7 +781,8 @@ func New(cfg Config) (http.Handler, error) {
 				return &usage.Flow{Credits: c.Credits, FetchedAt: c.At}
 			}
 			return nil
-		}}
+		},
+		GeminiCredits: aiStudioSvc.Credits}
 	usage.Register(mux, usageSvc)
 	usageSvc.Install()
 	mermaid.Register(mux, &mermaid.Renderer{})
