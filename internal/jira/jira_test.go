@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -267,15 +266,9 @@ func TestOnColumnChange(t *testing.T) {
 	if len(r.jira.called("POST /rest/api/3/issue/ABC-1/transitions")) != n {
 		t.Error("a move between columns of one status must not transition")
 	}
-	var body struct {
-		Body struct {
-			Content []map[string]any `json:"content"`
-		} `json:"body"`
-	}
-	_ = json.Unmarshal([]byte(r.jira.bodies["POST /rest/api/3/issue/ABC-1/comment"]), &body)
-	if fmt.Sprint(body.Body.Content) != "[map[content:[map[text:Blocked due to: waiting on OPS-412 type:text]] type:paragraph]]" &&
-		!strings.Contains(r.jira.bodies["POST /rest/api/3/issue/ABC-1/comment"], `"text":"Blocked due to: waiting on OPS-412"`) {
-		t.Errorf("comment %s", r.jira.bodies["POST /rest/api/3/issue/ABC-1/comment"])
+	if got := r.jira.bodies["POST /rest/api/3/issue/ABC-1/comment"]; !strings.Contains(got,
+		`"content":[{"content":[{"text":"Blocked due to: waiting on OPS-412","type":"text"}],"type":"paragraph"}]`) {
+		t.Errorf("one comment, the template with the trimmed reason: %s", got)
 	}
 	if len(changed) != 1 {
 		t.Error("an already-in-sprint card is not re-announced")
