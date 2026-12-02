@@ -482,7 +482,7 @@
     "prompt_template": "Please try to investigate the following:\n\n{slack_conversation}"
   },
   "notifications": {
-    "mac_enabled": true,
+    "mac_enabled": false,
     "notification_sound": "system",
     "nag_enabled": false,
     "nag_sound": "chime",
