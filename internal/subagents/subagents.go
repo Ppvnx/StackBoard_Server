@@ -1,0 +1,280 @@
+// Package subagents is every subagent a task's Claude Code session spawned (lib/subagents.ts), fed
+// by the SubagentStart / SubagentStop hooks. The transcript lives beside the parent's —
+// <parent transcript minus .jsonl>/subagents/agent-<id>.jsonl — with a .meta.json carrying the Agent
+// call's description and model.
+package subagents
+
+import (
+	"bytes"
+	"database/sql"
+	"encoding/json"
+	"os"
+	"regexp"
+	"strings"
+
+	"github.com/Ppvnx/StackBoard_Server/internal/bgtasks"
+	"github.com/Ppvnx/StackBoard_Server/internal/bus"
+	"github.com/Ppvnx/StackBoard_Server/internal/daemon"
+)
+
+// Subagent is one subagent row (created_at / updated_at in stored seconds).
+type Subagent struct {
+	ID             int64
+	TaskID         int64
+	AgentID        string
+	AgentType      *string
+	Status         string // running | completed
+	TranscriptPath *string
+	CreatedAt      int64
+	UpdatedAt      int64
+}
+
+// Store reads and writes the subagent table.
+type Store struct {
+	DB  *sql.DB
+	Bus *bus.Bus
+}
+
+func (s *Store) emit(taskID int64) {
+	b := s.Bus
+	if b == nil {
+		b = bus.Default
+	}
+	b.Emit(bus.TaskSubagentsChanged, bus.TaskRef{TaskID: taskID})
+}
+
+var agentIDRe = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+
+// TranscriptPath derives a subagent's transcript from the PARENT's (SubagentStart carries none).
+func TranscriptPath(parent, agentID string) string {
+	if !strings.HasSuffix(parent, ".jsonl") || !agentIDRe.MatchString(agentID) {
+		return ""
+	}
+	return strings.TrimSuffix(parent, ".jsonl") + "/subagents/agent-" + agentID + ".jsonl"
+}
+
+func nullable(v string) any {
+	if v == "" {
+		return nil
+	}
+	return v
+}
+
+// Record is SubagentStart / SubagentStop. Never fails the hook.
+func (s *Store) Record(taskID int64, agentID, agentType string, finished bool, transcriptPath string) {
+	status := "running"
+	if finished {
+		status = "completed"
+	}
+	_, err := s.DB.Exec(`INSERT INTO subagent (task_id, agent_id, agent_type, status, transcript_path)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(task_id, agent_id) DO UPDATE SET
+         agent_type      = COALESCE(excluded.agent_type, subagent.agent_type),
+         status          = excluded.status,
+         transcript_path = COALESCE(excluded.transcript_path, subagent.transcript_path),
+         updated_at      = unixepoch()`, taskID, agentID, nullable(agentType), status, nullable(transcriptPath))
+	if err == nil {
+		s.emit(taskID)
+	}
+}
+
+// Settle marks a task's running subagents completed: a session's end takes them with it.
+func (s *Store) Settle(taskID int64) {
+	res, err := s.DB.Exec(`UPDATE subagent SET status = 'completed', updated_at = unixepoch()
+       WHERE task_id = ? AND status = 'running'`, taskID)
+	if err != nil {
+		return
+	}
+	if n, _ := res.RowsAffected(); n > 0 {
+		s.emit(taskID)
+	}
+}
+
+// Meta is the Agent call's description and model, read live from the .meta.json.
+func Meta(transcript *string) (description, model *string) {
+	if transcript == nil {
+		return nil, nil
+	}
+	b, err := os.ReadFile(strings.TrimSuffix(*transcript, ".jsonl") + ".meta.json")
+	if err != nil {
+		return nil, nil
+	}
+	var m map[string]any
+	if json.Unmarshal(b, &m) != nil {
+		return nil, nil
+	}
+	if d, ok := m["description"].(string); ok {
+		description = &d
+	}
+	if v, ok := m["model"].(string); ok {
+		model = &v
+	}
+	return description, model
+}
+
+const cols = `id, task_id, agent_id, agent_type, status, transcript_path, created_at, updated_at`
+
+func scan(rows *sql.Rows) ([]Subagent, error) {
+	defer rows.Close()
+	out := []Subagent{}
+	for rows.Next() {
+		var a Subagent
+		if err := rows.Scan(&a.ID, &a.TaskID, &a.AgentID, &a.AgentType, &a.Status, &a.TranscriptPath, &a.CreatedAt, &a.UpdatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+
+// List is a task's subagents, newest first.
+func (s *Store) List(taskID int64) ([]Subagent, error) {
+	rows, err := s.DB.Query(`SELECT `+cols+` FROM subagent WHERE task_id = ? ORDER BY id DESC`, taskID)
+	if err != nil {
+		return nil, err
+	}
+	return scan(rows)
+}
+
+// Get is one subagent; nil when absent.
+func (s *Store) Get(taskID int64, agentID string) (*Subagent, error) {
+	rows, err := s.DB.Query(`SELECT `+cols+` FROM subagent WHERE task_id = ? AND agent_id = ?`, taskID, agentID)
+	if err != nil {
+		return nil, err
+	}
+	as, err := scan(rows)
+	if err != nil || len(as) == 0 {
+		return nil, err
+	}
+	return &as[0], nil
+}
+
+// Entry is one transcript line as the dialog renders it.
+type Entry struct {
+	Kind string  `json:"kind"` // prompt | text | tool_use | tool_result
+	Tool *string `json:"tool"`
+	Text string  `json:"text"`
+}
+
+const (
+	tailBytes  = 4 * 1024 * 1024 // transcripts reach ~50 MB; the client re-reads while the agent runs
+	maxEntries = 400
+	maxText    = 4000
+)
+
+func clip(s string) string {
+	if daemon.Len16(s) > maxText {
+		return daemon.Head16(s, maxText) + "…"
+	}
+	return s
+}
+
+func flatten(content any) string {
+	if s, ok := content.(string); ok {
+		return s
+	}
+	arr, ok := content.([]any)
+	if !ok {
+		return ""
+	}
+	var parts []string
+	for _, c := range arr {
+		if m, ok := c.(map[string]any); ok {
+			if t, ok := m["text"].(string); ok && t != "" {
+				parts = append(parts, t)
+			}
+		}
+	}
+	return strings.Join(parts, "\n")
+}
+
+// ParseTranscript is the conversation: the prompt, each text reply, each tool call and result.
+// Thinking and bookkeeping lines are dropped; a clipped tail loses its partial first line.
+func ParseTranscript(raw string, clipped bool) []Entry {
+	lines := strings.Split(raw, "\n")
+	if clipped && len(lines) > 0 {
+		lines = lines[1:]
+	}
+	out := []Entry{}
+	for _, line := range lines {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		var o struct {
+			Type    string `json:"type"`
+			Message struct {
+				Content json.RawMessage `json:"content"`
+			} `json:"message"`
+		}
+		if json.Unmarshal([]byte(line), &o) != nil {
+			continue
+		}
+		var text string
+		if json.Unmarshal(o.Message.Content, &text) == nil && o.Type == "user" {
+			out = append(out, Entry{"prompt", nil, clip(text)})
+			continue
+		}
+		var items []map[string]json.RawMessage
+		if json.Unmarshal(o.Message.Content, &items) != nil || (o.Type != "user" && o.Type != "assistant") {
+			continue
+		}
+		for _, c := range items {
+			var typ string
+			_ = json.Unmarshal(c["type"], &typ)
+			switch typ {
+			case "text":
+				var t string
+				if json.Unmarshal(c["text"], &t) == nil && strings.TrimSpace(t) != "" {
+					kind := "text"
+					if o.Type == "user" {
+						kind = "prompt"
+					}
+					out = append(out, Entry{kind, nil, clip(t)})
+				}
+			case "tool_use":
+				name := "tool"
+				if raw, ok := c["name"]; ok && string(raw) != "null" {
+					var v any
+					_ = json.Unmarshal(raw, &v)
+					name = jsString(v)
+				}
+				// JSON.stringify of the parsed input = the compacted original, key order kept.
+				input := []byte("{}")
+				if raw, ok := c["input"]; ok && string(raw) != "null" {
+					var b bytes.Buffer
+					if json.Compact(&b, raw) == nil {
+						input = b.Bytes()
+					}
+				}
+				out = append(out, Entry{"tool_use", &name, clip(string(input))})
+			case "tool_result":
+				var v any
+				_ = json.Unmarshal(c["content"], &v)
+				out = append(out, Entry{"tool_result", nil, clip(flatten(v))})
+			}
+		}
+	}
+	return out
+}
+
+func jsString(v any) string {
+	if s, ok := v.(string); ok {
+		return s
+	}
+	b, _ := json.Marshal(v)
+	return string(b)
+}
+
+// ReadTranscript is the last maxEntries entries of a 4 MiB tail; nil when unreadable.
+func ReadTranscript(path string) ([]Entry, bool, bool) {
+	t := bgtasks.ReadTail(path, tailBytes)
+	if t == nil {
+		return nil, false, false
+	}
+	all := ParseTranscript(t.Content, t.Truncated)
+	truncated := t.Truncated || len(all) > maxEntries
+	if len(all) > maxEntries {
+		all = all[len(all)-maxEntries:]
+	}
+	return all, truncated, true
+}
