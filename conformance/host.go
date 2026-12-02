@@ -11,6 +11,7 @@
 //	conformance.Exec(t, "UPDATE task …", args…)  // straight to the host's SQLite (modernc.org/sqlite)
 //	conformance.SeedTask / SeedRun / SeedFullFixture …            // seed.go
 //	conformance.Eq / True / Until …                               // http.go
+//	conformance.Subscribe(t, "/api/v2/events") / Dial(t, "/api/runs/7/ws") // recording SSE / WebSocket clients
 //
 // A ported JS file is ONE Test<Stem> (api-v2/tasks.test.mjs → TestTasks), its describe/it blocks
 // t.Run with their JS names; a directory is one package, so file-local identifiers carry the stem

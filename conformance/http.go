@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/tls"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -15,9 +16,11 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/coder/websocket"
 	_ "modernc.org/sqlite"
 )
 
@@ -288,6 +291,158 @@ func EventFrom(t testing.TB, path, event string, match func(V) bool, trigger fun
 		if v := Parse([]byte(data)); match == nil || match(v) {
 			return v
 		}
+	}
+}
+
+// Frame is one SSE frame: its `event:` name and its parsed `data:`.
+type Frame struct {
+	Type string
+	Data V
+}
+
+// Stream is a recording SSE subscriber: every frame, in order, until t ends.
+type Stream struct {
+	mu     sync.Mutex
+	frames []Frame
+}
+
+// Subscribe opens an SSE stream on H (path "/api/v2/events", …), asserting it answers 200 with
+// text/event-stream, and records its frames in the background (a comment such as `: heartbeat` is
+// not a frame).
+func Subscribe(t testing.TB, path string) *Stream {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	res, err := http.DefaultClient.Do(Request(t, "GET", path, nil, "accept", "text/event-stream").WithContext(ctx))
+	if err != nil {
+		cancel()
+		t.Fatalf("GET %s: %v", path, err)
+	}
+	t.Cleanup(func() { cancel(); res.Body.Close() })
+	if res.StatusCode != 200 || !strings.Contains(res.Header.Get("content-type"), "text/event-stream") {
+		t.Fatalf("GET %s → %d %s", path, res.StatusCode, res.Header.Get("content-type"))
+	}
+	s := &Stream{}
+	go func() {
+		br := bufio.NewReader(res.Body)
+		var frame strings.Builder
+		for {
+			line, err := br.ReadString('\n')
+			if err != nil {
+				return
+			}
+			if line != "\n" {
+				frame.WriteString(line)
+				continue
+			}
+			raw := frame.String()
+			frame.Reset()
+			if kind, data := sseField(raw, "event"), sseField(raw, "data"); kind != "" && data != "" {
+				s.mu.Lock()
+				s.frames = append(s.frames, Frame{kind, Parse([]byte(data))})
+				s.mu.Unlock()
+			}
+		}
+	}()
+	return s
+}
+
+// Frames is a snapshot of every frame so far.
+func (s *Stream) Frames() []Frame {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]Frame(nil), s.frames...)
+}
+
+// WaitFor is the first frame pred accepts, waiting up to 30 s for it.
+func (s *Stream) WaitFor(t testing.TB, what string, pred func(Frame) bool) Frame {
+	t.Helper()
+	var hit Frame
+	Until(t, what, 30*time.Second, func() bool {
+		for _, f := range s.Frames() {
+			if pred(f) {
+				hit = f
+				return true
+			}
+		}
+		return false
+	})
+	return hit
+}
+
+// Socket is a recording WebSocket client (a terminal's transport): every JSON frame, in order.
+type Socket struct {
+	conn   *websocket.Conn
+	mu     sync.Mutex
+	frames []V
+	done   chan struct{}
+}
+
+// Dial opens a WebSocket on H (path "/api/runs/7/ws"), or at a full ws:// or wss:// URL — a wss one
+// skips the certificate check: the LAN proxy's cert is the run's own. Closed when t ends.
+func Dial(t testing.TB, path string) *Socket {
+	t.Helper()
+	url := path
+	if !strings.Contains(path, "://") {
+		url = "ws" + strings.TrimPrefix(H.BaseURL, "http") + path
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	conn, _, err := websocket.Dial(ctx, url, &websocket.DialOptions{HTTPClient: &http.Client{
+		Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}},
+	}})
+	if err != nil {
+		t.Fatalf("dial %s: %v", url, err)
+	}
+	conn.SetReadLimit(-1)
+	s := &Socket{conn: conn, done: make(chan struct{})}
+	go func() {
+		defer close(s.done)
+		for {
+			_, b, err := conn.Read(context.Background())
+			if err != nil {
+				return
+			}
+			s.mu.Lock()
+			s.frames = append(s.frames, Parse(b))
+			s.mu.Unlock()
+		}
+	}()
+	t.Cleanup(s.Close)
+	return s
+}
+
+// Send writes one JSON frame.
+func (s *Socket) Send(t testing.TB, frame any) {
+	t.Helper()
+	b, _ := json.Marshal(frame)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := s.conn.Write(ctx, websocket.MessageText, b); err != nil {
+		t.Fatalf("websocket send: %v", err)
+	}
+}
+
+// Frames is a snapshot of every frame so far.
+func (s *Socket) Frames() []V {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]V(nil), s.frames...)
+}
+
+// WaitFor waits up to 30 s for pred to hold over the frames so far, and returns them.
+func (s *Socket) WaitFor(t testing.TB, what string, pred func([]V) bool) []V {
+	t.Helper()
+	var frames []V
+	Until(t, what, 30*time.Second, func() bool { frames = s.Frames(); return pred(frames) })
+	return frames
+}
+
+// Close closes the socket and waits for its reader to stop (idempotent).
+func (s *Socket) Close() {
+	_ = s.conn.Close(websocket.StatusNormalClosure, "")
+	select {
+	case <-s.done:
+	case <-time.After(5 * time.Second):
 	}
 }
 
