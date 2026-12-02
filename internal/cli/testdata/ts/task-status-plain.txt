@@ -1,0 +1,3 @@
+moved task #7 → pending_done
+--- stderr ---
+--- exit 0

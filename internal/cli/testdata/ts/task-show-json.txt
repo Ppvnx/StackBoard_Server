@@ -1,0 +1,59 @@
+{
+  "task": {
+    "id": 7,
+    "title": "Wire the importer — and a title long enough to be truncated by the table",
+    "jira_key": "EX-7",
+    "column_id": "in_progress",
+    "judge_mode": "on",
+    "judge_last_at": <secs>,
+    "jira_assignee_email": "Dev@Example.com",
+    "jira_issue_type": "Story",
+    "claude_session_id": "importer-work",
+    "last_user_prompt": "keep going",
+    "first_in_progress_at": <secs>,
+    "done_at": null,
+    "created_at": <secs>,
+    "updated_at": <secs>,
+    "workspaces": [
+      {
+        "repo_name": "api",
+        "branch_name": "dev/ex-7",
+        "worktree_path": "/tmp/wt/ex-7/api",
+        "repo_path": "/tmp/api",
+        "is_primary": 1
+      },
+      {
+        "repo_name": "web",
+        "branch_name": null,
+        "worktree_path": null,
+        "repo_path": "/tmp/web",
+        "is_primary": 0
+      },
+      {
+        "repo_name": "api",
+        "branch_name": "x",
+        "worktree_path": null,
+        "repo_path": null,
+        "is_primary": 0
+      }
+    ],
+    "judge_enabled": 2
+  },
+  "latestRun": {
+    "id": 70,
+    "task_id": 7,
+    "status": "running",
+    "context_tokens": 48600,
+    "session": {
+      "pid": 4242
+    },
+    "started_at": <secs>,
+    "ended_at": null,
+    "last_activity_at": <secs>,
+    "compacted_at": null,
+    "cleared_at": null
+  },
+  "cacheExpired": true
+}
+--- stderr ---
+--- exit 0

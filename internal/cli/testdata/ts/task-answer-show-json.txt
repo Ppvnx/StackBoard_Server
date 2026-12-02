@@ -1,0 +1,28 @@
+{
+  "runId": 70,
+  "running": true,
+  "question": {
+    "questions": [
+      {
+        "header": "Pick a fruit",
+        "question": "Which one?",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "Apple",
+            "description": "crisp"
+          },
+          {
+            "label": "Pear"
+          },
+          {
+            "label": "Plum",
+            "description": ""
+          }
+        ]
+      }
+    ]
+  }
+}
+--- stderr ---
+--- exit 0

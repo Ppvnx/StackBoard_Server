@@ -1,0 +1,30 @@
+{
+  "count": 1,
+  "scope": "all",
+  "filter": {
+    "column": "in_progress",
+    "doneSinceSec": null
+  },
+  "tasks": [
+    {
+      "id": 7,
+      "jiraKey": "EX-7",
+      "title": "Wire the importer — and a title long enough to be truncated by the table",
+      "column": "in_progress",
+      "assigneeEmail": "Dev@Example.com",
+      "issueType": "Story",
+      "repos": [
+        "api",
+        "web"
+      ],
+      "session": "importer-work",
+      "lastPrompt": "keep going",
+      "createdAt": <secs>,
+      "firstInProgressAt": <secs>,
+      "doneAt": null,
+      "updatedAt": <secs>
+    }
+  ]
+}
+--- stderr ---
+--- exit 0

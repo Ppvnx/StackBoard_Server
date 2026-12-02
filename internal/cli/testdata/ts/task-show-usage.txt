@@ -1,0 +1,3 @@
+--- stderr ---
+error: usage: stackboard task show <id>
+--- exit 1

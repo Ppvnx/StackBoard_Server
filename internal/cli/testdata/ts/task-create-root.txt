@@ -1,0 +1,3 @@
+created task #42 Hello · repo root @ /tmp/repo
+--- stderr ---
+--- exit 0

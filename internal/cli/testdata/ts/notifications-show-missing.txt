@@ -1,0 +1,3 @@
+--- stderr ---
+error: notification #99 not found in the recent feed
+--- exit 1

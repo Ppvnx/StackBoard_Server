@@ -1,0 +1,11 @@
+Task #7  EX-7  Wire the importer — and a title long enough to be truncated by the ta…
+  column:  in_progress  (in progress since 1d ago)
+  session: importer-work
+  judge:   enabled
+  run:     #70 running · 49k ctx · last activity 10m ago
+  dirs:
+    • api  dev/ex-7  /tmp/wt/ex-7/api (primary)
+    • web    /tmp/web
+    • api  x  (repo root)
+--- stderr ---
+--- exit 0

@@ -1,0 +1,3 @@
+--- stderr ---
+error: --start needs a repo to run in — pass --repo <path>
+--- exit 1

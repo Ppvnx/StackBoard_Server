@@ -1,0 +1,3 @@
+--- stderr ---
+error: usage: stackboard task create <title…> [--repo <path>] [--worktree] [--start]
+--- exit 1

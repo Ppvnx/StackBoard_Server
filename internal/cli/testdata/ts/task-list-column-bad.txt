@@ -1,0 +1,3 @@
+--- stderr ---
+error: --column needs one of: backlog, in_progress, awaiting_feedback, in_review, pending_done, awaiting_user_action, blocked, in_testing, done
+--- exit 1

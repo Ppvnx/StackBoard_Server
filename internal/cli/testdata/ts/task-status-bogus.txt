@@ -1,0 +1,3 @@
+--- stderr ---
+error: unknown column "bogus" — one of: awaiting_feedback, in_review, pending_done, awaiting_user_action, blocked, in_testing
+--- exit 1

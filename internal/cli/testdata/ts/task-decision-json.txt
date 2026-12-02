@@ -1,0 +1,12 @@
+{
+  "decision": {
+    "id": 2,
+    "task_id": 7,
+    "summary": "did it",
+    "notification_id": 11,
+    "manager_session_id": null,
+    "created_at": <secs>
+  }
+}
+--- stderr ---
+--- exit 0

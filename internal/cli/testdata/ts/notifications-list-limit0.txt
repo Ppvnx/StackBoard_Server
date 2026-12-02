@@ -1,0 +1,3 @@
+no notifications
+--- stderr ---
+--- exit 0

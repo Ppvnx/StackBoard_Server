@@ -1,0 +1,3 @@
+tk_1  laptop  <date>
+--- stderr ---
+--- exit 0

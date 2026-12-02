@@ -1,0 +1,6 @@
+checks: ✓4 ✗1 ⧖2  (across 2 PRs)
+workflow runs:
+  failure    CI  https://example.invalid/run/1
+  in_progress lint  https://example.invalid/run/2
+--- stderr ---
+--- exit 0

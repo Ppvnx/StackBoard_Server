@@ -1,0 +1,3 @@
+recorded decision on task #7 — shown on its detail page.
+--- stderr ---
+--- exit 0

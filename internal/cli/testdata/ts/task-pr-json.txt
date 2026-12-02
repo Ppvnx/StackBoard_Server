@@ -1,0 +1,36 @@
+[
+  {
+    "url": "https://example.invalid/pr/5",
+    "number": 5,
+    "title": "Importer",
+    "state": "OPEN",
+    "reviewDecision": "APPROVED",
+    "mergeable": "MERGEABLE",
+    "checks": {
+      "passed": 4,
+      "failed": 1,
+      "pending": 0
+    },
+    "askReviewPosted": true,
+    "askReviewSlackUrl": null,
+    "askReviewChannel": "#reviews"
+  },
+  {
+    "url": "https://example.invalid/pr/6",
+    "number": null,
+    "title": null,
+    "state": null,
+    "reviewDecision": null,
+    "mergeable": null,
+    "checks": {
+      "passed": 0,
+      "failed": 0,
+      "pending": 2
+    },
+    "askReviewPosted": false,
+    "askReviewSlackUrl": null,
+    "askReviewChannel": null
+  }
+]
+--- stderr ---
+--- exit 0

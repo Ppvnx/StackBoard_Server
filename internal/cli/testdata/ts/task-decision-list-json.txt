@@ -1,0 +1,14 @@
+{
+  "decisions": [
+    {
+      "id": 1,
+      "task_id": 7,
+      "summary": "left it for the user",
+      "notification_id": null,
+      "manager_session_id": null,
+      "created_at": <secs>
+    }
+  ]
+}
+--- stderr ---
+--- exit 0

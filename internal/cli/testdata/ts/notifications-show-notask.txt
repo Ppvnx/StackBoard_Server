@@ -1,0 +1,6 @@
+○ [12]   pr_merged          Merged                                             —  5h ago
+  created <date>
+
+(no associated task)
+--- stderr ---
+--- exit 0

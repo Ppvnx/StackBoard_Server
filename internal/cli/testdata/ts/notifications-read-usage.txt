@@ -1,0 +1,3 @@
+--- stderr ---
+error: usage: stackboard notifications read (<id> | --all)
+--- exit 1

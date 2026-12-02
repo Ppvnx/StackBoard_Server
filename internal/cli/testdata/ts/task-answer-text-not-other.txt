@@ -1,0 +1,9 @@
+Pick a fruit  task #7 · run #70
+Which one?
+  1. Apple — crisp
+  2. Pear
+  3. Plum
+  4. Other — free text via --text "…"
+--- stderr ---
+error: --text "1=…" was given but option 4 (Other) isn't among the picks
+--- exit 1

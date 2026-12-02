@@ -1,0 +1,5 @@
+── run #70 running ──
+$ make test
+ok  	all green
+--- stderr ---
+--- exit 0

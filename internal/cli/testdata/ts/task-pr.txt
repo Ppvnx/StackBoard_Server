@@ -1,0 +1,9 @@
+#5  OPEN  review:APPROVED  merge:MERGEABLE  ✓4 ✗1 ⧖0
+  Importer
+  https://example.invalid/pr/5
+  review requested in #reviews
+(unpolled)  ?  review:—  merge:—  ✓0 ✗0 ⧖2
+  
+  https://example.invalid/pr/6
+--- stderr ---
+--- exit 0
