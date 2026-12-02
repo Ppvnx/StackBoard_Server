@@ -246,3 +246,43 @@ func TestRestartLadder(t *testing.T) {
 		t.Fatal("a run with no PTY restarts nothing")
 	}
 }
+
+// ws-terminal's input-fence and rerender cases, minus agent-driver's hook route that triggers them.
+func TestClearFenceRenameAndRerender(t *testing.T) {
+	r := newRig(t)
+	m := r.manager(Deps{})
+	// Echo each line back as an OSC 0 title (what Claude paints after /rename), and report every SIGWINCH.
+	run, err := m.Launch(shSpec(`trap 'echo "WINCH $(stty size)"' WINCH; printf UP; ` +
+		`while :; do if read l; then printf '\033]0;%s\007' "$l"; fi; done`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "UP", func() bool { return strings.Contains(r.out(run), "UP") })
+
+	m.FenceForClearReinject(run) // SessionEnd:clear
+	if st := m.GetBufferState(run); !st.InputLocked || st.LockReason != "Renaming session…" {
+		t.Fatalf("a late attach seeds the fence: %+v", st)
+	}
+	m.RenameAfterSettle(run, "sb-1-new title", 10*time.Millisecond) // SessionStart:clear claims it
+	waitUntil(t, "the rename to apply and release the fence", func() bool { return !m.GetBufferState(run).InputLocked })
+	if !strings.Contains(r.out(run), "\x1b]0;/rename sb-1-new title") {
+		t.Fatalf("the /rename went in raw and was submitted: %q", r.out(run))
+	}
+
+	m.Resize(run, 100, 30)
+	waitUntil(t, "the resize SIGWINCH", func() bool { return strings.Contains(r.out(run), "WINCH 30 100") })
+	before := strings.Count(r.out(run), "WINCH")
+	if m.Resize(run, 100, 30); !m.Rerender(run) {
+		t.Fatal("rerender")
+	}
+	waitUntil(t, "the nudge's SIGWINCH", func() bool { return strings.Count(r.out(run), "WINCH") > before })
+	if st := m.GetBufferState(run); st.Cols != 100 {
+		t.Fatalf("the nudge returns to the real width, got %d", st.Cols)
+	}
+	m.Resize(run, 20, 30)
+	if m.Rerender(run) {
+		t.Fatal("no nudge at ≤ 20 cols")
+	}
+	m.Stop(run, StopOpts{Silent: true})
+	waitUntil(t, "the exit", func() bool { return !m.Alive(run) })
+}

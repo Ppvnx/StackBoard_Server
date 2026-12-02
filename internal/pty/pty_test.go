@@ -1,6 +1,8 @@
 package pty
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -176,5 +178,54 @@ func TestClaudeArgsOrder(t *testing.T) {
 	}
 	if afk, _ := m.Get("CLAUDE_AFK_TIMEOUT_MS"); afk == "" {
 		t.Error("the AFK timeout is always exported")
+	}
+}
+
+// launcher-auth, todo-tools-env, jira-session-env and the process-name launch (source pins in TS).
+func TestLaunchEnvRules(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("STACKBOARD_DB", filepath.Join(home, "db.sqlite"))
+	t.Setenv("STACKBOARD_HOOK_URL", "")
+	v, _ := settings.Parse([]byte(`{"token_saving":{"cache_1h":true},"jira":{"host":"https://j.example/","email":"e@x","api_token":"t"}}`))
+	store, _ := settings.Open(filepath.Join(home, "s.json"), settings.Options{})
+	if _, err := store.Update(v.(*settings.Obj)); err != nil {
+		t.Fatal(err)
+	}
+	l := agents.EffectiveLauncher{Name: "l", ResetLocalEnv: true, Env: map[string]string{"ANTHROPIC_AUTH_TOKEN": "mine", "CLAUDE_CODE_OAUTH_TOKEN": "o"}}
+	env := LauncherEnv(l, store.Get())
+	for k, want := range map[string]string{"ANTHROPIC_AUTH_TOKEN": "mine", "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
+		"ENABLE_PROMPT_CACHING_1H": "1", "ENABLE_PROMPT_CACHING_1H_BEDROCK": "1", "JIRA_HOST": "https://j.example",
+		"JIRA_EMAIL": "e@x", "JIRA_API_TOKEN": "t", "HOOK_BASE_URL": ""} {
+		if got, ok := env.Get(k); !ok || got != want {
+			t.Errorf("%s = %q, want %q", k, got, want)
+		}
+	}
+	// reset_local_env drops the AMBIENT credentials; the launcher's own survive into the session.
+	t.Setenv("ANTHROPIC_API_KEY", "ambient")
+	t.Setenv("NODE_ENV", "production")
+	sess := SessionEnv(l, env)
+	if _, ok := sess["ANTHROPIC_API_KEY"]; ok || sess["ANTHROPIC_AUTH_TOKEN"] != "mine" || sess["TERM"] != "xterm-256color" {
+		t.Fatalf("session env %v", sess["ANTHROPIC_API_KEY"])
+	}
+	if _, ok := sess["NODE_ENV"]; ok {
+		t.Fatal("NODE_ENV never reaches a session")
+	}
+
+	// A binary on PATH is exec'd through its own "StackBoard Sessions" hardlink, with the updater off.
+	bin := filepath.Join(home, "path")
+	_ = os.MkdirAll(bin, 0o755)
+	exe, _ := os.ReadFile("/bin/echo")
+	if err := os.WriteFile(filepath.Join(bin, "fakeclaude"), exe, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+	file, args := BuildLaunch("fakeclaude --effort high", []string{"--x"}, NewEnv())
+	line := args[1]
+	if file != "bash" || !strings.HasPrefix(line, "export DISABLE_AUTOUPDATER=1; exec ") ||
+		!strings.Contains(line, filepath.Join("bin", "fakeclaude", "StackBoard Sessions")+"' --effort high --x") {
+		t.Fatalf("launch line %s", line)
+	}
+	if _, args := BuildLaunch("no-such-binary-xyz", nil, NewEnv()); strings.Contains(args[1], "DISABLE_AUTOUPDATER") {
+		t.Fatal("no link, no updater override")
 	}
 }
