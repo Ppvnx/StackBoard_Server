@@ -34,6 +34,8 @@ type goldenCase struct {
 }
 
 var goldenCases = []goldenCase{
+	// help alone is Go's own wording now: the TypeScript host it was recorded from is gone, and its
+	// lines described that host. Re-recording from a TS checkout would bring them back.
 	{name: "help-jira-claude-off", args: []string{"--help"}, off: []string{"jira", "claude"}},
 	{name: "token-list", args: []string{"token", "list"}},
 	{name: "token-list-json", args: []string{"tokens", "--json"}},

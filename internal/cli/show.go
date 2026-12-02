@@ -51,11 +51,12 @@ func clientLaunchArgv(platform, appPath string) []string {
 	return []string{appPath}
 }
 
-// clientBuildHint is the command that produces a client, for the error path ("" = none here).
+// clientBuildHint is the command that produces a client, for the error path ("" = none here): the
+// app's one-line install from this repo's releases (packaging/macos/install.sh) on macOS.
 func clientBuildHint(platform string) string {
 	switch platform {
 	case "darwin":
-		return "npm run macos"
+		return "curl -fsSL https://github.com/Ppvnx/StackBoard_Server/releases/latest/download/install.sh | sh"
 	case "win32":
 		return "flutter build windows --release  (then packaging/windows/StackBoard.wxs)"
 	}
@@ -72,7 +73,8 @@ func nodePlatform(goos string) string {
 
 // cmdShow opens the installed desktop client. The client keeps its own host list and ADOPTS whatever
 // answers on loopback before it would start a bundled host, so nothing is passed to it about which
-// server to talk to. Building it from source (--dev, --debug, --simulator) is the client repo's job now.
+// server to talk to. Building it from source (--dev, --debug, --simulator) is the client repo's job now:
+// with a client checkout around, main hands `show` to it before this runs.
 func (c *cli) cmdShow() {
 	for _, f := range []string{"dev", "debug", "simulator"} {
 		if c.on(f) {
@@ -101,7 +103,7 @@ func (c *cli) cmdShow() {
 		for _, p := range candidates {
 			looked = append(looked, "  "+c.dim("looked in")+" "+p)
 		}
-		c.fail("no client found — build one with `" + hint + "`\n" + strings.Join(looked, "\n"))
+		c.fail("no client found — get one with `" + hint + "`\n" + strings.Join(looked, "\n"))
 	}
 	argv := clientLaunchArgv(platform, app)
 	cmd := exec.Command(argv[0], argv[1:]...)

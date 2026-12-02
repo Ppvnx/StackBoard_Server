@@ -218,6 +218,22 @@ func (c *cli) main() {
 		return nil
 	}
 
+	// The client's verbs go to a client checkout's own CLI — ahead of --help, which is theirs too
+	// (`flutter analyze --help`). show, always: it builds the current code there. test and install
+	// only from inside one: elsewhere they are this repo's.
+	switch cmd {
+	case "show", "open", "flutter", "fl", "package", "ios-release":
+		if client := c.clientCheckout(); client != "" {
+			c.handToClient(client)
+			return
+		}
+	case "test", "install", "i":
+		if isClientCheckout(gitToplevel()) {
+			c.handToClient(c.clientCheckout())
+			return
+		}
+	}
+
 	if c.on("help") || cmd == "" || cmd == "help" {
 		c.log(c.buildHelp(c.offExtensions()))
 		return

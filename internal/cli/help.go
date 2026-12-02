@@ -56,25 +56,25 @@ var helpSections = []helpSection{
 		{cmd: "workflow [--unread] [--latest]", desc: "guided: notification → task → inject"},
 	}},
 	{"SERVER", []helpEntry{
-		{cmd: "show [--dev] [--debug] [--simulator]", desc: "macOS: build the Flutter client from source, install it, and open it (always the current code; --debug = faster build; --dev = attached `flutter run` with hot-reload instead of a build+install; --simulator = that same hot-reload loop on the booted iOS simulator, booting one if none is). Other platforms: open the installed client. The app adopts a running host or starts its own"},
-		{cmd: "start [--dev] [--https] [--build]", desc: "start in the background (no-op if up). default: prod build + next start; --dev = live-rebuild HMR; --https = TLS proxy on :8443; --build = force rebuild"},
+		{cmd: "show [--dev] [--debug] [--simulator]", desc: "open the desktop client. With a client checkout (the one you stand in, $STACKBOARD_CLIENT, or StackBoard_Client beside this server) that repo builds it from source first — always the current code (macOS; --debug = faster build; --dev = attached `flutter run` with hot-reload; --simulator = that loop on the booted iOS simulator); without one, the installed app. The app adopts a running host or starts its own"},
+		{cmd: "start [--dev] [--https] [--build]", desc: "start in the background (no-op if up). default: prod, go-building a checkout first when its binary is missing or older than git HEAD; --dev = dev mode, never builds; --https = TLS proxy on :8443; --build = force rebuild"},
 		{cmd: "logs [--no-follow] [--tail N]", desc: "tail the latest server log (follows by default; Ctrl-C to stop)"},
 		{cmd: "stop", desc: "stop the server + HTTPS proxy (PTY daemon keeps task sessions alive)"},
-		{cmd: "restart [--dev] [--https]", desc: "bounce the running server (or start it if down); --dev stops and restarts in live-rebuild mode; --https also starts the TLS proxy"},
+		{cmd: "restart [--dev] [--https] [--build]", desc: "bounce the running server (or start it if down), go-building first when git HEAD moved while the old one serves; --dev stops and restarts in dev mode; --https also starts the TLS proxy; --build = force rebuild"},
 		{cmd: "rebuild [--https]", desc: "rebuild the host from the checkout it was staged from (bundle.json `source`) and restart it — the menu bar's Rebuild host; a checkout host = `restart --build`"},
-		{cmd: "install [--clean] [--no-client]", desc: "(re)install deps under stable LTS Node (re-exec'd via nvm; --clean wipes node_modules first) AND, on macOS, set up the client toolchain so `stackboard show` can build: select an installed Xcode (sudo) and install the pinned Flutter SDK into ~/flutter (--no-client skips both)"},
-		{cmd: "update", desc: "pull latest + reinstall deps, rebuild + restart the server, then (macOS/Windows, non-dev) rebuild + open the desktop client so it's usable right away; same auto npmjs fallback as install"},
+		{cmd: "install", desc: "go build the host (in a checkout), then the icon splitter's Python deps; inside a client checkout, that repo's toolchain instead: an installed Xcode selected (sudo) and the pinned Flutter SDK in ~/flutter"},
+		{cmd: "update [--no-show]", desc: "git pull --ff-only, go build + restart the server, then (macOS/Windows, not --dev or --no-show) open the desktop client"},
 		{cmd: "setup", desc: "guided onboarding: a preset, your API key, the agent harnesses, identity + repo, then each token (how to get it + live verify)"},
 	}},
 	{"DEV", []helpEntry{
-		{cmd: "test [file…]", desc: "the Node suite (no file = all of test/); inside a card worktree it runs the mirrored gate instead, which is the only safe way there"},
-		{cmd: "typecheck", desc: "tsc --noEmit"},
-		{cmd: "gate [serve | file…]", desc: "typecheck + the WHOLE suite on a mirror of the tree — the gate to run from a worktree; a file narrows the test stage (chase one failure without rewriting the .next a running server serves from); `serve` leaves that mirror live on a free port with isolated state"},
-		{cmd: "flutter <gate | checks | gen-models | shots | reload | restart | analyze | test | build …>", desc: "the Flutter client: `gate` runs scripts/flutter-gate.sh (analyze, test, integration, all three builds, every check-*.sh); `checks` runs just the check-*.sh stage; `gen-models` regenerates lib/api/models/ from the v2 schemas; `shots` re-renders the public site's screenshots from composed, scrubbed data; `reload`/`restart` hot-reload/hot-restart every running `show --dev` / `show --simulator` from any terminal; anything else passes through to the pinned SDK in flutter_client/"},
-		{cmd: "build", desc: "production next build (what `start` serves)"},
-		{cmd: "bundle", desc: "stage a self-contained host (pinned Node + prod build) into dist/host/"},
-		{cmd: "package [--no-build] [--no-notarize]", desc: "macOS: dist/host → signed, notarized dist/StackBoard.dmg"},
-		{cmd: "ios-release [--no-upload]", desc: "iOS: provision → signed .ipa → TestFlight (scripts/ios-release.sh, docs/ios-testflight.md)"},
+		{cmd: "test [pkg…]", desc: "go test (no package = ./...); inside a card worktree it runs the mirrored gate instead, which is the only safe way there; inside a client checkout, that repo's node checks"},
+		{cmd: "typecheck", desc: "go vet ./..."},
+		{cmd: "gate [file…]", desc: "go vet (this OS + Windows), go test and the conformance suite (a file narrows it) — on a mirror of the tree inside a card worktree, the gate to run from one"},
+		{cmd: "flutter <gate | checks | gen-models | shots | reload | restart | analyze | test | build …>", desc: "the Flutter client, in a client checkout (as show finds one): `gate` runs scripts/flutter-gate.sh (analyze, test, integration, all three builds, every check-*.sh); `checks` runs just the check-*.sh stage; `gen-models` regenerates lib/api/models/ from the v2 schemas; `shots` re-renders the public site's screenshots from composed, scrubbed data; `reload`/`restart` hot-reload/hot-restart every running `show --dev` / `show --simulator` from any terminal; anything else passes through to the pinned SDK in flutter_client/"},
+		{cmd: "build", desc: "go build this checkout's binary (what `start` serves)"},
+		{cmd: "bundle", desc: "stage a self-contained host into dist/host/: the binary, its hook scripts, the CLI's installer and launchers, bundle.json (--os/--arch cross-build)"},
+		{cmd: "package [--no-build] [--no-notarize]", desc: "macOS, in a client checkout: the client + dist/host → signed, notarized dist/StackBoard.dmg"},
+		{cmd: "ios-release [--no-upload]", desc: "iOS, in a client checkout: provision → signed .ipa → TestFlight (its scripts/ios-release.sh)"},
 	}},
 }
 
@@ -154,6 +154,6 @@ func (c *cli) buildHelp(off map[string]bool) string {
 			}
 		}
 	}
-	out = append(out, "", c.bold("ENV")+"  "+c.dim("STACKBOARD_URL (default http://localhost:8442) · NO_COLOR"))
+	out = append(out, "", c.bold("ENV")+"  "+c.dim("STACKBOARD_URL (default http://localhost:8442) · STACKBOARD_CLIENT · NO_COLOR"))
 	return strings.Join(out, "\n")
 }

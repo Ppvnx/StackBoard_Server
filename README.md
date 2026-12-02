@@ -1,27 +1,92 @@
 # StackBoard Server
 
-The host behind [StackBoard](https://github.com/Ppvnx/StackBoard_Client) — a single-user, localhost Kanban
-board that orchestrates a fleet of Claude Code agents: each task runs a real interactive `claude` session in a
-PTY, in its own git worktree, and moves across the board on its own.
+StackBoard is a single-user, localhost Kanban board that orchestrates a fleet of Claude Code agents: each
+task runs a real interactive `claude` session (or Codex, Antigravity, Pi) in a PTY, in its own git
+worktree, and moves across the board on its own.
 
-This repository is the host rewritten in Go: one `stackboard` binary that serves the `/api/v2` surface the
-native client talks to, and — as the port lands — the CLI, the agent hooks, the MCP server and the PTY daemon.
+This repository is its host and its CLI, in one Go binary, `stackboard`: the `/api/v2` surface and event
+stream the native client talks to, the PTY daemon that keeps sessions alive across host restarts, SQLite at
+`~/.stackboard/db.sqlite`, the agent hooks, the MCP server, the orchestrator and every bundled integration.
+The native client (macOS, Windows, iOS, Android) is a separate, private repository; its macOS app ships in
+this repository's releases with this host inside it.
 
-## Status: porting
+## Install
 
-The port is a strangler. `stackboard serve` answers the routes already ported and forwards every other request
-to the TypeScript host (`--upstream`), so the board stays fully usable while the port lands. Cutover happens when
-the conformance suite passes with no upstream at all. The token gate runs in front of everything, the proxy
-included: this machine needs nothing, any other must send a token minted here. While an upstream is set, the
-TypeScript host stays the one settings writer and the owner of the event streams; standalone, Go serves all it has.
+**The macOS app** (Apple Silicon), which carries and supervises its own host:
 
 ```sh
-go build ./cmd/stackboard
-./stackboard serve --addr :8442 --upstream http://127.0.0.1:8443   # the TypeScript host moved to :8443
-go test ./...
+curl -fsSL https://github.com/Ppvnx/StackBoard_Server/releases/latest/download/install.sh | sh
 ```
 
-`docs/port/` holds the per-subsystem porting specs.
+It copies the latest `StackBoard.dmg` into `/Applications`; re-running it is the update
+([`packaging/macos/install.sh`](packaging/macos/install.sh)).
+
+**From source** — the host alone, for any client on this machine or another (Go only):
+
+```sh
+git clone https://github.com/Ppvnx/StackBoard_Server.git && cd StackBoard_Server
+go build ./cmd/stackboard
+./stackboard start              # http://localhost:8442
+```
+
+or `go install github.com/Ppvnx/StackBoard_Server/cmd/stackboard@latest` and `stackboard start` (a host
+outside a checkout or a bundle keeps its hooks, logs and certs beside the binary). Machine prerequisites:
+`git`, an authenticated `gh`, `jq`, and at least one agent harness CLI signed in (`claude` by default).
+`stackboard setup` walks through the rest.
+
+## The CLI
+
+`stackboard help` lists every verb: the host's lifecycle (`start`, `stop`, `restart`, `rebuild`, `logs`,
+`update`), onboarding (`setup`), tokens for clients on other machines, and the task and notification verbs
+the Manager agents triage the board through. `--json` on any non-interactive command is machine-readable.
+
+### The packaged app's CLI
+
+The macOS app's bundled binary is also the CLI. The app offers to put it on `PATH` — **Install
+command-line tool**, one administrator prompt — and the same install from a terminal is:
+
+```sh
+# <bundle> is StackBoard.app/Contents/Resources/host
+bash <bundle>/scripts/install-cli.sh <bundle>
+```
+
+It renders [`packaging/macos/stackboard-launcher`](packaging/macos/stackboard-launcher) with the bundle's
+absolute binary path, installs it to `/usr/local/bin/stackboard` (the only writable directory on macOS's
+default login `PATH`; `sudo` only if needed), and runs it once to prove it works. Without the script:
+
+```sh
+sed -e "s|@EXEC@|<bundle>/bin/StackBoard Server|" \
+  <bundle>/packaging/macos/stackboard-launcher > "$TMPDIR/stackboard-launcher" &&
+sudo install -m 755 -o $USER -g admin "$TMPDIR/stackboard-launcher" /usr/local/bin/stackboard
+```
+
+A path containing `'`, `&` or `|` needs the script, which escapes for both `sed` and the shell. On Windows
+the `.msi` installs [`packaging/windows/stackboard.cmd`](packaging/windows/stackboard.cmd) and puts it on
+`PATH` itself. `stackboard bundle` stages all three into every bundle.
+
+## Extensions
+
+The integrations — the four harnesses, Slack, Google, Jira, Meet captions, Langfuse — are extensions, and
+anyone can write another. See [`docs/extensions.md`](docs/extensions.md).
+
+## Develop
+
+```sh
+go test ./...          # the unit tests
+stackboard gate        # go vet (this OS + Windows), go test, then the conformance suite (conformance/run.sh)
+```
+
+The client's verbs — `show`, `flutter`, `package`, `ios-release` — belong to the client repository: run with
+a client checkout around (the one you stand in, `$STACKBOARD_CLIENT`, or one beside this checkout), the CLI
+hands them to that checkout's own `cli/stackboard.mjs`, and `test`/`install` too from inside one.
+
+### Cutting a release
+
+1. In a client checkout: `stackboard package` → `dist/StackBoard.dmg`, signed and notarized, with this
+   repository's host inside (it runs `stackboard bundle` here).
+2. Release it here, from this checkout, with the installer beside it:
+   `gh release create <tag> <client>/dist/StackBoard.dmg packaging/macos/install.sh -R Ppvnx/StackBoard_Server`.
+   `install.sh` downloads `releases/latest/download/StackBoard.dmg`, so every release carries both.
 
 ## License
 

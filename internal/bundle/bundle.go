@@ -1,6 +1,7 @@
 // Package bundle is `stackboard bundle` (scripts/bundle-host.mjs): it stages dist/host — the host a
 // machine with no toolchain runs — as the Go binary at bin/StackBoard Server, the session scripts it
-// would otherwise materialise on boot, and bundle.json, the marker and the layout. It also answers
+// would otherwise materialise on boot, what puts the binary on PATH as `stackboard` (install-cli.sh and
+// the launchers), and bundle.json, the marker and the layout. It also answers
 // `stackboard version [--json]`, the client's preflight of a staged binary.
 //
 // An installed bundle is code-signed and never written into: paths sends a bundle's logs and certs
@@ -35,6 +36,11 @@ const (
 	// `<nodeBin> <entry> "$@"` — and it outlives the app update that brings this binary.
 	Entry = "cli/stackboard.mjs"
 )
+
+// Launchers put the bundled binary on PATH as `stackboard`, staged at these bundle-relative paths:
+// the macOS template scripts/install-cli.sh renders into /usr/local/bin, and the .cmd the Windows MSI
+// installs beside host\.
+var Launchers = []string{"packaging/macos/stackboard-launcher", "packaging/windows/stackboard.cmd"}
 
 // Manifest is bundle.json. Every field the TypeScript bundler wrote stays but `node` (there is no
 // Node): the client finds a bundle by nodeBin + entry and, once updated, runs `<exec> <verb>`.
@@ -223,9 +229,20 @@ func Stage(o Options) (Manifest, error) {
 	if _, err := assets.Materialize(filepath.Join(tmp, "hooks")); err != nil {
 		return Manifest{}, err
 	}
-	// The asset generator the settings default names as <root>/scripts/… (imagen.sh, split_icons.py).
+	// The asset generator the settings default names as <root>/scripts/… (imagen.sh, split_icons.py),
+	// and install-cli.sh, which the app's "Install command-line tool" runs out of the bundle.
 	if err := os.CopyFS(filepath.Join(tmp, "scripts"), os.DirFS(filepath.Join(o.Source, "scripts"))); err != nil {
 		return Manifest{}, err
+	}
+	// The CLI launchers: the template install-cli.sh renders, and the one the Windows MSI installs.
+	for _, rel := range Launchers {
+		dst := filepath.Join(tmp, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			return Manifest{}, err
+		}
+		if err := copyFile(filepath.Join(o.Source, filepath.FromSlash(rel)), dst); err != nil {
+			return Manifest{}, err
+		}
 	}
 
 	if native {

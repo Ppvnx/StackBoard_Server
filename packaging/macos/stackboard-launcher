@@ -1,0 +1,34 @@
+#!/bin/sh
+# M3-F4 (D2) — the `stackboard` CLI on macOS, as installed on PATH.
+#
+# This is a TEMPLATE. `scripts/install-cli.sh` substitutes the placeholder with
+# the absolute path of the host binary the bundle's own `bundle.json` names
+# (`exec`, the Go host, which is also the CLI) and writes the
+# result to `/usr/local/bin/stackboard` — the only directory on macOS's default
+# login PATH (`/etc/paths`) that can be written at all: `/usr/bin` is
+# SIP-protected, and Homebrew's `/opt/homebrew/bin` is on PATH only via a shell
+# profile, which D3's verification deliberately scrubs.
+#
+# ── Why absolute paths, and why substituted ─────────────────────────────────
+#
+# It must work with no developer toolchain on PATH, so it names the BUNDLED
+# binary outright and never resolves anything from PATH. And unlike
+# `packaging/windows/stackboard.cmd`, it cannot find the bundle from its own
+# location: the MSI installs that launcher beside `host\`, while this one lives
+# in `/usr/local/bin` with nothing around it. So the bundle's location is baked
+# in at install time rather than discovered at run time.
+#
+# ── Why it is not a developer convenience ───────────────────────────────────
+#
+# The Manager pool spawns sessions that triage the notification hub THROUGH this
+# CLI. A packaged machine without it loses an autonomous path silently, with no
+# error a human ever sees.
+#
+# `exec` so signals, exit codes and the terminal go straight through, `"$@"` so
+# argv does, and nothing touches the environment so it does too.
+#
+# SINGLE quotes around the placeholder, because what lands in it is a
+# user-typed absolute path: inside `'…'` nothing is special but `'` itself,
+# which the installer escapes, whereas inside `"…"` a `$`, a backtick or a `"`
+# in a volume name would expand, execute, or unbalance the line outright.
+exec '@EXEC@' "$@"

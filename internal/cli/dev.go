@@ -3,6 +3,7 @@ package cli
 import (
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strings"
 
@@ -12,21 +13,72 @@ import (
 
 // The dev verbs, mapped onto this repository (docs/port/realtime-cli-packaging.md §11): the Node/Next
 // ones become their Go equivalents, and the Flutter ones — the client, its packaging, its release —
-// moved to the client repo with flutter_client/. Like the TS CLI they act on the tree you are STANDING
-// IN (git's toplevel), not the one the binary lives in.
+// moved to the client repo with flutter_client/, whose cli/stackboard.mjs they are handed to when a
+// client checkout is found (clientCheckout). Like the TS CLI they act on the tree you are STANDING IN
+// (git's toplevel), not the one the binary lives in.
+
+// gitToplevel is the git checkout around the working directory ("" outside one).
+func gitToplevel() string {
+	out, err := exec.Command("git", "rev-parse", "--show-toplevel").Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
 
 // devRoot is the checkout around the working directory, else the one this binary runs from.
 func (c *cli) devRoot() string {
-	if out, err := exec.Command("git", "rev-parse", "--show-toplevel").Output(); err == nil {
-		if r := strings.TrimSpace(string(out)); r != "" && isCheckout(r) {
-			return r
-		}
+	if r := gitToplevel(); r != "" && isCheckout(r) {
+		return r
 	}
 	return c.root()
 }
 
 // movedToClient are the verbs that build, package or drive the Flutter client.
 var movedToClient = map[string]bool{"flutter": true, "fl": true, "package": true, "ios-release": true}
+
+// isClientCheckout: dir is a checkout of the client repo (Ppvnx/StackBoard_Client).
+func isClientCheckout(dir string) bool {
+	_, err := os.Stat(filepath.Join(dir, "flutter_client", "pubspec.yaml"))
+	return dir != "" && err == nil
+}
+
+// clientCheckout is where the client's verbs run: $STACKBOARD_CLIENT, else the checkout you are
+// standing in, else one beside this server's root — the first that is a client checkout, "" for none.
+func (c *cli) clientCheckout() string {
+	parent := filepath.Dir(c.root())
+	for _, d := range []string{c.env("STACKBOARD_CLIENT"), gitToplevel(), filepath.Join(parent, "StackBoard_Client"), filepath.Join(parent, "StackBoard")} {
+		if isClientCheckout(d) {
+			return d
+		}
+	}
+	return ""
+}
+
+// clientCLI is the client checkout's own dev tool, as the argv the client verbs are appended to. The
+// ONE place that names it.
+func clientCLI(client string) []string {
+	return []string{"node", filepath.Join(client, "cli", "stackboard.mjs")}
+}
+
+// handToClient runs clientCLI with this argv — stdio inherited (the real stdin, so `show --dev`'s
+// `flutter run` keeps its terminal), its exit code passed through. Ctrl-C reaches the whole foreground
+// group, so this process HANDLES SIGINT (never signal.Ignore, which survives exec into the child) and
+// waits for the client to finish with it.
+func (c *cli) handToClient(client string) {
+	tool := clientCLI(client)
+	cmd := exec.Command(tool[0], append(tool[1:], c.argv...)...)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, c.out, c.errw
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, os.Interrupt)
+	defer signal.Stop(sig)
+	if err := cmd.Run(); err != nil {
+		if cmd.ProcessState == nil {
+			c.fail("could not run the client's CLI (" + strings.Join(tool, " ") + "): " + err.Error())
+		}
+		c.exitWith(exitCodeOf(cmd, err))
+	}
+}
 
 func (c *cli) cmdDev(name string, args []string) {
 	if movedToClient[name] {

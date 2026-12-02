@@ -484,7 +484,7 @@ func TestClientApp(t *testing.T) {
 	if got := clientLaunchArgv("win32", `C:\x\StackBoard.exe`); !reflect.DeepEqual(got, []string{`C:\x\StackBoard.exe`}) {
 		t.Errorf("win32 argv = %v", got)
 	}
-	if clientBuildHint("darwin") != "npm run macos" || !strings.Contains(clientBuildHint("win32"), "flutter build windows") {
+	if !strings.Contains(clientBuildHint("darwin"), "install.sh") || !strings.Contains(clientBuildHint("win32"), "flutter build windows") {
 		t.Error("build hints")
 	}
 }
@@ -546,6 +546,7 @@ func TestDevVerbsMovedToClient(t *testing.T) {
 	for _, verb := range []string{"flutter", "fl", "package", "ios-release"} {
 		var errw bytes.Buffer
 		c := newCLI([]string{verb, "--release"}, nil, &bytes.Buffer{}, &errw, func(string) string { return "" })
+		c.rootDir = t.TempDir() // no client checkout beside it
 		if code := c.run(); code != 1 || !strings.Contains(errw.String(), "moved to the client repo") {
 			t.Errorf("%s: exit %d, %q", verb, code, errw.String())
 		}
@@ -553,6 +554,48 @@ func TestDevVerbsMovedToClient(t *testing.T) {
 	c := newCLI([]string{"flutter", "test", "--name", "x"}, nil, nil, nil, func(string) string { return "" })
 	if got := c.rawAfter("flutter"); !reflect.DeepEqual(got, []string{"test", "--name", "x"}) {
 		t.Errorf("raw argv = %v", got)
+	}
+}
+
+// With a client checkout found, the client's verbs run its own CLI — the raw argv, --help included,
+// and its exit code; test and install only from inside one.
+func TestClientHandOff(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("a shell-script stand-in for node")
+	}
+	client := t.TempDir()
+	_ = os.MkdirAll(filepath.Join(client, "flutter_client"), 0o755)
+	_ = os.WriteFile(filepath.Join(client, "flutter_client", "pubspec.yaml"), nil, 0o644)
+	tool := clientCLI(client) // a stand-in for its interpreter, on PATH, echoing what it was handed
+	bin := t.TempDir()
+	_ = os.WriteFile(filepath.Join(bin, tool[0]), []byte("#!/bin/sh\necho \"$0 $*\"\nexit 3\n"), 0o755)
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Chdir(t.TempDir()) // outside any checkout
+	run := func(env map[string]string, argv ...string) (string, int) {
+		var out bytes.Buffer
+		c := newCLI(argv, nil, &out, &bytes.Buffer{}, func(k string) string { return env[k] })
+		c.rootDir = t.TempDir()
+		code := c.run()
+		return out.String(), code
+	}
+	handed := func(argv ...string) string {
+		return filepath.Join(bin, tool[0]) + " " + strings.Join(append(tool[1:], argv...), " ") + "\n"
+	}
+	env := map[string]string{"STACKBOARD_CLIENT": client}
+	for _, argv := range [][]string{{"show", "--dev"}, {"open"}, {"flutter", "reload"}, {"fl", "analyze", "--help"}, {"package", "--no-notarize"}, {"ios-release"}} {
+		if out, code := run(env, argv...); code != 3 || out != handed(argv...) {
+			t.Errorf("%v: exit %d, %q", argv, code, out)
+		}
+	}
+	if out, code := run(env, "test"); code != 1 || strings.Contains(out, bin) {
+		t.Errorf("test outside a client checkout went to it: exit %d, %q", code, out)
+	}
+	if err := exec.Command("git", "init", "-q", client).Run(); err != nil {
+		t.Skip("no git:", err)
+	}
+	t.Chdir(client)
+	if out, code := run(nil, "test", "x.test.mjs"); code != 3 || !strings.HasPrefix(out, filepath.Join(bin, tool[0])+" ") || !strings.HasSuffix(out, " test x.test.mjs\n") {
+		t.Errorf("test inside a client checkout: exit %d, %q", code, out)
 	}
 }
 
