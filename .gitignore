@@ -2,3 +2,6 @@
 /dist/
 *.test
 .DS_Store
+# What a host materialises beside its binary (internal/assets) when built into the checkout root.
+/hooks/
+/lib/

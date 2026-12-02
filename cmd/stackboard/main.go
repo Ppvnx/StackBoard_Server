@@ -13,6 +13,7 @@ import (
 	"os"
 	"runtime"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/bundle"
 	"github.com/Ppvnx/StackBoard_Server/internal/daemon"
 	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
 	"github.com/Ppvnx/StackBoard_Server/internal/httpsproxy"
@@ -23,6 +24,7 @@ import (
 )
 
 func main() {
+	os.Args = bundle.LegacyArgs(os.Args)
 	cmd := "serve"
 	if len(os.Args) > 1 && os.Args[1] != "" && os.Args[1][0] != '-' {
 		cmd = os.Args[1]
@@ -44,8 +46,12 @@ func main() {
 		os.Exit(hooks.RunCLI(os.Args[1:], hookStdin(), os.Stdout, os.Stderr, os.Getenv, prActions))
 	case "mcp":
 		os.Exit(runMCP(os.Args[1:]))
+	case "bundle":
+		os.Exit(bundle.Main(os.Args[1:], os.Stdout, os.Stderr))
+	case "version":
+		os.Exit(bundle.VersionMain(os.Args[1:], os.Stdout, os.Stderr))
 	default:
-		fmt.Fprintf(os.Stderr, "stackboard: unknown command %q\nusage: stackboard serve [--addr :8442] [--upstream URL] [--dev] | stackboard https-proxy | stackboard pty-daemon | stackboard hook post <url template> | stackboard mcp agent-state\n", cmd)
+		fmt.Fprintf(os.Stderr, "stackboard: unknown command %q\nusage: stackboard serve [--addr :8442] [--upstream URL] [--dev] | stackboard https-proxy | stackboard pty-daemon | stackboard hook post <url template> | stackboard mcp agent-state | stackboard bundle [--no-build] [--os OS] [--arch ARCH] [--out DIR] | stackboard version [--json]\n", cmd)
 		os.Exit(2)
 	}
 }
