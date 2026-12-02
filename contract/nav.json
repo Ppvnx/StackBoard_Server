@@ -1,0 +1,11 @@
+{
+  "LEGACY_TOOLBOX_TAB_IDS": {
+    "scheduled": "/todos",
+    "tools": "/tool-calls"
+  },
+  "NAV_PLACEMENTS": [
+    "sidebar",
+    "toolbox",
+    "hidden"
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "mermaidSchema": {
+      "type": "object",
+      "properties": {
+        "svg": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cached": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "svg",
+        "cached"
+      ],
+      "additionalProperties": false
+    },
+    "mermaidSchema.input": {
+      "type": "object",
+      "properties": {
+        "svg": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cached": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "svg",
+        "cached"
+      ]
+    },
+    "renderMermaidBody": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "renderMermaidBody.input": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        }
+      },
+      "required": [
+        "source"
+      ]
+    }
+  }
+}

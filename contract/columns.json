@@ -1,0 +1,295 @@
+{
+  "AWAITING_GROUP_ID": "grp_awaiting",
+  "BACKLOG_GROUP_ID": "grp_backlog",
+  "BOARD_LANES": [
+    {
+      "id": "backlog",
+      "label": "Backlog",
+      "color": "var(--color-slate)"
+    },
+    {
+      "id": "in_progress",
+      "label": "In Progress",
+      "color": "var(--color-blue)"
+    },
+    {
+      "id": "in_testing",
+      "label": "In Testing",
+      "color": "var(--color-cyan)"
+    },
+    {
+      "id": "awaiting_feedback",
+      "label": "Awaiting Answers",
+      "color": "var(--color-amber)"
+    },
+    {
+      "id": "in_review",
+      "label": "In Review",
+      "color": "var(--color-violet)"
+    },
+    {
+      "id": "awaiting_user_action",
+      "label": "Awaiting User Action",
+      "color": "var(--color-red)"
+    },
+    {
+      "id": "blocked",
+      "label": "Blocked",
+      "color": "var(--color-orange)"
+    },
+    {
+      "id": "pending_done",
+      "label": "Pending Done",
+      "color": "var(--color-lime)"
+    },
+    {
+      "id": "done",
+      "label": "Done",
+      "color": "var(--color-green)"
+    },
+    {
+      "id": "obsolete",
+      "label": "Obsolete",
+      "color": "var(--color-orange)"
+    },
+    {
+      "id": "epics",
+      "label": "Epics",
+      "color": "var(--color-magenta)"
+    }
+  ],
+  "COLUMNS": [
+    {
+      "id": "backlog",
+      "label": "Backlog",
+      "color": "var(--color-slate)"
+    },
+    {
+      "id": "in_progress",
+      "label": "In Progress",
+      "color": "var(--color-blue)"
+    },
+    {
+      "id": "awaiting_feedback",
+      "label": "Awaiting Answers",
+      "color": "var(--color-amber)"
+    },
+    {
+      "id": "in_review",
+      "label": "In Review",
+      "color": "var(--color-violet)"
+    },
+    {
+      "id": "pending_done",
+      "label": "Pending Done",
+      "color": "var(--color-lime)"
+    },
+    {
+      "id": "awaiting_user_action",
+      "label": "Awaiting User Action",
+      "color": "var(--color-red)"
+    },
+    {
+      "id": "blocked",
+      "label": "Blocked",
+      "color": "var(--color-orange)"
+    },
+    {
+      "id": "in_testing",
+      "label": "In Testing",
+      "color": "var(--color-cyan)"
+    },
+    {
+      "id": "done",
+      "label": "Done",
+      "color": "var(--color-green)"
+    },
+    {
+      "id": "obsolete",
+      "label": "Obsolete",
+      "color": "var(--color-orange)"
+    }
+  ],
+  "COLUMN_BY_ID": {
+    "backlog": {
+      "id": "backlog",
+      "label": "Backlog",
+      "color": "var(--color-slate)"
+    },
+    "in_progress": {
+      "id": "in_progress",
+      "label": "In Progress",
+      "color": "var(--color-blue)"
+    },
+    "awaiting_feedback": {
+      "id": "awaiting_feedback",
+      "label": "Awaiting Answers",
+      "color": "var(--color-amber)"
+    },
+    "in_review": {
+      "id": "in_review",
+      "label": "In Review",
+      "color": "var(--color-violet)"
+    },
+    "pending_done": {
+      "id": "pending_done",
+      "label": "Pending Done",
+      "color": "var(--color-lime)"
+    },
+    "awaiting_user_action": {
+      "id": "awaiting_user_action",
+      "label": "Awaiting User Action",
+      "color": "var(--color-red)"
+    },
+    "blocked": {
+      "id": "blocked",
+      "label": "Blocked",
+      "color": "var(--color-orange)"
+    },
+    "in_testing": {
+      "id": "in_testing",
+      "label": "In Testing",
+      "color": "var(--color-cyan)"
+    },
+    "done": {
+      "id": "done",
+      "label": "Done",
+      "color": "var(--color-green)"
+    },
+    "obsolete": {
+      "id": "obsolete",
+      "label": "Obsolete",
+      "color": "var(--color-orange)"
+    }
+  },
+  "COLUMN_IDS": [
+    "backlog",
+    "in_progress",
+    "awaiting_feedback",
+    "in_review",
+    "pending_done",
+    "awaiting_user_action",
+    "blocked",
+    "in_testing",
+    "done",
+    "obsolete"
+  ],
+  "DEFAULT_BOARD_ENTRIES": [
+    {
+      "type": "group",
+      "id": "grp_backlog",
+      "label": "Backlog",
+      "color": "var(--color-slate)",
+      "children": [
+        "backlog",
+        "obsolete",
+        "epics"
+      ]
+    },
+    {
+      "type": "group",
+      "id": "grp_in_progress",
+      "label": "In Progress",
+      "color": "var(--color-blue)",
+      "children": [
+        "in_progress",
+        "in_testing"
+      ]
+    },
+    {
+      "type": "group",
+      "id": "grp_awaiting",
+      "label": "Awaiting",
+      "color": "var(--color-amber)",
+      "children": [
+        "awaiting_feedback",
+        "awaiting_user_action",
+        "blocked"
+      ]
+    },
+    {
+      "type": "lane",
+      "id": "in_review"
+    },
+    {
+      "type": "group",
+      "id": "grp_done",
+      "label": "Done",
+      "color": "var(--color-green)",
+      "children": [
+        "pending_done",
+        "done"
+      ]
+    }
+  ],
+  "DONE_GROUP_ID": "grp_done",
+  "EPICS_COLUMN": {
+    "id": "epics",
+    "label": "Epics",
+    "color": "var(--color-magenta)"
+  },
+  "IN_PROGRESS_GROUP_ID": "grp_in_progress",
+  "LANE_BY_ID": {
+    "backlog": {
+      "id": "backlog",
+      "label": "Backlog",
+      "color": "var(--color-slate)"
+    },
+    "in_progress": {
+      "id": "in_progress",
+      "label": "In Progress",
+      "color": "var(--color-blue)"
+    },
+    "awaiting_feedback": {
+      "id": "awaiting_feedback",
+      "label": "Awaiting Answers",
+      "color": "var(--color-amber)"
+    },
+    "in_review": {
+      "id": "in_review",
+      "label": "In Review",
+      "color": "var(--color-violet)"
+    },
+    "pending_done": {
+      "id": "pending_done",
+      "label": "Pending Done",
+      "color": "var(--color-lime)"
+    },
+    "awaiting_user_action": {
+      "id": "awaiting_user_action",
+      "label": "Awaiting User Action",
+      "color": "var(--color-red)"
+    },
+    "blocked": {
+      "id": "blocked",
+      "label": "Blocked",
+      "color": "var(--color-orange)"
+    },
+    "in_testing": {
+      "id": "in_testing",
+      "label": "In Testing",
+      "color": "var(--color-cyan)"
+    },
+    "done": {
+      "id": "done",
+      "label": "Done",
+      "color": "var(--color-green)"
+    },
+    "obsolete": {
+      "id": "obsolete",
+      "label": "Obsolete",
+      "color": "var(--color-orange)"
+    },
+    "epics": {
+      "id": "epics",
+      "label": "Epics",
+      "color": "var(--color-magenta)"
+    }
+  },
+  "LIVE_COLUMNS": [
+    "in_progress",
+    "in_testing",
+    "awaiting_feedback",
+    "awaiting_user_action"
+  ]
+}

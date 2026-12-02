@@ -1,0 +1,1164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "jiraEpicsSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "summary"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "jiraEpicsSchema.input": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "summary"
+            ]
+          }
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "jiraProposeSchema": {
+      "type": "object",
+      "properties": {
+        "cwd": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "title",
+            "description",
+            "comment",
+            "parent",
+            "status",
+            "create",
+            "bulk_approve"
+          ]
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parent": {
+          "type": "string"
+        },
+        "jira_key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "body"
+      ],
+      "additionalProperties": false
+    },
+    "jiraProposeSchema.input": {
+      "type": "object",
+      "properties": {
+        "cwd": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "title",
+            "description",
+            "comment",
+            "parent",
+            "status",
+            "create",
+            "bulk_approve"
+          ]
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parent": {
+          "type": "string"
+        },
+        "jira_key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "body"
+      ]
+    },
+    "jiraProposedSchema": {
+      "type": "object",
+      "properties": {
+        "queued": {
+          "type": "boolean"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "title",
+            "description",
+            "comment",
+            "parent",
+            "status",
+            "create",
+            "bulk_approve"
+          ]
+        },
+        "jira_key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "queued",
+        "duplicate",
+        "id",
+        "kind",
+        "jira_key"
+      ],
+      "additionalProperties": false
+    },
+    "jiraProposedSchema.input": {
+      "type": "object",
+      "properties": {
+        "queued": {
+          "type": "boolean"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "title",
+            "description",
+            "comment",
+            "parent",
+            "status",
+            "create",
+            "bulk_approve"
+          ]
+        },
+        "jira_key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "queued",
+        "duplicate",
+        "id",
+        "kind",
+        "jira_key"
+      ]
+    },
+    "jiraUpdateApproveClosedSchema": {
+      "type": "object",
+      "properties": {
+        "days": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 3650
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "preview": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "days"
+      ],
+      "additionalProperties": false
+    },
+    "jiraUpdateApproveClosedSchema.input": {
+      "type": "object",
+      "properties": {
+        "days": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 3650
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "preview": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "days"
+      ]
+    },
+    "jiraUpdateApprovedClosedSchema": {
+      "type": "object",
+      "properties": {
+        "tickets": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "applied": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "preview": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "tickets",
+        "rows",
+        "applied",
+        "failed",
+        "preview"
+      ],
+      "additionalProperties": false
+    },
+    "jiraUpdateApprovedClosedSchema.input": {
+      "type": "object",
+      "properties": {
+        "tickets": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "applied": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "preview": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "tickets",
+        "rows",
+        "applied",
+        "failed",
+        "preview"
+      ]
+    },
+    "jiraUpdateBulkSchema": {
+      "type": "object",
+      "properties": {
+        "applied": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "cancelled": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "task_id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "jira_key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "title",
+                  "description",
+                  "comment",
+                  "parent",
+                  "status",
+                  "create",
+                  "bulk_approve"
+                ]
+              },
+              "body": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "sent",
+                  "cancelled",
+                  "failed"
+                ]
+              },
+              "fire_at": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "created_at": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "task_id",
+              "jira_key",
+              "kind",
+              "body",
+              "status",
+              "fire_at",
+              "error",
+              "created_at"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "applied",
+        "failed",
+        "cancelled",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "jiraUpdateBulkSchema.input": {
+      "type": "object",
+      "properties": {
+        "applied": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "cancelled": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "task_id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "jira_key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "title",
+                  "description",
+                  "comment",
+                  "parent",
+                  "status",
+                  "create",
+                  "bulk_approve"
+                ]
+              },
+              "body": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "sent",
+                  "cancelled",
+                  "failed"
+                ]
+              },
+              "fire_at": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "created_at": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "task_id",
+              "jira_key",
+              "kind",
+              "body",
+              "status",
+              "fire_at",
+              "error",
+              "created_at"
+            ]
+          }
+        }
+      },
+      "required": [
+        "applied",
+        "failed",
+        "cancelled",
+        "items"
+      ]
+    },
+    "jiraUpdateKind": {
+      "type": "string",
+      "enum": [
+        "title",
+        "description",
+        "comment",
+        "parent",
+        "status",
+        "create",
+        "bulk_approve"
+      ]
+    },
+    "jiraUpdateManualSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "title",
+            "description",
+            "comment",
+            "parent",
+            "status",
+            "create",
+            "bulk_approve"
+          ]
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parent": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "jiraUpdateManualSchema.input": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "title",
+            "description",
+            "comment",
+            "parent",
+            "status",
+            "create",
+            "bulk_approve"
+          ]
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parent": {
+          "type": "string"
+        }
+      }
+    },
+    "jiraUpdateProposalSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "task_id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "jira_key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "title",
+                  "description",
+                  "comment",
+                  "parent",
+                  "status",
+                  "create",
+                  "bulk_approve"
+                ]
+              },
+              "body": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "sent",
+                  "cancelled",
+                  "failed"
+                ]
+              },
+              "fire_at": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "created_at": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "task_id",
+              "jira_key",
+              "kind",
+              "body",
+              "status",
+              "fire_at",
+              "error",
+              "created_at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "unchanged": {
+          "type": "boolean"
+        },
+        "proposed": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "items",
+        "unchanged",
+        "proposed"
+      ],
+      "additionalProperties": false
+    },
+    "jiraUpdateProposalSchema.input": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "task_id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "jira_key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "title",
+                  "description",
+                  "comment",
+                  "parent",
+                  "status",
+                  "create",
+                  "bulk_approve"
+                ]
+              },
+              "body": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "sent",
+                  "cancelled",
+                  "failed"
+                ]
+              },
+              "fire_at": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "created_at": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "task_id",
+              "jira_key",
+              "kind",
+              "body",
+              "status",
+              "fire_at",
+              "error",
+              "created_at"
+            ]
+          }
+        },
+        "unchanged": {
+          "type": "boolean"
+        },
+        "proposed": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "items",
+        "unchanged",
+        "proposed"
+      ]
+    },
+    "jiraUpdateSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "task_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "jira_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "title",
+            "description",
+            "comment",
+            "parent",
+            "status",
+            "create",
+            "bulk_approve"
+          ]
+        },
+        "body": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "sent",
+            "cancelled",
+            "failed"
+          ]
+        },
+        "fire_at": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_at": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "id",
+        "task_id",
+        "jira_key",
+        "kind",
+        "body",
+        "status",
+        "fire_at",
+        "error",
+        "created_at"
+      ],
+      "additionalProperties": false
+    },
+    "jiraUpdateSchema.input": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "task_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "jira_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "title",
+            "description",
+            "comment",
+            "parent",
+            "status",
+            "create",
+            "bulk_approve"
+          ]
+        },
+        "body": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "sent",
+            "cancelled",
+            "failed"
+          ]
+        },
+        "fire_at": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_at": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "id",
+        "task_id",
+        "jira_key",
+        "kind",
+        "body",
+        "status",
+        "fire_at",
+        "error",
+        "created_at"
+      ]
+    },
+    "jiraUpdateStatus": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "sent",
+        "cancelled",
+        "failed"
+      ]
+    },
+    "jiraUpdatesSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "task_id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "jira_key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "title",
+                  "description",
+                  "comment",
+                  "parent",
+                  "status",
+                  "create",
+                  "bulk_approve"
+                ]
+              },
+              "body": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "sent",
+                  "cancelled",
+                  "failed"
+                ]
+              },
+              "fire_at": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "created_at": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "task_id",
+              "jira_key",
+              "kind",
+              "body",
+              "status",
+              "fire_at",
+              "error",
+              "created_at"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "jiraUpdatesSchema.input": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "task_id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "jira_key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "title",
+                  "description",
+                  "comment",
+                  "parent",
+                  "status",
+                  "create",
+                  "bulk_approve"
+                ]
+              },
+              "body": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "sent",
+                  "cancelled",
+                  "failed"
+                ]
+              },
+              "fire_at": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "created_at": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "task_id",
+              "jira_key",
+              "kind",
+              "body",
+              "status",
+              "fire_at",
+              "error",
+              "created_at"
+            ]
+          }
+        }
+      },
+      "required": [
+        "items"
+      ]
+    }
+  }
+}
