@@ -6,6 +6,7 @@
 package forcedbreak
 
 import (
+	"context"
 	"encoding/json"
 	"log"
 	"math"
@@ -125,19 +126,9 @@ func hidInputAt() int64 {
 	if runtime.GOOS != "darwin" || os.Getenv("STACKBOARD_FORCED_BREAK_HID") == "0" {
 		return 0
 	}
-	cmd := exec.Command("ioreg", "-c", "IOHIDSystem", "-r", "-d", "1", "-k", "HIDIdleTime")
-	done := make(chan struct{})
-	timer := time.AfterFunc(2*time.Second, func() {
-		if cmd.Process != nil {
-			_ = cmd.Process.Kill()
-		}
-		close(done)
-	})
-	out, err := cmd.Output()
-	if !timer.Stop() {
-		<-done
-		return 0
-	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "ioreg", "-c", "IOHIDSystem", "-r", "-d", "1", "-k", "HIDIdleTime").Output()
 	if err != nil {
 		return 0
 	}
