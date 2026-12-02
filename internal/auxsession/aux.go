@@ -81,7 +81,11 @@ type sub struct {
 type Manager struct {
 	d Deps
 
-	mu         sync.Mutex
+	mu sync.Mutex
+	// creating spans a Create's insert..spawn, and a re-attach's stale-row flip waits on it: a row
+	// inserted 'running' but not yet live would otherwise be flipped to 'stopped' under a live pane
+	// (TS inserts and spawns in one tick; the test harness calls restore at any time).
+	creating   sync.Mutex
 	live       map[int64]*live
 	crashed    map[int64]bool // last exit was a crash (auto-resume-on-view); in-memory
 	expectStop map[int64]bool // deliberate kills, so a SIGHUP'd shell's exit 129 is not a crash
@@ -358,6 +362,8 @@ func (m *Manager) Create(taskID int64, kind, label, launcherName string) (*Row, 
 			}
 		}
 	}
+	m.creating.Lock()
+	defer m.creating.Unlock()
 	res, err := m.d.DB.Exec(`INSERT INTO aux_session (task_id, kind, label, cwd, remote_host, launcher_name, claude_session_id, status)
        VALUES (?, ?, ?, ?, NULL, ?, NULL, 'running')`, taskID, kind, label, cwd, ln)
 	if err != nil {
@@ -643,6 +649,8 @@ func (m *Manager) ReattachAll() int {
 		m.setStatus(id, "running")
 		n++
 	}
+	m.creating.Lock()
+	defer m.creating.Unlock()
 	if rows, err := m.query(`WHERE status = 'running'`); err == nil {
 		for _, r := range rows {
 			if m.getLive(r.ID) == nil {
