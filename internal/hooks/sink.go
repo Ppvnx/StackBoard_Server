@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -367,7 +368,10 @@ func normalizeAgy(p *payload) {
 }
 
 // bgEntry is one Stop background_tasks[] entry.
-type bgEntry struct{ id, typ, status, command, description string }
+type bgEntry struct {
+	id, typ, status, command, description string
+	hasCommand                            bool // `command ?? description`: an absent command falls through, "" does not
+}
 
 // background is payload.background_tasks: ok false when the field is absent or not an array —
 // ABSENT IS NOT EMPTY (Codex, an older Claude Code).
@@ -385,9 +389,7 @@ func background(p *payload) ([]bgEntry, bool) {
 		e.status, _ = strOf(m["status"])
 		e.command, _ = strOf(m["command"])
 		e.description, _ = strOf(m["description"])
-		if _, has := m["command"]; !has || string(m["command"]) == "null" {
-			e.command = "\x00" // `command ?? description`: absent falls through, "" does not
-		}
+		e.hasCommand = len(m["command"]) > 0 && string(m["command"]) != "null"
 		out = append(out, e)
 	}
 	return out, true
@@ -416,7 +418,7 @@ func bgTestingRunning(p *payload, res []*regexp.Regexp) bool {
 			continue
 		}
 		cmd := t.command
-		if cmd == "\x00" {
+		if !t.hasCommand {
 			cmd = t.description
 		}
 		if anyMatch(cmd, res) {
@@ -455,18 +457,7 @@ func bashOutput(resp map[string]json.RawMessage) string {
 			parts = append(parts, s)
 		}
 	}
-	return joinLines(parts)
-}
-
-func joinLines(parts []string) string {
-	out := ""
-	for i, s := range parts {
-		if i > 0 {
-			out += "\n"
-		}
-		out += s
-	}
-	return out
+	return strings.Join(parts, "\n")
 }
 
 // bashFailed: a numeric exit_code that is not 0, else is_error === true.
@@ -854,11 +845,7 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 	if bg, isArray := background(p); event == "Stop" && isArray {
 		live := make([]bgtasks.Live, 0, len(bg))
 		for _, e := range bg {
-			cmd := e.command
-			if cmd == "\x00" {
-				cmd = ""
-			}
-			live = append(live, bgtasks.Live{ID: e.id, Type: e.typ, Status: e.status, Command: cmd, Description: e.description})
+			live = append(live, bgtasks.Live{ID: e.id, Type: e.typ, Status: e.status, Command: e.command, Description: e.description})
 		}
 		x.d.BgTasks.Reconcile(task.ID, live, cwd)
 	}
@@ -1095,7 +1082,7 @@ func (x *hook) agentState(isChild bool) {
 
 // lifecycleTail is the conversation-reset bookkeeping and the SessionStart/SessionEnd rename work.
 func (x *hook) lifecycleTail(s settings.Settings, codexCleared bool) {
-	ctx, task, p, event, runID := x.ctx, x.task, x.p, x.event, x.runID
+	task, p, event, runID := x.task, x.p, x.event, x.runID
 	source := p.str("source")
 	resetSource := ""
 	switch {
@@ -1185,7 +1172,6 @@ func (x *hook) lifecycleTail(s settings.Settings, codexCleared bool) {
 	if event == "SessionEnd" && p.str("reason") == "clear" {
 		x.archiveClearedTranscript()
 	}
-	_ = ctx
 }
 
 // clearConversation is a /clear's cleanup bundle: everything scoped to the wiped conversation, and
