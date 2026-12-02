@@ -180,14 +180,17 @@ func Git(t testing.TB, dir string, args ...string) string {
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=harness", "GIT_AUTHOR_EMAIL=harness@example.invalid",
 		"GIT_COMMITTER_NAME=harness", "GIT_COMMITTER_EMAIL=harness@example.invalid")
-	out, err := cmd.CombinedOutput()
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
+	out, err := cmd.Output() // stdout only: a git warning must never land in a diff a test compares
 	if err != nil {
-		t.Fatalf("git %s in %s: %v: %s", strings.Join(args, " "), dir, err, out)
+		t.Fatalf("git %s in %s: %v: %s", strings.Join(args, " "), dir, err, stderr.String())
 	}
 	return string(out)
 }
 
-func commit(t testing.TB, dir, file, contents, message string) {
+// Commit writes file in the repo at dir and commits it.
+func Commit(t testing.TB, dir, file, contents, message string) {
 	t.Helper()
 	if err := os.WriteFile(filepath.Join(dir, file), []byte(contents), 0o644); err != nil {
 		t.Fatal(err)
@@ -204,7 +207,7 @@ func MakeFixtureRepo(t testing.TB) string {
 		t.Fatal(err)
 	}
 	Git(t, dir, "init", "-q", "-b", "main")
-	commit(t, dir, "README.md", "# fixture repo\n", "initial")
+	Commit(t, dir, "README.md", "# fixture repo\n", "initial")
 	return dir
 }
 
@@ -263,7 +266,7 @@ func SeedLiveWorktreeTask(t testing.TB, repo *V, repoDir string) Live {
 	if _, err := os.Stat(filepath.Join(wt, ".git")); wt == "" || err != nil {
 		t.Fatalf("fixtures: no worktree provisioned for task %d", taskID)
 	}
-	commit(t, wt, "written-by-the-agent.txt", "the agent's change\n", "the agent's commit")
+	Commit(t, wt, "written-by-the-agent.txt", "the agent's change\n", "the agent's commit")
 	MoveTask(t, taskID, "in_progress")
 	runID, pid := SeedRun(t, taskID, "")
 	return Live{TaskID: taskID, RepoID: repo.Get("id").Int(), RepoDir: repoDir, WorktreePath: wt, RunID: runID, Pid: pid}

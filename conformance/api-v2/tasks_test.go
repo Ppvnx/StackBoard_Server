@@ -121,15 +121,6 @@ func tasksDetailsName(body V, path string) bool {
 	return body.Get("error", "details").Some(func(d V) bool { return d.Get("path").Str() == path })
 }
 
-func tasksCommit(t *testing.T, dir, file, contents, message string) {
-	t.Helper()
-	if err := os.WriteFile(filepath.Join(dir, file), []byte(contents), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	Git(t, dir, "add", file)
-	Git(t, dir, "commit", "-q", "-m", message)
-}
-
 // tasksBuffer is a run's replay buffer.
 func tasksBuffer(t *testing.T, runID int64) string {
 	t.Helper()
@@ -461,7 +452,7 @@ func TestTasks(t *testing.T) {
 				CleanupFixture(repoDir, &Live{WorktreePath: worktree})
 			})
 			Git(t, repoDir, "checkout", "-q", "-b", tasksCutPoint)
-			tasksCommit(t, repoDir, tasksCutPointFile, "only on the cut point\n", "the cut point")
+			Commit(t, repoDir, tasksCutPointFile, "only on the cut point\n", "the cut point")
 			Git(t, repoDir, "checkout", "-q", tasksDefaultBranch)
 
 			gitRepo := API(t, "POST", "/api/v2/repos", J{"path": repoDir})
@@ -483,7 +474,7 @@ func TestTasks(t *testing.T) {
 			True(t, err == nil, "no worktree at %s", worktree)
 
 			// Work in the worktree, as an agent would.
-			tasksCommit(t, worktree, tasksWorktreeFile, "written by the agent\n", "the agent's commit")
+			Commit(t, worktree, tasksWorktreeFile, "written by the agent\n", "the agent's commit")
 
 			sorted := func(s []string) []string { sort.Strings(s); return s }
 
