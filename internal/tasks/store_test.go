@@ -247,3 +247,37 @@ func TestJSNumberParsing(t *testing.T) {
 		t.Error("PathID(0) must be refused (positive)")
 	}
 }
+
+// The card already holding a Jira key is absorbed by AdoptJiraKey only when it is the mirror's own
+// shell; a card somebody worked is refused. Two cards cannot hold one key (jira_key is UNIQUE), so
+// absorbing has to DELETE the shell before the adopting task takes the key.
+func TestAbsorbableIsOnlyTheMirrorsShell(t *testing.T) {
+	s := testService(t, "{}")
+	ctx := context.Background()
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := s.DB.Exec(q, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`INSERT INTO task (id, title, jira_key, orchestrator) VALUES (1, 'shell', 'ABC-1480', NULL), (2, 'ran', 'ABC-2', NULL),
+		(3, 'owns', 'ABC-3', NULL), (4, 'tracks', 'ABC-4', NULL), (5, 'project', 'ABC-5', '{"kind":"project"}'), (6, 'worked', 'SB-152', NULL)`)
+	exec(`INSERT INTO agent_run (task_id, status) VALUES (2, 'exited')`)
+	exec(`INSERT INTO task_pr (task_id, url) VALUES (3, 'https://github.com/acme/app/pull/3')`)
+	exec(`INSERT INTO task_tracking_pr (task_id, url) VALUES (4, 'https://github.com/acme/app/pull/4')`)
+	project := `{"kind":"project"}`
+	for _, c := range []struct {
+		id   int64
+		orch *string
+		want bool
+	}{{1, nil, true}, {2, nil, false}, {3, nil, false}, {4, nil, false}, {5, &project, false}} {
+		if got, err := s.absorbable(ctx, c.id, c.orch); err != nil || got != c.want {
+			t.Errorf("task %d: absorbable %v (%v), want %v", c.id, got, err, c.want)
+		}
+	}
+	if _, err := s.DB.Exec(`UPDATE task SET jira_key = 'ABC-1480' WHERE id = 6`); err == nil {
+		t.Fatal("two cards held one Jira key")
+	}
+	exec(`DELETE FROM task WHERE id = 1`)
+	exec(`UPDATE task SET jira_key = 'ABC-1480' WHERE id = 6`)
+}

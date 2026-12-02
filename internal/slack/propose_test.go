@@ -75,6 +75,10 @@ func TestSweepRepliedItems(t *testing.T) {
 	answered := item(conv("dm:a", msgs(ThreadMessage{Author: &me, Text: "yes", TS: fmt.Sprintf("%d.0", base+5)})))
 	reacted := item(conv("dm:b", MessagesJSON([]ThreadMessage{{Author: &other, Text: "ok?", TS: fmt.Sprintf("%d.0", base), Reacted: true}})))
 	waiting := item(conv("dm:c", msgs()))
+	// A 👍 on an EARLIER message is not this answer.
+	earlier := item(conv("dm:d", MessagesJSON([]ThreadMessage{
+		{Author: &other, Text: "older", TS: fmt.Sprintf("%d.0", base-100), Reacted: true},
+		{Author: &other, Text: "can you?", TS: fmt.Sprintf("%d.0", base)}})))
 	if n := h.svc.SweepRepliedItems(ctx); n != 2 {
 		t.Fatalf("closed %d", n)
 	}
@@ -82,7 +86,7 @@ func TestSweepRepliedItems(t *testing.T) {
 		_ = h.db.QueryRow(`SELECT status FROM action_item WHERE id = ?`, id).Scan(&s)
 		return
 	}
-	if status(answered) != "done" || status(reacted) != "done" || status(waiting) != "pending" {
-		t.Fatal(status(answered), status(reacted), status(waiting))
+	if status(answered) != "done" || status(reacted) != "done" || status(waiting) != "pending" || status(earlier) != "pending" {
+		t.Fatal(status(answered), status(reacted), status(waiting), status(earlier))
 	}
 }

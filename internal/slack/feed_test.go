@@ -412,3 +412,90 @@ func TestMessagesJSONIsJSONStringify(t *testing.T) {
 		t.Fatalf("round trip: %+v", back)
 	}
 }
+
+// Everything downstream of the poll reads a row's STORED messages — SweepRepliedItems closes a pending
+// `reply` off a message (or a 👍) of the user's own — so a thread or DM that is not re-read cannot
+// close its item however fast the user answered. The ordering is the mechanism.
+func TestRepollAndHotDMOrder(t *testing.T) {
+	h := newHarness(t, tokenSettings)
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := h.db.Exec(q, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	hotDMs := func(limit int) (out []string) {
+		t.Helper()
+		rows, err := h.db.Query(hotDMSQL, limit)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var ch string
+			if err := rows.Scan(&ch); err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, ch)
+		}
+		return out
+	}
+	row := func(id int, kind, channel string, threadTS any, fetchedAt int) {
+		exec(`INSERT INTO slack_activity (id, dedup_key, kind, channel, ts, thread_ts, created_at, fetched_at) VALUES (?, ?, ?, ?, '1', ?, 1000, ?)`,
+			id, fmt.Sprintf("k%d", id), kind, channel, threadTS, fetchedAt)
+	}
+	item := func(status, kind, source, ref string) {
+		exec(`INSERT INTO action_item (status, kind, title, source, source_ref) VALUES (?, ?, 't', ?, ?)`, status, kind, source, ref)
+	}
+	// threads (lower fetched_at = staler)
+	row(1, "mention", "C1", "1.1", 10)       // stalest, cold
+	row(2, "mention", "C2", "2.2", 90)       // freshest, HOT (ref carries the message ts)
+	row(3, "channel", "C3", "3.3", 50)       // mid, HOT (legacy bare ref)
+	row(4, "participating", "C4", "4.4", 20) // cold: its item is resolved
+	row(5, "mention", "C5", "5.5", 30)       // cold: the matching ref is a GMAIL item
+	item("pending", "other", "slack", "2:1781804052.238179")
+	item("pending", "other", "slack", "3")
+	item("done", "other", "slack", "4:1781804052.238179")
+	item("pending", "other", "gmail", "5:198f2c0a1b2c3d4e")
+	// DMs
+	row(11, "dm", "D1", nil, 90) // freshest, HOT
+	row(12, "dm", "D2", nil, 10) // stalest, HOT (legacy bare ref)
+	row(13, "dm", "D3", nil, 20) // cold: its item is done
+	row(15, "dm", "D5", nil, 1)  // cold: its pending item is a `task`, not a `reply`
+	item("pending", "reply", "slack", "11:1781804052.238179")
+	item("pending", "reply", "slack", "12")
+	item("done", "reply", "slack", "13:1781804052.238179")
+	item("pending", "task", "slack", "15:1781804052.238179")
+
+	repoll := func(limit int) []string {
+		var out []string
+		rows, err := h.db.Query(repollSQL, 0, limit)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var ch, ts, kind string
+			var name *string
+			if err := rows.Scan(&ch, &ts, &name, &kind); err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, ch)
+		}
+		return out
+	}
+	// Hot first (stalest hot first within the tier), then the cold rotation; a small cap is spent on
+	// the hot tier.
+	if got := repoll(10); fmt.Sprint(got) != "[C3 C2 C1 C4 C5]" {
+		t.Errorf("re-poll order %v", got)
+	}
+	if got := repoll(2); fmt.Sprint(got) != "[C3 C2]" {
+		t.Errorf("capped re-poll %v", got)
+	}
+	if got := hotDMs(10); fmt.Sprint(got) != "[D2 D1]" {
+		t.Errorf("hot DMs %v", got)
+	}
+	if got := hotDMs(1); fmt.Sprint(got) != "[D2]" {
+		t.Errorf("the cap takes the stalest: %v", got)
+	}
+}

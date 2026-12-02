@@ -32,6 +32,32 @@ const (
 	watchLimit   = 50
 )
 
+// repollSQL is step 3's slice of tracked threads (args: retention cutoff, cap): threads an action item
+// is pending on FIRST, then stalest. CAST reads both `<id>:<ts>` and a legacy bare `<id>` ref.
+const repollSQL = `SELECT channel, thread_ts, channel_name, kind FROM slack_activity a
+          WHERE kind IN ('mention', 'participating', 'channel') AND thread_ts IS NOT NULL
+            AND created_at >= ?
+          ORDER BY EXISTS (
+                     SELECT 1 FROM action_item i
+                      WHERE i.status = 'pending' AND i.source = 'slack'
+                        AND CAST(i.source_ref AS INTEGER) = a.id
+                   ) DESC,
+                   fetched_at ASC
+          LIMIT ?`
+
+// hotDMSQL is the DMs a pending `reply` item waits on (arg: cap), stalest first: re-read every pass,
+// since a 👍 on the ask is never indexed by search.
+const hotDMSQL = `SELECT channel FROM slack_activity a
+                WHERE kind = 'dm'
+                  AND EXISTS (
+                        SELECT 1 FROM action_item i
+                         WHERE i.status = 'pending' AND i.source = 'slack'
+                           AND i.kind = 'reply'
+                           AND CAST(i.source_ref AS INTEGER) = a.id
+                      )
+                ORDER BY fetched_at ASC
+                LIMIT ?`
+
 // syncMap is the DM step's per-conversation watermark (newest ts already judged).
 type syncMap struct {
 	mu sync.Mutex
@@ -366,16 +392,7 @@ func (s *Service) FetchActivity(ctx context.Context, logf func(string)) error {
 	// pending on FIRST, then stalest. CAST reads both `<id>:<ts>` and a legacy bare `<id>` ref.
 	repolled := 0
 	if err := func() error {
-		rows, err := s.DB.QueryContext(ctx, `SELECT channel, thread_ts, channel_name, kind FROM slack_activity a
-          WHERE kind IN ('mention', 'participating', 'channel') AND thread_ts IS NOT NULL
-            AND created_at >= ?
-          ORDER BY EXISTS (
-                     SELECT 1 FROM action_item i
-                      WHERE i.status = 'pending' AND i.source = 'slack'
-                        AND CAST(i.source_ref AS INTEGER) = a.id
-                   ) DESC,
-                   fetched_at ASC
-          LIMIT ?`, retentionCutoff, repollCap)
+		rows, err := s.DB.QueryContext(ctx, repollSQL, retentionCutoff, repollCap)
 		if err != nil {
 			return err
 		}
@@ -489,16 +506,7 @@ type dmCandidate struct {
 // but never creates one.
 func (s *Service) dmStep(ctx context.Context, uid string, dmCount int, after string, fetchCutoff int64, excludeApps bool, logf func(string)) ([]Upsert, error) {
 	hot := map[string]bool{}
-	rows, err := s.DB.QueryContext(ctx, `SELECT channel FROM slack_activity a
-                WHERE kind = 'dm'
-                  AND EXISTS (
-                        SELECT 1 FROM action_item i
-                         WHERE i.status = 'pending' AND i.source = 'slack'
-                           AND i.kind = 'reply'
-                           AND CAST(i.source_ref AS INTEGER) = a.id
-                      )
-                ORDER BY fetched_at ASC
-                LIMIT ?`, hotDMPerPass)
+	rows, err := s.DB.QueryContext(ctx, hotDMSQL, hotDMPerPass)
 	if err != nil {
 		return nil, err
 	}

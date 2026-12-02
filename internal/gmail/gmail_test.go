@@ -313,24 +313,42 @@ func insertThread(t *testing.T, d *sql.DB, threadID string, msgs []Message) int6
 	return id
 }
 
+// A pending `reply` item the user answered in Gmail themselves closes; nothing else does. Message
+// dates are epoch MILLIseconds, action_item.created_at is seconds — the fallback when the asking
+// message aged out of the thread.
 func TestSweepRepliedClosesOnlyAnswered(t *testing.T) {
 	r := newRig(t, connected)
 	grace := &Address{Email: "grace@example.com"}
 	me := &Address{Email: "robin@example.com"}
-	answered := insertThread(t, r.db, "a", []Message{{ID: "m1", From: grace, Date: 1000}, {ID: "m2", From: me, Mine: true, Date: 2000}})
-	open := insertThread(t, r.db, "b", []Message{{ID: "m1", From: me, Mine: true, Date: 1000}, {ID: "m2", From: grace, Date: 2000}})
+	const T = int64(1_792_670_400_000) // the ask, in ms
 	for _, c := range []struct {
-		row int64
-		ref string
-	}{{answered, "m1"}, {open, "m2"}} {
-		if _, err := r.db.Exec(`INSERT INTO action_item (kind, title, detail, source, source_ref) VALUES ('reply', 't', 'd', 'gmail', ?)`,
-			fmt.Sprintf("%d:%s", c.row, c.ref)); err != nil {
+		name    string
+		msgs    []Message
+		ask     string
+		created int64 // the item's created_at, seconds
+		closed  bool
+	}{
+		{"my reply after the ask", []Message{{ID: "m1", From: grace, Date: T}, {ID: "m2", From: me, Mine: true, Date: T + 60_000}}, "m1", T / 1000, true},
+		{"my message from BEFORE the ask", []Message{{ID: "m0", From: me, Mine: true, Date: T - 60_000}, {ID: "m1", From: grace, Date: T}}, "m1", T / 1000, false},
+		{"somebody else's later message", []Message{{ID: "m1", From: grace, Date: T}, {ID: "m2", From: grace, Date: T + 60_000}}, "m1", T / 1000, false},
+		{"an aged-out ask falls back to created_at: mine from before", []Message{{ID: "m9", From: me, Mine: true, Date: T - 60_000}}, "gone", T / 1000, false},
+		{"an aged-out ask falls back to created_at: mine from after", []Message{{ID: "m9", From: me, Mine: true, Date: T + 60_000}}, "gone", T / 1000, true},
+	} {
+		row := insertThread(t, r.db, c.name, c.msgs)
+		res, err := r.db.Exec(`INSERT INTO action_item (kind, title, detail, source, source_ref, created_at) VALUES ('reply', 't', 'd', 'gmail', ?, ?)`,
+			fmt.Sprintf("%d:%s", row, c.ask), c.created)
+		if err != nil {
 			t.Fatal(err)
 		}
-	}
-	n, err := r.s.SweepReplied(context.Background())
-	if err != nil || n != 1 {
-		t.Fatal(n, err)
+		item, _ := res.LastInsertId()
+		if _, err := r.s.SweepReplied(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		var status string
+		_ = r.db.QueryRow(`SELECT status FROM action_item WHERE id = ?`, item).Scan(&status)
+		if (status != "pending") != c.closed {
+			t.Errorf("%s: status %q, closed want %v", c.name, status, c.closed)
+		}
 	}
 }
 
