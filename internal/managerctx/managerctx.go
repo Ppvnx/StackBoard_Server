@@ -31,6 +31,8 @@ type Buffers interface {
 	GetBufferState(runID int64) pty.BufferState
 }
 
+var _ Buffers = (*pty.Manager)(nil)
+
 // Deps are the reads the context is built from.
 type Deps struct {
 	Tasks    *tasks.Service

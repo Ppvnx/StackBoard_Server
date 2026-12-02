@@ -36,6 +36,12 @@ type Queue interface {
 	Flush(taskID, runID int64)
 }
 
+// The PTY manager and its message queue are what the host wires in.
+var (
+	_ Sessions = (*pty.Manager)(nil)
+	_ Queue    = (*pty.Queue)(nil)
+)
+
 // Deps is what Auto Start reaches. Tasks, Runs, Sessions and Pool are required; every func is
 // optional (nil = that subsystem has nothing to say).
 type Deps struct {
