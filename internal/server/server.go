@@ -797,7 +797,10 @@ func New(cfg Config) (http.Handler, error) {
 			},
 		}}
 	priority.Routes(mux, queue)
-	warm := &morningwarm.Service{Settings: store.Get, Patch: flowDeps.Patch}
+	warm := &morningwarm.Service{Settings: store.Get, Patch: flowDeps.Patch,
+		Credentials: func(ctx context.Context) (string, string) {
+			return usage.ReadKeychainOAuthToken(ctx), usage.ReadOrganizationUUID()
+		}}
 	morningwarm.Routes(mux, warm)
 
 	// The agent hooks sink: every Claude Code event, AgentState and the MCP backstops.

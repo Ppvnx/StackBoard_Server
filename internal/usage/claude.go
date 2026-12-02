@@ -55,6 +55,24 @@ func accessToken(text string) string {
 	return creds.ClaudeAiOauth.AccessToken
 }
 
+// ReadOrganizationUUID is readOrganizationUuid (lib/claude_oauth.ts): the local Claude Code login's
+// organization, from ~/.claude.json oauthAccount.organizationUuid. "" when unreadable or absent.
+func ReadOrganizationUUID() string {
+	b, err := os.ReadFile(filepath.Join(paths.Home(), ".claude.json"))
+	if err != nil {
+		return ""
+	}
+	var cfg struct {
+		OAuthAccount *struct {
+			OrganizationUUID string `json:"organizationUuid"`
+		} `json:"oauthAccount"`
+	}
+	if json.Unmarshal(b, &cfg) != nil || cfg.OAuthAccount == nil {
+		return ""
+	}
+	return cfg.OAuthAccount.OrganizationUUID
+}
+
 // ReadKeychainOAuthToken is readKeychainOAuthToken: the local Claude Code login's OAuth token — the
 // macOS login keychain, else ~/.claude/.credentials.json. "" when there is none.
 func ReadKeychainOAuthToken(ctx context.Context) string {

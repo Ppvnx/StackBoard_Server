@@ -163,3 +163,31 @@ func TestRouteShapeAndSeatUsage(t *testing.T) {
 		t.Fatal("an unread seat is ignorance")
 	}
 }
+
+// Morning Warm's routines carry the login's organization (readOrganizationUuid): read from
+// ~/.claude.json, "" when the file or the field is missing — never an error.
+func TestReadOrganizationUUID(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	if got := ReadOrganizationUUID(); got != "" {
+		t.Fatalf("no file: got %q", got)
+	}
+	write := func(s string) {
+		if err := os.WriteFile(filepath.Join(home, ".claude.json"), []byte(s), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(`{"oauthAccount":{"organizationUuid":"org-123","emailAddress":"x"}}`)
+	if got := ReadOrganizationUUID(); got != "org-123" {
+		t.Fatalf("got %q", got)
+	}
+	write(`{"numStartups":3}`)
+	if got := ReadOrganizationUUID(); got != "" {
+		t.Fatalf("no oauthAccount: got %q", got)
+	}
+	write(`not json`)
+	if got := ReadOrganizationUUID(); got != "" {
+		t.Fatalf("bad json: got %q", got)
+	}
+}
