@@ -172,12 +172,19 @@ func (h *Host) start(rec *record) (*runtime, error) {
 	go rt.readLoop(stdout)
 	go rt.settingsLoop()
 
+	base := h.d.APIBase
+	if base == "" {
+		base = os.Getenv("STACKBOARD_HOOK_URL")
+	}
+	if base == "" {
+		base = "http://127.0.0.1:8442"
+	}
 	s := h.settings()
 	rt.pushed = s.Doc()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	_, err = rt.call(ctx, "init", map[string]any{"id": rec.m.ID, "dir": rec.dir, "main": rec.m.Main,
-		"apiBase": h.d.APIBase, "dbPath": paths.DB(), "settings": json.RawMessage(settings.Stringify(s.Doc(), ""))})
+		"apiBase": base, "dbPath": paths.DB(), "settings": json.RawMessage(settings.Stringify(s.Doc(), ""))})
 	if err != nil {
 		if errors.Is(err, errGone) { // died before answering: what it printed is the reason
 			<-rt.done

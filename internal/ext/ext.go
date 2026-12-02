@@ -72,7 +72,8 @@ type Deps struct {
 	// BundledDir is where the bundled manifests sit on disk (<install dir>/extensions): only the wire
 	// `dir`; the manifests themselves are embedded.
 	BundledDir string
-	// APIBase is the host's own base URL, for host.api (loopback passes the token gate).
+	// APIBase is the host's own base URL, for host.api (loopback passes the token gate); "" =
+	// $STACKBOARD_HOOK_URL, else http://127.0.0.1:8442.
 	APIBase string
 	// Node runs the runner; "" = $STACKBOARD_NODE, else node on PATH.
 	Node string

@@ -170,6 +170,12 @@ func TestRunnerEndToEnd(t *testing.T) {
 	if got := route("POST", "hit"); got != `{"n":3}` {
 		t.Errorf("after the restart: %s", got)
 	}
+	// A host restart: unload everything, then the boot load brings an installed extension back.
+	h.Close()
+	h.Load(ctx)
+	if got := route("POST", "hit"); got != `{"n":4}` {
+		t.Errorf("after the boot load: %s", got)
+	}
 
 	if err := h.Remove(ctx, "rt"); err != nil {
 		t.Fatal(err)
