@@ -650,7 +650,12 @@ func New(cfg Config) (http.Handler, error) {
 		RunOneShot: func(ctx context.Context, agentID, system, user string) (string, error) {
 			return oneshot.Default().RunText(ctx, user, oneshot.Opts{AgentID: agentID, System: system})
 		},
-		GhLogins: func(context.Context) []string { return github.LoginsSync() },
+		PRMeta: func(ctx context.Context, url string) actionitems.PRMeta {
+			mine, title, author := github.PRMeta(ctx, url)
+			return actionitems.PRMeta{Mine: mine, Title: title, Author: author}
+		},
+		GhLogins:  func(context.Context) []string { return github.Logins() },
+		PrVerdict: github.PRVerdict,
 	}
 	// (items.Deps was just overwritten whole: every field set below must come after it.)
 
