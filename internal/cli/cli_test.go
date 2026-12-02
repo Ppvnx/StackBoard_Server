@@ -555,3 +555,46 @@ func TestDevVerbsMovedToClient(t *testing.T) {
 		t.Errorf("raw argv = %v", got)
 	}
 }
+
+// setup with every answer left blank walks to the end on defaults: identity from `gh`, the harness
+// step passing on the one working harness, Jira left off, and ONE settings write carrying it all.
+func TestSetupOnDefaults(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("a shell-script stand-in for gh")
+	}
+	bin := t.TempDir()
+	gh := "#!/bin/sh\necho '{\"login\":\"example-dev\",\"email\":\"dev@example.com\",\"name\":\"Example Dev\"}'\n"
+	if err := os.WriteFile(filepath.Join(bin, "gh"), []byte(gh), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin)
+	host := newFakeHost(t)
+	var out bytes.Buffer
+	c := newCLI([]string{"setup", "--url", host.URL}, strings.NewReader(strings.Repeat("\n", 20)), &out, &bytes.Buffer{}, func(string) string { return "" })
+	if code := c.run(); code != 0 {
+		t.Fatalf("setup exited %d:\n%s", code, out.String())
+	}
+	for _, want := range []string{
+		"0) Preset", "   1) Generic ✓ — no team defaults", "   Generic (unchanged)",
+		"Every launcher runs with permissions bypassed",
+		"   1) Claude CLI: ✓ 2.1.0", "   2) Codex CLI: ✗ not installed — install the Codex CLI", "   4) Pi CLI: ✗ not checked",
+		"Branch prefix dev: ", "  ✗ GitHub CLI: not logged in", "Fix: run gh auth login",
+		"  Email DEV@example.com: ", `Heads up: MCP "local tool" still point at another machine's paths`,
+		"  – Jira: not configured (optional)", "  – Slack: not configured (optional)", "  ✓ Git: git 2.50",
+		"Your first three minutes:",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("setup output lacks %q:\n%s", want, out.String())
+		}
+	}
+	var patches []string
+	for _, r := range host.requests() {
+		if strings.HasPrefix(r, "PATCH /api/v2/settings ") {
+			patches = append(patches, strings.TrimPrefix(r, "PATCH /api/v2/settings "))
+		}
+	}
+	want := `{"parent_dir":"/tmp","branch_prefix":"dev","jira":{"email":"DEV@example.com","enabled":false,"sync_interval_min":5,"host":"","api_token":"","project_key":""}}`
+	if len(patches) != 1 || patches[0] != want {
+		t.Errorf("settings writes = %v\nwant [%s]", patches, want)
+	}
+}

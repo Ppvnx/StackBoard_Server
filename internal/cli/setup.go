@@ -426,13 +426,15 @@ func (c *cli) cmdSetup() {
 		c.log("")
 	}
 	// Ctrl-C stops the wizard, never fast-forwards it on defaults.
-	sig := make(chan os.Signal, 1)
+	sig, done := make(chan os.Signal, 1), make(chan struct{})
 	signal.Notify(sig, os.Interrupt)
-	defer signal.Stop(sig)
+	defer func() { signal.Stop(sig); close(done) }()
 	go func() {
-		if _, ok := <-sig; ok {
+		select {
+		case <-sig:
 			c.log(c.dim("\n  setup cancelled."))
 			os.Exit(130)
+		case <-done:
 		}
 	}()
 

@@ -96,7 +96,16 @@ func newFakeHost(t *testing.T, off ...string) *fakeHost {
 	})
 	mux.HandleFunc("GET /api/v2/runs/{id}", j(200, run))
 	mux.HandleFunc("GET /api/v2/runs/{id}/question", j(200, question))
-	mux.HandleFunc("GET /api/v2/settings", j(200, `{"parent_dir":"/tmp","branch_prefix":"dev","terminal":{"prompt_cache_ttl_sec":300},"jira":{"email":"DEV@example.com"},"providers":[]}`))
+	mux.HandleFunc("GET /api/v2/settings", j(200, `{"parent_dir":"/tmp","branch_prefix":"dev","terminal":{"prompt_cache_ttl_sec":300},`+
+		`"jira":{"email":"DEV@example.com","enabled":false,"sync_interval_min":5},"slack":{"user_token":""},`+
+		`"providers":[{"id":"claude-api","type":"anthropic-api","env":{"ANTHROPIC_API_KEY":"","ANTHROPIC_BASE_URL":"https://api.example.invalid"}}],`+
+		`"mcp":{"servers":[{"label":"local tool","command":"/Users/someone/bin/tool"}]}}`))
+	mux.HandleFunc("PATCH /api/v2/settings", j(200, `{}`))
+	mux.HandleFunc("GET /api/v2/status", j(200, `{"items":[{"id":"git","ok":true,"detail":"git 2.50"},{"id":"claude","ok":true,"detail":"2.1.0"},`+
+		`{"id":"codex","ok":false,"detail":"not installed","hint":"install the Codex CLI"},{"id":"gh","ok":false,"detail":"not logged in"},`+
+		`{"id":"slack","ok":false,"detail":"no token"}]}`))
+	mux.HandleFunc("GET /api/v2/setup/presets", j(200, `{"items":[{"id":"generic","label":"Generic","description":"no team defaults","applied":true,"hints":{},"repos":[],"checks":[]},`+
+		`{"id":"team","label":"Team","description":"a team's gateway","applied":false,"hints":{"api_key_label":"Gateway key"},"repos":[],"checks":[]}]}`))
 	mux.HandleFunc("GET /api/v2/extensions", func(w http.ResponseWriter, r *http.Request) {
 		var rows []string
 		for _, id := range []string{"claude", "jira", "slack"} {
