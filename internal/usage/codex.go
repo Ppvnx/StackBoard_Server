@@ -5,18 +5,22 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
+	"github.com/Ppvnx/StackBoard_Server/internal/platform"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
@@ -721,13 +725,7 @@ func (s *Service) codexUsage(ctx context.Context, st settings.Settings, _ view) 
 		_ = jsonInto(c, &cs)
 	}
 	cost := s.costTracking(cs, time.Now())
-	authRaw, err := os.ReadFile(filepath.Join(codexHome(), "auth.json"))
-	var auth *settings.Obj
-	if err == nil {
-		if v, perr := settings.Parse(authRaw); perr == nil {
-			auth = rec(v)
-		}
-	}
+	auth := readCodexAuth()
 	if auth == nil || auth.Get("auth_mode") != "chatgpt" {
 		if cost == nil {
 			return nil
@@ -776,6 +774,11 @@ func (s *Service) codexUsage(ctx context.Context, st settings.Settings, _ view) 
 		cc.mu.Unlock()
 		label := codexLabel(idTok, access, accountID)
 		j, ferr := s.fetchCodex(ctx, access, accountID)
+		if errors.Is(ferr, errCodexExpired) && CodexRefresh(ctx) == nil {
+			if fresh, _ := get(rec(get(readCodexAuth(), "tokens")), "access_token").(string); fresh != "" && fresh != access {
+				j, ferr = s.fetchCodex(ctx, fresh, accountID)
+			}
+		}
 		switch {
 		case ferr == nil:
 			out = NormalizeCodex(label, j, cost)
@@ -829,17 +832,17 @@ func (s *Service) fetchCodex(ctx context.Context, access string, accountID *stri
 	if accountID != nil && *accountID != "" {
 		headers["ChatGPT-Account-Id"] = *accountID
 	}
-	last := "Codex usage endpoint unavailable"
+	last := errors.New("Codex usage endpoint unavailable")
 	for _, p := range []string{"/api/codex/usage", "/wham/usage"} {
 		res, done, err := s.get(ctx, CodexBaseURL+p, headers)
 		if err != nil {
-			last = err.Error()
+			last = err
 			continue
 		}
 		if res.StatusCode < 200 || res.StatusCode > 299 {
-			last = fmt.Sprintf("HTTP %d", res.StatusCode)
+			last = fmt.Errorf("HTTP %d", res.StatusCode)
 			if res.StatusCode == 401 {
-				last = "Codex ChatGPT token expired — run `codex login`"
+				last = errCodexExpired
 			}
 			done()
 			continue
@@ -847,12 +850,12 @@ func (s *Service) fetchCodex(ctx context.Context, access string, accountID *stri
 		b, err := io.ReadAll(res.Body)
 		done()
 		if err != nil {
-			last = err.Error()
+			last = err
 			continue
 		}
 		v, err := settings.Parse(b)
 		if err != nil {
-			last = err.Error()
+			last = err
 			continue
 		}
 		if o := rec(v); o != nil {
@@ -860,5 +863,65 @@ func (s *Service) fetchCodex(ctx context.Context, access string, accountID *stri
 		}
 		return settings.NewObj(), nil
 	}
-	return nil, fmt.Errorf("%s", last)
+	return nil, last
+}
+
+var errCodexExpired = errors.New("Codex ChatGPT token expired — run `codex login`")
+
+func readCodexAuth() *settings.Obj {
+	b, err := os.ReadFile(filepath.Join(codexHome(), "auth.json"))
+	if err != nil {
+		return nil
+	}
+	v, err := settings.Parse(b)
+	if err != nil {
+		return nil
+	}
+	return rec(v)
+}
+
+// CodexRefresh has Codex refresh its own ChatGPT login (a var for tests). The refresh token is
+// single-use, so the host never spends it itself — a second spender logs the CLI out. `codex
+// app-server`'s account/read {refreshToken:true} runs Codex's own refresh under its auth.json lock and
+// writes the new tokens back, where every running codex reloads them. Called only on a 401, so a dead
+// login costs one spawn per snapshot until `codex login`.
+var CodexRefresh = func(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	// The login shell: a host launched from the .app has launchd's PATH, without ~/.local/bin.
+	name, args := platform.LoginShellRun(runtime.GOOS, "codex app-server", map[string]string{"SHELL": os.Getenv("SHELL")})
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Dir = os.TempDir()
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		return err
+	}
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	defer func() { _ = in.Close(); _ = cmd.Wait() }() // stdin EOF ends the app-server
+	_, _ = io.WriteString(in, `{"id":0,"method":"initialize","params":{"clientInfo":{"name":"stackboard","title":"StackBoard","version":"1"}}}`+"\n"+
+		`{"method":"initialized"}`+"\n"+`{"id":1,"method":"account/read","params":{"refreshToken":true}}`+"\n")
+	sc := bufio.NewScanner(out)
+	sc.Buffer(nil, 1<<20)
+	for sc.Scan() {
+		var msg struct {
+			ID    *int `json:"id"`
+			Error *struct {
+				Message string `json:"message"`
+			} `json:"error"`
+		}
+		if json.Unmarshal(sc.Bytes(), &msg) != nil || msg.ID == nil || *msg.ID != 1 {
+			continue
+		}
+		if msg.Error != nil {
+			return errors.New(msg.Error.Message)
+		}
+		return nil
+	}
+	return errors.New("codex app-server exited without answering account/read")
 }

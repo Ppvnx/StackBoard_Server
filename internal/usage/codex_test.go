@@ -1,7 +1,11 @@
 package usage
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
@@ -79,5 +83,48 @@ func TestCodexCostTracking(t *testing.T) {
 	// "gpt-5.4-mini-2026" is no exact key: the FIRST key it extends wins (gpt-5.4), not the longest — as TS.
 	if m := today.Models[1]; m.Model != "gpt-5.4" || m.CostUSD != (600*5+400*0.5+100*22.5)/1e6 {
 		t.Fatalf("%+v", m)
+	}
+}
+
+// A 401 has Codex refresh its own login (never the host: the refresh token is single-use), then the
+// usage read retries once with the access token Codex wrote back.
+func TestCodexRefreshesOnExpiredToken(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("authorization") != "Bearer fresh" {
+			w.WriteHeader(401)
+			return
+		}
+		_, _ = w.Write([]byte(`{"plan_type":"plus","rate_limit":{"primary_window":{"used_percent":7,"limit_window_seconds":18000}}}`))
+	}))
+	defer srv.Close()
+	old := CodexBaseURL
+	CodexBaseURL = srv.URL
+	defer func() { CodexBaseURL = old }()
+	home := t.TempDir()
+	t.Setenv("CODEX_HOME", home)
+	auth := filepath.Join(home, "auth.json")
+	write := func(tok string) {
+		_ = os.WriteFile(auth, []byte(`{"auth_mode":"chatgpt","tokens":{"access_token":"`+tok+`","account_id":"acct"}}`), 0o600)
+	}
+	write("stale")
+	refreshes := 0
+	prev := CodexRefresh
+	CodexRefresh = func(context.Context) error { refreshes++; write("fresh"); return nil }
+	defer func() { CodexRefresh = prev }()
+	p := filepath.Join(home, "settings.json")
+	_ = os.WriteFile(p, []byte(`{}`), 0o600)
+	st, _ := settings.Open(p, settings.Options{})
+	s := &Service{}
+	c := s.codexUsage(context.Background(), st.Get(), view{})
+	if c == nil || !c.Available || refreshes != 1 || len(c.RateLimits) != 1 || c.RateLimits[0].Primary.UsedPercent != 7 {
+		t.Fatalf("refreshes=%d %+v", refreshes, c)
+	}
+	// A refresh that fails (a dead login) surfaces the 401's reason.
+	write("stale")
+	s = &Service{}
+	CodexRefresh = func(context.Context) error { refreshes++; return errors.New("refresh token revoked") }
+	c = s.codexUsage(context.Background(), st.Get(), view{})
+	if c == nil || c.Available || c.Reason == nil || *c.Reason != errCodexExpired.Error() || refreshes != 2 {
+		t.Fatalf("refreshes=%d %+v", refreshes, c)
 	}
 }
