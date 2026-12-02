@@ -16,6 +16,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 	"unicode/utf16"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/agents"
@@ -449,8 +450,8 @@ func clipTail(s string, max int) string {
 }
 
 // buildTaskContext renders one child's stage-1 user turn from the per-task template; each placeholder
-// is a self-contained section or "". The transcript is the agent's on-disk conversation tail.
-// ponytail: no live-PTY-buffer fallback when the worktree has no transcript on disk.
+// is a self-contained section or "". The transcript is the agent's on-disk conversation tail, else its
+// live terminal.
 func (o *Orchestrator) buildTaskContext(t *tasks.Task, status, template, slack string) string {
 	var repoNames []string
 	for _, w := range t.Workspaces {
@@ -491,9 +492,17 @@ func (o *Orchestrator) buildTaskContext(t *tasks.Task, status, template, slack s
 	if slack != "" {
 		sec["slack"] = "Slack discussion:\n" + clipHead(slack, 6000)
 	}
+	disk := ""
 	if ws := primaryWS(t); ws != nil && ws.WorktreePath != nil && *ws.WorktreePath != "" {
-		if disk := diskTranscriptTail(*ws.WorktreePath, 6000); disk != "" {
-			sec["transcript"] = "Agent session transcript (tail):\n" + disk
+		disk = diskTranscriptTail(*ws.WorktreePath, 6000)
+	}
+	if disk != "" {
+		sec["transcript"] = "Agent session transcript (tail):\n" + disk
+	} else if o.d.RunText != nil && o.d.Runs != nil {
+		if run, err := o.d.Runs.Latest(t.ID); err == nil && run != nil {
+			if text := strings.TrimRightFunc(o.d.RunText(run.ID), unicode.IsSpace); text != "" {
+				sec["transcript"] = "Agent session transcript (tail):\n" + clipTail(text, 4000)
+			}
 		}
 	}
 	out := ctxSection.ReplaceAllStringFunc(template, func(m string) string { return sec[m[1:len(m)-1]] })

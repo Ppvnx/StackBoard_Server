@@ -67,6 +67,9 @@ type Deps struct {
 	// SlackThreads: per child jira_key, its linked Slack thread's web permalink and the linked
 	// conversation's context (slack_activity slackLinksByJiraKey / buildItemContext).
 	SlackThreads func(ctx context.Context, children []*tasks.Task) (links, convo map[string]string)
+	// RunText is a run's live terminal rendered to text ("" when it holds nothing): the IRE summary's
+	// fallback when a worktree has no transcript on disk.
+	RunText func(runID int64) string
 	// PostJiraComment posts markdown on an issue as ADF (lib/jira); false = Jira not configured.
 	PostJiraComment func(ctx context.Context, key, markdown string) (bool, error)
 }
