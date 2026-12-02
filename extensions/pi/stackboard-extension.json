@@ -1,0 +1,21 @@
+{
+  "id": "pi",
+  "name": "Pi",
+  "version": "1.0.0",
+  "description": "The Pi coding agent (pi.dev) harness: sessions run as an interactive `pi` in a PTY with one StackBoard extension loaded (`-e`) that reports its lifecycle to the board, enforces the outbound guard and registers the StackBoard, task and MemEcho MCP servers for that session only; the task's skills load with --skill and Langfuse traces are read from its session file. Install pi (pi.dev) and sign it in with `pi auth login <provider>` first. Off: launchers on a pi provider stop being offered for interactive sessions and a session started on one moves to the next enabled harness, carrying its conversation. Providers and launchers stay configured.",
+  "category": "harness",
+  "default_enabled": false,
+  "pages": [],
+  "settings": [],
+  "owns": {
+    "settings_sections": [],
+    "mcp_tools": [],
+    "jobs": [],
+    "checks": [
+      "pi"
+    ],
+    "harnesses": [
+      "pi"
+    ]
+  }
+}

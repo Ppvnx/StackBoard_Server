@@ -1,0 +1,33 @@
+{
+  "id": "claude-platform",
+  "name": "Claude Platform",
+  "version": "1.0.0",
+  "description": "What your Claude Platform (platform.claude.com) organization spent this month, in the sidebar's usage rail and as a Status probe — read from Anthropic's Usage and Cost Analytics API with an Admin API key. It is spend before credits, not the credit left: no Anthropic API reports the balance, only the Console's Billing page. Enter a max and it draws as a bar of what is left. The figure trails by up to a day (Anthropic's data lands within 4–24 hours). Off: the spend leaves the sidebar and the probe stops.",
+  "category": "models",
+  "default_enabled": false,
+  "pages": [],
+  "settings": [
+    {
+      "path": "admin_key",
+      "label": "Admin API key",
+      "type": "secret",
+      "help": "An Admin API key (sk-ant-admin…) or an organization-scoped key — platform.claude.com → Settings. A workspace key is refused, and an individual account has to set up an organization (Settings → Organization) first."
+    },
+    {
+      "path": "max_usd",
+      "label": "Max this month (USD)",
+      "type": "number",
+      "default": 0,
+      "help": "What a full month is to you, e.g. the credit you bought. The sidebar's Claude Platform bar fills as the month's spend climbs toward it and shows what is left. 0 shows the spend alone."
+    }
+  ],
+  "owns": {
+    "settings_sections": [],
+    "mcp_tools": [],
+    "jobs": [],
+    "checks": [
+      "claude-platform"
+    ],
+    "api": []
+  }
+}

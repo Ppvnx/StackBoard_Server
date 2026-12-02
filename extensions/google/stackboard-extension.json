@@ -1,0 +1,46 @@
+{
+  "id": "google",
+  "name": "Google",
+  "version": "1.0.0",
+  "description": "Everything on the user's own Google OAuth client, signed in once on Settings → Google: the Email feed (threads pulled every minute, action items proposed from them, replies queued for approval, the email_post tool for agents), the names of the Google docs a task touched, and the credentials the Google Docs MCP server launches with. Off: the fetch and queue-sweep jobs stop, the Email page and its Settings sections go, email_post leaves the toolbox, and StackBoard stops guarding Gmail — agents can send mail from a shell with no approval.",
+  "category": "mail",
+  "pages": [
+    {
+      "id": "emails",
+      "label": "Email",
+      "icon": "mail",
+      "route": "/emails"
+    }
+  ],
+  "owns": {
+    "settings_sections": [
+      "google",
+      "gmail"
+    ],
+    "mcp_tools": [
+      "email_post"
+    ],
+    "jobs": [
+      "builtin:gmail-fetch",
+      "builtin:gmail-queue-sweep"
+    ],
+    "checks": [],
+    "agents": [
+      "email_reply",
+      "gmail_actions"
+    ],
+    "flows": [
+      "gmail_actions"
+    ],
+    "flow_events": [
+      "gmail.thread_seen"
+    ],
+    "api": [
+      "/api/v2/gmail",
+      "/api/v2/google/mcp-auth"
+    ],
+    "guards": [
+      "gmail"
+    ]
+  }
+}

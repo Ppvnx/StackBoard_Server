@@ -1,0 +1,51 @@
+{
+  "id": "jira",
+  "name": "Jira",
+  "version": "1.0.0",
+  "description": "The two-way Jira mirror: tickets become board cards, column moves transition the issue, and every agent-authored change — a comment, a title, a description, an epic, a whole new ticket — is queued for approval through the jira_propose tool. Off: the sync job stops, the Jira Settings section goes, jira_propose leaves the toolbox, the `jira` probe stops, the People tab goes (it is read off the Jira mirror), and StackBoard stops guarding Jira — agents can write to it from a shell with no approval. Board keys (SB-n) keep working either way.",
+  "category": "issues",
+  "pages": [
+    {
+      "id": "people",
+      "label": "People",
+      "icon": "users",
+      "route": "/people"
+    }
+  ],
+  "owns": {
+    "settings_sections": [
+      "jira"
+    ],
+    "mcp_tools": [
+      "jira_propose"
+    ],
+    "jobs": [
+      "builtin:jira-sync",
+      "builtin:jira-update-queue-sweep",
+      "builtin:people-summary"
+    ],
+    "checks": [
+      "jira"
+    ],
+    "agents": [
+      "jira_update",
+      "people_summary"
+    ],
+    "flows": [
+      "people_summary"
+    ],
+    "flow_events": [
+      "people.activity_changed"
+    ],
+    "api": [
+      "/api/v2/jira",
+      "/api/v2/jira-updates",
+      "/api/v2/tasks/*/jira-updates",
+      "/api/v2/tasks/*/jira-comments",
+      "/api/v2/people"
+    ],
+    "guards": [
+      "jira"
+    ]
+  }
+}

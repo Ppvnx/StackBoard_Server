@@ -1,0 +1,23 @@
+{
+  "id": "codex",
+  "name": "Codex",
+  "version": "1.0.0",
+  "description": "The OpenAI Codex harness: sessions run as an interactive `codex` in a PTY under a generated profile (`codex -p stackboard`) that carries the board's hooks, the StackBoard and task MCP servers and the task's skills; Langfuse traces are read from its rollouts. Off: launchers on a codex provider are switched off — no picker offers them and a session started on one moves to the next enabled harness, carrying its conversation — its usage and cost stop being read, and its Settings → Harness tab goes away. Providers and launchers stay configured.",
+  "category": "harness",
+  "default_enabled": false,
+  "pages": [],
+  "settings": [],
+  "owns": {
+    "settings_sections": [
+      "codex"
+    ],
+    "mcp_tools": [],
+    "jobs": [],
+    "checks": [
+      "codex"
+    ],
+    "harnesses": [
+      "codex"
+    ]
+  }
+}
