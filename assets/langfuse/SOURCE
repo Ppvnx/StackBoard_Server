@@ -1,0 +1,17 @@
+Vendored from https://github.com/langfuse/Claude-Observability-Plugin
+version 1.2.2, commit b1619f9 (2026-10-26). MIT, see LICENSE.
+Update: copy hooks/langfuse_hook.py from a newer release over this one.
+Wired in by internal/langfuse (HookGroup) — every Claude session --settings file.
+
+LOCAL PATCH (marked "StackBoard patch" in langfuse_hook.py — re-apply on update):
+the Langfuse session id is the Claude session's /rename title (`session_title` in
+the hook payload, else the newest `custom-title` row in the transcript) plus `-<first 8 of the UUID>`
+(so a /clear is a new Langfuse session) when it has one, else the session UUID, so Langfuse's
+Sessions page reads like the board. Transcript matching still uses the UUID.
+And build_generation_output puts each tool call's input in `function.arguments`;
+upstream sends the name only, so every tool call rendered with INPUT `{}`.
+And images: shrink_image fits each one in 1568px as JPEG (adds the `pillow` dep; the
+python3 fallback without it keeps originals), and the upload runs in a detached
+`--upload-media` child (spool_media_uploads / spawn_media_uploader / upload_spooled_media)
+— the SDK's atexit flush joined its media queue with no timeout, so one slow PUT held a
+Stop hook for minutes.
