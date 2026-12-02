@@ -5,7 +5,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"unicode/utf16"
 )
 
 // jsSpace is JS's String.prototype.trim whitespace set (WhiteSpace + LineTerminator).
@@ -93,9 +92,6 @@ func sliceUTF16(s string, n int) string {
 	}
 	return s
 }
-
-// utf16Len is JS s.length.
-func utf16Len(s string) int { return len(utf16.Encode([]rune(s))) }
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
 
