@@ -626,6 +626,10 @@ async function attachOrBoot() {
     // dev server's log — the one the developer reads to see what the host is
     // doing — within a single run.
     STACKBOARD_LOGS: path.join(DIR, "logs"),
+    // The hook scripts the host materialises on boot. A suite started from inside
+    // a StackBoard session inherits that session's STACKBOARD_HOOKS_DIR — the LIVE
+    // board's hooks dir — and the test host wrote into it.
+    STACKBOARD_HOOKS_DIR: path.join(DIR, "hooks"),
   };
   if (TARGET === "ts") {
     // The dev supervisor's RSS watchdog would recycle next-server mid-suite.
