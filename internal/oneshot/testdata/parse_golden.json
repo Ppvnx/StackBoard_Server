@@ -1,0 +1,370 @@
+[
+ {
+  "outputs": [],
+  "raw": "  free text answer \n",
+  "want": {
+   "ok": true,
+   "outputs": {
+    "text": "free text answer"
+   }
+  }
+ },
+ {
+  "outputs": [
+   {
+    "key": "column",
+    "type": "enum",
+    "enum": [
+     "awaiting_feedback",
+     "in_review",
+     "in_testing",
+     "awaiting_user_action",
+     "pending_done"
+    ]
+   },
+   {
+    "key": "reason",
+    "type": "string",
+    "maxLen": 10,
+    "default": "judge: no reason"
+   },
+   {
+    "key": "manager_can_resolve",
+    "type": "boolean",
+    "optional": true
+   }
+  ],
+  "raw": "{\"column\":\"in_review\",\"reason\":\"opened PR #12 and waiting\"}",
+  "want": {
+   "ok": true,
+   "outputs": {
+    "column": "in_review",
+    "reason": "opened PR "
+   }
+  }
+ },
+ {
+  "outputs": [
+   {
+    "key": "column",
+    "type": "enum",
+    "enum": [
+     "awaiting_feedback",
+     "in_review",
+     "in_testing",
+     "awaiting_user_action",
+     "pending_done"
+    ]
+   },
+   {
+    "key": "reason",
+    "type": "string",
+    "maxLen": 10,
+    "default": "judge: no reason"
+   },
+   {
+    "key": "manager_can_resolve",
+    "type": "boolean",
+    "optional": true
+   }
+  ],
+  "raw": "```json\n{\"column\":\"pending_done\",\"reason\":\"\",\"manager_can_resolve\":true}\n```",
+  "want": {
+   "ok": true,
+   "outputs": {
+    "column": "pending_done",
+    "reason": "judge: no reason",
+    "manager_can_resolve": "true"
+   }
+  }
+ },
+ {
+  "outputs": [
+   {
+    "key": "column",
+    "type": "enum",
+    "enum": [
+     "awaiting_feedback",
+     "in_review",
+     "in_testing",
+     "awaiting_user_action",
+     "pending_done"
+    ]
+   },
+   {
+    "key": "reason",
+    "type": "string",
+    "maxLen": 10,
+    "default": "judge: no reason"
+   },
+   {
+    "key": "manager_can_resolve",
+    "type": "boolean",
+    "optional": true
+   }
+  ],
+  "raw": "<think>hmm let me see</think>\n{\"column\":\"in_review\",\"reason\":\"x\",\"manager_can_resolve\":\"yes\"}",
+  "want": {
+   "ok": true,
+   "outputs": {
+    "column": "in_review",
+    "reason": "x",
+    "manager_can_resolve": "false"
+   }
+  }
+ },
+ {
+  "outputs": [
+   {
+    "key": "column",
+    "type": "enum",
+    "enum": [
+     "awaiting_feedback",
+     "in_review",
+     "in_testing",
+     "awaiting_user_action",
+     "pending_done"
+    ]
+   },
+   {
+    "key": "reason",
+    "type": "string",
+    "maxLen": 10,
+    "default": "judge: no reason"
+   },
+   {
+    "key": "manager_can_resolve",
+    "type": "boolean",
+    "optional": true
+   }
+  ],
+  "raw": "{\"column\":\"in_progress\",\"reason\":\"x\"}",
+  "want": {
+   "ok": false,
+   "reason": "output column not allowed: in_progress"
+  }
+ },
+ {
+  "outputs": [
+   {
+    "key": "column",
+    "type": "enum",
+    "enum": [
+     "awaiting_feedback",
+     "in_review",
+     "in_testing",
+     "awaiting_user_action",
+     "pending_done"
+    ]
+   },
+   {
+    "key": "reason",
+    "type": "string",
+    "maxLen": 10,
+    "default": "judge: no reason"
+   },
+   {
+    "key": "manager_can_resolve",
+    "type": "boolean",
+    "optional": true
+   }
+  ],
+  "raw": "{\"reason\":\"x\"}",
+  "want": {
+   "ok": false,
+   "reason": "output missing column"
+  }
+ },
+ {
+  "outputs": [
+   {
+    "key": "column",
+    "type": "enum",
+    "enum": [
+     "awaiting_feedback",
+     "in_review",
+     "in_testing",
+     "awaiting_user_action",
+     "pending_done"
+    ]
+   },
+   {
+    "key": "reason",
+    "type": "string",
+    "maxLen": 10,
+    "default": "judge: no reason"
+   },
+   {
+    "key": "manager_can_resolve",
+    "type": "boolean",
+    "optional": true
+   }
+  ],
+  "raw": "not json at all",
+  "want": {
+   "ok": false,
+   "reason": "unparseable output JSON: not json at all"
+  }
+ },
+ {
+  "outputs": [
+   {
+    "key": "column",
+    "type": "enum",
+    "enum": [
+     "awaiting_feedback",
+     "in_review",
+     "in_testing",
+     "awaiting_user_action",
+     "pending_done"
+    ]
+   },
+   {
+    "key": "reason",
+    "type": "string",
+    "maxLen": 10,
+    "default": "judge: no reason"
+   },
+   {
+    "key": "manager_can_resolve",
+    "type": "boolean",
+    "optional": true
+   }
+  ],
+  "raw": "{\"column\":\"in_review\"}",
+  "want": {
+   "ok": true,
+   "outputs": {
+    "column": "in_review",
+    "reason": "judge: no reason"
+   }
+  }
+ },
+ {
+  "outputs": [
+   {
+    "key": "title",
+    "optional": true
+   },
+   {
+    "key": "n",
+    "type": "string"
+   }
+  ],
+  "raw": "{\"n\": 1.5}",
+  "want": {
+   "ok": true,
+   "outputs": {
+    "n": "1.5"
+   }
+  }
+ },
+ {
+  "outputs": [
+   {
+    "key": "title",
+    "optional": true
+   },
+   {
+    "key": "n",
+    "type": "string"
+   }
+  ],
+  "raw": "{\"title\": null, \"n\": [1,\"a\",null]}",
+  "want": {
+   "ok": true,
+   "outputs": {
+    "n": "1,a,"
+   }
+  }
+ },
+ {
+  "outputs": [
+   {
+    "key": "title",
+    "optional": true
+   },
+   {
+    "key": "n",
+    "type": "string"
+   }
+  ],
+  "raw": "{\"n\": {\"a\":1}}",
+  "want": {
+   "ok": true,
+   "outputs": {
+    "n": "[object Object]"
+   }
+  }
+ },
+ {
+  "outputs": [
+   {
+    "key": "title",
+    "optional": true
+   },
+   {
+    "key": "n",
+    "type": "string"
+   }
+  ],
+  "raw": "{\"n\": true}",
+  "want": {
+   "ok": true,
+   "outputs": {
+    "n": "true"
+   }
+  }
+ },
+ {
+  "outputs": [
+   {
+    "key": "title",
+    "optional": true
+   },
+   {
+    "key": "n",
+    "type": "string"
+   }
+  ],
+  "raw": "{\"title\":\"t\"}",
+  "want": {
+   "ok": false,
+   "reason": "output missing n"
+  }
+ },
+ {
+  "outputs": [
+   {
+    "key": "column",
+    "type": "enum",
+    "enum": [
+     "awaiting_feedback",
+     "in_review",
+     "in_testing",
+     "awaiting_user_action",
+     "pending_done"
+    ]
+   },
+   {
+    "key": "reason",
+    "type": "string",
+    "maxLen": 10,
+    "default": "judge: no reason"
+   },
+   {
+    "key": "manager_can_resolve",
+    "type": "boolean",
+    "optional": true
+   }
+  ],
+  "raw": "```\n{\"column\":\"in_testing\",\"reason\":\"😀😀😀😀😀😀\"}\n```",
+  "want": {
+   "ok": true,
+   "outputs": {
+    "column": "in_testing",
+    "reason": "😀😀😀😀😀"
+   }
+  }
+ }
+]

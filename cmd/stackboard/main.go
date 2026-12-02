@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"io"
@@ -15,6 +16,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/daemon"
 	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
 	"github.com/Ppvnx/StackBoard_Server/internal/httpsproxy"
+	"github.com/Ppvnx/StackBoard_Server/internal/mcp"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/server"
 	"github.com/Ppvnx/StackBoard_Server/internal/supervisor"
@@ -40,8 +42,10 @@ func main() {
 		os.Exit(daemon.RunServer())
 	case "hook":
 		os.Exit(hooks.RunCLI(os.Args[1:], hookStdin(), os.Stdout, os.Stderr, os.Getenv, prActions))
+	case "mcp":
+		os.Exit(runMCP(os.Args[1:]))
 	default:
-		fmt.Fprintf(os.Stderr, "stackboard: unknown command %q\nusage: stackboard serve [--addr :8442] [--upstream URL] [--dev] | stackboard https-proxy | stackboard pty-daemon | stackboard hook post <url template>\n", cmd)
+		fmt.Fprintf(os.Stderr, "stackboard: unknown command %q\nusage: stackboard serve [--addr :8442] [--upstream URL] [--dev] | stackboard https-proxy | stackboard pty-daemon | stackboard hook post <url template> | stackboard mcp agent-state\n", cmd)
 		os.Exit(2)
 	}
 }
@@ -80,6 +84,20 @@ func hookStdin() io.Reader {
 		return nil
 	}
 	return os.Stdin
+}
+
+// runMCP is `stackboard mcp agent-state`: the per-session stdio MCP server a spawned agent's
+// --mcp-config names. stdout carries JSON-RPC only; logs go to stderr. stdin EOF is a clean exit 0.
+func runMCP(args []string) int {
+	if len(args) != 1 || args[0] != "agent-state" {
+		fmt.Fprintln(os.Stderr, "usage: stackboard mcp agent-state")
+		return 2
+	}
+	if err := mcp.Run(context.Background(), mcp.ConfigFromEnv()); err != nil {
+		fmt.Fprintf(os.Stderr, "stackboard mcp: %v\n", err)
+		return 1
+	}
+	return 0
 }
 
 func envOr(k, def string) string {

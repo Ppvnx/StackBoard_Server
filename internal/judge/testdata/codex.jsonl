@@ -1,0 +1,6 @@
+{"type":"session_meta","payload":{"id":"u","cwd":"/w"}}
+{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<environment_context>cwd</environment_context>"}]}}
+{"type":"event_msg","payload":{"type":"user_message","message":"do the thing"}}
+{"type":"event_msg","payload":{"type":"agent_message","message":"working"}}
+{"type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"done"},{"type":"reasoning","text":"hidden"}]}}
+{"type":"response_item","payload":{"type":"function_call","name":"shell"}}

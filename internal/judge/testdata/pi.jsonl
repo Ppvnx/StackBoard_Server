@@ -1,0 +1,8 @@
+{"type":"session","version":3,"cwd":"/w"}
+{"type":"message","id":"a","parentId":null,"message":{"role":"user","content":"root q"}}
+{"type":"message","id":"b","parentId":"a","message":{"role":"assistant","content":[{"type":"text","text":"ans1"}]}}
+{"type":"message","id":"c","parentId":"b","message":{"role":"user","content":[{"type":"text","text":"branch one"}]}}
+{"type":"message","id":"d","parentId":"c","message":{"role":"assistant","content":[{"type":"text","text":"b1 answer"}]}}
+{"type":"message","id":"e","parentId":"b","message":{"role":"user","content":"  branch two  "}}
+{"type":"message","id":"f","parentId":"e","message":{"role":"assistant","content":[{"type":"text","text":"b2 answer"},{"type":"toolCall","name":"x"}]}}
+{"type":"model_change","id":"g","parentId":"f"}
