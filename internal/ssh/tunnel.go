@@ -116,3 +116,11 @@ func reapRemoteForwards(host string) {
 	_ = exec.Command("ssh", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=10",
 		host, `pkill -f "^sshd(-session)?: $(id -un) *\$"`).Run()
 }
+
+// KilledByStop classifies a remote session's exit: a deliberate Stop SIGTERMs the local `ssh -tt`,
+// which exits 255 ("Killed by signal 15") rather than 128+15 — so without this the run records
+// failed/exit:255 and reads as a crash. 255 is also ssh's generic connection failure, so it means
+// "killed" only when a Stop was asked for.
+func KilledByStop(remote, stopping bool, exitCode int) bool {
+	return remote && stopping && exitCode == 255
+}
