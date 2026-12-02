@@ -1,0 +1,422 @@
+[
+  {
+    "schema": "page",
+    "query": "",
+    "data": {
+      "limit": 100
+    }
+  },
+  {
+    "schema": "page",
+    "query": "limit=abc",
+    "issues": [
+      {
+        "expected": "number",
+        "code": "invalid_type",
+        "received": "NaN",
+        "path": [
+          "limit"
+        ],
+        "message": "Invalid input: expected number, received NaN"
+      }
+    ]
+  },
+  {
+    "schema": "page",
+    "query": "limit=0",
+    "issues": [
+      {
+        "origin": "number",
+        "code": "too_small",
+        "minimum": 1,
+        "inclusive": true,
+        "path": [
+          "limit"
+        ],
+        "message": "Too small: expected number to be >=1"
+      }
+    ]
+  },
+  {
+    "schema": "page",
+    "query": "limit=501",
+    "issues": [
+      {
+        "origin": "number",
+        "code": "too_big",
+        "maximum": 500,
+        "inclusive": true,
+        "path": [
+          "limit"
+        ],
+        "message": "Too big: expected number to be <=500"
+      }
+    ]
+  },
+  {
+    "schema": "page",
+    "query": "limit=1.5",
+    "issues": [
+      {
+        "expected": "int",
+        "format": "safeint",
+        "code": "invalid_type",
+        "path": [
+          "limit"
+        ],
+        "message": "Invalid input: expected int, received number"
+      }
+    ]
+  },
+  {
+    "schema": "page",
+    "query": "limit=501.5",
+    "issues": [
+      {
+        "expected": "int",
+        "format": "safeint",
+        "code": "invalid_type",
+        "path": [
+          "limit"
+        ],
+        "message": "Invalid input: expected int, received number"
+      }
+    ]
+  },
+  {
+    "schema": "page",
+    "query": "limit=",
+    "issues": [
+      {
+        "origin": "number",
+        "code": "too_small",
+        "minimum": 1,
+        "inclusive": true,
+        "path": [
+          "limit"
+        ],
+        "message": "Too small: expected number to be >=1"
+      }
+    ]
+  },
+  {
+    "schema": "page",
+    "query": "limit=%20",
+    "issues": [
+      {
+        "origin": "number",
+        "code": "too_small",
+        "minimum": 1,
+        "inclusive": true,
+        "path": [
+          "limit"
+        ],
+        "message": "Too small: expected number to be >=1"
+      }
+    ]
+  },
+  {
+    "schema": "page",
+    "query": "limit=10&cursor=x",
+    "data": {
+      "limit": 10,
+      "cursor": "x"
+    }
+  },
+  {
+    "schema": "page",
+    "query": "limit=7&limit=9",
+    "data": {
+      "limit": 9
+    }
+  },
+  {
+    "schema": "page",
+    "query": "limit=1e2",
+    "data": {
+      "limit": 100
+    }
+  },
+  {
+    "schema": "page",
+    "query": "limit=0x10",
+    "data": {
+      "limit": 16
+    }
+  },
+  {
+    "schema": "page",
+    "query": "limit=0b11",
+    "data": {
+      "limit": 3
+    }
+  },
+  {
+    "schema": "page",
+    "query": "limit=-3",
+    "issues": [
+      {
+        "origin": "number",
+        "code": "too_small",
+        "minimum": 1,
+        "inclusive": true,
+        "path": [
+          "limit"
+        ],
+        "message": "Too small: expected number to be >=1"
+      }
+    ]
+  },
+  {
+    "schema": "page",
+    "query": "limit=Infinity",
+    "issues": [
+      {
+        "expected": "number",
+        "code": "invalid_type",
+        "received": "Infinity",
+        "path": [
+          "limit"
+        ],
+        "message": "Invalid input: expected number, received number"
+      }
+    ]
+  },
+  {
+    "schema": "page",
+    "query": "limit=-Infinity",
+    "issues": [
+      {
+        "expected": "number",
+        "code": "invalid_type",
+        "received": "Infinity",
+        "path": [
+          "limit"
+        ],
+        "message": "Invalid input: expected number, received number"
+      }
+    ]
+  },
+  {
+    "schema": "page",
+    "query": "limit=1e400",
+    "issues": [
+      {
+        "expected": "number",
+        "code": "invalid_type",
+        "received": "Infinity",
+        "path": [
+          "limit"
+        ],
+        "message": "Invalid input: expected number, received number"
+      }
+    ]
+  },
+  {
+    "schema": "page",
+    "query": "limit=9007199254740992",
+    "issues": [
+      {
+        "code": "too_big",
+        "maximum": 9007199254740991,
+        "note": "Integers must be within the safe integer range.",
+        "origin": "int",
+        "inclusive": true,
+        "path": [
+          "limit"
+        ],
+        "message": "Too big: expected int to be <=9007199254740991"
+      },
+      {
+        "origin": "number",
+        "code": "too_big",
+        "maximum": 500,
+        "inclusive": true,
+        "path": [
+          "limit"
+        ],
+        "message": "Too big: expected number to be <=500"
+      }
+    ]
+  },
+  {
+    "schema": "page",
+    "query": "limit=-9007199254740993",
+    "issues": [
+      {
+        "code": "too_small",
+        "minimum": -9007199254740991,
+        "note": "Integers must be within the safe integer range.",
+        "origin": "int",
+        "inclusive": true,
+        "path": [
+          "limit"
+        ],
+        "message": "Too small: expected int to be >=-9007199254740991"
+      },
+      {
+        "origin": "number",
+        "code": "too_small",
+        "minimum": 1,
+        "inclusive": true,
+        "path": [
+          "limit"
+        ],
+        "message": "Too small: expected number to be >=1"
+      }
+    ]
+  },
+  {
+    "schema": "page",
+    "query": "limit=1_0",
+    "issues": [
+      {
+        "expected": "number",
+        "code": "invalid_type",
+        "received": "NaN",
+        "path": [
+          "limit"
+        ],
+        "message": "Invalid input: expected number, received NaN"
+      }
+    ]
+  },
+  {
+    "schema": "page",
+    "query": "limit=%2B5",
+    "data": {
+      "limit": 5
+    }
+  },
+  {
+    "schema": "page",
+    "query": "limit=.5e1",
+    "data": {
+      "limit": 5
+    }
+  },
+  {
+    "schema": "page",
+    "query": "cursor=",
+    "data": {
+      "limit": 100,
+      "cursor": ""
+    }
+  },
+  {
+    "schema": "page",
+    "query": "limit=abc&cursor=1",
+    "issues": [
+      {
+        "expected": "number",
+        "code": "invalid_type",
+        "received": "NaN",
+        "path": [
+          "limit"
+        ],
+        "message": "Invalid input: expected number, received NaN"
+      }
+    ]
+  },
+  {
+    "schema": "filter",
+    "query": "task_id=0",
+    "issues": [
+      {
+        "origin": "number",
+        "code": "too_small",
+        "minimum": 0,
+        "inclusive": false,
+        "path": [
+          "task_id"
+        ],
+        "message": "Too small: expected number to be >0"
+      }
+    ]
+  },
+  {
+    "schema": "filter",
+    "query": "task_id=-1",
+    "issues": [
+      {
+        "origin": "number",
+        "code": "too_small",
+        "minimum": 0,
+        "inclusive": false,
+        "path": [
+          "task_id"
+        ],
+        "message": "Too small: expected number to be >0"
+      }
+    ]
+  },
+  {
+    "schema": "filter",
+    "query": "role=",
+    "issues": [
+      {
+        "origin": "string",
+        "code": "too_small",
+        "minimum": 1,
+        "inclusive": true,
+        "path": [
+          "role"
+        ],
+        "message": "Too small: expected string to have >=1 characters"
+      }
+    ]
+  },
+  {
+    "schema": "filter",
+    "query": "task_id=2.5&role=",
+    "issues": [
+      {
+        "expected": "int",
+        "format": "safeint",
+        "code": "invalid_type",
+        "path": [
+          "task_id"
+        ],
+        "message": "Invalid input: expected int, received number"
+      },
+      {
+        "origin": "string",
+        "code": "too_small",
+        "minimum": 1,
+        "inclusive": true,
+        "path": [
+          "role"
+        ],
+        "message": "Too small: expected string to have >=1 characters"
+      }
+    ]
+  },
+  {
+    "schema": "filter",
+    "query": "task_id=abc",
+    "issues": [
+      {
+        "expected": "number",
+        "code": "invalid_type",
+        "received": "NaN",
+        "path": [
+          "task_id"
+        ],
+        "message": "Invalid input: expected number, received NaN"
+      }
+    ]
+  },
+  {
+    "schema": "filter",
+    "query": "task_id=1&role=x",
+    "data": {
+      "task_id": 1,
+      "role": "x"
+    }
+  },
+  {
+    "schema": "filter",
+    "query": "",
+    "data": {}
+  }
+]
