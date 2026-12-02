@@ -1,3 +1,5 @@
+//go:build !windows
+
 // Package conformance is the host's black-box suite harness: it boots the `stackboard` binary on
 // isolated state and drives it over HTTP, WebSocket and the CLI, exactly as a client would.
 //
@@ -16,7 +18,8 @@
 // Tests in a package run one at a time against ONE host, so a test that flips host-global state
 // (a bundled extension's switch, the settings) puts it back before it returns.
 // Host-booting packages carry `//go:build conformance`; run them with conformance/run.sh (or
-// `go test -tags conformance ./conformance/...`), which `stackboard gate` does.
+// `go test -tags conformance ./conformance/...`), which `stackboard gate` does. POSIX only (process
+// groups, /bin/sh fixtures, the daemon's unix socket), so the harness builds nowhere else.
 package conformance
 
 import (

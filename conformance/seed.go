@@ -1,3 +1,5 @@
+//go:build !windows
+
 package conformance
 
 // Deterministic fixtures on the isolated host. Writes go through /api/v2 wherever a v2 write exists;

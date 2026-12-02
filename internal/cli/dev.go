@@ -116,10 +116,12 @@ func (c *cli) cmdDev(name string, args []string) {
 		steps = [][]string{{"go", "vet", "./..."}}
 	case "gate":
 		if len(args) > 0 && args[0] == "serve" {
-			c.fail("`gate serve` is not ported — an isolated live host is `stackboard dev testhost` (internal/testhost), not yet built")
+			c.fail("`gate serve` is not ported — an isolated, seeded host is `go run ./conformance/cmd/testhost`")
 		}
-		// vet (both platforms) + the unit tests + the conformance suite, which boots its own isolated host.
-		steps = [][]string{{"go", "vet", "./..."}, {"go", "test", "./..."}}
+		// vet (both platforms; the conformance-tagged suite too) + the unit tests + the conformance
+		// suite (conformance/run.sh: its Go packages, each booting its own isolated host, then the JS
+		// files not yet ported).
+		steps = [][]string{{"go", "vet", "-tags", "conformance", "./..."}, {"go", "test", "./..."}}
 		steps = append(steps, append([]string{"bash", filepath.Join("conformance", "run.sh")}, args...))
 	case "build":
 		if c.runBuild(root, "stackboard build") != 0 {
