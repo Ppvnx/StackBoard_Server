@@ -5,6 +5,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 	"runtime"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/daemon"
+	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
 	"github.com/Ppvnx/StackBoard_Server/internal/httpsproxy"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/server"
@@ -36,8 +38,10 @@ func main() {
 		}))
 	case "pty-daemon":
 		os.Exit(daemon.RunServer())
+	case "hook":
+		os.Exit(hooks.RunCLI(os.Args[1:], hookStdin(), os.Stdout, os.Stderr, os.Getenv, prActions))
 	default:
-		fmt.Fprintf(os.Stderr, "stackboard: unknown command %q\nusage: stackboard serve [--addr :8442] [--upstream URL] [--dev] | stackboard https-proxy | stackboard pty-daemon\n", cmd)
+		fmt.Fprintf(os.Stderr, "stackboard: unknown command %q\nusage: stackboard serve [--addr :8442] [--upstream URL] [--dev] | stackboard https-proxy | stackboard pty-daemon | stackboard hook post <url template>\n", cmd)
 		os.Exit(2)
 	}
 }
@@ -64,6 +68,18 @@ func serve() int {
 		log.Printf("stackboard serving on %s (upstream %q)", *addr, *upstream)
 		return server.New(server.Config{Upstream: *upstream, Port: port})
 	})
+}
+
+// prActions is the PR classifier `stackboard hook post` denies a PR write with while the host is down
+// (github-outbound's prclassify: BashAction, Attach, HostDownDenyReason). nil reports only.
+var prActions *hooks.PRActions
+
+// hookStdin is the hook payload — none when a terminal is attached (someone ran it by hand).
+func hookStdin() io.Reader {
+	if st, err := os.Stdin.Stat(); err == nil && st.Mode()&os.ModeCharDevice != 0 {
+		return nil
+	}
+	return os.Stdin
 }
 
 func envOr(k, def string) string {
