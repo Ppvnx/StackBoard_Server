@@ -79,7 +79,7 @@ func TestCreateDedupesReposAndKeys(t *testing.T) {
 	s := testService(t, "{}")
 	ctx := context.Background()
 	s.DB.Exec(`INSERT INTO repo (name, path) VALUES ('a', '/a'), ('b', '/b')`)
-	s.DB.Exec(`INSERT INTO task (title, jira_key) VALUES ('x', 'SB-41'), ('y', 'SB-9z'), ('z', 'ING-500')`)
+	s.DB.Exec(`INSERT INTO task (title, jira_key) VALUES ('x', 'SB-41'), ('y', 'SB-9z'), ('z', 'ABC-500')`)
 	tk, err := s.Create(ctx, CreateInput{Title: "t", RepoIDs: []int64{2, 1, 2}, NoWorktreeRepoIDs: []int64{1}})
 	if err != nil {
 		t.Fatal(err)

@@ -646,8 +646,8 @@
    "sb-12"
   ],
   [
-   " Ing-496 Integration test for HubSpot! ",
-   "ing-496-integration-test-for-hubspot"
+   " Abc-496 Integration test for Widgets! ",
+   "abc-496-integration-test-for-widgets"
   ],
   [
    "--a__b--",
@@ -794,7 +794,7 @@
    [
     "mcp__atlassian__editJiraIssue",
     {
-     "issueIdOrKey": "ING-1"
+     "issueIdOrKey": "ABC-1"
     },
     ""
    ],

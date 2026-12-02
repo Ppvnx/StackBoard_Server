@@ -100,7 +100,7 @@ for (const t of [...texts, ...urls]) {
 for (const [name, input] of writes) out.isDocWrite.push([name, input, tasks.isDocWrite(name, input)]);
 for (const [c, a] of confluence) out.confluenceWriteUrl.push([c, a, tasks.confluenceWriteUrl(c, a) ?? ""]);
 for (const p of prs) out.canonicalPrUrl.push([p, tasks.canonicalPrUrl(p) ?? ""]);
-for (const s of ["SB-12", " Ing-496 Integration test for HubSpot! ", "--a__b--", "Ünïcode Ä 9", ""]) out.slugify.push([s, slugify(s)]);
+for (const s of ["SB-12", " Abc-496 Integration test for Widgets! ", "--a__b--", "Ünïcode Ä 9", ""]) out.slugify.push([s, slugify(s)]);
 
 // ── docWriteDenyReason over a seeded task ──
 const db = getDb();
@@ -133,7 +133,7 @@ const denyCases = [
   ["mcp__google-docs__writeSpreadsheet", { spreadsheetId: SHEET_ID, range: "A1" }],
   ["mcp__google-docs__createSpreadsheet", { title: "fresh" }],
   ["mcp__notion__notion-update-page", { url: "https://www.notion.so/Spec-999" }],
-  ["mcp__atlassian__editJiraIssue", { issueIdOrKey: "ING-1" }],
+  ["mcp__atlassian__editJiraIssue", { issueIdOrKey: "ABC-1" }],
   ["Bash", { command: "curl -X PUT https://acme.atlassian.net/wiki/x/WRsAAA -d @pub.json" }],
   ["mcp__atlassian__updateConfluencePage", { content_id: 7001, title: "<b>&</b> " }],
 ];
