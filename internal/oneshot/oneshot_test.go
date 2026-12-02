@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/agents"
+	"github.com/Ppvnx/StackBoard_Server/internal/autostart"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
 	"github.com/Ppvnx/StackBoard_Server/internal/db"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
@@ -145,7 +146,7 @@ func TestParseOutputsMatchesTS(t *testing.T) {
 }
 
 func TestRenderTemplateIsSequentialInOrder(t *testing.T) {
-	got := RenderTemplate("{a} {b} {c}", [][2]string{{"a", "{b}"}, {"b", "B"}})
+	got := autostart.RenderTemplate("{a} {b} {c}", [][2]string{{"a", "{b}"}, {"b", "B"}})
 	if got != "B B {c}" { // a value holding {b} is substituted by the later key; unknown {c} stays
 		t.Fatalf("got %q", got)
 	}
@@ -380,35 +381,5 @@ func TestFailureStreakAndRoute(t *testing.T) {
 	}
 	if code, _ = get("?task_id=-1"); code != 400 {
 		t.Fatal("task_id must be positive")
-	}
-}
-
-func TestWatchHealthRaisesOncePastThresholdAndClears(t *testing.T) {
-	r, d := newRunner(t, `{}`)
-	events := make(chan string, 16)
-	off := WatchHealth(r.Bus, d, func(title string) { events <- "raise:" + title }, func() { events <- "clear" })
-	defer off()
-	next := func() string {
-		select {
-		case e := <-events:
-			return e
-		case <-time.After(2 * time.Second):
-			return "none"
-		}
-	}
-	for i := 1; i <= FailThreshold; i++ {
-		r.record(entry{AgentID: "judge", StartedAt: 1, Reason: "dial tcp: no such host"})
-		if i == FailThreshold {
-			if got := next(); got != "raise:Agent LLM calls failing — 3 in a row (judge: dial tcp: no such host)" {
-				t.Fatalf("%q", got)
-			}
-		}
-	}
-	text := "ok"
-	r.record(entry{AgentID: "judge", StartedAt: 2, OK: true, Text: &text})
-	for got := next(); got != "clear"; got = next() {
-		if got == "none" {
-			t.Fatal("a call that got through must clear the standing row")
-		}
 	}
 }

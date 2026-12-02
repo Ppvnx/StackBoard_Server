@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/agents"
+	"github.com/Ppvnx/StackBoard_Server/internal/orchestrator"
 	"github.com/Ppvnx/StackBoard_Server/internal/prattach"
 	"github.com/Ppvnx/StackBoard_Server/internal/repos"
 	"github.com/Ppvnx/StackBoard_Server/internal/runs"
@@ -129,7 +130,7 @@ func (rt *ReviewTasks) Start(ctx context.Context, url, context_ string) (*tasks.
 	if a != nil && strings.TrimSpace(a.KickoffTemplate) != "" {
 		tmpl = a.KickoffTemplate
 	}
-	kickoff := RenderKickoff(tmpl, map[string]string{"pr_url": url, "pr_number": number})
+	kickoff := orchestrator.RenderKickoff(tmpl, map[string]any{"pr_url": url, "pr_number": number})
 	if context_ != "" {
 		kickoff += "\n\nContext — the request this review came from:\n\n" + context_
 	}
@@ -292,61 +293,4 @@ func (rt *ReviewTasks) Settle(url string) {
 	if rt.ReactToAsks != nil {
 		go rt.ReactToAsks(url, "white_check_mark")
 	}
-}
-
-// RenderKickoff fills a kickoff template (lib/orchestrator.ts renderKickoff): `{var}` substitutes,
-// `{#flag}…{/flag}` is kept only when vars[flag] is non-blank, `{^flag}…{/flag}` only when it is blank;
-// nested blocks resolve in passes; blank-line runs collapse; trimmed. (RE2 has no backreference, so the
-// block scan is by hand: leftmost opening, lazily to its first matching close — the JS regex's order.)
-func RenderKickoff(tmpl string, vars map[string]string) string {
-	truthy := func(k string) bool { return strings.TrimSpace(vars[k]) != "" }
-	out := tmpl
-	for pass := 0; pass < 10; pass++ {
-		next := replaceBlocks(out, truthy)
-		if next == out {
-			break
-		}
-		out = next
-	}
-	out = kickoffVar.ReplaceAllStringFunc(out, func(m string) string {
-		if v, ok := vars[m[1:len(m)-1]]; ok {
-			return v
-		}
-		return m
-	})
-	return strings.TrimSpace(blankRuns.ReplaceAllString(out, "\n\n"))
-}
-
-var (
-	blockOpen  = regexp.MustCompile(`\{([#^])([a-z0-9_]+)\}`)
-	kickoffVar = regexp.MustCompile(`\{[a-z0-9_]+\}`)
-	blankRuns  = regexp.MustCompile(`\n{3,}`)
-)
-
-func replaceBlocks(s string, truthy func(string) bool) string {
-	var b strings.Builder
-	i := 0
-	for i < len(s) {
-		loc := blockOpen.FindStringSubmatchIndex(s[i:])
-		if loc == nil {
-			break
-		}
-		start, end := i+loc[0], i+loc[1]
-		op, key := s[i+loc[2]:i+loc[3]], s[i+loc[4]:i+loc[5]]
-		closeTag := "{/" + key + "}"
-		j := strings.Index(s[end:], closeTag)
-		if j < 0 {
-			// No close for this opening: the regex moves on one character.
-			b.WriteString(s[i : start+1])
-			i = start + 1
-			continue
-		}
-		b.WriteString(s[i:start])
-		if (op == "#") == truthy(key) {
-			b.WriteString(s[end : end+j])
-		}
-		i = end + j + len(closeTag)
-	}
-	b.WriteString(s[i:])
-	return b.String()
 }

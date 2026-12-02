@@ -8,14 +8,13 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"os/exec"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/agents"
+	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
 	"github.com/Ppvnx/StackBoard_Server/internal/platform"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 )
@@ -300,53 +299,20 @@ func callOpenAI(ctx context.Context, base, apiKey, model, system, user string, t
 	return "", nil, lastErr
 }
 
-// resetEnv is buildResetEnv (lib/hooks.ts): nil unless the launcher opted into reset_local_env;
-// otherwise every key of ~/.claude/settings.json's env block, mapped to the launcher's value or "".
-// Without it a user-scope env block (a Bedrock flag) hijacks the launcher's auth in `claude -p` too.
-// ponytail: a private copy of the hooks package's builder; point at that one once it lands.
+// resetEnv is hooks.BuildResetEnv as ordered pairs: nil unless the launcher opted into
+// reset_local_env. Without it a user-scope env block (a Bedrock flag) hijacks the launcher's auth in
+// `claude -p` too.
 func resetEnv(l agents.EffectiveLauncher) [][2]string {
-	if !l.ResetLocalEnv {
+	env := hooks.BuildResetEnv(l)
+	if env == nil {
 		return nil
 	}
-	home, _ := os.UserHomeDir()
-	raw, err := os.ReadFile(filepath.Join(home, ".claude", "settings.json"))
-	if err != nil {
-		return nil
-	}
-	var parsed struct {
-		Env json.RawMessage `json:"env"`
-	}
-	if json.Unmarshal(raw, &parsed) != nil {
-		return nil
-	}
-	keys := objectKeys(parsed.Env)
-	out := make([][2]string, 0, len(keys))
-	for _, k := range keys {
-		out = append(out, [2]string{k, l.Env[k]})
+	out := make([][2]string, 0, env.Len())
+	for _, k := range env.Keys() {
+		v, _ := env.Get(k).(string)
+		out = append(out, [2]string{k, v})
 	}
 	return out
-}
-
-// objectKeys are a JSON object's keys in document order (nil for anything else).
-func objectKeys(raw json.RawMessage) []string {
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	if t, err := dec.Token(); err != nil || t != json.Delim('{') {
-		return nil
-	}
-	var keys []string
-	for dec.More() {
-		t, err := dec.Token()
-		if err != nil {
-			return keys
-		}
-		k, _ := t.(string)
-		keys = append(keys, k)
-		var skip json.RawMessage
-		if dec.Decode(&skip) != nil {
-			return keys
-		}
-	}
-	return keys
 }
 
 // settingsEnvArg is `--settings '{"env":{…}}'` — sessionEnvOverrides: the reset env, then Langfuse's,

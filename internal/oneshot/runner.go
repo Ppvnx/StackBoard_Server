@@ -30,6 +30,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/agents"
+	"github.com/Ppvnx/StackBoard_Server/internal/autostart"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
@@ -205,7 +206,7 @@ type Outcome struct {
 
 // RunAgent is runOneshotAgent: cache-check, resolve the launcher, call the matching backend, parse the
 // declared outputs, log the call (a cache hit as cached=1; a failed parse still records its usage — the
-// model answered and billed). inputs are the agent's mapped inputs IN ORDER (see RenderTemplate).
+// model answered and billed). inputs are the agent's mapped inputs IN ORDER (see autostart.RenderTemplate).
 func (r *Runner) RunAgent(ctx context.Context, a agents.Agent, inputs [][2]string, o AgentOpts) Outcome {
 	started := time.Now()
 	s, as := r.settings()
@@ -285,19 +286,9 @@ func (r *Runner) cacheSet(key string, v map[string]string) {
 	}
 }
 
-// RenderTemplate is renderTemplate (lib/auto_start.ts): sequential replaceAll of `{key}` in the values'
-// ORDER — a value holding `{other}` can be substituted by a later key, and unknown placeholders stay
-// verbatim. Go maps are unordered, hence the ordered pairs.
-func RenderTemplate(tpl string, values [][2]string) string {
-	for _, kv := range values {
-		tpl = strings.ReplaceAll(tpl, "{"+kv[0]+"}", kv[1])
-	}
-	return tpl
-}
-
 // BuildPrompts renders an agent's system and user prompts from its mapped inputs.
 func BuildPrompts(a agents.Agent, inputs [][2]string) (system, user string) {
-	return RenderTemplate(a.SystemPrompt, inputs), RenderTemplate(a.UserTemplate, inputs)
+	return autostart.RenderTemplate(a.SystemPrompt, inputs), autostart.RenderTemplate(a.UserTemplate, inputs)
 }
 
 var (

@@ -222,3 +222,11 @@ func TestRenderKickoffGolden(t *testing.T) {
 		}
 	}
 }
+
+func TestRenderKickoffBlocksAndUnknownVars(t *testing.T) {
+	got := RenderKickoff("Review {pr_url}.\n{#ctx}Context: {ctx}{/ctx}{^ctx}No context.{/ctx}\n\n\n\n{#pr_number}#{pr_number}{#nested}N{/nested}{/pr_number} {unknown}",
+		map[string]any{"pr_url": "u", "pr_number": "7", "ctx": " "})
+	if got != "Review u.\nNo context.\n\n#7 {unknown}" {
+		t.Errorf("render: %q", got)
+	}
+}

@@ -23,6 +23,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
 	"github.com/Ppvnx/StackBoard_Server/internal/git"
 	"github.com/Ppvnx/StackBoard_Server/internal/github"
+	"github.com/Ppvnx/StackBoard_Server/internal/orchestrator"
 	"github.com/Ppvnx/StackBoard_Server/internal/prattach"
 	"github.com/Ppvnx/StackBoard_Server/internal/prclassify"
 	"github.com/Ppvnx/StackBoard_Server/internal/prcomments"
@@ -302,7 +303,7 @@ func (s *Service) create(ctx context.Context, t *tasks.Task, role string, in Inp
 				}
 			}
 			if target != nil {
-				go github.RetargetChildPR(url, target.Path, branch, target.DefaultBase)
+				go orchestrator.RetargetChildPR(url, target.Path, branch, target.DefaultBase)
 			}
 		}
 		if s.Hooks.LaunchReviewer != nil {

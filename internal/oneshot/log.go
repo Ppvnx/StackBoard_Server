@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"fmt"
 	"log"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
@@ -264,34 +263,4 @@ func traceOf(e entry) TraceEntry {
 		t.Output = *e.Text
 	}
 	return t
-}
-
-// HealthOnce is the `once` key of the standing oneshot_failing notification: one UNREAD row for as long
-// as the gateway stays down (a prefix — the moving count in the title is why).
-const HealthOnce = "Agent LLM calls failing"
-
-// WatchHealth is lib/notifications.ts's oneshot_run.created subscriber: past FailThreshold failures in
-// a row, raise (createNotification{type: oneshot_failing, once: HealthOnce, title}); on a call that got
-// through (no failures), clear (clearOnce("oneshot_failing", HealthOnce)) — mandatory, or the row that
-// outlived one outage swallows the next.
-func WatchHealth(b *bus.Bus, db *sql.DB, raise func(title string), clear func()) (off func()) {
-	return b.On(bus.OneshotRunCreated, func(any) {
-		go func() { // the bus delivers inline; a listener never blocks on the DB
-			st, err := FailureStreak(context.Background(), db)
-			if err != nil {
-				return
-			}
-			if st.Failures < FailThreshold {
-				if st.Failures == 0 {
-					clear()
-				}
-				return
-			}
-			reason := "no reason recorded"
-			if st.Reason != nil {
-				reason = *st.Reason
-			}
-			raise(fmt.Sprintf("%s — %d in a row (%s: %s)", HealthOnce, st.Failures, *st.AgentID, head16(reason, 120)))
-		}()
-	})
 }

@@ -19,6 +19,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/autocompact"
 	"github.com/Ppvnx/StackBoard_Server/internal/bgtasks"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
+	"github.com/Ppvnx/StackBoard_Server/internal/manager"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 	"github.com/Ppvnx/StackBoard_Server/internal/repos"
 	"github.com/Ppvnx/StackBoard_Server/internal/runs"
@@ -1185,10 +1186,7 @@ func (x *hook) clearConversation() {
 	if x.d.KillManagersForClearedTask != nil {
 		x.d.KillManagersForClearedTask(task.ID)
 	}
-	// clearManagerDecisions (lib/manager_decisions.ts): those decisions describe the wiped conversation.
-	if _, err := x.d.DB.ExecContext(ctx, `DELETE FROM manager_decision WHERE task_id = ?`, task.ID); err == nil {
-		x.d.Bus.Emit(bus.ManagerDecisionsCleared, bus.TaskRef{TaskID: task.ID})
-	}
+	_ = manager.ClearDecisions(x.d.DB, x.d.Bus, task.ID) // those decisions describe the wiped conversation
 	_ = x.d.Tasks.ClearVerdict(ctx, task.ID)
 	_, _ = x.d.Tasks.SetPastebin(ctx, task.ID, "")
 	if !spawn.IsOrchestratorChild(task.Orchestrator) &&

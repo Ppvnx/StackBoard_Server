@@ -7,8 +7,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/Ppvnx/StackBoard_Server/internal/git"
 )
 
 // tokenForRepo is the GH_TOKEN for owner/repo ("" = plain gh).
@@ -99,34 +97,4 @@ func EnsureLabels(urls []string, label string) LabelResult {
 		}
 	}
 	return r
-}
-
-// EnsureEpicBranch makes the epic integration branch exist on origin, created off origin/<base>'s tip
-// when absent — a ref push, no checkout (lib/epic_branch.ts). Idempotent: an existing branch is never
-// moved. A failed fetch is tolerated (a stale base beats no branch).
-func EnsureEpicBranch(repoPath, branch, base string) error {
-	_ = git.FetchOrigin(repoPath, "")
-	existing, err := git.Run(repoPath, "", 0, "ls-remote", "--heads", "origin", branch)
-	if err != nil {
-		return err
-	}
-	if strings.TrimSpace(existing) != "" {
-		return nil
-	}
-	_, err = git.Run(repoPath, "", 0, "push", "origin", "origin/"+base+":refs/heads/"+branch)
-	return err
-}
-
-// RetargetChildPR ensures the epic branch, then `gh pr edit <url> --base <branch>` (plain gh, no
-// GH_TOKEN — as TS). Best-effort: logs and answers false on any failure.
-func RetargetChildPR(url, repoPath, branch, base string) bool {
-	if err := EnsureEpicBranch(repoPath, branch, base); err != nil {
-		log.Printf("[epic-branch] failed to ensure %s in %s: %v", branch, repoPath, err)
-		return false
-	}
-	if _, err := Run(context.Background(), Opts{Timeout: 15 * time.Second}, "pr", "edit", url, "--base", branch); err != nil {
-		log.Printf("[epic-branch] failed to retarget %s onto %s: %v", url, branch, err)
-		return false
-	}
-	return true
 }
