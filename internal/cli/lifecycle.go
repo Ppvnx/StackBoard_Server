@@ -226,7 +226,7 @@ func (c *cli) cmdStart() {
 		}
 		c.log(c.dim("reaping " + itoa(len(stale)) + " stale server instance" + plural + " (pid " + strings.Join(ids, ", ") + ") …"))
 		for _, r := range stale {
-			_ = terminate(r.PID)
+			signalHost(r)
 		}
 		waitPidsGone(allPids(stale), 6*time.Second, 4*time.Second)
 	}

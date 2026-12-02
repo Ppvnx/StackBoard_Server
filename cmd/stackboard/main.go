@@ -12,8 +12,10 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"runtime"
 	"strconv"
+	"syscall"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/cli"
 	"github.com/Ppvnx/StackBoard_Server/internal/daemon"
@@ -57,6 +59,14 @@ func httpsProxy() int {
 		Port int `json:"port"`
 	}{n})
 	defer row.Unregister()
+	// `stackboard stop` SIGTERMs it: take the row down on the way out, not on the next ledger read.
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		<-quit
+		row.Unregister()
+		os.Exit(0)
+	}()
 	return httpsproxy.Run(httpsproxy.Config{
 		Port:    port,
 		Target:  httpsproxy.TargetFrom(os.Getenv),
