@@ -47,12 +47,13 @@ type toolReg struct {
 type checkReg struct{ ID, Label string }
 
 type runtime struct {
-	h    *Host
-	id   string
-	name string // the manifest name (job names, slot errors)
-	cmd  *exec.Cmd
-	out  chan []byte   // lines to the runner's stdin, in order
-	done chan struct{} // closed once the process has exited
+	h       *Host
+	id      string
+	name    string // the manifest name (job names, slot errors)
+	cmd     *exec.Cmd
+	out     chan []byte   // lines to the runner's stdin, in order
+	done    chan struct{} // closed once the process has exited
+	logDone chan struct{} // closed once stderr is drained
 
 	started time.Time
 
@@ -164,7 +165,7 @@ func (h *Host) start(rec *record) (*runtime, error) {
 		return nil, fmt.Errorf("could not start node for the extension: %w", err)
 	}
 	rt := &runtime{h: h, id: rec.m.ID, name: rec.m.Name, cmd: cmd, out: make(chan []byte, 1024),
-		done: make(chan struct{}), pending: map[int64]chan rpcReply{}, subs: map[string]bool{},
+		done: make(chan struct{}), logDone: make(chan struct{}), pending: map[int64]chan rpcReply{}, subs: map[string]bool{},
 		jobLogs: map[int64]func(string){}, pages: map[string]bool{}, routes: map[string]bool{}, badges: map[string]int{}}
 	go rt.writeLoop(stdin)
 	go rt.logLoop(stderr)
@@ -178,6 +179,12 @@ func (h *Host) start(rec *record) (*runtime, error) {
 	_, err = rt.call(ctx, "init", map[string]any{"id": rec.m.ID, "dir": rec.dir, "main": rec.m.Main,
 		"apiBase": h.d.APIBase, "dbPath": paths.DB(), "settings": json.RawMessage(settings.Stringify(s.Doc(), ""))})
 	if err != nil {
+		if errors.Is(err, errGone) { // died before answering: what it printed is the reason
+			<-rt.done
+			rt.mu.Lock()
+			err = fmt.Errorf("the extension's process exited:\n%s", strings.Join(rt.stderr, "\n"))
+			rt.mu.Unlock()
+		}
 		rt.stop(false)
 		h.dropJobs(rt) // a job register made before it threw
 		return nil, err
@@ -203,6 +210,7 @@ func (rt *runtime) writeLoop(w io.WriteCloser) {
 }
 
 func (rt *runtime) logLoop(r io.Reader) {
+	defer close(rt.logDone)
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 64*1024), 4*1024*1024)
 	for sc.Scan() {
@@ -349,6 +357,10 @@ func (rt *runtime) readLoop(r io.Reader) {
 		if err != nil {
 			break
 		}
+	}
+	select { // Wait closes the pipes: drain stderr first (a crash's last words), unless a child holds it
+	case <-rt.logDone:
+	case <-time.After(time.Second):
 	}
 	_ = rt.cmd.Wait()
 	rt.mu.Lock()

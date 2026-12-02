@@ -202,4 +202,11 @@ func TestBrokenRegister(t *testing.T) {
 	if h.liveRT("bad") != nil {
 		t.Error("a failed register left a process")
 	}
+	// One that dies before answering says what it printed.
+	repo = gitRepo(t, map[string]string{"stackboard-extension.json": `{"id":"dies","name":"Dies","main":"index.mjs"}`,
+		"index.mjs": `console.error("last words"); process.exit(7);`})
+	w, err = h.Install(context.Background(), repo)
+	if err != nil || w.Error == nil || !strings.Contains(*w.Error, "last words") {
+		t.Fatalf("install = %+v %v", w, err)
+	}
 }
