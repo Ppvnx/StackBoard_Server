@@ -4,7 +4,11 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/github"
+	"github.com/Ppvnx/StackBoard_Server/internal/handoff"
+	"github.com/Ppvnx/StackBoard_Server/internal/harness/launch"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
+	"github.com/Ppvnx/StackBoard_Server/internal/remote"
 	"github.com/Ppvnx/StackBoard_Server/internal/runs"
 	"github.com/Ppvnx/StackBoard_Server/internal/tasks"
 )
@@ -78,8 +82,9 @@ func (q queueStore) PrependQueuedMessages(taskID int64, msgs []string) {
 	_, _ = q.ts.PrependQueued(context.Background(), taskID, msgs)
 }
 
-// startDeps are pty.Start's seams that the task model and the run store answer. The rest
-// (hooks file, harness builders, handoff, ssh runtime, Langfuse) belong to the agent-driver port.
+// startDeps are pty.Start's seams that the task model, the run store, the harness builders, the
+// handoff and the ssh runtime answer. The hooks file and the spawn snapshot are set by New (they need
+// the hooks writer); Langfuse is google-monitoring's and stays nil.
 func startDeps(ts *tasks.Service, rs *runs.Store) pty.StartDeps {
 	task := func(id int64) *tasks.Task {
 		t, err := ts.Get(context.Background(), id)
@@ -130,5 +135,9 @@ func startDeps(ts *tasks.Service, rs *runs.Store) pty.StartDeps {
 			return sig
 		},
 		Invalidate: ts.InvalidateCache,
+		GHToken:    github.TokenForRemote,
+		Harnesses:  launch.Managed(launch.Deps{}),
+		Handoff:    handoff.Handoff,
+		Remote:     remote.Deps{}.Runtime(),
 	}
 }

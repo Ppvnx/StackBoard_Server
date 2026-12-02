@@ -70,13 +70,13 @@ func serve() int {
 	cfg := supervisor.Config{Addr: *addr, Mode: mode, Root: paths.Root()}
 	return supervisor.Main(cfg, func() (http.Handler, error) {
 		log.Printf("stackboard serving on %s (upstream %q)", *addr, *upstream)
-		return server.New(server.Config{Upstream: *upstream, Port: port})
+		return server.New(server.Config{Upstream: *upstream, Port: port, Addr: *addr})
 	})
 }
 
 // prActions is the PR classifier `stackboard hook post` denies a PR write with while the host is down
-// (github-outbound's prclassify: BashAction, Attach, HostDownDenyReason). nil reports only.
-var prActions *hooks.PRActions
+// (github-outbound's prclassify: BashAction, Attach, HostDownDenyReason).
+var prActions = server.PRActions()
 
 // hookStdin is the hook payload — none when a terminal is attached (someone ran it by hand).
 func hookStdin() io.Reader {
