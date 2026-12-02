@@ -783,6 +783,39 @@ gh login), and with `USER=sb-conformance` the boot guard files its keychain aler
   next second (a `conformance:` comment marks it); the TypeScript host was slow enough not to need it.
 - Every other failure is the Wave 4 list: a host file reading a TypeScript source.
 
+## Wave 5 merged
+
+`main` with `port/server-gaps` merged (2026-12-02), the WHOLE suite: Wave 4's environment and
+reporters, a prebuilt binary, `api-v2/colab` on its own after the rest, except that `PATH` carried no
+`gh` (as in the server-gaps run, so the action items' `gh pr view` never reaches GitHub) and the
+session's own tokens and `STACKBOARD_*` run variables were unset.
+
+| | tests | pass | fail | skip |
+|---|---|---|---|---|
+| Go, `run.sh`, Wave 4 merged, no upstream | 1191 | 927 | 264 | 0 |
+| Go, `run.sh`, Wave 5 merged, no upstream | 1194 | 930 | 263 | 1 |
+
+| kind | files | TypeScript pass / fail | Go Wave 4 pass / fail | Go Wave 5 pass / fail / skip |
+|---|---|---|---|---|
+| host | 51 | 814 / 8 | 814 / 8 | 817 / 6 / 1 |
+| host+src | 11 | 133 / 1 | 67 / 10 | 67 / 11 / 0 |
+| white-box | 109 | 1114 / 0 | 46 / 246 | 46 / 246 / 0 |
+
+- **Changed against Wave 4, every other file identical:** `stuck-bg-task-items` 4 / 2 → 8 / 0 (re-copied,
+  six tests became eight); `background-tasks` 17 / 1 → 17 / 2 (re-copied; the new test reads
+  `lib/auto_start_gate.ts`); `api-v2/priority` 50 / 0 → 49 / 0 / 1 skip (its self-LGTM test needs a gh
+  login). The six host failures left are `pr-comment-queue` (5) and `api-v2/meet` (1), each reading a
+  TypeScript source.
+- **The totals are per-file stable results, not one run.** Each of four full runs lost a file or two to
+  the shared host (one host serves every file of a run): `events-v2` in two (the Wave 3 flake: a
+  neighbour's PR frame), `api-v2/runs` in one (the `seedRepo` race on `idx_repo_host_path`, Wave 2), and
+  `api-v2/forced-break` in two. Each passes alone. Raw runs: 926 / 264, 925 / 265, 887 / 303,
+  924 / 266, each with the one skip.
+- **`api-v2/forced-break` fails 3 / 2 whenever `api-v2/meet` shares its host** (three of three runs of
+  the pair; alone, or beside `api-v2/tasks` and `api-v2/slack`, 5 / 0). The clock counts a meeting in
+  call as input, so the meet file's live meeting keeps it from going idle. Neither package changed
+  this wave; Wave 4's run did not happen to overlap them.
+
 ## Why Go failed at Wave 1
 
 - **Host files** (`host`, `host+src`) fail at boot. Readiness means *migrated*: `GET /api/v2/tasks`
