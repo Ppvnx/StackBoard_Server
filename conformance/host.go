@@ -12,8 +12,11 @@
 //	conformance.SeedTask / SeedRun / SeedFullFixture …            // seed.go
 //	conformance.Eq / True / Until …                               // http.go
 //
-// Write request paths with fmt.Sprintf ("/api/v2/tasks/%d") or as literals, never by concatenation:
-// internal/api's TestEveryContractRouteIsExercised greps this tree for the routes it requests.
+// A ported JS file is ONE Test<Stem> (api-v2/tasks.test.mjs → TestTasks), its describe/it blocks
+// t.Run with their JS names; a directory is one package, so file-local identifiers carry the stem
+// (tasksCreate). Write request paths with fmt.Sprintf ("/api/v2/tasks/%d") or as literals, never by
+// concatenation: internal/api's TestEveryContractRouteIsExercised greps this tree for its routes.
+// cmd/testhost is the same host, seeded, for the client repo.
 // The host is the binary at $STACKBOARD_BIN, else `go build ./cmd/stackboard` from this checkout.
 // Tests in a package run one at a time against ONE host, so a test that flips host-global state
 // (a bundled extension's switch, the settings) puts it back before it returns.
