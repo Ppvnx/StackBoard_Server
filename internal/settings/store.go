@@ -231,6 +231,16 @@ func ParsePatch(body []byte) (*Obj, error) {
 	return p, nil
 }
 
+// Patch is PATCH /api/v2/settings minus its side effects: ParsePatch, then Update. (The route reads
+// the previous settings between the two, for its OnPatched hook.)
+func (s *Store) Patch(body json.RawMessage) (*Obj, error) {
+	p, err := ParsePatch(body)
+	if err != nil {
+		return nil, err
+	}
+	return s.Update(p)
+}
+
 // readBody is the v2 kit's readJson: an absent body reads as {}.
 func readBody(body []byte) (any, error) {
 	if len(trimJSONSpace(body)) == 0 {
