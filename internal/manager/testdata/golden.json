@@ -1,0 +1,83 @@
+{
+  "session": "0f9f4f8e-1c2b-4a3d-8e7f-000000000f11",
+  "run": {
+    "sessionId": "0f9f4f8e-1c2b-4a3d-8e7f-000000000f11",
+    "startedAt": 1796032800000,
+    "endedAt": 1796032862000,
+    "messages": [
+      {
+        "role": "user",
+        "kind": "text",
+        "text": "Notification #42 (session_stopped): Session sb-1 Stopped\n\nTask #7 …",
+        "ts": 1796032801250
+      },
+      {
+        "role": "assistant",
+        "kind": "text",
+        "text": "Looking at the task.",
+        "ts": 1796032805000
+      },
+      {
+        "role": "assistant",
+        "kind": "tool",
+        "tool": "Bash",
+        "detail": "stackboard task show 7 --json",
+        "ts": 1796032805000
+      },
+      {
+        "role": "assistant",
+        "kind": "tool",
+        "tool": "Read",
+        "detail": "/tmp/a b/c.md",
+        "ts": 0
+      },
+      {
+        "role": "assistant",
+        "kind": "tool",
+        "tool": "Grep",
+        "detail": "/src",
+        "ts": 0
+      },
+      {
+        "role": "assistant",
+        "kind": "tool",
+        "tool": "Glob",
+        "detail": "/src",
+        "ts": 0
+      },
+      {
+        "role": "assistant",
+        "kind": "tool",
+        "tool": "tool",
+        "detail": "",
+        "ts": 0
+      },
+      {
+        "role": "assistant",
+        "kind": "tool",
+        "tool": "Task",
+        "detail": "Investigate the failing CI run on the PR and report back what broke and why, with links — 🚀🚀🚀 and some more words to…",
+        "ts": 0
+      },
+      {
+        "role": "assistant",
+        "kind": "tool",
+        "tool": "Bash",
+        "detail": "echo '🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀\ud83d…",
+        "ts": 1796032809500
+      },
+      {
+        "role": "assistant",
+        "kind": "text",
+        "text": "Done — injected a reply.",
+        "ts": 1796032809500
+      },
+      {
+        "role": "user",
+        "kind": "text",
+        "text": "  follow-up typed by the user  ",
+        "ts": 0
+      }
+    ]
+  }
+}
