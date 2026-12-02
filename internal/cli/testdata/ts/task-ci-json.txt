@@ -1,0 +1,20 @@
+[
+  {
+    "url": "https://example.invalid/run/1",
+    "status": "completed",
+    "conclusion": "failure",
+    "name": "test",
+    "workflowName": "CI",
+    "createdAt": "2025-12-02T13:04:05.000Z"
+  },
+  {
+    "url": "https://example.invalid/run/2",
+    "status": "in_progress",
+    "conclusion": null,
+    "name": "lint",
+    "workflowName": null,
+    "createdAt": null
+  }
+]
+--- stderr ---
+--- exit 0

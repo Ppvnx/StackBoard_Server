@@ -1,0 +1,3 @@
+--- stderr ---
+error: can't set "done" from the CLI — in_progress, done and backlog are off-limits (in_progress happens on its own when you reply; only the user drags to done). Use one of: awaiting_feedback, in_review, pending_done, awaiting_user_action, blocked, in_testing
+--- exit 1

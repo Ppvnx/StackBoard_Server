@@ -1,0 +1,3 @@
+--- stderr ---
+error: unknown task action: frob — try: create list show conversation pr ci status inject answer decision
+--- exit 1

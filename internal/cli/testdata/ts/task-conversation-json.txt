@@ -1,0 +1,7 @@
+{
+  "runId": 70,
+  "text": "$ make test\nok  \tall green",
+  "running": true
+}
+--- stderr ---
+--- exit 0

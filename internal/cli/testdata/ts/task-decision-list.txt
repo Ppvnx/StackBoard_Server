@@ -1,0 +1,4 @@
+Manager decisions · task #7
+  3h ago  left it for the user
+--- stderr ---
+--- exit 0

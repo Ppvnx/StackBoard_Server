@@ -1,0 +1,3 @@
+revoked tk_1
+--- stderr ---
+--- exit 0

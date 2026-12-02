@@ -1,0 +1,3 @@
+--- stderr ---
+error: unknown command: frobnicate — run `stackboard help`
+--- exit 1

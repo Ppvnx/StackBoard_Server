@@ -1,0 +1,11 @@
+{
+  "tokens": [
+    {
+      "id": "tk_1",
+      "name": "laptop",
+      "created_at": 1764680645000
+    }
+  ]
+}
+--- stderr ---
+--- exit 0

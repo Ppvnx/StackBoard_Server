@@ -1,0 +1,3 @@
+--- stderr ---
+error: unknown token action: frob
+--- exit 1

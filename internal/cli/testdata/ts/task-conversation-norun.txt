@@ -1,0 +1,3 @@
+--- stderr ---
+error: task #9 has no runs yet
+--- exit 1

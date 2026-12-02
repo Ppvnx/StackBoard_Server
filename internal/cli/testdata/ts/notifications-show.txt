@@ -1,0 +1,17 @@
+● [11]   ask_user_question  Task 7 asks which fruit — a title well over fifty… task #7  1m ago
+  created <date>
+  run #70
+
+Task #7  EX-7  Wire the importer — and a title long enough to be truncated by the ta…
+  column:  in_progress  (in progress since 1d ago)
+  session: importer-work
+  judge:   enabled
+  run:     #70 running · 49k ctx · last activity 10m ago
+  dirs:
+    • api  dev/ex-7  /tmp/wt/ex-7/api (primary)
+    • web    /tmp/web
+    • api  x  (repo root)
+
+next: stackboard task conversation 7 · task pr 7 · task inject 7 "…"
+--- stderr ---
+--- exit 0

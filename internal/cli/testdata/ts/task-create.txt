@@ -1,0 +1,4 @@
+created task #42 Hello world · worktree @ /tmp/repo
+started session — run #99
+--- stderr ---
+--- exit 0

@@ -1,0 +1,6 @@
+Task #9    Someone else's
+  column:  backlog
+  judge:   enabled
+  run:     none yet
+--- stderr ---
+--- exit 0

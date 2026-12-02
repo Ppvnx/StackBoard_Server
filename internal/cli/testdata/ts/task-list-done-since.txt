@@ -1,0 +1,5 @@
+  #8    EX-8        Ship it                                                 done 2d ago
+
+1 task (all) · done in last 3d
+--- stderr ---
+--- exit 0

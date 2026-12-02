@@ -1,0 +1,23 @@
+{
+  "task": {
+    "id": 42,
+    "title": "Hello world",
+    "jira_key": null,
+    "column_id": "backlog",
+    "judge_mode": "default",
+    "judge_last_at": null,
+    "jira_assignee_email": "dev@example.com",
+    "jira_issue_type": "Task",
+    "claude_session_id": null,
+    "last_user_prompt": null,
+    "first_in_progress_at": null,
+    "done_at": null,
+    "created_at": <secs>,
+    "updated_at": <secs>,
+    "workspaces": [],
+    "judge_enabled": 1
+  },
+  "runId": null
+}
+--- stderr ---
+--- exit 0

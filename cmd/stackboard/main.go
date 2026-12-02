@@ -1,5 +1,6 @@
-// Command stackboard is the StackBoard host: the server, and (as they are ported) the CLI, the hooks,
-// the MCP server and the PTY daemon, as subcommands of one binary.
+// Command stackboard is StackBoard in one binary: the CLI (internal/cli — every verb `stackboard help`
+// lists), and the host's own processes as hidden subcommands that help never shows: serve (the
+// supervisor and its worker), pty-daemon, https-proxy, hook and mcp.
 package main
 
 import (
@@ -11,12 +12,18 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"runtime"
+	"strconv"
+	"syscall"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/bundle"
+	"github.com/Ppvnx/StackBoard_Server/internal/cli"
+	"github.com/Ppvnx/StackBoard_Server/internal/colab"
 	"github.com/Ppvnx/StackBoard_Server/internal/daemon"
 	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
 	"github.com/Ppvnx/StackBoard_Server/internal/httpsproxy"
+	"github.com/Ppvnx/StackBoard_Server/internal/ledger"
 	"github.com/Ppvnx/StackBoard_Server/internal/mcp"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/server"
@@ -24,46 +31,62 @@ import (
 )
 
 func main() {
-	os.Args = bundle.LegacyArgs(os.Args)
-	cmd := "serve"
-	if len(os.Args) > 1 && os.Args[1] != "" && os.Args[1][0] != '-' {
+	os.Args = bundle.LegacyArgs(os.Args) // an installed launcher still execs <binary> <bundle>/cli/stackboard.mjs <verb>
+	cmd := ""
+	if len(os.Args) > 1 {
 		cmd = os.Args[1]
-		os.Args = append(os.Args[:1], os.Args[2:]...)
 	}
 	switch cmd {
 	case "serve":
-		os.Exit(serve())
+		// os.Args is left whole: the supervisor re-executes it, `serve` included, as its worker.
+		os.Exit(serve(os.Args[2:]))
 	case "https-proxy":
-		os.Exit(httpsproxy.Run(httpsproxy.Config{
-			Port:    envOr("HTTPS_PORT", "8443"),
-			Target:  httpsproxy.TargetFrom(os.Getenv),
-			CertDir: paths.Certs(paths.Root()),
-			RootCA:  httpsproxy.MkcertRootCA(runtime.GOOS, os.Getenv, paths.Home()),
-		}))
+		os.Exit(httpsProxy())
 	case "pty-daemon":
 		os.Exit(daemon.RunServer())
 	case "hook":
-		os.Exit(hooks.RunCLI(os.Args[1:], hookStdin(), os.Stdout, os.Stderr, os.Getenv, prActions))
+		os.Exit(hooks.RunCLI(os.Args[2:], hookStdin(), os.Stdout, os.Stderr, os.Getenv, prActions))
 	case "mcp":
-		os.Exit(runMCP(os.Args[1:]))
-	case "bundle":
-		os.Exit(bundle.Main(os.Args[1:], os.Stdout, os.Stderr))
-	case "version":
-		os.Exit(bundle.VersionMain(os.Args[1:], os.Stdout, os.Stderr))
+		os.Exit(runMCP(os.Args[2:]))
 	default:
-		fmt.Fprintf(os.Stderr, "stackboard: unknown command %q\nusage: stackboard serve [--addr :8442] [--upstream URL] [--dev] | stackboard https-proxy | stackboard pty-daemon | stackboard hook post <url template> | stackboard mcp agent-state | stackboard bundle [--no-build] [--os OS] [--arch ARCH] [--out DIR] | stackboard version [--json]\n", cmd)
-		os.Exit(2)
+		os.Exit(cli.Main(os.Args[1:]))
 	}
+}
+
+// httpsProxy is the LAN TLS proxy `stackboard start --https` runs. Its ledger row is how `stackboard
+// stop` finds it (and a bounce knows to bring it back) without a process-table scan.
+func httpsProxy() int {
+	port := envOr("HTTPS_PORT", "8443")
+	n, _ := strconv.Atoi(port)
+	row := ledger.RegisterProcess("https_proxy", struct {
+		Port int `json:"port"`
+	}{n})
+	defer row.Unregister()
+	// `stackboard stop` SIGTERMs it: take the row down on the way out, not on the next ledger read.
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		<-quit
+		row.Unregister()
+		os.Exit(0)
+	}()
+	return httpsproxy.Run(httpsproxy.Config{
+		Port:    port,
+		Target:  httpsproxy.TargetFrom(os.Getenv),
+		CertDir: paths.Certs(paths.Root()),
+		RootCA:  httpsproxy.MkcertRootCA(runtime.GOOS, os.Getenv, paths.Home()),
+	})
 }
 
 // serve supervises: this process re-executes itself as the worker that serves the handler, and
 // recycles it on POST /api/restart (see internal/supervisor).
-func serve() int {
-	addr := flag.String("addr", envOr("STACKBOARD_ADDR", ":8442"), "listen address")
-	upstream := flag.String("upstream", os.Getenv("STACKBOARD_UPSTREAM"),
+func serve(args []string) int {
+	fs := flag.NewFlagSet("serve", flag.ExitOnError)
+	addr := fs.String("addr", envOr("STACKBOARD_ADDR", ":8442"), "listen address")
+	upstream := fs.String("upstream", os.Getenv("STACKBOARD_UPSTREAM"),
 		"the TypeScript host every route not yet ported is forwarded to (empty: unported routes 404)")
-	dev := flag.Bool("dev", false, "run in dev mode: the ledger's host row and the log file say dev, not prod")
-	flag.Parse()
+	dev := fs.Bool("dev", false, "run in dev mode: the ledger's host row and the log file say dev, not prod")
+	_ = fs.Parse(args)
 	mode := "prod"
 	if *dev {
 		mode = "dev"
@@ -95,8 +118,15 @@ func hookStdin() io.Reader {
 // runMCP is `stackboard mcp agent-state`: the per-session stdio MCP server a spawned agent's
 // --mcp-config names. stdout carries JSON-RPC only; logs go to stderr. stdin EOF is a clean exit 0.
 func runMCP(args []string) int {
+	if len(args) == 1 && args[0] == "colab" { // the Colab extension's stdio bridge
+		if err := colab.RunBridge(context.Background(), os.Stdin, os.Stdout, os.Getenv("COLAB_CREDENTIALS")); err != nil {
+			fmt.Fprintf(os.Stderr, "stackboard mcp colab: %v\n", err)
+			return 1
+		}
+		return 0
+	}
 	if len(args) != 1 || args[0] != "agent-state" {
-		fmt.Fprintln(os.Stderr, "usage: stackboard mcp agent-state")
+		fmt.Fprintln(os.Stderr, "usage: stackboard mcp agent-state | stackboard mcp colab")
 		return 2
 	}
 	if err := mcp.Run(context.Background(), mcp.ConfigFromEnv()); err != nil {

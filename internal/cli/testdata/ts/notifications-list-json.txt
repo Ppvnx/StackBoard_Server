@@ -1,0 +1,37 @@
+{
+  "notifications": [
+    {
+      "id": 11,
+      "task_id": 7,
+      "run_id": 70,
+      "type": "ask_user_question",
+      "title": "Task 7 asks which fruit — a title well over fifty characters long",
+      "created_at": <secs>,
+      "read_at": null,
+      "orchestratorProjectId": null
+    },
+    {
+      "id": 12,
+      "task_id": null,
+      "run_id": null,
+      "type": "pr_merged",
+      "title": "Merged",
+      "created_at": <secs>,
+      "read_at": <secs>,
+      "orchestratorProjectId": 3
+    },
+    {
+      "id": 13,
+      "task_id": 8,
+      "run_id": null,
+      "type": "custom_kind_beyond_18",
+      "title": "Short",
+      "created_at": <secs>,
+      "read_at": null,
+      "orchestratorProjectId": null
+    }
+  ],
+  "unread": 2
+}
+--- stderr ---
+--- exit 0

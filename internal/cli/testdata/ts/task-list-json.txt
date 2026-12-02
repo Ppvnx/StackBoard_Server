@@ -1,0 +1,27 @@
+{
+  "count": 1,
+  "scope": "mine",
+  "filter": {
+    "column": null,
+    "doneSinceSec": 604800
+  },
+  "tasks": [
+    {
+      "id": 8,
+      "jiraKey": "EX-8",
+      "title": "Ship it",
+      "column": "done",
+      "assigneeEmail": "dev@example.com",
+      "issueType": "Task",
+      "repos": [],
+      "session": null,
+      "lastPrompt": null,
+      "createdAt": <secs>,
+      "firstInProgressAt": null,
+      "doneAt": <secs>,
+      "updatedAt": <secs>
+    }
+  ]
+}
+--- stderr ---
+--- exit 0

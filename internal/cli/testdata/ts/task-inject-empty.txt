@@ -1,0 +1,3 @@
+--- stderr ---
+error: empty prompt — pass text after the id, or pipe it with --stdin
+--- exit 1

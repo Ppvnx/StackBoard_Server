@@ -1,0 +1,3 @@
+{"ok":true,"unread":1}
+--- stderr ---
+--- exit 0

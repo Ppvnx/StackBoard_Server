@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "messages": [
+    "first",
+    "second"
+  ]
+}
+--- stderr ---
+--- exit 0

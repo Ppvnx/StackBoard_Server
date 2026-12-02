@@ -1,0 +1,3 @@
+queued for task #7 — 2 messages pending. auto-sends when the agent is idle (or use the board's “Send now”).
+--- stderr ---
+--- exit 0

@@ -1,0 +1,5 @@
+sbt_example_secret
+
+tk_2 · "phone" — paste it under "Have a token?" on the device. It is not shown again.
+--- stderr ---
+--- exit 0

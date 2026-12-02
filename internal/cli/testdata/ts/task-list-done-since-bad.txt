@@ -1,0 +1,3 @@
+--- stderr ---
+error: bad --done-since "soon" — use e.g. 7d, 48h, 2w
+--- exit 1

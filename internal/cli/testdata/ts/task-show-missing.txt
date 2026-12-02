@@ -1,0 +1,3 @@
+--- stderr ---
+error: GET /api/v2/tasks/999 → 404: task 999 not found
+--- exit 1
