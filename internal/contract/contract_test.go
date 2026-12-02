@@ -7,8 +7,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"reflect"
 	"regexp"
 	"sort"
@@ -40,7 +38,7 @@ func TestEveryRouteCompiles(t *testing.T) {
 	}
 }
 
-// TestBodiesMatchZod replays the probe bodies tools/export-contract ran through zod and checks the Go
+// TestBodiesMatchZod replays the probe bodies the TypeScript host's zod judged and checks the Go
 // validator reaches the same verdict, and reports the same issue paths.
 func TestBodiesMatchZod(t *testing.T) {
 	b, err := os.ReadFile("testdata/zod_bodies.json")
@@ -238,42 +236,6 @@ func TestHandlerResponses(t *testing.T) {
 	t.Setenv("STACKBOARD_VALIDATE_RESPONSES", "")
 	if code, _ = serve(t, Handler(mux), "POST", "/api/v2/host/restart?bad=1", ""); code != 200 {
 		t.Fatalf("response checked with validation off: %d", code)
-	}
-}
-
-// TestExportIsCurrent re-runs the exporter against a TypeScript checkout (STACKBOARD_TS_CHECKOUT) and
-// fails when the committed contract differs from what it produces.
-func TestExportIsCurrent(t *testing.T) {
-	ts := os.Getenv("STACKBOARD_TS_CHECKOUT")
-	if ts == "" {
-		t.Skip("STACKBOARD_TS_CHECKOUT not set")
-	}
-	node := os.Getenv("STACKBOARD_NODE")
-	if node == "" {
-		node = "node"
-	}
-	root, _ := filepath.Abs("../..")
-	out := t.TempDir()
-	cmd := exec.Command(node, "--no-warnings", filepath.Join(root, "tools/export-contract/export.mjs"), ts, "--out", out)
-	if b, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("export: %v\n%s", err, b)
-	}
-	for _, dir := range []string{"schema/v2", "contract", "internal/contract/testdata"} {
-		entries, err := os.ReadDir(filepath.Join(out, dir))
-		if err != nil {
-			t.Fatal(err)
-		}
-		committed, _ := filepath.Glob(filepath.Join(root, dir, "*.json"))
-		if len(committed) != len(entries) {
-			t.Errorf("%s: %d files committed, export wrote %d", dir, len(committed), len(entries))
-		}
-		for _, e := range entries {
-			want, _ := os.ReadFile(filepath.Join(out, dir, e.Name()))
-			got, _ := os.ReadFile(filepath.Join(root, dir, e.Name()))
-			if !bytes.Equal(got, want) {
-				t.Errorf("%s/%s is stale: re-run node tools/export-contract/export.mjs <ts-checkout>", dir, e.Name())
-			}
-		}
 	}
 }
 

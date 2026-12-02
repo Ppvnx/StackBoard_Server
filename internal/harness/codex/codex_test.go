@@ -46,7 +46,7 @@ func (s server) pty() pty.McpServer {
 	return pty.McpServer{ID: s.ID, Transport: s.Transport, Command: s.Command, Args: s.Args, Env: s.Env, URL: s.URL, Headers: s.Headers, OAuth: s.OAuth}
 }
 
-// golden is what the TypeScript host answers (../testdata/golden.mjs over lib/codex.ts, codex_mcp.mjs).
+// golden is what the TypeScript host answered (lib/codex.ts, codex_mcp.mjs).
 type golden struct {
 	Codex struct {
 		Profiles []struct{ Web, Summary, Out string }

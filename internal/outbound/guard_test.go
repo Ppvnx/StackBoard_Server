@@ -11,7 +11,7 @@ import (
 )
 
 // golden_guard.json is the TypeScript host's own lib/pr_actions.mjs + lib/outbound_guard.ts run over a
-// command corpus (testdata/gen/gen.mjs). It is what proves the RE2 rewrites of the JS lookaheads.
+// command corpus. It is what proves the RE2 rewrites of the JS lookaheads.
 type goldenGuard struct {
 	Guard []struct {
 		Cmd        string            `json:"cmd"`

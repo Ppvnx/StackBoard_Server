@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// TestQueryMatchesZod replays zod_query.json (gen_query.mjs: the TS host's own zod) through Query.
+// TestQueryMatchesZod replays zod_query.json (the TS host's own zod's answers) through Query.
 func TestQueryMatchesZod(t *testing.T) {
 	b, err := os.ReadFile("testdata/zod_query.json")
 	if err != nil {

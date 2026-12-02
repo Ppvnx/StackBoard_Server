@@ -28,7 +28,7 @@ type golden struct {
 	RateKeys   map[string]string `json:"rateKeys"`
 }
 
-// TestGolden replays testdata/gen/gen.mjs's fixture (transcripts, board rows, a partial tail, a
+// TestGolden replays the recorded fixture (transcripts, board rows, a partial tail, a
 // symlinked project dir) and compares every pass with what lib/claude_cost + lib/costs produced.
 func TestGolden(t *testing.T) {
 	prevLocal := time.Local

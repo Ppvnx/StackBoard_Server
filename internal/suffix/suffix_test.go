@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// golden_suffix.json is lib/agent_suffix.ts run over bodies × suffixes × accounts
-// (internal/outbound/testdata/gen/gen.mjs); `me` "" stands for null/undefined.
+// golden_suffix.json is lib/agent_suffix.ts run over bodies × suffixes × accounts; `me` "" stands
+// for null/undefined.
 func TestWithMatchesTypeScript(t *testing.T) {
 	b, err := os.ReadFile("testdata/golden_suffix.json")
 	if err != nil {

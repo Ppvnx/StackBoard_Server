@@ -8,8 +8,7 @@ import (
 	"testing"
 )
 
-// The goldens under testdata/ are the TypeScript host's own outputs for the same inputs, produced
-// read-only by testdata/gen/gen.mjs. Regenerate them there when the TS side changes.
+// The goldens under testdata/ are the TypeScript host's own outputs for the same inputs, recorded before that host was retired.
 
 func loadGolden(t *testing.T, name string, v any) {
 	t.Helper()

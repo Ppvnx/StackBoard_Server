@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"flag"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -12,14 +11,12 @@ import (
 	"time"
 )
 
-// The TS goldens: each case below was run through the TypeScript CLI (cli/stackboard.mjs, executed
-// read-only) against the same fake host, and its stdout, stderr and exit code recorded under
-// testdata/ts/. The Go port must reproduce them byte for byte. Re-record with
+// The TS goldens: each case below was run through the TypeScript CLI against the same fake host, and
+// its stdout, stderr and exit code recorded under testdata/ts/. The Go CLI must reproduce them byte
+// for byte. That CLI is retired; a deliberate change to the output re-records from this one:
 //
-//	go test ./internal/cli -run TestTSGoldens -update-ts=<TypeScript checkout>
-//
-// (Node from $NODE or PATH, LC_ALL=en_US.UTF-8 and TZ=UTC, so toLocaleString matches the Go side.)
-var updateTS = flag.String("update-ts", "", "re-record testdata/ts from the TypeScript checkout at this path")
+//	go test ./internal/cli -run TestTSGoldens -update
+var update = flag.Bool("update", false, "re-record testdata/ts from this CLI")
 
 func TestMain(m *testing.M) {
 	time.Local = time.UTC // localeString renders local time; the goldens were recorded in UTC
@@ -138,36 +135,14 @@ func runGo(t *testing.T, base string, args []string, env map[string]string) (str
 	return out.String(), errw.String(), code
 }
 
-func runTS(t *testing.T, checkout, base string, args []string, env map[string]string) (string, string, int) {
-	t.Helper()
-	node := os.Getenv("NODE")
-	if node == "" {
-		node = "node"
-	}
-	cmd := exec.Command(node, append([]string{filepath.Join(checkout, "cli", "stackboard.mjs")}, append(args, "--url", base)...)...)
-	cmd.Env = append(withoutEnv(os.Environ(), []string{"STACKBOARD_URL", "STACKBOARD_MANAGER_ID", "STACKBOARD_INJECT_ONLY", "NO_COLOR", "LC_ALL", "TZ"}),
-		"NO_COLOR=1", "LC_ALL=en_US.UTF-8", "TZ=UTC")
-	for k, v := range env {
-		cmd.Env = append(cmd.Env, k+"="+v)
-	}
-	var out, errw bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &errw
-	err := cmd.Run()
-	code := 0
-	if err != nil {
-		code = cmd.ProcessState.ExitCode()
-	}
-	return out.String(), errw.String(), code
-}
-
 func TestTSGoldens(t *testing.T) {
 	dir := filepath.Join("testdata", "ts")
 	for _, gc := range goldenCases {
 		t.Run(gc.name, func(t *testing.T) {
 			host := newFakeHost(t, gc.off...)
 			file := filepath.Join(dir, gc.name+".txt")
-			if *updateTS != "" {
-				so, se, code := runTS(t, *updateTS, host.URL, gc.args, gc.env)
+			if *update {
+				so, se, code := runGo(t, host.URL, gc.args, gc.env)
 				if err := os.MkdirAll(dir, 0o755); err != nil {
 					t.Fatal(err)
 				}
@@ -177,11 +152,11 @@ func TestTSGoldens(t *testing.T) {
 			}
 			want, err := os.ReadFile(file)
 			if err != nil {
-				t.Fatalf("no golden %s — record it with -update-ts=<TypeScript checkout>", file)
+				t.Fatalf("no golden %s — record it with -update", file)
 			}
 			so, se, code := runGo(t, host.URL, gc.args, gc.env)
 			if got := normalizeGolden(goldenText(so, se, code)); got != string(want) {
-				t.Errorf("stackboard %s drifted from the TypeScript CLI\n--- got ---\n%s\n--- want ---\n%s", strings.Join(gc.args, " "), got, want)
+				t.Errorf("stackboard %s drifted from its golden\n--- got ---\n%s\n--- want ---\n%s", strings.Join(gc.args, " "), got, want)
 			}
 		})
 	}

@@ -13,7 +13,7 @@ import (
 )
 
 // testdata/golden_apply.json was produced by the TypeScript host's own lib/presets.ts applyPreset over
-// the same stub extension system as fakeExt (internal/settings/testdata/gen/gen.mjs, read-only).
+// the same stub extension system as fakeExt.
 
 var testEnv = settings.Env{Home: "/home/tester", User: "tester", Root: "/srv/stackboard", Python3: func() string { return "python3" }}
 

@@ -9,14 +9,12 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 )
 
-// The goldens in testdata/ are databases the TypeScript host migrated (testdata/gen_golden.mjs);
-// TestGoldensMatchLiveTS proves they are still what the TS host produces.
+// The goldens in testdata/ are databases the TypeScript host migrated, recorded before that host was retired.
 
 func TestFreshSchemaMatchesTS(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "nested", "db.sqlite") // Open creates the directory
@@ -154,31 +152,6 @@ func TestIntervalToCron(t *testing.T) {
 	}
 }
 
-// TestGoldensMatchLiveTS regenerates every golden from a TypeScript checkout and compares it with the
-// committed one. Set STACKBOARD_TS_ROOT (and STACKBOARD_TS_NODE if `node` on PATH is older than
-// 22.18) to run it.
-func TestGoldensMatchLiveTS(t *testing.T) {
-	root := os.Getenv("STACKBOARD_TS_ROOT")
-	if root == "" {
-		t.Skip("STACKBOARD_TS_ROOT not set")
-	}
-	node := os.Getenv("STACKBOARD_TS_NODE")
-	if node == "" {
-		node = "node"
-	}
-	out := t.TempDir()
-	cmd := exec.Command(node, "testdata/gen_golden.mjs", out)
-	cmd.Env = append(os.Environ(), "STACKBOARD_TS_ROOT="+root)
-	if b, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("gen_golden: %v\n%s", err, b)
-	}
-	for _, name := range []string{"fresh", "legacy.boot1", "legacy.boot2", "ancient.boot1", "ancient.boot2"} {
-		t.Run(name, func(t *testing.T) {
-			assertSameDump(t, dump(t, golden(t, name)), dump(t, gunzipTo(t, filepath.Join(out, name+".sqlite.gz"))))
-		})
-	}
-}
-
 // --- helpers ---
 
 func mustOpen(t *testing.T, path string) *sql.DB {
@@ -237,7 +210,7 @@ func schemaVersion(t *testing.T, path string) int {
 	return count(t, db, `PRAGMA schema_version`)
 }
 
-// fixture builds testdata/<name>.sql into a fresh file, as gen_golden.mjs does for the TS host.
+// fixture builds testdata/<name>.sql into a fresh file, as the TS host's goldens were built.
 func fixture(t *testing.T, name string) string {
 	t.Helper()
 	src, err := os.ReadFile(filepath.Join("testdata", name+".sql"))

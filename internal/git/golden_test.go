@@ -9,8 +9,8 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/repos"
 )
 
-// testdata/leaves.golden.json is what the TypeScript one-liners answer (testdata/leaves.golden.mjs,
-// verbatim copies run under node). A mismatch means the Go port drifted from the host it replaces.
+// testdata/leaves.golden.json is what the TypeScript one-liners answered (verbatim copies run under
+// node). A mismatch means the Go port drifted from the host it replaces.
 func TestLeavesMatchTheTypeScriptGolden(t *testing.T) {
 	b, err := os.ReadFile("testdata/leaves.golden.json")
 	if err != nil {

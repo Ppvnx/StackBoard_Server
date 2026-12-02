@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-// The fixture plaintexts behind testdata/tokens.json (testdata/golden.mjs).
+// The fixture plaintexts behind testdata/tokens.json.
 const plainA, plainB = "sbt_fixture-token-a", "sbt_fixture-token-b"
 
 func fixture(t *testing.T) (string, *Tokens) {

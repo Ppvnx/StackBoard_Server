@@ -10,8 +10,8 @@ import (
 	"testing"
 )
 
-// The golden corpus: every document in testdata/gen/corpus.mjs was normalised (GET) or merged (PATCH)
-// by the TypeScript host's own lib/settings.ts — read-only, via testdata/gen/gen.mjs — and Go must
+// The golden corpus: every document in it was normalised (GET) or merged (PATCH) by the TypeScript
+// host's own lib/settings.ts, recorded before that host was retired, and Go must
 // produce the same bytes: the normalised document, the file it writes back, and the wire response.
 //
 // agents / flows are the agent registry's (AgentHooks, internal/agents): with no registry plugged in,

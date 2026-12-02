@@ -12,8 +12,8 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/harness"
 )
 
-// golden is what the TypeScript host answers (../harness/testdata/golden.mjs over
-// lib/session_handoff.mjs, claude_to_codex.mjs and agy.ts).
+// golden is what the TypeScript host answered (lib/session_handoff.mjs, claude_to_codex.mjs and
+// agy.ts).
 type golden struct {
 	Handoff struct {
 		Claude, Codex, Pi, Agy struct {

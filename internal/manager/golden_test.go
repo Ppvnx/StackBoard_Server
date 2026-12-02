@@ -7,8 +7,7 @@ import (
 	"testing"
 )
 
-// testdata/golden.json is the TypeScript host's readManagerRun over testdata/transcript.jsonl
-// (testdata/gen/gen.mjs). Where TS clips inside a surrogate pair it keeps a lone "\ud83d"; Go keeps
+// testdata/golden.json is the TypeScript host's readManagerRun over testdata/transcript.jsonl. Where TS clips inside a surrogate pair it keeps a lone "\ud83d"; Go keeps
 // U+FFFD in that one unit, which is also what decoding the golden's lone surrogate yields.
 func TestReadRunGolden(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())

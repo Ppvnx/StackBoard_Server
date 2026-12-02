@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// golden_mime.json is lib/gmail_mime.mjs's own output over a synthetic corpus (testdata/gen.mjs).
+// golden_mime.json is lib/gmail_mime.mjs's own output over a synthetic corpus.
 type golden struct {
 	Thread struct {
 		Input  json.RawMessage `json:"input"`

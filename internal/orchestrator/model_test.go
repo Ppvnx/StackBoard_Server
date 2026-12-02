@@ -1,8 +1,10 @@
 package orchestrator
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"flag"
 	"os"
 	"reflect"
 	"strings"
@@ -201,8 +203,12 @@ func TestParseRoundTrip(t *testing.T) {
 	}
 }
 
-// TestRenderKickoffGolden replays testdata/kickoffs.json — every orchestrator kickoff template rendered
-// by the TS renderKickoff (testdata/gen_kickoffs.mjs) — through the Go one.
+var update = flag.Bool("update", false, "rewrite testdata/kickoffs.json's renders (after a kickoff template changes)")
+
+// TestRenderKickoffGolden replays testdata/kickoffs.json — every orchestrator kickoff template over a few
+// var sets, first rendered by the TS renderKickoff — through the Go one. A template edit re-records it:
+//
+//	go test ./internal/orchestrator -run TestRenderKickoffGolden -update
 func TestRenderKickoffGolden(t *testing.T) {
 	b, err := os.ReadFile("testdata/kickoffs.json")
 	if err != nil {
@@ -217,8 +223,23 @@ func TestRenderKickoffGolden(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i, c := range cases {
-		if got := RenderKickoff(agents.Prompt(c.Name+"_kickoff_template"), c.Vars); got != c.Want {
+		got := RenderKickoff(agents.Prompt(c.Name+"_kickoff_template"), c.Vars)
+		if *update {
+			cases[i].Want = got
+		} else if got != c.Want {
 			t.Errorf("%s #%d:\n got %q\nwant %q", c.Name, i, got, c.Want)
+		}
+	}
+	if *update {
+		var out bytes.Buffer
+		enc := json.NewEncoder(&out)
+		enc.SetEscapeHTML(false)
+		enc.SetIndent("", " ")
+		if err := enc.Encode(cases); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile("testdata/kickoffs.json", out.Bytes(), 0o644); err != nil {
+			t.Fatal(err)
 		}
 	}
 }

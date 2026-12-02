@@ -8,7 +8,7 @@ package db
 //
 // One deliberate deviation: the example device label in fcm_device's column comment names a person
 // in the TS source; this public repository uses a neutral one. It is a comment — SQLite ignores it and
-// nothing reads it — and gen_golden.mjs scrubs the same comment from the goldens, so the tests stay
+// nothing reads it — and the goldens were recorded with the same comment scrubbed, so the tests stay
 // byte-exact everywhere else.
 
 // initSQL is lib/db.ts:118.

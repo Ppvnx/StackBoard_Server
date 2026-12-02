@@ -14,8 +14,8 @@ import (
 	"time"
 )
 
-// defaults.json is the TypeScript host's DEFAULT_SETTINGS, generated from it (testdata/gen/gen.mjs)
-// with its five machine-derived leaves blanked; Defaults fills them from an Env.
+// defaults.json began as the TypeScript host's DEFAULT_SETTINGS, with its five machine-derived leaves
+// blanked; Defaults fills them from an Env. That host is retired: the file is edited here now.
 //
 //go:embed defaults.json
 var defaultsJSON []byte

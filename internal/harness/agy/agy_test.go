@@ -13,7 +13,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 )
 
-// golden is what the TypeScript host answers (../testdata/golden.mjs over lib/agy.ts).
+// golden is what the TypeScript host answered (lib/agy.ts).
 type golden struct {
 	Agy struct {
 		Hooks []struct {

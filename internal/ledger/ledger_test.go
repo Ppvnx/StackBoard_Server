@@ -85,7 +85,7 @@ func TestBounceRow(t *testing.T) {
 	}
 }
 
-// Checked against the TypeScript host's own buildActivity (testdata/activity_golden.mjs).
+// Checked against the TypeScript host's own buildActivity, recorded before that host was retired.
 func TestActivityGolden(t *testing.T) {
 	b, err := os.ReadFile("testdata/activity_golden.json")
 	if err != nil {

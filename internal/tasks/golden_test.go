@@ -13,8 +13,8 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
-// golden.json is the TypeScript host's own output for the pure functions and the doc-write gate
-// (testdata/gen/gen.mjs regenerates it).
+// golden.json is the TypeScript host's own output for the pure functions and the doc-write gate,
+// recorded before that host was retired.
 type golden struct {
 	CanonicalDocURL     [][2]string       `json:"canonicalDocUrl"`
 	DocURLsIn           []json.RawMessage `json:"docUrlsIn"`

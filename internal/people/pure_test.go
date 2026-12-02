@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// golden is testdata/pure_golden.json: lib/people_merge.mjs and lib/people_summary_pure.mjs run over the
-// cases in testdata/gen_pure_golden.mjs.
+// golden is testdata/pure_golden.json: lib/people_merge.mjs and lib/people_summary_pure.mjs run over a
+// case corpus.
 var golden struct {
 	Normalise []struct {
 		Name     *string
