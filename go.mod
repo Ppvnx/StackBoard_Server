@@ -3,13 +3,14 @@ module github.com/Ppvnx/StackBoard_Server
 go 1.27.4
 
 require (
+	github.com/coder/websocket v1.8.13
+	github.com/creack/pty v1.1.24
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	golang.org/x/text v0.14.0
 	modernc.org/sqlite v1.64.0
 )
 
 require (
-	github.com/creack/pty v1.1.24 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect

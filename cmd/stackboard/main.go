@@ -11,6 +11,7 @@ import (
 	"os"
 	"runtime"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/daemon"
 	"github.com/Ppvnx/StackBoard_Server/internal/httpsproxy"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/server"
@@ -33,8 +34,10 @@ func main() {
 			CertDir: paths.Certs(paths.Root()),
 			RootCA:  httpsproxy.MkcertRootCA(runtime.GOOS, os.Getenv, paths.Home()),
 		}))
+	case "pty-daemon":
+		os.Exit(daemon.RunServer())
 	default:
-		fmt.Fprintf(os.Stderr, "stackboard: unknown command %q\nusage: stackboard serve [--addr :8442] [--upstream URL] [--dev]\n", cmd)
+		fmt.Fprintf(os.Stderr, "stackboard: unknown command %q\nusage: stackboard serve [--addr :8442] [--upstream URL] [--dev] | stackboard https-proxy | stackboard pty-daemon\n", cmd)
 		os.Exit(2)
 	}
 }

@@ -1,0 +1,121 @@
+package chat
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/Ppvnx/StackBoard_Server/internal/bus"
+	"github.com/Ppvnx/StackBoard_Server/internal/db"
+	"github.com/Ppvnx/StackBoard_Server/internal/pty"
+	"github.com/Ppvnx/StackBoard_Server/internal/settings"
+)
+
+// test/chat-resume-argv.test.mjs and test/chat-stop-escalation.test.mjs (source pins in TS),
+// re-expressed against a real PTY whose launcher prints what it was handed.
+
+func rig(t *testing.T, cmd string) (*Manager, *bus.Bus, int64) {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("STACKBOARD_DB", filepath.Join(home, "db.sqlite"))
+	d, err := db.Open(filepath.Join(home, "db.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { d.Close() })
+	repo := t.TempDir()
+	if _, err := d.Exec(`INSERT INTO repo (id, name, path) VALUES (1, 'r', ?)`, repo); err != nil {
+		t.Fatal(err)
+	}
+	store, err := settings.Open(filepath.Join(home, "settings.json"), settings.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var raw map[string]any
+	_ = json.Unmarshal(settings.Stringify(store.Get().Doc(), ""), &raw)
+	patch, _ := json.Marshal(map[string]any{"default_launcher": "echo", "launchers": append(raw["launchers"].([]any),
+		map[string]any{"name": "echo", "provider": "claude-sub", "cmd": cmd})})
+	if _, err := store.Patch(patch); err != nil {
+		t.Fatal(err)
+	}
+	b := bus.New()
+	return New(Deps{DB: d, Bus: b, Settings: store.Get}), b, 1
+}
+
+func waitFor(t *testing.T, what string, fn func() bool) {
+	t.Helper()
+	for deadline := time.Now().Add(10 * time.Second); !fn(); time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s", what)
+		}
+	}
+}
+
+func TestChatArgvAndExit(t *testing.T) {
+	m, b, repo := rig(t, `sh -c 'echo "ARGV $*"; echo "CHAT=$STACKBOARD_CHAT_ID"; exec cat' argv`)
+	var mu sync.Mutex
+	var changed []int
+	b.On(bus.ChatChanged, func(p any) {
+		mu.Lock()
+		changed = append(changed, len(m.List()))
+		mu.Unlock()
+	})
+	out := func(id int64) string { d, _ := m.get(id).local.State(); return d }
+
+	s, err := m.Start(&repo, Opts{Resume: "not-on-disk"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "argv", func() bool { return strings.Contains(out(s.id), "CHAT=") })
+	minted := regexp.MustCompile(`--session-id ([0-9a-f-]{36})`).FindStringSubmatch(out(s.id))
+	if minted == nil || s.claudeSessionID == nil || *s.claudeSessionID != minted[1] || !strings.Contains(out(s.id), "CHAT=1") {
+		t.Fatalf("an unknown resume id mints and pins a uuid, reported back, with the chat id in env:\n%s", out(s.id))
+	}
+	if strings.Contains(out(s.id), "--resume") {
+		t.Fatal("--resume on an id not in the pool pops a picker")
+	}
+
+	// A transcript still in the pool resumes by uuid.
+	pool := pty.PoolDirForCwd(s.cwd)
+	_ = os.MkdirAll(pool, 0o755)
+	_ = os.WriteFile(filepath.Join(pool, minted[1]+".jsonl"), []byte("{}\n"), 0o600)
+	s2, err := m.Start(&repo, Opts{Resume: minted[1]})
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "resume argv", func() bool { return strings.Contains(out(s2.id), "CHAT=2") })
+	if !strings.Contains(out(s2.id), "--resume "+minted[1]) || strings.Contains(out(s2.id), "--session-id") {
+		t.Fatalf("resume:\n%s", out(s2.id))
+	}
+
+	// Exit: removed first, then chat.changed — the refetch it causes no longer lists it.
+	m.WriteTo(s2.id, "\x04")
+	waitFor(t, "the exit", func() bool { return len(m.List()) == 1 })
+	waitFor(t, "chat.changed", func() bool { mu.Lock(); defer mu.Unlock(); return len(changed) == 1 })
+	if changed[0] != 1 {
+		t.Fatalf("chat.changed fired while the chat was still listed: %v", changed)
+	}
+}
+
+func TestChatStopEscalates(t *testing.T) {
+	m, _, repo := rig(t, `sh -c 'trap "" TERM; echo UP; while :; do sleep 1; done' x`)
+	s, err := m.Start(&repo, Opts{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "UP", func() bool { d, _ := s.local.State(); return strings.Contains(d, "UP") })
+	start := time.Now()
+	if !m.Stop(s.id) || m.Stop(999) {
+		t.Fatal("stop answers live chats only")
+	}
+	waitFor(t, "the SIGKILL", func() bool { return m.get(s.id) == nil })
+	if el := time.Since(start); el < SigkillAfter-200*time.Millisecond {
+		t.Fatalf("a SIGTERM-trapping chat went in %v — before the grace", el)
+	}
+}
