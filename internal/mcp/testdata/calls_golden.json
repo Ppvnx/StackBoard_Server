@@ -1,0 +1,2572 @@
+{
+ "calls": [
+  {
+   "name": "mark_awaiting_user_action",
+   "args": {
+    "reason": "approve the OAuth prompt"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "ok": true
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/agent-hooks/AgentState?run=42",
+     "body": {
+      "cwd": "{CWD}",
+      "state": "awaiting_user_action",
+      "reason": "approve the OAuth prompt"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Task state set to awaiting_user_action: approve the OAuth prompt"
+     }
+    ]
+   }
+  },
+  {
+   "name": "mark_awaiting_feedback",
+   "args": {
+    "reason": "asked"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "ok": true
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/agent-hooks/AgentState?run=42",
+     "body": {
+      "cwd": "{CWD}",
+      "state": "awaiting_feedback",
+      "reason": "asked"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Task state set to awaiting_feedback: asked"
+     }
+    ]
+   }
+  },
+  {
+   "name": "mark_blocked",
+   "args": {
+    "reason": "upstream"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "ok": true
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/agent-hooks/AgentState?run=42",
+     "body": {
+      "cwd": "{CWD}",
+      "state": "blocked",
+      "reason": "upstream"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Task state set to blocked: upstream"
+     }
+    ]
+   }
+  },
+  {
+   "name": "mark_in_review",
+   "args": {
+    "reason": "PR #1"
+   },
+   "reply": {
+    "status": 500,
+    "body": {
+     "error": "x"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/agent-hooks/AgentState?run=42",
+     "body": {
+      "cwd": "{CWD}",
+      "state": "in_review",
+      "reason": "PR #1"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to set task state to in_review (HTTP 500). Continue anyway."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "mark_in_testing",
+   "args": {
+    "reason": "CI"
+   },
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/agent-hooks/AgentState?run=42",
+     "body": {
+      "cwd": "{CWD}",
+      "state": "in_testing",
+      "reason": "CI"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Task state set to in_testing: CI"
+     }
+    ]
+   }
+  },
+  {
+   "name": "mark_obsolete",
+   "args": {
+    "reason": "dup"
+   },
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/agent-hooks/AgentState?run=42",
+     "body": {
+      "cwd": "{CWD}",
+      "state": "obsolete",
+      "reason": "dup"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Task state set to obsolete: dup"
+     }
+    ]
+   }
+  },
+  {
+   "name": "mark_pending_done",
+   "args": {
+    "reason": "done"
+   },
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/agent-hooks/AgentState?run=42",
+     "body": {
+      "cwd": "{CWD}",
+      "state": "pending_done",
+      "reason": "done"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Task state set to pending_done: done"
+     }
+    ]
+   }
+  },
+  {
+   "name": "mark_blocked",
+   "args": {
+    "reason": ""
+   },
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "MCP error -32602: Input validation error: Invalid arguments for tool mark_blocked: Too small: expected string to have >=1 characters at reason"
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "mark_blocked",
+   "args": {},
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "MCP error -32602: Input validation error: Invalid arguments for tool mark_blocked: Invalid input: expected string, received undefined at reason"
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "read_from_stack_clipboard",
+   "args": {},
+   "reply": {
+    "status": 200,
+    "body": {
+     "content": "hello"
+    }
+   },
+   "requests": [
+    {
+     "method": "GET",
+     "url": "/api/mcp/pastebin?run=42&cwd={CWD}",
+     "body": null
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "hello"
+     }
+    ]
+   }
+  },
+  {
+   "name": "read_from_stack_clipboard",
+   "args": {},
+   "reply": {
+    "status": 200,
+    "body": {
+     "content": ""
+    }
+   },
+   "requests": [
+    {
+     "method": "GET",
+     "url": "/api/mcp/pastebin?run=42&cwd={CWD}",
+     "body": null
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "(clipboard is empty)"
+     }
+    ]
+   }
+  },
+  {
+   "name": "read_from_stack_clipboard",
+   "args": {},
+   "reply": {
+    "status": 404,
+    "body": {
+     "error": "task not found"
+    }
+   },
+   "requests": [
+    {
+     "method": "GET",
+     "url": "/api/mcp/pastebin?run=42&cwd={CWD}",
+     "body": null
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to read StackBoard clipboard (HTTP 404)."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "write_to_stack_clipboard",
+   "args": {
+    "content": "new text"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "content": "new text"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/pastebin?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "content": "new text"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Clipboard updated."
+     }
+    ]
+   }
+  },
+  {
+   "name": "write_to_stack_clipboard",
+   "args": {
+    "content": "x"
+   },
+   "reply": {
+    "status": 404,
+    "body": {
+     "error": "task not found"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/pastebin?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "content": "x"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to write StackBoard clipboard (HTTP 404)."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "slack_post",
+   "args": {
+    "text": "hi",
+    "channel": "eng"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "queued": true,
+     "id": 5,
+     "channel": "C1",
+     "fireAt": 123
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/slack?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "text": "hi",
+      "channel": "eng"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Queued to post to Slack to C1 (id 5) — it sends once the user approves it in StackBoard's Send queue. It will not go out on its own; check_outbound_status says whether it was approved, cancelled or failed."
+     }
+    ]
+   }
+  },
+  {
+   "name": "slack_post",
+   "args": {
+    "text": "hi",
+    "thread_ts": "1.2"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "channel": "C1",
+     "permalink": "https://s/p"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/slack?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "text": "hi",
+      "thread_ts": "1.2"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Posted to Slack to C1 (https://s/p)."
+     }
+    ]
+   }
+  },
+  {
+   "name": "slack_post",
+   "args": {
+    "text": "hi"
+   },
+   "reply": {
+    "status": 400,
+    "body": {
+     "error": "no channel given"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/slack?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "text": "hi"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to post to Slack: no channel given."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "slack_post",
+   "args": {
+    "text": "hi"
+   },
+   "reply": {
+    "status": 500,
+    "body": "not json"
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/slack?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "text": "hi"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to post to Slack: HTTP 500."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "email_post",
+   "args": {
+    "thread": "t1",
+    "text": "hello"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "to": "a@b.c"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/gmail/enqueue?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "thread": "t1",
+      "text": "hello"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Queued a reply to a@b.c — it sends once the user approves it on StackBoard's Email page."
+     }
+    ]
+   }
+  },
+  {
+   "name": "email_post",
+   "args": {
+    "thread": "t1",
+    "text": "hello"
+   },
+   "reply": {
+    "status": 400,
+    "body": {
+     "error": {
+      "code": "invalid_request",
+      "message": "unknown thread"
+     }
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/gmail/enqueue?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "thread": "t1",
+      "text": "hello"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to queue the email reply: unknown thread."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "pr",
+   "args": {
+    "action": "create",
+    "title": "T",
+    "draft": true,
+    "line": 3,
+    "bogus": "x"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "message": "Opened https://github.com/o/r/pull/9"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/prs/act?run=42&cwd={CWD}",
+     "body": {
+      "action": "create",
+      "title": "T",
+      "draft": true,
+      "line": 3,
+      "cwd": "{CWD}"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Opened https://github.com/o/r/pull/9"
+     }
+    ]
+   }
+  },
+  {
+   "name": "pr",
+   "args": {
+    "action": "merge"
+   },
+   "reply": {
+    "status": 409,
+    "body": {
+     "error": {
+      "code": "conflict",
+      "message": "not mergeable"
+     }
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/prs/act?run=42&cwd={CWD}",
+     "body": {
+      "action": "merge",
+      "cwd": "{CWD}"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "pr(merge) refused: not mergeable"
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "pr",
+   "args": {
+    "action": "threads",
+    "url": "u"
+   },
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/prs/act?run=42&cwd={CWD}",
+     "body": {
+      "action": "threads",
+      "url": "u",
+      "cwd": "{CWD}"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Done."
+     }
+    ]
+   }
+  },
+  {
+   "name": "pr",
+   "args": {
+    "action": "explode"
+   },
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "MCP error -32602: Input validation error: Invalid arguments for tool pr: Invalid option: expected one of \"create\"|\"edit\"|\"ready\"|\"draft\"|\"reopen\"|\"merge\"|\"close\"|\"comment\"|\"reply\"|\"approve\"|\"request_changes\"|\"track\"|\"threads\"|\"resolve\" at action"
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "queue_pr_comment",
+   "args": {
+    "body": "b",
+    "path": "a.go",
+    "line": 5,
+    "side": "LEFT",
+    "action": "request_changes"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "id": 9
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/pr-comments/enqueue?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "body": "b",
+      "path": "a.go",
+      "line": 5,
+      "side": "LEFT",
+      "action": "request_changes"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Queued a PR request changes (id 9) — it reaches GitHub once the user approves it in StackBoard's review queue. check_outbound_status says whether it was approved, cancelled or failed."
+     }
+    ]
+   }
+  },
+  {
+   "name": "queue_pr_comment",
+   "args": {
+    "approve": true
+   },
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/pr-comments/enqueue?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "approve": true
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Queued a PR approve — it reaches GitHub once the user approves it in StackBoard's review queue. check_outbound_status says whether it was approved, cancelled or failed."
+     }
+    ]
+   }
+  },
+  {
+   "name": "queue_pr_comment",
+   "args": {
+    "body": "b"
+   },
+   "reply": {
+    "status": 400,
+    "body": {
+     "error": "no PR"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/pr-comments/enqueue?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "body": "b"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to queue PR comment: no PR."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "check_outbound_status",
+   "args": {},
+   "reply": {
+    "status": 200,
+    "body": {
+     "items": [
+      {
+       "status": "pending",
+       "kind": "slack",
+       "action": "post",
+       "target": "#eng",
+       "id": 1,
+       "fire_at": null,
+       "error": null,
+       "body": "short  body\nhere"
+      },
+      {
+       "status": "pending",
+       "kind": "pr_comment",
+       "action": "comment",
+       "target": "o/r#4",
+       "id": 2,
+       "fire_at": 1700000000000,
+       "error": null,
+       "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+       "status": "failed",
+       "kind": "jira_update",
+       "action": "comment",
+       "target": "ABC-1",
+       "id": 3,
+       "fire_at": 1700000000000,
+       "error": "403 forbidden",
+       "body": " b "
+      },
+      {
+       "status": "sent",
+       "kind": "gmail",
+       "action": "reply",
+       "target": "a@b",
+       "id": 4,
+       "fire_at": null,
+       "error": null,
+       "body": "done"
+      }
+     ]
+    }
+   },
+   "requests": [
+    {
+     "method": "GET",
+     "url": "/api/v2/outbound?run=42&cwd={CWD}",
+     "body": null
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "[pending] slack post → #eng (id 1) — awaiting approval, will NOT send on its own\n    short body here\n[pending] pr_comment comment → o/r#4 (id 2) — auto-sends 2023-11-14T22:13:20.000Z unless cancelled\n    xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n[failed] jira_update comment → ABC-1 (id 3) — 403 forbidden\n    b\n[sent] gmail reply → a@b (id 4)\n    done"
+     }
+    ]
+   }
+  },
+  {
+   "name": "check_outbound_status",
+   "args": {},
+   "reply": {
+    "status": 200,
+    "body": {
+     "items": []
+    }
+   },
+   "requests": [
+    {
+     "method": "GET",
+     "url": "/api/v2/outbound?run=42&cwd={CWD}",
+     "body": null
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Nothing queued — this task has sent nothing outward."
+     }
+    ]
+   }
+  },
+  {
+   "name": "check_outbound_status",
+   "args": {},
+   "reply": {
+    "status": 404,
+    "body": {
+     "error": {
+      "message": "task not found"
+     }
+    }
+   },
+   "requests": [
+    {
+     "method": "GET",
+     "url": "/api/v2/outbound?run=42&cwd={CWD}",
+     "body": null
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to read outbound status: task not found."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "cancel_outbound",
+   "args": {
+    "kind": "slack",
+    "id": 3
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "action": "post"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/outbound/cancel?run=42&cwd={CWD}",
+     "body": {
+      "kind": "slack",
+      "id": 3
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Cancelled the slack post (id 3) — it will not send."
+     }
+    ]
+   }
+  },
+  {
+   "name": "cancel_outbound",
+   "args": {
+    "kind": "gmail",
+    "id": 4
+   },
+   "reply": {
+    "status": 404,
+    "body": {
+     "error": {
+      "message": "not pending"
+     }
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/outbound/cancel?run=42&cwd={CWD}",
+     "body": {
+      "kind": "gmail",
+      "id": 4
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Could not cancel that gmail row: not pending."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "cancel_outbound",
+   "args": {
+    "kind": "nope",
+    "id": 4
+   },
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "MCP error -32602: Input validation error: Invalid arguments for tool cancel_outbound: Invalid option: expected one of \"slack\"|\"pr_comment\"|\"gmail\"|\"jira_update\"|\"extension\" at kind"
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "track_pr",
+   "args": {
+    "url": "https://github.com/o/r/pull/1"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "url": "https://github.com/o/r/pull/1#x"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/prs/track?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "url": "https://github.com/o/r/pull/1"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Tracking https://github.com/o/r/pull/1#x on this task."
+     }
+    ]
+   }
+  },
+  {
+   "name": "track_pr",
+   "args": {
+    "url": "u"
+   },
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/prs/track?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "url": "u"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Tracking u on this task."
+     }
+    ]
+   }
+  },
+  {
+   "name": "track_pr",
+   "args": {
+    "url": "u"
+   },
+   "reply": {
+    "status": 400,
+    "body": {
+     "error": {
+      "message": "not a PR url"
+     }
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/prs/track?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "url": "u"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to track the PR: not a PR url."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "jira_propose",
+   "args": {
+    "kind": "comment",
+    "body": "b"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "jira_key": "ABC-1"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/jira/propose?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "kind": "comment",
+      "body": "b"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Queued a comment change on ABC-1 — it lands once the user approves it."
+     }
+    ]
+   }
+  },
+  {
+   "name": "jira_propose",
+   "args": {
+    "kind": "create",
+    "body": "x",
+    "parent": "E-1"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "jira_key": "E-1"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/jira/propose?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "kind": "create",
+      "body": "x",
+      "parent": "E-1"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Queued a NEW issue under E-1 — it is created once the user approves it."
+     }
+    ]
+   }
+  },
+  {
+   "name": "jira_propose",
+   "args": {
+    "kind": "title",
+    "body": "x",
+    "jira_key": "ABC-2"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "duplicate": true,
+     "jira_key": "ABC-2"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/jira/propose?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "kind": "title",
+      "body": "x",
+      "jira_key": "ABC-2"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "That title is already queued for ABC-2 — not queued twice."
+     }
+    ]
+   }
+  },
+  {
+   "name": "jira_propose",
+   "args": {
+    "kind": "status",
+    "body": "Done"
+   },
+   "reply": {
+    "status": 400,
+    "body": {
+     "error": "a worked card"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/jira/propose?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "kind": "status",
+      "body": "Done"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Could not queue that status: a worked card."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "suggest_meet_questions",
+   "args": {
+    "questions": [
+     {
+      "text": "Alice: Q?",
+      "why": "w"
+     },
+     {
+      "text": "  ",
+      "why": ""
+     }
+    ]
+   },
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/meet/suggestions?run=42",
+     "body": {
+      "questions": [
+       {
+        "text": "Alice: Q?",
+        "why": "w"
+       },
+       {
+        "text": "  ",
+        "why": ""
+       }
+      ]
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "BBot is showing 1 suggestion."
+     }
+    ]
+   }
+  },
+  {
+   "name": "suggest_meet_questions",
+   "args": {
+    "questions": []
+   },
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/meet/suggestions?run=42",
+     "body": {
+      "questions": []
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Bubble cleared — nothing to add."
+     }
+    ]
+   }
+  },
+  {
+   "name": "suggest_meet_questions",
+   "args": {
+    "questions": [
+     {
+      "text": "a",
+      "why": "b"
+     }
+    ]
+   },
+   "reply": {
+    "status": 403,
+    "body": {
+     "error": {
+      "message": "not the copilot"
+     }
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/meet/suggestions?run=42",
+     "body": {
+      "questions": [
+       {
+        "text": "a",
+        "why": "b"
+       }
+      ]
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to hand over the suggestions: not the copilot."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "generate_image",
+   "args": {
+    "prompt": "a cat",
+    "aspect": "16:9"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "path": "/x/flow.png",
+     "detail": "1024x576"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/google-flow/images?run=42",
+     "body": {
+      "prompt": "a cat",
+      "aspect": "16:9",
+      "cwd": "{CWD}"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Saved /x/flow.png (1024x576)."
+     }
+    ]
+   }
+  },
+  {
+   "name": "generate_image",
+   "args": {
+    "prompt": "a cat"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "ok": false,
+     "detail": "quota spent"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/google-flow/images?run=42",
+     "body": {
+      "prompt": "a cat",
+      "cwd": "{CWD}"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Image generation failed: quota spent"
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "generate_image",
+   "args": {
+    "prompt": "a cat"
+   },
+   "reply": {
+    "status": 500,
+    "body": {
+     "error": {
+      "message": "boom"
+     }
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/google-flow/images?run=42",
+     "body": {
+      "prompt": "a cat",
+      "cwd": "{CWD}"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Image generation failed: boom."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "share_file",
+   "args": {
+    "path": "a.md",
+    "title": "T",
+    "note": "n"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "path": "/abs/a.md"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/files?run=42",
+     "body": {
+      "path": "a.md",
+      "title": "T",
+      "note": "n",
+      "cwd": "{CWD}"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Shared /abs/a.md — it is in the user's Files tab."
+     }
+    ]
+   }
+  },
+  {
+   "name": "share_file",
+   "args": {
+    "path": "a.md"
+   },
+   "reply": {
+    "status": 400,
+    "body": {
+     "error": {
+      "message": "no such file"
+     }
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/files?run=42",
+     "body": {
+      "path": "a.md",
+      "cwd": "{CWD}"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Could not share it: no such file."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "propose_action_items",
+   "args": {
+    "items": [
+     {
+      "kind": "task",
+      "title": "Do",
+      "repo": null
+     },
+     {
+      "kind": "other",
+      "title": "Call"
+     }
+    ]
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "items": [
+      {},
+      {}
+     ]
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/action-items?run=42",
+     "body": {
+      "items": [
+       {
+        "kind": "task",
+        "title": "Do",
+        "repo": null
+       },
+       {
+        "kind": "other",
+        "title": "Call"
+       }
+      ]
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Filed 2 action items — the user decides on the Action Items screen."
+     }
+    ]
+   }
+  },
+  {
+   "name": "propose_action_items",
+   "args": {
+    "items": [
+     {
+      "kind": "reply",
+      "title": "x",
+      "detail": "d"
+     }
+    ]
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "items": [
+      {}
+     ]
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/action-items?run=42",
+     "body": {
+      "items": [
+       {
+        "kind": "reply",
+        "title": "x",
+        "detail": "d"
+       }
+      ]
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Filed 1 action item — the user decides on the Action Items screen."
+     }
+    ]
+   }
+  },
+  {
+   "name": "propose_action_items",
+   "args": {
+    "items": []
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "items": []
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/action-items?run=42",
+     "body": {
+      "items": []
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Nothing filed."
+     }
+    ]
+   }
+  },
+  {
+   "name": "finalize_prd",
+   "args": {
+    "prd": "# PRD",
+    "deliverables": [
+     {
+      "id": "D1",
+      "statement": "s",
+      "acceptance": "a",
+      "demo": "d"
+     }
+    ]
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "path": "docs/p.md"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/prd?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "prd": "# PRD",
+      "deliverables": [
+       {
+        "id": "D1",
+        "statement": "s",
+        "acceptance": "a",
+        "demo": "d"
+       }
+      ]
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "PRD finalized (docs/p.md). The project is now in the Planning stage."
+     }
+    ]
+   }
+  },
+  {
+   "name": "finalize_prd",
+   "args": {},
+   "reply": {
+    "status": 400,
+    "body": {
+     "error": "No PRD found."
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/prd?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to finalize PRD: No PRD found.."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "finalize_prd",
+   "args": {
+    "prd": ""
+   },
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/prd?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "PRD finalized. The project is now in the Planning stage."
+     }
+    ]
+   }
+  },
+  {
+   "name": "finalize_design",
+   "args": {
+    "design": ""
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "path": "docs/d.md"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/design?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "UI design finalized (docs/d.md). It is now the project's UI contract."
+     }
+    ]
+   }
+  },
+  {
+   "name": "finalize_design",
+   "args": {
+    "design": "# D"
+   },
+   "reply": {
+    "status": 400,
+    "body": {
+     "error": "write failed"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/design?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "design": "# D"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to finalize design: write failed."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "finish_review_round",
+   "args": {
+    "phases": [
+     {
+      "id": "M1",
+      "title": "t",
+      "outcome": "o"
+     }
+    ]
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "message": "Round 2 recorded"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/review-round?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "phases": [
+       {
+        "id": "M1",
+        "title": "t",
+        "outcome": "o"
+       }
+      ]
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Round 2 recorded"
+     }
+    ]
+   }
+  },
+  {
+   "name": "finish_review_round",
+   "args": {},
+   "reply": {
+    "status": 400,
+    "body": {
+     "error": "finish failed"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/review-round?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to finish review round: finish failed."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "finish_review_round",
+   "args": {},
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/review-round?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Review round recorded."
+     }
+    ]
+   }
+  },
+  {
+   "name": "create_subtask",
+   "args": {
+    "feature_id": "F1",
+    "title": "t",
+    "description": "d",
+    "verification": "v",
+    "card_type": "asset",
+    "taste_gate": true
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "message": "Created card X-2 (F1)."
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/plan?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "action": "create_subtask",
+      "feature_id": "F1",
+      "title": "t",
+      "description": "d",
+      "verification": "v",
+      "card_type": "asset",
+      "taste_gate": true
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Created card X-2 (F1)."
+     }
+    ]
+   }
+  },
+  {
+   "name": "create_subtask",
+   "args": {
+    "feature_id": "F1",
+    "title": "t",
+    "description": "d",
+    "verification": "v"
+   },
+   "reply": {
+    "status": 400,
+    "body": {
+     "error": "bad"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/plan?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "action": "create_subtask",
+      "feature_id": "F1",
+      "title": "t",
+      "description": "d",
+      "verification": "v"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to create card: bad."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "finalize_plan",
+   "args": {
+    "spec": "s"
+   },
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/plan?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "action": "finalize",
+      "spec": "s"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Plan finalized."
+     }
+    ]
+   }
+  },
+  {
+   "name": "finalize_plan",
+   "args": {
+    "spec": "s"
+   },
+   "reply": {
+    "status": 400,
+    "body": {
+     "error": "create at least one card"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/plan?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "action": "finalize",
+      "spec": "s"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to finalize plan: create at least one card."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "report_pr_review",
+   "args": {
+    "approved": true,
+    "summary": "ok",
+    "confidence": "high"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "message": "merged"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/pr-review?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "approved": true,
+      "summary": "ok",
+      "confidence": "high"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "merged"
+     }
+    ]
+   }
+  },
+  {
+   "name": "report_pr_review",
+   "args": {
+    "approved": false,
+    "summary": "fix",
+    "reason": "conflict"
+   },
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/pr-review?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "approved": false,
+      "summary": "fix",
+      "reason": "conflict"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Review recorded."
+     }
+    ]
+   }
+  },
+  {
+   "name": "report_verification",
+   "args": {
+    "passed": false,
+    "summary": "s",
+    "evidence_paths": [
+     "a.png"
+    ]
+   },
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/verify?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "passed": false,
+      "summary": "s",
+      "evidence_paths": [
+       "a.png"
+      ]
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Verdict recorded."
+     }
+    ]
+   }
+  },
+  {
+   "name": "report_verification",
+   "args": {
+    "passed": true,
+    "summary": "s"
+   },
+   "reply": {
+    "status": 404,
+    "body": {
+     "error": "task not found"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/verify?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "passed": true,
+      "summary": "s"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to report verification: task not found."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "report_blocked",
+   "args": {
+    "type": "decision",
+    "label": "l",
+    "question": "q?"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "message": "parked"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/blocked?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "type": "decision",
+      "label": "l",
+      "question": "q?"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "parked"
+     }
+    ]
+   }
+  },
+  {
+   "name": "report_blocked",
+   "args": {
+    "type": "external_pr",
+    "label": "l"
+   },
+   "reply": {
+    "status": 400,
+    "body": {
+     "error": "needs pr_url"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/blocked?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "type": "external_pr",
+      "label": "l"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to report blocker: needs pr_url."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "report_action_result",
+   "args": {
+    "summary": "s"
+   },
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/action-result?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "summary": "s"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Action recorded."
+     }
+    ]
+   }
+  },
+  {
+   "name": "report_action_result",
+   "args": {
+    "summary": ""
+   },
+   "reply": {
+    "status": 400,
+    "body": {
+     "error": "needs a summary"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/action-result?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "summary": ""
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to report action result: needs a summary."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "finish_audit",
+   "args": {
+    "delivered": true,
+    "report": "r"
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "message": "delivered"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/audit?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "delivered": true,
+      "report": "r"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "delivered"
+     }
+    ]
+   }
+  },
+  {
+   "name": "finish_audit",
+   "args": {
+    "delivered": false,
+    "report": "r"
+   },
+   "reply": {
+    "status": 500,
+    "body": "oops"
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/mcp/audit?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "delivered": false,
+      "report": "r"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to finish audit: HTTP 500."
+     }
+    ],
+    "isError": true
+   }
+  }
+ ],
+ "ext": [
+  {
+   "name": "ext_echo",
+   "args": {
+    "msg": "hi",
+    "n": 2,
+    "tags": [
+     "a"
+    ]
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "content": "echo hi",
+     "is_error": true
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/extensions/demo/tools/ext_echo?run=42",
+     "body": {
+      "input": {
+       "msg": "hi",
+       "n": 2,
+       "tags": [
+        "a"
+       ]
+      },
+      "cwd": "{CWD}"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "echo hi"
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "ext_echo",
+   "args": {
+    "msg": "hi",
+    "tags": []
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "content": "plain"
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/extensions/demo/tools/ext_echo?run=42",
+     "body": {
+      "input": {
+       "msg": "hi",
+       "tags": []
+      },
+      "cwd": "{CWD}"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "plain"
+     }
+    ]
+   }
+  },
+  {
+   "name": "ext_echo",
+   "args": {
+    "msg": "hi",
+    "tags": []
+   },
+   "reply": {
+    "status": 500,
+    "body": {
+     "error": {
+      "message": "crashed"
+     }
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/extensions/demo/tools/ext_echo?run=42",
+     "body": {
+      "input": {
+       "msg": "hi",
+       "tags": []
+      },
+      "cwd": "{CWD}"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "ext_echo failed: crashed."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "ext_echo",
+   "args": {
+    "msg": "hi",
+    "tags": []
+   },
+   "reply": {
+    "status": 200,
+    "body": {}
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/extensions/demo/tools/ext_echo?run=42",
+     "body": {
+      "input": {
+       "msg": "hi",
+       "tags": []
+      },
+      "cwd": "{CWD}"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": ""
+     }
+    ]
+   }
+  }
+ ],
+ "down": [
+  {
+   "name": "mark_obsolete",
+   "args": {
+    "reason": "r"
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to reach StackBoard (fetch failed). Continue anyway."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "pr",
+   "args": {
+    "action": "ready"
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to reach StackBoard (fetch failed). The PR was NOT touched — retry rather than reaching for a shell command."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "read_from_stack_clipboard",
+   "args": {},
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to reach StackBoard (fetch failed)."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "finalize_plan",
+   "args": {
+    "spec": "s"
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to reach StackBoard (fetch failed)."
+     }
+    ],
+    "isError": true
+   }
+  }
+ ]
+}
