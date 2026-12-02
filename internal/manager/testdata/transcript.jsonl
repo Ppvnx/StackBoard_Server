@@ -1,0 +1,12 @@
+{"type":"summary","summary":"x"}
+{"type":"user","isMeta":true,"timestamp":"2026-11-30T10:00:00.000Z","message":{"content":"<command-name>/init</command-name>"}}
+{"type":"user","timestamp":"2026-11-30T10:00:01.250Z","message":{"content":"Notification #42 (session_stopped): Session sb-1 Stopped\n\nTask #7 …"}}
+not json at all
+
+{"type":"assistant","timestamp":"2026-11-30T10:00:05.000Z","message":{"content":[{"type":"thinking","thinking":"hmm"},{"type":"text","text":"   "},{"type":"text","text":"Looking at the task."},{"type":"tool_use","name":"Bash","input":{"command":"\n\n  stackboard task show 7 --json   \nsecond line"}}]}}
+{"type":"user","timestamp":"2026-11-30T10:00:06.000Z","message":{"content":[{"type":"tool_result","content":"ok"}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"/tmp/a b/c.md","command":5}},{"type":"tool_use","name":"Grep","input":{"pattern":"foo.*bar","path":"/src"}},{"type":"tool_use","name":"Glob","input":{"path":"/src"}},{"type":"tool_use","input":{}},{"type":"tool_use","name":"Task","input":{"description":"Investigate the failing CI run on the PR and report back what broke and why, with links — 🚀🚀🚀 and some more words to pass the limit"}}]}}
+{"type":"assistant","timestamp":"2026-11-30T10:00:09.500Z","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"echo '🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀'"}},{"type":"text","text":"Done — injected a reply."}]}}
+{"type":"user","isMeta":false,"timestamp":"not a date","message":{"content":"  follow-up typed by the user  "}}
+{"type":"user","isMeta":0,"timestamp":"2026-11-30T10:01:00Z","message":{"content":"\t\n"}}
+{"type":"assistant","timestamp":"2026-11-30T10:01:02.000Z","message":{"content":"plain string content is skipped"}}
