@@ -269,6 +269,244 @@ default concurrency, the spec and tally reporters.
 | `ws-terminal.test.mjs` | host | 17 / 0 | 0 / 17 | 15 / 2 | `POST /api/agent-hooks/<event>` (agent-driver) (the input fence, the rerender nudge) |
 | **total** | | **2061 / 9** | **37 / 1155** | **390 / 801** | |
 
+## Wave 3 merged
+
+`main` with the seven Wave 3 ports merged and wired into `stackboard serve` (2026-12-02): flows (the
+notification hub, nag, cron, scheduled messages, the flow engine, action items, priority, Morning Warm,
+the boot registry), hooks (the agent-hooks sink, the generated `--settings` files, `stackboard hook`,
+spawn settings, auto-compact), mcp-oneshot (one-shot calls, the judge's transcript reader,
+`stackboard mcp agent-state`, `/api/mcp/pastebin`), github (the PR door, the poller, the review
+buffers, outbound status, CI), manager (the Manager pool, Auto Start, the Manager context), harnesses
+(codex, agy and pi launches, the cross-harness handoff, the ssh runtime and `/api/v2/ssh-hosts`) and
+orchestrator (projects, the stage tools, dispatch). Standalone, no upstream, a prebuilt binary, default
+concurrency, the spec and tally reporters. The numbers are the second of two full runs; the first scored
+679 / 512 (see flakiness below).
+
+| | tests | pass | fail |
+|---|---|---|---|
+| TypeScript, `run.sh` with `STACKBOARD_CONFORMANCE_TS` (baseline above) | 2070 | 2061 | 9 |
+| Go, `run.sh`, Wave 1 merged, no upstream | 1192 | 37 | 1155 |
+| Go, `run.sh`, Wave 2 merged, no upstream | 1191 | 390 | 801 |
+| Go, `run.sh`, Wave 3 merged, no upstream | 1192 | 682 | 510 |
+
+| kind | files | TypeScript pass / fail | Go Wave 2 pass / fail | Go Wave 3 pass / fail |
+|---|---|---|---|---|
+| host | 51 | 814 / 8 | 335 / 487 | 599 / 224 |
+| host+src | 11 | 133 / 1 | 9 / 68 | 37 / 40 |
+| white-box | 109 | 1114 / 0 | 46 / 246 | 46 / 246 |
+
+- **New at TypeScript parity (every test passes):** `api-v2/orchestrator`, `api-v2/priority`,
+  `api-v2/runs`, `api-v2/sessions`, `ask-user-unpark`, `claude-idle-compact`,
+  `done-resolves-notifications`, `outbound-status`, `pr-url-record`, `priority-notification-fold`,
+  `priority-recent`, `stop-judge-off`, `stuck-bg-task-items`, `subagents`, `task-documents` and
+  `ws-terminal`, on top of the Wave 2 list.
+- **Every remaining host and host+src failure is a route or source outside Wave 3:**
+  - google-monitoring-extensions (123): `/extensions`, `/gmail`, `/meet`, `/mermaid`, `/files`,
+    `/alerts`, `/status`, `/costs`, the colab, forced-break, Google Flow and AI Studio routes.
+  - slack-jira-people (105): `/slack`, `/people`, `/jira`, `/jira-updates`; the Slack writes on
+    `/tasks/{id}` (`slack-threads`, `jira-comments`); Slack reply sessions in `action-items`;
+    `seedFullFixture`'s Slack reply in `fixtures`; the Slack and Jira queue sweeps in `queue-timeout`;
+    Slack's `prReviewThread` in `pr-review-thread`. `POST /api/v2/tasks/{id}/review-request` and its
+    `cc` (lib/review_request.ts, review_cc.ts) post to Slack and have no port owner yet.
+  - realtime-cli-packaging (23): the CLI (`cli-v2`) and `/lan-https`.
+  - TypeScript sources read by a host file (13): `retired-routes` (docs/api_v2.md), one test each in
+    `background-tasks`, `events-v2`, `last-prompt`, five in `pr-comment-queue`, and the whole of
+    `blocked-lane`, `oneshot-health`, `v2/client` and `waterfall-launcher`. Each rule they pin is a Go
+    test now (the note column names the package).
+- **White-box files are unchanged at 46 / 246**, as designed. The Wave 3 ports pinned their rules as Go
+  tests, most of them golden-tested against the TypeScript modules run read-only; the note column names
+  where.
+- **Flakiness: every file shares ONE host per run.** In the first run `done-resolves-notifications`
+  (a neighbour file's `read_all` read its row), `api-v2/config` (a neighbour patched the agents while it
+  checked the override set), `events-v2` and `api-v2/costs` each lost a test that passes alone and in
+  the second run. The Wave 2 note about `seedRepo` racing on `idx_repo_host_path` when files seed the
+  same repo at once still holds.
+- **One owner per concern.** Merging removed the copies the ports carried of each other: the judge reads
+  codex, agy and pi transcripts through the harness packages; the nine orchestrator `/api/mcp/*` stage
+  routes are `internal/orchestrator`'s; the oneshot-failure notification is `internal/notify`'s;
+  templates render through `autostart.RenderTemplate` and `orchestrator.RenderKickoff`; the epic branch
+  is the orchestrator's; one-shot calls take the reset env from `hooks.BuildResetEnv`.
+- **With an upstream** (the strangler), the boot subscribers do not run, the agent-hooks sink is
+  upstream-owned and the Manager pool and orchestrator routes are left to the TypeScript host, which
+  owns sessions, schedules and dispatch.
+
+### Per file, Wave 3
+
+| file | kind | TypeScript pass / fail | Go Wave 2 | Go Wave 3 | still failing because |
+|---|---|---|---|---|---|
+| `action-items.test.mjs` | host | 28 / 0 | 0 / 28 | 24 / 4 | Slack reply sessions, `PATCH /api/v2/slack/conversations/{id}` (slack-jira-people) |
+| `agent-runs-logged.test.mjs` | white-box | 5 / 0 | 0 / 1 | 0 / 1 | pinned in `internal/oneshot` |
+| `agent-suffix.test.mjs` | white-box | 7 / 0 | 0 / 1 | 0 / 1 | golden-tested in `internal/suffix` |
+| `agent-teams-off.test.mjs` | white-box | 4 / 0 | 0 / 1 | 0 / 1 | pinned in `internal/hooks`, `internal/oneshot` |
+| `agy-backend.test.mjs` | white-box | 34 / 0 | 0 / 1 | 0 / 1 | golden-tested in `internal/harness/agy` |
+| `agy-gemini-only.test.mjs` | host | 1 / 0 | 1 / 0 | 1 / 0 |  |
+| `agy-launch-argv.test.mjs` | white-box | 4 / 0 | 0 / 4 | 0 / 4 | pinned in `internal/harness`, `internal/manager` |
+| `api-v2/alerts.test.mjs` | host | 9 / 0 | 1 / 8 | 1 / 8 | `/api/v2/alerts`, the grafana extension (google-monitoring-extensions) |
+| `api-v2/auth.test.mjs` | host | 9 / 0 | 9 / 0 | 9 / 0 |  |
+| `api-v2/colab.test.mjs` | host | 3 / 0 | 0 / 3 | 0 / 3 | the colab extension routes (google-monitoring-extensions) |
+| `api-v2/completeness.test.mjs` | white-box | 14 / 0 | 4 / 3 | 4 / 3 | walks `app/api/**` (absent); Go twin in `internal/api/conventions_test.go` |
+| `api-v2/config.test.mjs` | host | 47 / 0 | 32 / 15 | 46 / 1 | `/lan-https` (realtime-cli-packaging) |
+| `api-v2/conventions.test.mjs` | white-box | 14 / 0 | 5 / 2 | 5 / 2 | walks `app/api/**` (absent); Go twin in `internal/api/conventions_test.go` |
+| `api-v2/costs.test.mjs` | host | 1 / 0 | 0 / 1 | 0 / 2 | `/api/v2/costs` (google-monitoring-extensions) |
+| `api-v2/extensions.test.mjs` | host | 35 / 0 | 0 / 35 | 0 / 35 | `/api/v2/extensions` (google-monitoring-extensions) |
+| `api-v2/files.test.mjs` | host+src | 6 / 0 | 0 / 6 | 0 / 6 | `/api/v2/files` (google-monitoring-extensions); 1 test reads the MCP server source |
+| `api-v2/forced-break.test.mjs` | host+src | 5 / 0 | 1 / 4 | 1 / 4 | the forced-break extension routes; reads its manifest |
+| `api-v2/gmail.test.mjs` | host | 20 / 0 | 0 / 20 | 0 / 20 | `/api/v2/gmail/*` (google-monitoring-extensions) |
+| `api-v2/google-ai-studio.test.mjs` | host | 5 / 0 | 1 / 4 | 1 / 4 | `/api/v2/google-ai-studio/*` |
+| `api-v2/google-flow.test.mjs` | host | 4 / 0 | 0 / 4 | 0 / 4 | `/api/v2/google-flow/*` |
+| `api-v2/insight.test.mjs` | host | 34 / 0 | 31 / 3 | 31 / 3 | `/api/v2/status`, `/status/usage` (google-monitoring-extensions) |
+| `api-v2/integrations.test.mjs` | host | 37 / 0 | 1 / 36 | 29 / 8 | `/api/v2/jira/*` (slack-jira-people) |
+| `api-v2/launcher-roles.test.mjs` | host | 7 / 0 | 7 / 0 | 7 / 0 |  |
+| `api-v2/meet.test.mjs` | host | 14 / 0 | 1 / 13 | 1 / 13 | `/api/v2/meet/*` (google-monitoring-extensions) |
+| `api-v2/mermaid.test.mjs` | host | 13 / 0 | 2 / 11 | 2 / 11 | `/api/v2/mermaid` (google-monitoring-extensions) |
+| `api-v2/notes.test.mjs` | host | 2 / 0 | 2 / 0 | 2 / 0 |  |
+| `api-v2/orchestrator.test.mjs` | host | 13 / 8 | 0 / 21 | 21 / 0 |  |
+| `api-v2/page-orphan-routes.test.mjs` | host | 7 / 0 | 1 / 6 | 6 / 1 | `/slack/emoji` (slack-jira-people) |
+| `api-v2/people.test.mjs` | host | 10 / 0 | 0 / 10 | 0 / 10 | `/api/v2/people` (slack-jira-people) |
+| `api-v2/priority.test.mjs` | host | 50 / 0 | 0 / 50 | 50 / 0 |  |
+| `api-v2/processes.test.mjs` | host | 9 / 0 | 9 / 0 | 9 / 0 |  |
+| `api-v2/repos.test.mjs` | host | 36 / 0 | 36 / 0 | 36 / 0 |  |
+| `api-v2/retired-routes.test.mjs` | host+src | 34 / 0 | 0 / 1 | 0 / 1 | reads `docs/api_v2.md` (the route table); its `{agent,aux,manager}-hooks` and `/api/mcp/*` 405 cases are Go tests |
+| `api-v2/runs.test.mjs` | host | 40 / 0 | 35 / 5 | 40 / 0 |  |
+| `api-v2/sessions.test.mjs` | host | 36 / 0 | 30 / 6 | 36 / 0 |  |
+| `api-v2/slack.test.mjs` | host | 37 / 0 | 0 / 37 | 0 / 37 | `/api/v2/slack/*` (slack-jira-people) |
+| `api-v2/tasks.test.mjs` | host | 108 / 0 | 84 / 24 | 101 / 7 | `jira-comments`, `slack-threads` (slack-jira-people); `review-request` and its `cc` (lib/review_request.ts, review_cc.ts: Slack posts, not yet owned) |
+| `api-v2/tool-overrides-tools.test.mjs` | host | 8 / 0 | 0 / 8 | 0 / 8 | `/api/v2/extensions` |
+| `api-v2/version.test.mjs` | host | 6 / 0 | 6 / 0 | 6 / 0 |  |
+| `app-lifetime-check.test.mjs` | white-box | 6 / 0 | 0 / 6 | 0 / 6 |  |
+| `ask-user-unpark.test.mjs` | host | 5 / 0 | 1 / 4 | 5 / 0 |  |
+| `background-tasks.test.mjs` | host+src | 18 / 0 | 2 / 16 | 17 / 1 | 1 test reads `lib/auto_compact.ts` |
+| `blocked-lane.test.mjs` | host+src | 7 / 0 | 0 / 1 | 0 / 1 | imports `lib/blocked_comment.ts` (whole file) |
+| `bounce-ledger.test.mjs` | white-box | 4 / 0 | 0 / 1 | 0 / 1 |  |
+| `build_dir.test.mjs` | white-box | 13 / 0 | 0 / 1 | 0 / 1 |  |
+| `chat-resume-argv.test.mjs` | white-box | 17 / 0 | 0 / 1 | 0 / 1 | imports TS; pinned as Go tests in `internal/chat` |
+| `chat-stop-escalation.test.mjs` | white-box | 4 / 0 | 0 / 1 | 0 / 1 | imports TS; pinned as Go tests in `internal/chat` |
+| `claude-idle-compact.test.mjs` | host | 4 / 0 | 2 / 2 | 4 / 0 |  |
+| `claude-nesting-env.test.mjs` | white-box | 4 / 0 | 0 / 1 | 0 / 1 | imports TS; pinned as Go tests in `internal/platform` |
+| `claude-platform-cost.test.mjs` | white-box | 4 / 0 | 0 / 1 | 0 / 1 |  |
+| `claude-to-codex.test.mjs` | white-box | 12 / 0 | 0 / 1 | 0 / 1 | golden-tested in `internal/handoff` |
+| `cli-dev-commands.test.mjs` | white-box | 12 / 0 | 0 / 1 | 0 / 1 |  |
+| `cli-install.test.mjs` | white-box | 16 / 0 | 0 / 12 | 0 / 12 |  |
+| `cli-v2/cli.test.mjs` | host+src | 23 / 1 | 0 / 24 | 2 / 22 | the CLI is not ported (realtime-cli-packaging) |
+| `codeowners.test.mjs` | white-box | 23 / 0 | 0 / 1 | 0 / 1 | pinned in `internal/pract` |
+| `codex-hook-trust.test.mjs` | white-box | 13 / 0 | 0 / 5 | 0 / 5 | golden-tested in `internal/harness/codex` |
+| `codex-launch-argv.test.mjs` | white-box | 5 / 0 | 0 / 5 | 0 / 5 | pinned in `internal/harness/codex`, `internal/manager` |
+| `codex-mcp.test.mjs` | white-box | 5 / 0 | 0 / 1 | 0 / 1 | golden-tested in `internal/harness/codex` |
+| `codex-usage.test.mjs` | white-box | 5 / 0 | 0 / 2 | 0 / 2 |  |
+| `colab-bridge.test.mjs` | white-box | 3 / 0 | 0 / 1 | 0 / 1 |  |
+| `confluence-url.test.mjs` | white-box | 4 / 0 | 0 / 1 | 0 / 1 |  |
+| `cron-expr.test.mjs` | white-box | 3 / 0 | 0 / 1 | 0 / 1 | pinned in `internal/cron` |
+| `dart-schema-drift.test.mjs` | white-box | 5 / 0 | 0 / 5 | 0 / 5 |  |
+| `done-resolves-notifications.test.mjs` | host | 2 / 0 | 0 / 2 | 2 / 0 |  |
+| `email-html-check.test.mjs` | white-box | 5 / 0 | 0 / 5 | 0 / 5 |  |
+| `events-v2.test.mjs` | host+src | 7 / 0 | 0 / 7 | 6 / 1 | 1 test reads `lib/api_v2/schemas/events.ts` |
+| `extension-manifests.test.mjs` | white-box | 14 / 0 | 0 / 1 | 0 / 1 |  |
+| `fixtures.test.mjs` | host | 15 / 0 | 0 / 15 | 0 / 15 | `seedFullFixture` posts `/api/v2/slack/conversations/{id}/replies` (slack-jira-people) |
+| `flow-match.test.mjs` | white-box | 5 / 0 | 0 / 1 | 0 / 1 | pinned in `internal/flows` |
+| `flutter-pin.test.mjs` | white-box | 11 / 0 | 1 / 7 | 1 / 7 |  |
+| `gemini-credits.test.mjs` | white-box | 7 / 0 | 0 / 1 | 0 / 1 |  |
+| `ghost-suggestion.test.mjs` | white-box | 5 / 0 | 0 / 1 | 0 / 1 | imports TS; golden-tested in `internal/pty` (render) |
+| `gmail-mime.test.mjs` | white-box | 7 / 0 | 0 / 1 | 0 / 1 |  |
+| `gmail-replied-sweep.test.mjs` | white-box | 4 / 0 | 4 / 0 | 4 / 0 |  |
+| `host-bundle.test.mjs` | white-box | 14 / 0 | 0 / 1 | 0 / 1 |  |
+| `ios-push-entitlement.test.mjs` | white-box | 4 / 0 | 0 / 4 | 0 / 4 |  |
+| `jira-adopt-absorb.test.mjs` | white-box | 2 / 0 | 2 / 0 | 2 / 0 |  |
+| `jira-session-env.test.mjs` | white-box | 3 / 0 | 0 / 1 | 0 / 1 |  |
+| `jira-sync-candidates.test.mjs` | white-box | 8 / 0 | 8 / 0 | 8 / 0 |  |
+| `jira-update-queue.test.mjs` | host | 22 / 0 | 1 / 21 | 1 / 21 | `/api/v2/jira/*`, `/jira-updates` (slack-jira-people) |
+| `judge-reasoning-budget.test.mjs` | white-box | 4 / 0 | 0 / 1 | 0 / 1 | pinned in `internal/oneshot` |
+| `langfuse-agy.test.mjs` | white-box | 4 / 0 | 0 / 1 | 0 / 1 |  |
+| `langfuse-codex.test.mjs` | white-box | 5 / 0 | 0 / 1 | 0 / 1 |  |
+| `langfuse-pi.test.mjs` | white-box | 4 / 0 | 0 / 1 | 0 / 1 |  |
+| `last-prompt.test.mjs` | host+src | 14 / 0 | 6 / 6 | 11 / 1 | the chat-pane `/clear` seam reads `hooks/chat-settings.json` (pinned in `internal/hooks`) |
+| `launcher-auth.test.mjs` | white-box | 8 / 0 | 0 / 1 | 0 / 1 | reads TS sources (agent-driver owns spawn env) |
+| `list-keepalive-check.test.mjs` | white-box | 3 / 0 | 0 / 3 | 0 / 3 |  |
+| `mcp-chat-tools.test.mjs` | white-box | 2 / 0 | 0 / 1 | 0 / 1 | golden-tested in `internal/mcp` |
+| `mcp-server-loads.test.mjs` | white-box | 2 / 0 | 0 / 1 | 0 / 1 | pinned in `internal/mcp` |
+| `nav-placement.test.mjs` | white-box | 8 / 0 | 0 / 1 | 0 / 1 |  |
+| `no-webview-check.test.mjs` | white-box | 10 / 0 | 0 / 10 | 0 / 10 |  |
+| `notification-item.test.mjs` | white-box | 4 / 0 | 0 / 1 | 0 / 1 | pinned in `internal/notify` |
+| `notify-once.test.mjs` | white-box | 6 / 0 | 0 / 1 | 0 / 1 | pinned in `internal/notify` |
+| `one-terminal-check.test.mjs` | white-box | 7 / 0 | 0 / 7 | 0 / 7 |  |
+| `oneshot-health.test.mjs` | host+src | 1 / 0 | 0 / 1 | 0 / 1 | imports `lib/oneshot_health.mjs` (whole file); pinned in `internal/oneshot`, `internal/notify` |
+| `orchestrator/feature-branch.test.mjs` | white-box | 9 / 0 | 0 / 1 | 0 / 1 | pinned in `internal/orchestrator` |
+| `orchestrator/keeper.test.mjs` | white-box | 11 / 0 | 0 / 1 | 0 / 1 | pinned in `internal/orchestrator` |
+| `orchestrator/parallel-phases.test.mjs` | white-box | 7 / 0 | 0 / 1 | 0 / 1 | pinned in `internal/orchestrator` |
+| `orchestrator/project-order.test.mjs` | white-box | 3 / 0 | 0 / 1 | 0 / 1 | pinned in `internal/orchestrator` |
+| `orchestrator/stall-after-restart.test.mjs` | white-box | 4 / 0 | 0 / 1 | 0 / 1 | pinned in `internal/orchestrator` |
+| `orchestrator/unpark-budget.test.mjs` | white-box | 4 / 0 | 0 / 1 | 0 / 1 | pinned in `internal/orchestrator` |
+| `outbound-status.test.mjs` | host | 18 / 0 | 0 / 18 | 18 / 0 |  |
+| `package-macos.test.mjs` | white-box | 14 / 0 | 0 / 1 | 0 / 1 |  |
+| `parity/evidence-m2.test.mjs` | white-box | 8 / 0 | 0 / 1 | 0 / 1 |  |
+| `parity/evidence.test.mjs` | white-box | 7 / 0 | 0 / 1 | 0 / 1 |  |
+| `paste-wrap.test.mjs` | host | 2 / 0 | 2 / 0 | 2 / 0 |  |
+| `people-merge.test.mjs` | white-box | 11 / 0 | 0 / 1 | 0 / 1 |  |
+| `people-summary.test.mjs` | white-box | 7 / 0 | 0 / 1 | 0 / 1 |  |
+| `pi-backend.test.mjs` | white-box | 13 / 0 | 0 / 1 | 0 / 1 | golden-tested in `internal/harness/pi` |
+| `platform/binaries.test.mjs` | white-box | 61 / 0 | 0 / 1 | 0 / 1 |  |
+| `platform/client_app.test.mjs` | white-box | 11 / 0 | 0 / 1 | 0 / 1 |  |
+| `platform/coverage.test.mjs` | white-box | 64 / 0 | 0 / 1 | 0 / 1 |  |
+| `platform/daemon_socket.test.mjs` | white-box | 12 / 0 | 0 / 1 | 0 / 1 |  |
+| `platform/hooks.test.mjs` | white-box | 67 / 0 | 0 / 1 | 0 / 1 | golden-tested in `internal/hooks` |
+| `platform/memory_link.test.mjs` | white-box | 17 / 0 | 0 / 1 | 0 / 1 |  |
+| `platform/mkcert.test.mjs` | white-box | 12 / 0 | 0 / 1 | 0 / 1 |  |
+| `platform/restart.test.mjs` | white-box | 13 / 0 | 0 / 1 | 0 / 1 |  |
+| `playwright-shared-login.test.mjs` | white-box | 6 / 0 | 0 / 1 | 0 / 1 |  |
+| `pr-actions.test.mjs` | white-box | 75 / 0 | 0 / 1 | 0 / 1 | golden-tested in `internal/outbound` (over `internal/prclassify`) |
+| `pr-comment-queue.test.mjs` | host | 31 / 0 | 0 / 31 | 26 / 5 | 5 tests read TS sources; pinned in `internal/prattach`, `internal/prcomments`, `internal/github` |
+| `pr-poll-fragment.test.mjs` | white-box | 4 / 0 | 0 / 1 | 0 / 1 |  |
+| `pr-prompt-migration.test.mjs` | white-box | 7 / 0 | 0 / 1 | 0 / 1 |  |
+| `pr-review-bot-allowlist.test.mjs` | white-box | 3 / 0 | 0 / 1 | 0 / 1 |  |
+| `pr-review-thread.test.mjs` | host | 1 / 0 | 0 / 1 | 0 / 1 | Slack `prReviewThread` behind `github.CI.ReviewThread` (slack-jira-people) |
+| `pr-review-triage.test.mjs` | white-box | 6 / 0 | 0 / 1 | 0 / 1 |  |
+| `pr-review-worktree.test.mjs` | host | 2 / 0 | 2 / 0 | 2 / 0 |  |
+| `pr-search.test.mjs` | white-box | 6 / 0 | 0 / 1 | 0 / 1 | pinned in `internal/github` |
+| `pr-url-record.test.mjs` | host | 3 / 0 | 0 / 3 | 3 / 0 |  |
+| `priority-notification-fold.test.mjs` | host | 2 / 0 | 0 / 2 | 2 / 0 |  |
+| `priority-recent.test.mjs` | host | 2 / 0 | 0 / 2 | 2 / 0 |  |
+| `process-activity.test.mjs` | white-box | 14 / 0 | 0 / 1 | 0 / 1 |  |
+| `process-name.test.mjs` | white-box | 8 / 0 | 0 / 1 | 0 / 1 | imports TS; pinned as Go tests in `internal/procname` |
+| `pty-daemon-handoff.test.mjs` | white-box | 3 / 0 | 3 / 0 | 3 / 0 |  |
+| `pty-daemon-ledger.test.mjs` | white-box | 3 / 0 | 3 / 0 | 3 / 0 |  |
+| `pty-daemon-retire.test.mjs` | white-box | 3 / 0 | 3 / 0 | 3 / 0 |  |
+| `push/delivery.test.mjs` | white-box | 17 / 0 | 0 / 1 | 0 / 1 |  |
+| `queue-timeout.test.mjs` | host | 2 / 0 | 0 / 2 | 1 / 1 | the Slack and Jira queue sweeps (slack-jira-people) |
+| `retire-resume.test.mjs` | white-box | 6 / 0 | 0 / 1 | 0 / 1 | imports TS; pinned as Go tests in `internal/pty` |
+| `review-workflow.test.mjs` | white-box | 5 / 0 | 0 / 1 | 0 / 1 |  |
+| `self-review-lgtm.test.mjs` | white-box | 5 / 0 | 0 / 1 | 0 / 1 | pinned in `internal/github` |
+| `session-handoff.test.mjs` | white-box | 28 / 0 | 0 / 1 | 0 / 1 | ported whole to `internal/handoff` |
+| `sessions-visibility.test.mjs` | host | 1 / 0 | 1 / 0 | 1 / 0 |  |
+| `shared-widgets-check.test.mjs` | white-box | 37 / 0 | 0 / 37 | 0 / 37 |  |
+| `slack-emoji-drift.test.mjs` | white-box | 4 / 0 | 0 / 4 | 0 / 4 |  |
+| `slack-emoji-reply.test.mjs` | white-box | 2 / 0 | 2 / 0 | 2 / 0 |  |
+| `slack-oauth-nonce.test.mjs` | white-box | 6 / 0 | 0 / 1 | 0 / 1 |  |
+| `slack-rate.test.mjs` | white-box | 8 / 0 | 0 / 1 | 0 / 1 |  |
+| `slack-reask.test.mjs` | white-box | 6 / 0 | 0 / 1 | 0 / 1 |  |
+| `slack-repoll-order.test.mjs` | white-box | 4 / 0 | 4 / 0 | 4 / 0 |  |
+| `smoke.test.mjs` | host | 4 / 0 | 4 / 0 | 4 / 0 |  |
+| `spawn-settings.test.mjs` | white-box | 6 / 0 | 0 / 1 | 0 / 1 | ported to `internal/spawn` |
+| `sso-browser.test.mjs` | white-box | 11 / 0 | 0 / 1 | 0 / 1 |  |
+| `status-check-cache.test.mjs` | host | 2 / 0 | 0 / 2 | 0 / 2 | `/api/v2/status` (google-monitoring-extensions) |
+| `status-flip.test.mjs` | white-box | 5 / 0 | 0 / 1 | 0 / 1 |  |
+| `stop-hook-retry.test.mjs` | white-box | 2 / 0 | 0 / 1 | 0 / 1 | pinned in `internal/hooks` |
+| `stop-judge-off.test.mjs` | host | 3 / 0 | 0 / 3 | 3 / 0 |  |
+| `stuck-bg-task-items.test.mjs` | host | 6 / 0 | 0 / 6 | 6 / 0 |  |
+| `subagents.test.mjs` | host | 6 / 0 | 2 / 4 | 6 / 0 |  |
+| `task-documents.test.mjs` | host | 35 / 0 | 16 / 19 | 35 / 0 |  |
+| `test-host-isolation.test.mjs` | white-box | 5 / 0 | 4 / 1 | 4 / 1 |  |
+| `todo-tools-env.test.mjs` | white-box | 2 / 0 | 0 / 1 | 0 / 1 |  |
+| `url-scheme-check.test.mjs` | white-box | 17 / 0 | 0 / 17 | 0 / 17 |  |
+| `usage-rate-limit.test.mjs` | white-box | 4 / 0 | 0 / 1 | 0 / 1 |  |
+| `v2/client.test.mjs` | host+src | 8 / 0 | 0 / 1 | 0 / 1 | imports the TS client `lib/v2/*.mjs` (whole file) |
+| `v2/hub.test.mjs` | white-box | 8 / 0 | 0 / 1 | 0 / 1 |  |
+| `waterfall-launcher.test.mjs` | host+src | 10 / 0 | 0 / 1 | 0 / 1 | reads `lib/settings.ts`, `lib/launcher_swap.ts`, a v2 route; pinned in `internal/spawn` |
+| `windows-deps-check.test.mjs` | white-box | 15 / 0 | 0 / 15 | 0 / 15 |  |
+| `windows-msi.test.mjs` | white-box | 14 / 0 | 0 / 9 | 0 / 9 |  |
+| `worktree-branch-in-root.test.mjs` | white-box | 5 / 0 | 3 / 2 | 3 / 2 | 2 read TS sources; Go twins in `internal/worktrees` |
+| `worktrees-root.test.mjs` | white-box | 3 / 0 | 0 / 3 | 0 / 3 | greps TS sources; Go twin `TestWorktreesRootHasOneComputationSite` |
+| `ws-terminal.test.mjs` | host | 17 / 0 | 15 / 2 | 17 / 0 |  |
+| **total** | | **2061 / 9** | **390 / 801** | **682 / 510** | |
+
 ## Why Go failed at Wave 1
 
 - **Host files** (`host`, `host+src`) fail at boot. Readiness means *migrated*: `GET /api/v2/tasks`
