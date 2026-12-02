@@ -8,6 +8,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/handoff"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/launch"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
+	"github.com/Ppvnx/StackBoard_Server/internal/pwlogin"
 	"github.com/Ppvnx/StackBoard_Server/internal/remote"
 	"github.com/Ppvnx/StackBoard_Server/internal/runs"
 	"github.com/Ppvnx/StackBoard_Server/internal/tasks"
@@ -138,6 +139,6 @@ func startDeps(ts *tasks.Service, rs *runs.Store) pty.StartDeps {
 		GHToken:    github.TokenForRemote,
 		Harnesses:  launch.Managed(launch.Deps{}),
 		Handoff:    handoff.Handoff,
-		Remote:     remote.Deps{}.Runtime(),
+		Remote:     remote.Deps{PlaywrightEnv: func() map[string]string { return pwlogin.Env(nil, nil) }}.Runtime(),
 	}
 }

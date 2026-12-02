@@ -650,7 +650,12 @@ func New(cfg Config) (http.Handler, error) {
 		RunOneShot: func(ctx context.Context, agentID, system, user string) (string, error) {
 			return oneshot.Default().RunText(ctx, user, oneshot.Opts{AgentID: agentID, System: system})
 		},
-		GhLogins: func(context.Context) []string { return github.LoginsSync() },
+		PRMeta: func(ctx context.Context, url string) actionitems.PRMeta {
+			mine, title, author := github.PRMeta(ctx, url)
+			return actionitems.PRMeta{Mine: mine, Title: title, Author: author}
+		},
+		GhLogins:  func(context.Context) []string { return github.Logins() },
+		PrVerdict: github.PRVerdict,
 	}
 	// (items.Deps was just overwritten whole: every field set below must come after it.)
 
@@ -878,6 +883,7 @@ func New(cfg Config) (http.Handler, error) {
 	cron.Register("builtin:cost-scan", "*/5 * * * *", costSvc.CronRun)
 	cron.Register("builtin:usage-refresh", "*/10 * * * *", usageSvc.CronRun)
 	cron.Register("builtin:mcp-health", "*/5 * * * *", statusSvc.McpHealth)
+	cron.Register("builtin:keychain-health", "*/5 * * * *", (&usage.KeychainHealth{Settings: store.Get}).Run)
 
 	// Boot subscribers, listeners before the loops that feed them; the cron loop last.
 	boot.Add("built-in-transitions", (&transitions.Transitions{DB: sqlDB, Bus: bus.Default, Tasks: ts}).Install)
@@ -889,6 +895,7 @@ func New(cfg Config) (http.Handler, error) {
 	boot.Add("gh-accounts", func(context.Context) func() { github.Warm(); return nil })
 	boot.Add("concurrency-sampler", func(ctx context.Context) func() { _, _, _ = ts.RecordSample(ctx); return nil })
 	boot.Add("meet", meetSvc.Install)
+	boot.Add("keychain-guard", func(ctx context.Context) func() { go usage.KeychainGuard(ctx, store.Get()); return nil })
 	boot.Add("cron", cronEng.Start)
 	// Extensions load last and asynchronously; reads before the load still see the manifests.
 	boot.Add("extensions", func(ctx context.Context) func() { go extHost.Load(ctx); return extHost.Close })

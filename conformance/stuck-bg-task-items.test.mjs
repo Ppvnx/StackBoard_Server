@@ -116,6 +116,10 @@ test("raises ONE item for the card, naming every long-running background task", 
   assert.match(rows[0].detail, /full test suite/);
   assert.match(rows[0].detail, /deploy job/);
   assert.doesNotMatch(rows[0].detail, /artifact watch/, "a monitor is armed, not running");
+  const notes = db((d) =>
+    d.prepare(`SELECT type, title FROM notification WHERE action_item_id = ?`).all(rows[0].id)
+  );
+  assert.deepEqual(notes, [{ type: "action_items", title: rows[0].title }], "ONE notification, folded into the item");
 });
 
 test("the nudge's own Stop keeps the clock", async () => {
@@ -126,12 +130,31 @@ test("the nudge's own Stop keeps the clock", async () => {
   assert.deepEqual(items().map((r) => r.status), ["pending"]);
 });
 
+test("a background subagent's tool hooks are not the session's activity", async () => {
+  // Parked on the bg task (the Stop above), backdated so a stamp would show.
+  db((d) =>
+    d.prepare(`UPDATE agent_run SET last_activity_at = last_activity_at - 600, bg_task_at = bg_task_at - 600 WHERE id = ?`).run(runId)
+  );
+  const activity = () => db((d) => d.prepare(`SELECT last_activity_at FROM agent_run WHERE id = ?`).get(runId).last_activity_at);
+  const parked = activity();
+  const bash = { tool_name: "Bash", tool_input: { command: "ls" } };
+  await hook("PreToolUse", { ...bash, agent_id: "a-workflow-agent", agent_type: "general-purpose" });
+  assert.equal(activity(), parked, "a workflow agent's hook leaves the run parked, so the bg-task nudge can fire");
+  await hook("PreToolUse", bash);
+  assert.ok(activity() > parked, "the session's own hook is activity");
+});
+
 test("a user reply closes it, and the next Stop starts the clock again", async () => {
   await hook("UserPromptSubmit", { prompt: "is the deploy hung?" });
   assert.equal(waitSince(), null);
   await sweep();
   assert.deepEqual(items().map((r) => r.status), ["dismissed"]);
 
+  // conformance: the ref is the wait's start in SECONDS. A host that answers this file inside one
+  // second restarts the clock in the second the first wait began, so both backdate onto one ref and
+  // the dismissed row holds it. Cross a second first; a real wait is 30 minutes old by now.
+  const s = Math.floor(Date.now() / 1000);
+  while (Math.floor(Date.now() / 1000) <= s) await new Promise((r) => setTimeout(r, 50));
   await stop();
   await sweep();
   assert.equal(items().length, 1, "a restarted clock waits its own 30 minutes");
@@ -147,7 +170,7 @@ test("closes itself when the card leaves the working columns, and stays closed",
   assert.deepEqual(items().map((r) => r.status), ["dismissed", "dismissed"]);
 
   await sweep(); // back in a working column, same wait
-  assert.deepEqual(items().map((r) => r.status), ["dismissed", "dismissed"], "a dismissed wait is never raised again");
+  assert.deepEqual(items().map((r) => r.status), ["dismissed", "dismissed"], "not again until another 30 minutes pass");
   setColumn("pending_done");
 });
 
@@ -175,5 +198,32 @@ test("the bar is settings.stuck_bg_task.minutes", async () => {
   }
   await sweep();
   assert.equal(pending(), 1, "and over the default 30");
+  setColumn("pending_done");
+});
+
+test("a dismissed item comes back once the same wait runs another 30 minutes", async () => {
+  await sweep(); // the last test's wait, still pending
+  const [open] = items().filter((r) => r.status === "pending");
+  assert.ok(open, "the last test left one pending");
+  const res = await fetch(`${BASE_URL}/api/v2/action-items/${open.id}/dismiss`, { method: "POST" });
+  assert.equal(res.status, 200, `dismiss: ${res.status}`);
+  await sweep();
+  assert.equal(items().filter((r) => r.status === "pending").length, 0, "dismissed just now: not back yet");
+
+  // 31 minutes pass: every clock moves back, and the ref (keyed on the wait's start) with them.
+  const shift = 1860;
+  const before = waitSince();
+  age(shift);
+  db((d) =>
+    d
+      .prepare(`UPDATE action_item SET resolved_at = resolved_at - ?, source_ref = ? WHERE id = ?`)
+      .run(shift, `${taskId}:bg:${before - shift}`, open.id)
+  );
+  await sweep();
+  const back = items().filter((r) => r.status === "pending");
+  assert.equal(back.length, 1, "raised again");
+  assert.equal(back[0].source_ref, `${taskId}:bg:${waitSince()}`, "the same wait");
+  const notes = db((d) => d.prepare(`SELECT 1 FROM notification WHERE action_item_id = ?`).all(back[0].id));
+  assert.equal(notes.length, 1, "with a fresh notification");
   setColumn("pending_done");
 });

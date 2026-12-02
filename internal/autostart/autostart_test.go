@@ -266,6 +266,10 @@ func TestIsAutoStartBusy(t *testing.T) {
 	if !r.a.IsAutoStartBusy(1) {
 		t.Fatal("mid-turn")
 	}
+	r.q.reset(true)
+	if r.a.IsAutoStartBusy(1) {
+		t.Fatal("parked on a background task is not mid-turn")
+	}
 }
 
 func TestRunManagerSessionAndKickoffPing(t *testing.T) {

@@ -754,6 +754,35 @@ real browser on Google's consent page (the TypeScript host races the same way).
 | `ws-terminal.test.mjs` | host | 17 / 0 | 17 / 0 | 17 / 0 |  |
 | **total** | | **2061 / 9** | **682 / 510** | **927 / 264** | |
 
+## Server gaps closed
+
+`port/server-gaps` (2026-12-02): the three TypeScript commits that landed after `294ab55a`
+(`0104704c`, `07e28884`, `705e0933`: the bg-task nudge reaching a session parked on a workflow, the
+Auto Start busy carve-out, the dismissed stuck-background-task item coming back after another
+`stuck_bg_task.minutes`), `builtin:keychain-health` and the boot keychain guard, the action items'
+`PRMeta` / `PrVerdict` seams and the remote runtime's Playwright login env. `stuck-bg-task-items` and
+`background-tasks` were re-copied from that TypeScript tree.
+
+Host and host+src files, a prebuilt binary, every file but `api-v2/colab` (untouched; see Wave 4) in
+one run. The environment was Wave 4's but for `gh`: `PATH` carried only `node`, `npm` and `npx`, so no
+`gh pr view` reached GitHub. That costs one test a skip (`api-v2/priority`'s self-LGTM window needs a
+gh login), and with `USER=sb-conformance` the boot guard files its keychain alert, which no test counts.
+
+| | tests | pass | fail | skip |
+|---|---|---|---|---|
+| Go, host + host+src files but `api-v2/colab` | 899 | 881 | 17 | 1 |
+
+| file | kind | TypeScript (at `705e0933`, not re-run) | Go Wave 4 | Go now | still failing because |
+|---|---|---|---|---|---|
+| `stuck-bg-task-items.test.mjs` | host | 8 / 0 | 4 / 2 (of 6) | 8 / 0 |  |
+| `background-tasks.test.mjs` | host+src | 19 / 0 | 17 / 1 (of 18) | 17 / 2 | 2 tests read `lib/auto_compact.ts`, `lib/auto_start_gate.ts`; the gate's carve-out is pinned in `TestIsAutoStartBusy` (`internal/autostart`) |
+
+- **`stuck-bg-task-items` crosses a second before its restarted wait.** The ref is the wait's start in
+  seconds; a host that answers the file inside one second restarted the clock in the second the first
+  wait began, so both backdated onto one ref and the dismissed row held it. The copy waits for the
+  next second (a `conformance:` comment marks it); the TypeScript host was slow enough not to need it.
+- Every other failure is the Wave 4 list: a host file reading a TypeScript source.
+
 ## Why Go failed at Wave 1
 
 - **Host files** (`host`, `host+src`) fail at boot. Readiness means *migrated*: `GET /api/v2/tasks`

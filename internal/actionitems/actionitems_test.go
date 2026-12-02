@@ -123,3 +123,27 @@ func TestParseProposalsAndVerdict(t *testing.T) {
 		t.Fatal("null")
 	}
 }
+
+// The github seams' three consequences: your own PR is no review_pr, the row carries the PR's title
+// and author, and a PR you reviewed by hand resolves its pending item.
+func TestPRSeams(t *testing.T) {
+	ctx := context.Background()
+	s := newService(t, "")
+	s.Deps.PRMeta = func(_ context.Context, url string) PRMeta {
+		if url == "https://github.com/acme/app/pull/1" {
+			return PRMeta{Mine: true}
+		}
+		return PRMeta{Title: sp("Fix it"), Author: sp("them")}
+	}
+	own, theirs := "https://github.com/acme/app/pull/1", "https://github.com/acme/app/pull/2"
+	rows, _ := s.Propose(ctx, ProposeInput{Source: "session", SourceRef: "1", Items: []Proposal{
+		{Kind: "review_pr", Title: "Review mine", PRURL: &own}, {Kind: "review_pr", Title: "Review theirs", PRURL: &theirs}}})
+	if len(rows) != 1 || rows[0].PRTitle == nil || *rows[0].PRTitle != "Fix it" || *rows[0].PRAuthor != "them" {
+		t.Fatalf("%+v", rows)
+	}
+	s.Deps.GhLogins = func(context.Context) []string { return []string{"Me"} }
+	s.Deps.PrVerdict = func(context.Context, string) (string, []string, bool) { return "OPEN", []string{"me"}, true }
+	if s.SweepReviewedPrItems(ctx) != 1 || s.Get(ctx, rows[0].ID).Status != "done" {
+		t.Fatal("reviewed by hand: done")
+	}
+}
