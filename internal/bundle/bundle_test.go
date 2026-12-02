@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -37,6 +38,15 @@ func TestManifestKeepsTheTypeScriptFields(t *testing.T) {
 	want = strings.Replace(want, `"entry": "cli/stackboard.mjs"`, `"entry": "cli/stackboard.mjs",`+"\n"+`  "exec": "bin/StackBoard Server"`, 1)
 	if string(got) != want {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
+	}
+	var back Manifest
+	if err := json.Unmarshal(got, &back); err != nil || !bytes.Equal(back.JSON(), got) {
+		t.Fatal("round-trips through JSON exactly as written")
+	}
+	for _, p := range []string{back.Exec, back.NodeBin, back.Entry} {
+		if filepath.IsAbs(p) || strings.HasPrefix(p, "/") {
+			t.Fatalf("%s must be bundle-relative", p)
+		}
 	}
 	w := BuildManifest("windows", "amd64", "c", "t", `C:\src`)
 	if w.Platform != "win32" || w.Arch != "x64" || w.Exec != "bin/StackBoard Server.exe" || w.NodeBin != w.Exec {
@@ -100,8 +110,25 @@ func TestStage(t *testing.T) {
 	if wrote, err := assets.Materialize(filepath.Join(out, "hooks")); err != nil || len(wrote) != 0 {
 		t.Fatalf("a bundle host would write %v (%v)", wrote, err)
 	}
-	if _, err := os.Stat(filepath.Join(out, "mcp-servers")); err == nil {
-		t.Fatal("the remote-only MCP server is not a local file")
+	// The host and nothing else: the binary, its manifest and the local runtime files — not the
+	// remote-only MCP server, not a build tree.
+	want := []string{"bin/" + ExecName(runtime.GOOS), "bundle.json"}
+	for _, f := range assets.Files() {
+		if !strings.HasPrefix(f.Rel, assets.RemoteOnly) {
+			want = append(want, f.Rel)
+		}
+	}
+	var staged []string
+	_ = filepath.WalkDir(out, func(p string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			rel, _ := filepath.Rel(out, p)
+			staged = append(staged, filepath.ToSlash(rel))
+		}
+		return err
+	})
+	sort.Strings(want)
+	if !reflect.DeepEqual(staged, want) {
+		t.Fatalf("staged %q\nwant %q", staged, want)
 	}
 	entries, _ := os.ReadDir(filepath.Dir(out))
 	if len(entries) != 1 {
