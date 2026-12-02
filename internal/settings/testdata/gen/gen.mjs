@@ -90,7 +90,7 @@ async function child(tsRoot) {
   fs.writeFileSync(path.join(plib, "settings.ts"), `export * from ${JSON.stringify(path.join(tsRoot, "lib", "settings.ts"))};\n`);
   fs.writeFileSync(
     path.join(plib, "extensions.ts"),
-    `export const calls: string[] = [];
+    `const calls: string[] = ((globalThis as any).__extCalls ??= []);
 export function extensionPresets() { return (globalThis as any).__teamPresets ?? []; }
 export function getExtension(id: string) { calls.push("get:" + id); return id.includes("/") ? undefined : { enabled: id !== "slack" }; }
 export async function installExtension(entry: string) { calls.push("install:" + entry); return { enabled: false, manifest: { id: "installed-" + entry.split("/").pop() } }; }
@@ -113,7 +113,7 @@ export function ownerRepoFromRemote() { return null; }
   A.PR_REVIEW_DEFAULTS.bot_allowlist.splice(0, Infinity, "review-bot");
   const C = await jiti.import(path.join(tsRoot, "lib", "api_v2", "schemas", "config.ts"));
   const P = await jiti.import(path.join(plib, "presets.ts"));
-  const X = await jiti.import(path.join(plib, "extensions.ts"));
+  const X = { calls: (globalThis.__extCalls ??= []) };
   const { GET_CASES, PATCH_CASES } = await import(path.join(path.dirname(fileURLToPath(import.meta.url)), "corpus.mjs"));
   const { TEAM_PRESET, APPLY_CASES } = await import(path.join(path.dirname(fileURLToPath(import.meta.url)), "presets_corpus.mjs"));
 

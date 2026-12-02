@@ -104,6 +104,20 @@ func isArrayIndex(k string) bool {
 // MarshalJSON lets an *Obj ride encoding/json (the api kit's WriteJSON) with its order intact.
 func (o *Obj) MarshalJSON() ([]byte, error) { return Stringify(o, ""), nil }
 
+// UnmarshalJSON decodes a JSON object into o, order kept, so an *Obj can sit in a struct.
+func (o *Obj) UnmarshalJSON(b []byte) error {
+	v, err := Parse(b)
+	if err != nil {
+		return err
+	}
+	src, ok := v.(*Obj)
+	if !ok {
+		return errors.New("settings: not a JSON object")
+	}
+	*o = *src
+	return nil
+}
+
 // Clone deep-copies a JSON value.
 func Clone(v any) any {
 	switch x := v.(type) {

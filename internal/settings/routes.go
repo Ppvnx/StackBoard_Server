@@ -20,13 +20,13 @@ type RouteOptions struct {
 func Register(mux *http.ServeMux, s *Store, o RouteOptions) {
 	mux.HandleFunc("GET /api/v2/settings", api.Handle(func(r *http.Request) (any, error) {
 		if r.URL.Query().Has("defaults") {
-			return wireOrError(s.Defaults())
+			return Response(s.Defaults())
 		}
 		cur, err := s.Current()
 		if err != nil {
 			return nil, err
 		}
-		return wireOrError(cur.doc)
+		return Response(cur.doc)
 	}))
 	mux.HandleFunc("PATCH /api/v2/settings", api.Handle(func(r *http.Request) (any, error) {
 		body, err := io.ReadAll(r.Body)
@@ -49,13 +49,14 @@ func Register(mux *http.ServeMux, s *Store, o RouteOptions) {
 		if o.OnPatched != nil {
 			o.OnPatched(prev, next, patch)
 		}
-		return wireOrError(next)
+		return Response(next)
 	}))
 }
 
-// wireOrError is the route kit's response check: a document that misses the declared schema is a 500
-// carrying the issues, never a payload shipped anyway.
-func wireOrError(doc *Obj) (any, error) {
+// Response is how every route answering with the settings model replies (GET/PATCH here, a preset
+// apply): the document shaped for the wire — or, the route kit's response check, a 500 carrying the
+// issues when it misses the declared schema, never a payload shipped anyway.
+func Response(doc *Obj) (any, error) {
 	out, issues := Wire(doc)
 	if issues != nil {
 		return nil, &api.Error{Code: api.CodeInternal, Message: "response failed its declared schema", Details: issues}
