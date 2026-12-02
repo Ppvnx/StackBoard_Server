@@ -1,0 +1,79 @@
+{
+  "statusLine": {
+    "type": "command",
+    "command": "bash \"$STACKBOARD_HOOKS_DIR/statusline-command.sh\""
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/aux-hooks/UserPromptSubmit?aux=$STACKBOARD_AUX_ID\" >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/PreToolUse?guard=1\" 2>/dev/null | grep -F hookSpecificOutput || true"
+          }
+        ]
+      },
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/aux-hooks/PreToolUse?aux=$STACKBOARD_AUX_ID\" >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/aux-hooks/PostToolUse?aux=$STACKBOARD_AUX_ID\" >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/aux-hooks/Notification?aux=$STACKBOARD_AUX_ID\" >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/aux-hooks/Stop?aux=$STACKBOARD_AUX_ID\" >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/aux-hooks/SessionStart?aux=$STACKBOARD_AUX_ID\" >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ]
+  }
+}
