@@ -110,10 +110,11 @@ func TestStage(t *testing.T) {
 	if wrote, err := assets.Materialize(filepath.Join(out, "hooks")); err != nil || len(wrote) != 0 {
 		t.Fatalf("a bundle host would write %v (%v)", wrote, err)
 	}
-	// The host and nothing else: the binary, its manifest, the local runtime files, the asset
-	// generator the settings default names and what puts the CLI on PATH — not the remote-only MCP
-	// server, not a build tree.
-	want := append([]string{"bin/" + ExecName(runtime.GOOS), "bundle.json", "scripts/imagen.sh", "scripts/install-cli.sh", "scripts/split_icons.py"}, Launchers...)
+	// The host and nothing else: the binary (and the Linux ones ssh sessions run), its manifest, the
+	// local runtime files, the asset generator the settings default names and what puts the CLI on
+	// PATH — not the remote-only MCP server, not a build tree.
+	want := append([]string{"bin/" + ExecName(runtime.GOOS), "bundle.json", "remote/stackboard-linux-amd64", "remote/stackboard-linux-arm64",
+		"scripts/imagen.sh", "scripts/install-cli.sh", "scripts/split_icons.py"}, Launchers...)
 	for _, f := range assets.Files() {
 		if !strings.HasPrefix(f.Rel, assets.RemoteOnly) {
 			want = append(want, f.Rel)

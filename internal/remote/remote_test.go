@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -38,7 +39,6 @@ func bundle() fstest.MapFS {
 	return fstest.MapFS{
 		"hooks/statusline-command.sh":                   {Data: []byte("echo hi\n"), Mode: 0o755},
 		"hooks/sub/settings.json":                       {Data: []byte("{}\n")},
-		PrActionsFile:                                   {Data: []byte("export const x = 1;\n")},
 		McpServerFile:                                   {Data: []byte("// server\n")},
 		"unrelated/never-shipped.txt":                   {Data: []byte("no")},
 		"mcp-servers/agent-state/server.mjs":            {Data: []byte("local only")},
@@ -47,18 +47,31 @@ func bundle() fstest.MapFS {
 	}
 }
 
+// fakeBinary is a stand-in stackboard binary, named for the platform it was asked for.
+func fakeBinary(t *testing.T) func(goos, goarch string) (string, error) {
+	dir := t.TempDir()
+	return func(goos, goarch string) (string, error) {
+		p := filepath.Join(dir, goos+"-"+goarch)
+		return p, os.WriteFile(p, []byte("#!/bin/sh\necho "+goos+"-"+goarch+"\n"), 0o755)
+	}
+}
+
 func TestSyncShipsTheBundleOnceByHash(t *testing.T) {
 	home, log := loopback(t)
-	d := Deps{Bundle: bundle()}
+	d := Deps{Bundle: bundle(), Binary: fakeBinary(t)}
 	p, err := d.Sync("box-sync")
 	if err != nil {
 		t.Fatal(err)
 	}
 	rt := filepath.Join(home, ".stackboard", "agent-runtime")
-	if p.RuntimeDir != rt || p.HooksDir != rt+"/hooks" || p.McpServerPath != rt+"/"+McpServerFile {
+	if p.RuntimeDir != rt || p.HooksDir != rt+"/hooks" || p.McpServerPath != rt+"/"+McpServerFile || p.Bin != rt+"/"+BinFile {
 		t.Fatalf("paths %+v", p)
 	}
-	for _, rel := range []string{"hooks/statusline-command.sh", "hooks/sub/settings.json", "hooks/langfuse/langfuse_hook.py", PrActionsFile, McpServerFile} {
+	// The binary is built for the REMOTE's platform (uname there: this machine, through the loopback).
+	if out, err := exec.Command(p.Bin).Output(); err != nil || strings.TrimSpace(string(out)) != runtime.GOOS+"-"+runtime.GOARCH {
+		t.Fatalf("shipped binary: %q %v", out, err)
+	}
+	for _, rel := range []string{"hooks/statusline-command.sh", "hooks/sub/settings.json", "hooks/langfuse/langfuse_hook.py", McpServerFile} {
 		if _, err := os.Stat(filepath.Join(rt, rel)); err != nil {
 			t.Fatalf("%s did not land: %v", rel, err)
 		}
@@ -71,7 +84,7 @@ func TestSyncShipsTheBundleOnceByHash(t *testing.T) {
 	if st, _ := os.Stat(filepath.Join(rt, "hooks/statusline-command.sh")); st.Mode().Perm()&0o100 == 0 {
 		t.Fatal("an executable hook lost its mode")
 	}
-	files, _ := bundleFiles(bundle())
+	files, _ := d.files(runtime.GOOS, runtime.GOARCH)
 	if b, _ := os.ReadFile(filepath.Join(rt, ".bundle-hash")); string(b) != bundleHash(files) || len(b) != 16 {
 		t.Fatalf("marker %q", b)
 	}
@@ -90,13 +103,13 @@ func TestSyncShipsTheBundleOnceByHash(t *testing.T) {
 	}
 	changed := bundle()
 	changed[McpServerFile] = &fstest.MapFile{Data: []byte("// server v2\n")}
-	if _, err := (Deps{Bundle: changed}).Sync("box-sync"); err != nil || tars() != 2 {
+	if _, err := (Deps{Bundle: changed, Binary: d.Binary}).Sync("box-sync"); err != nil || tars() != 2 {
 		t.Fatal("a changed bundle must re-ship")
 	}
 	if b, _ := os.ReadFile(filepath.Join(rt, McpServerFile)); string(b) != "// server v2\n" {
 		t.Fatal("stale server")
 	}
-	if _, err := (Deps{Bundle: fstest.MapFS{"hooks/x": {}}}).Sync("box-other"); err == nil || !strings.Contains(err.Error(), "remote runtime bundle") {
+	if _, err := (Deps{Bundle: fstest.MapFS{"hooks/x": {}}, Binary: d.Binary}).Sync("box-other"); err == nil || !strings.Contains(err.Error(), "remote runtime bundle") {
 		t.Fatalf("a bundle without its server: %v", err)
 	}
 }
@@ -224,6 +237,15 @@ func must(s string, err error) string {
 	return s
 }
 
+func TestGoPlatform(t *testing.T) {
+	for in, want := range map[[2]string][2]string{{"Linux", "x86_64"}: {"linux", "amd64"}, {"Linux", "aarch64"}: {"linux", "arm64"},
+		{"Darwin", "arm64"}: {"darwin", "arm64"}, {"Linux", "armv7l"}: {"linux", "arm"}, {"FreeBSD", "amd64"}: {"freebsd", "amd64"}} {
+		if goos, goarch := GoPlatform(in[0], in[1]); goos != want[0] || goarch != want[1] {
+			t.Errorf("%v → %s/%s", in, goos, goarch)
+		}
+	}
+}
+
 func TestNodeNames(t *testing.T) {
 	for in, want := range map[string][2]string{"a.txt": {"a.txt", ".txt"}, ".env": {".env", ""}, "x/y.tar.gz": {"y.tar.gz", ".gz"}, "dir/": {"dir", ""}, "noext": {"noext", ""}} {
 		if b := nodeBase(in); b != want[0] || nodeExt(b) != want[1] {
@@ -232,16 +254,23 @@ func TestNodeNames(t *testing.T) {
 	}
 }
 
-// The default bundle is the embedded JavaScript runtime, and it RUNS where it lands: the transport
-// fails closed on a PR write with the host down (post-hook.mjs → ../lib/pr_actions.mjs resolves in
-// the shipped layout), and the MCP server loads (stdin closed → exit 0, the bundler's own gate).
+// The default bundle is the embedded runtime plus the real binary, and it RUNS where it lands: the
+// transport fails closed on a PR write with the host down, and the MCP server loads (stdin closed →
+// exit 0, the bundler's own gate).
 func TestTheEmbeddedRuntimeShipsAndRuns(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds the binary")
+	}
+	bin := filepath.Join(t.TempDir(), "stackboard")
+	if out, err := exec.Command("go", "build", "-o", bin, "../../cmd/stackboard").CombinedOutput(); err != nil {
+		t.Fatalf("go build: %v %s", err, out)
+	}
 	home, _ := loopback(t)
-	p, err := Deps{}.Sync("box-embedded")
+	p, err := Deps{Binary: func(string, string) (string, error) { return bin, nil }}.Sync("box-embedded")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, rel := range []string{"hooks/post-hook.mjs", "hooks/statusline-command.sh", "hooks/agy-hook.mjs", "hooks/pi-extension.mjs", "hooks/settings.json", PrActionsFile, McpServerFile} {
+	for _, rel := range []string{"hooks/statusline-command.sh", "hooks/pi-extension.mjs", "hooks/settings.json", McpServerFile, BinFile} {
 		if _, err := os.Stat(filepath.Join(p.RuntimeDir, rel)); err != nil {
 			t.Fatalf("%s did not land: %v", rel, err)
 		}
@@ -252,15 +281,15 @@ func TestTheEmbeddedRuntimeShipsAndRuns(t *testing.T) {
 	if !strings.HasPrefix(p.RuntimeDir, home) {
 		t.Fatalf("runtime %s is not on the remote", p.RuntimeDir)
 	}
-	node, err := exec.LookPath("node")
-	if err != nil {
-		t.Skip("no node on PATH")
-	}
-	hook := exec.Command(node, filepath.Join(p.HooksDir, "post-hook.mjs"), "http://127.0.0.1:1/api/agent-hooks/PreToolUse?run=1")
+	hook := exec.Command(p.Bin, "hook", "post", "http://127.0.0.1:1/api/agent-hooks/PreToolUse?run=1")
 	hook.Stdin = strings.NewReader(`{"tool_name":"Bash","tool_input":{"command":"gh pr create --fill"}}`)
 	out, err := hook.Output()
 	if err != nil || !strings.Contains(string(out), `"permissionDecision":"deny"`) {
 		t.Fatalf("a PR write with the host down must be denied: %v %s", err, out)
+	}
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("no node on PATH")
 	}
 	mcp := exec.Command(node, p.McpServerPath)
 	if out, err := mcp.CombinedOutput(); err != nil {
@@ -268,8 +297,8 @@ func TestTheEmbeddedRuntimeShipsAndRuns(t *testing.T) {
 	}
 }
 
-// The --settings file the hooks writer resolves for this host, re-pointed at the remote runtime: the
-// exec-form PreToolUse transport becomes node + post-hook.mjs, every curl hook is untouched.
+// The --settings file the hooks writer resolves for this host, re-pointed at the remote runtime: every
+// exec-form `hook …` runs the remote's binary, every curl hook is untouched.
 func TestRemoteSettingsRepointsTheTransport(t *testing.T) {
 	dir := t.TempDir()
 	st, err := settings.Open(filepath.Join(dir, "settings.json"), settings.Options{})
@@ -282,22 +311,22 @@ func TestRemoteSettingsRepointsTheTransport(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		out := string(remoteSettings(local, "/r/agent-runtime/hooks", "/r/node"))
+		out := string(remoteSettings(local, "/r/agent-runtime/bin/stackboard"))
 		if strings.Contains(out, "/local/") {
 			t.Fatalf("%s: a local path reached the remote:\n%s", goos, out)
 		}
 		flat := strings.Join(strings.Fields(out), "")
-		if !strings.Contains(flat, `"command":"/r/node","args":["/r/agent-runtime/hooks/post-hook.mjs","$HOOK_BASE_URL/api/agent-hooks/PreToolUse?run=$STACKBOARD_RUN_ID"]`) {
+		if !strings.Contains(flat, `"command":"/r/agent-runtime/bin/stackboard","args":["hook","post","$HOOK_BASE_URL/api/agent-hooks/PreToolUse?run=$STACKBOARD_RUN_ID"]`) {
 			t.Fatalf("%s: PreToolUse not re-pointed:\n%s", goos, out)
 		}
 		if goos == "darwin" && strings.Count(out, "cat | curl") != strings.Count(string(local), "cat | curl") {
 			t.Fatal("a curl hook was touched")
 		}
-		if goos == "windows" && !strings.Contains(out, `"/r/agent-runtime/hooks/statusline-command.mjs"`) {
-			t.Fatalf("the exec-form statusline names the remote copy:\n%s", out)
+		if goos == "windows" && !strings.Contains(flat, `"statusLine":{"type":"command","command":"/r/agent-runtime/bin/stackboard","args":["hook","statusline"]}`) {
+			t.Fatalf("the exec-form statusline runs the remote binary:\n%s", out)
 		}
 	}
-	if got := remoteSettings([]byte("not json"), "/r", "node"); string(got) != "not json" {
+	if got := remoteSettings([]byte("not json"), "/r/bin/stackboard"); string(got) != "not json" {
 		t.Fatal("unparseable content is pushed as is")
 	}
 }

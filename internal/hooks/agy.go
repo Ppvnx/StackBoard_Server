@@ -1,0 +1,324 @@
+package hooks
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"math"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+	"unicode"
+
+	"github.com/Ppvnx/StackBoard_Server/internal/settings"
+)
+
+// Agy is `stackboard hook agy <Event> [tool]` — the lifecycle hook Google Antigravity's CLI runs
+// (.agents/hooks.json, harness/agy): agy's six events mapped onto the Claude-shaped hook routes.
+//
+//   - SessionStart: report it; inject .agents/system_prompt.txt as a system message
+//   - PreInvocation: report UserPromptSubmit
+//   - PreToolUse: the outbound guard's verdict (an MCP call reshaped as Claude's mcp__<server>__<tool>
+//     for the document gate); with no verdict, a PR write is denied locally (pr), anything else allowed
+//   - PostToolUse: report it, a run_command's output read from the transcript (PR/CI URLs)
+//   - Stop: Stop, or StopFailure when the turn ended on an ERROR
+//
+// Every event also reports the model and the context tokens (debounced). Without $STACKBOARD_RUN_ID
+// this is not a StackBoard session — the user's own agy in a checkout StackBoard once configured — and
+// it answers the neutral default, reporting nothing. Always exits 0.
+func Agy(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) string, pr *PRActions) int {
+	arg := func(i int) string {
+		if i < len(args) {
+			return args[i]
+		}
+		return ""
+	}
+	event := arg(0)
+	// A URL argument is the older hooks.json form, which baked `?run=` in: only its origin is kept,
+	// so a stale file cannot send a session's events to another run.
+	urlArg, toolArg := "", arg(1)
+	if strings.HasPrefix(arg(1), "http") {
+		urlArg, toolArg = arg(1), arg(2)
+	}
+	base := strings.TrimRight(firstOf(getenv("HOOK_BASE_URL"), "http://localhost:8442"), "/")
+	if u, err := url.Parse(urlArg); urlArg != "" && err == nil && u.Scheme != "" && u.Host != "" {
+		base = u.Scheme + "://" + u.Host
+	}
+	run := getenv("STACKBOARD_RUN_ID")
+	hookURL := func(name string) string { return base + "/api/agent-hooks/" + name + "?run=" + url.QueryEscape(run) }
+	neutral := "{}"
+	if event == "PreToolUse" {
+		neutral = `{"decision":"allow"}`
+	}
+
+	var raw []byte
+	if stdin != nil {
+		raw, _ = io.ReadAll(stdin)
+	}
+	if run == "" || strings.TrimSpace(string(raw)) == "null" { // JS: `null.cwd` threw into the neutral answer
+		_, _ = io.WriteString(stdout, neutral)
+		return 0
+	}
+	body := raw
+	if len(body) == 0 {
+		body = []byte("{}")
+	}
+	input, _ := settingsObj(raw)
+	str := func(path ...string) string { s, _ := lookup(input, path...).(string); return s }
+
+	// agy sends the agent's cwd; the hook itself runs in .agents/.
+	cwd := str("cwd")
+	if ws, _ := lookup(input, "workspacePaths").([]any); cwd == "" && len(ws) > 0 {
+		cwd, _ = ws[0].(string)
+	}
+	if cwd == "" {
+		cwd, _ = syscall.Getwd()
+	}
+	model, transcript := str("modelName"), str("transcriptPath")
+
+	var reports sync.WaitGroup
+	defer reports.Wait()
+	if model != "" {
+		reportOnce(&reports, "model", run, model, base+"/api/runs/model?run="+url.QueryEscape(run),
+			settings.NewObj("cwd", cwd, "modelId", model, "modelName", model), 1500*time.Millisecond)
+	}
+	if tokens, ok := transcriptTokens(transcript); ok && tokens > 0 && !math.IsInf(tokens, 0) {
+		reportOnce(&reports, "ctx", run, jsNum(math.Floor(tokens/1000)), base+"/api/runs/context?run="+url.QueryEscape(run),
+			settings.NewObj("cwd", cwd, "tokens", tokens), 1500*time.Millisecond)
+	}
+
+	post := func(u string, b []byte, timeout time.Duration) (*http.Response, []byte, error) {
+		c := &http.Client{Timeout: timeout}
+		res, err := c.Post(u, "application/json", bytes.NewReader(b))
+		if err != nil {
+			return nil, nil, err
+		}
+		defer res.Body.Close()
+		reply, err := io.ReadAll(res.Body)
+		return res, reply, err
+	}
+	out := "{}"
+	switch event {
+	case "SessionStart":
+		_, _, _ = post(hookURL("SessionStart"), body, 3*time.Second)
+		if b, err := os.ReadFile(filepath.Join(cwd, ".agents", "system_prompt.txt")); err == nil {
+			if prompt := strings.TrimFunc(string(b), jsSpace); prompt != "" {
+				step := settings.NewObj("systemMessage", settings.NewObj("systemMessage", prompt))
+				out = string(settings.Stringify(settings.NewObj("injectSteps", []any{step}), ""))
+			}
+		}
+	case "PreInvocation":
+		_, _, _ = post(hookURL("UserPromptSubmit"), body, 3*time.Second)
+	case "PreToolUse":
+		name := str("toolCall", "name")
+		if strings.Contains(strings.ToLower(name), "mcp") {
+			if shape := mcpToolShape(lookup(input, "toolCall", "args")); shape != nil {
+				merged := settings.Clone(input).(*settings.Obj)
+				for _, k := range shape.Keys() {
+					merged.Set(k, shape.Get(k))
+				}
+				body = settings.Stringify(merged, "")
+			}
+		}
+		reason, denied := "", false
+		res, reply, err := post(hookURL("PreToolUse"), body, 5*time.Second)
+		var data struct {
+			HookSpecificOutput *struct {
+				PermissionDecision       any `json:"permissionDecision"`
+				PermissionDecisionReason any `json:"permissionDecisionReason"`
+			} `json:"hookSpecificOutput"`
+		}
+		if err == nil && res.StatusCode/100 == 2 && string(bytes.TrimSpace(reply)) != "null" {
+			if json.Unmarshal(reply, &data) == nil && data.HookSpecificOutput != nil && data.HookSpecificOutput.PermissionDecision == "deny" {
+				r, _ := data.HookSpecificOutput.PermissionDecisionReason.(string)
+				reason, denied = firstOf(r, "Operation blocked by policy."), true
+			}
+		} else if pr != nil && pr.BashAction != nil && pr.HostDownDenyReason != nil {
+			// No verdict (the host is down, or answered without one): a PR write must go through the
+			// `pr` MCP tool, which is what attaches it to the task — everything else fails open.
+			if action := pr.BashAction(str("toolCall", "args", "CommandLine")); action != "" {
+				reason, denied = pr.HostDownDenyReason(action), true
+			}
+		}
+		if denied {
+			out = string(settings.Stringify(settings.NewObj("decision", "deny", "reason", reason), ""))
+		} else {
+			out = `{"decision":"allow"}`
+		}
+	case "PostToolUse":
+		if (toolArg == "run_command" || str("toolCall", "name") == "run_command") && transcript != "" {
+			if last := lastCommandOutput(transcript); last != "" {
+				merged := settings.Clone(input).(*settings.Obj)
+				body = settings.Stringify(merged.Set("tool_response", settings.NewObj("content", last, "stdout", last)), "")
+			}
+		}
+		_, _, _ = post(hookURL("PostToolUse"), body, 4*time.Second)
+	case "Stop":
+		// A turn that died on an error is Claude's StopFailure, which fires INSTEAD of Stop.
+		name := "Stop"
+		if lookup(input, "terminationReason") == "ERROR" {
+			name = "StopFailure"
+			details := lookup(input, "error")
+			if !jsTruthy(details) {
+				details = ""
+			}
+			merged := settings.Clone(input).(*settings.Obj)
+			body = settings.Stringify(merged.Set("error", stopFailureClass(details)).Set("error_details", details), "")
+		}
+		_, _, _ = post(hookURL(name), body, 5*time.Second)
+	}
+	_, _ = io.WriteString(stdout, out)
+	return 0
+}
+
+// jsSpace is String.prototype.trim's whitespace.
+func jsSpace(r rune) bool { return (unicode.IsSpace(r) && r != 0x85) || r == 0xFEFF }
+
+// mcpToolShape is an agy MCP call (`call_mcp_tool {ServerName, ToolName, Arguments}`) in Claude's
+// shape — tool_name mcp__<server>__<tool>, the call's own arguments as tool_input — so the document
+// gate reads it as it reads Claude's. agy's transcript JSON-encodes each value once more; both
+// spellings are accepted. nil when the server or tool is not named.
+func mcpToolShape(a any) *settings.Obj {
+	args := asObj(a)
+	unq := func(v any) any {
+		s, ok := v.(string)
+		if !ok {
+			return v
+		}
+		p, err := settings.Parse([]byte(s))
+		if err != nil {
+			return v
+		}
+		switch p.(type) {
+		case string, *settings.Obj, []any:
+			return p
+		}
+		return v
+	}
+	pick := func(keys ...string) any {
+		for _, k := range keys {
+			if v := lookup(args, k); v != nil {
+				return v
+			}
+		}
+		return nil
+	}
+	server, ok1 := unq(pick("ServerName", "serverName", "server_name")).(string)
+	tool, ok2 := unq(pick("ToolName", "toolName", "tool_name")).(string)
+	if !ok1 || !ok2 {
+		return nil
+	}
+	in := pick("Arguments", "arguments")
+	if in == nil {
+		in = settings.NewObj()
+	}
+	in = unq(unq(in))
+	switch in.(type) {
+	case *settings.Obj, []any:
+	default:
+		in = settings.NewObj()
+	}
+	return settings.NewObj("tool_name", "mcp__"+server+"__"+tool, "tool_input", in)
+}
+
+var (
+	authFailed  = regexp.MustCompile(`(?i)unauthenticated|unauthori[sz]ed|not logged in|\b40[13]\b|permission.?denied`)
+	rateLimited = regexp.MustCompile(`(?i)resource.?exhausted|quota|rate.?limit|\b429\b`)
+)
+
+// stopFailureClass is agy's free-text Stop error as the API-error class StopFailure takes: a login
+// problem is unrecoverable, anything else is retried.
+func stopFailureClass(err any) string {
+	e := ""
+	switch x := err.(type) {
+	case string:
+		e = x
+	case float64: // String(429) is "429"; an object's "[object Object]" matches no class
+		e = jsNum(x)
+	}
+	switch {
+	case authFailed.MatchString(e):
+		return "authentication_failed"
+	case rateLimited.MatchString(e):
+		return "rate_limit"
+	}
+	return "server_error"
+}
+
+// tailLines is the last n bytes of a file, split into lines, newest first.
+func tailLines(path string, n int64) []string {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil {
+		return nil
+	}
+	start := max(0, st.Size()-n)
+	b := make([]byte, st.Size()-start)
+	k, _ := f.ReadAt(b, start)
+	lines := strings.Split(string(b[:k]), "\n")
+	for i, j := 0, len(lines)-1; i < j; i, j = i+1, j-1 {
+		lines[i], lines[j] = lines[j], lines[i]
+	}
+	return lines
+}
+
+// transcriptTokens is the context tokens of the latest PLANNER_RESPONSE in agy's transcript.jsonl:
+// input_tokens + cache_read_tokens.
+func transcriptTokens(path string) (float64, bool) {
+	if path == "" {
+		return 0, false
+	}
+	for _, line := range tailLines(path, 64<<10) {
+		if line = strings.TrimFunc(line, jsSpace); line == "" {
+			continue
+		}
+		v, err := settings.Parse([]byte(line))
+		o, ok := v.(*settings.Obj)
+		if err != nil || !ok {
+			continue
+		}
+		in, ok := o.Get("input_tokens").(float64)
+		if !ok {
+			continue
+		}
+		switch c := lookup(o, "cache_read_tokens").(type) {
+		case float64:
+			return in + c, true
+		default:
+			if jsTruthy(c) {
+				return 0, false // JS concatenates a string onto the number: not a token count
+			}
+		}
+		return in, true
+	}
+	return 0, false
+}
+
+// lastCommandOutput is the last GENERIC entry's content in agy's transcript.jsonl — a run_command's
+// output, for the PR URL the PostToolUse report extracts.
+func lastCommandOutput(path string) string {
+	for _, line := range tailLines(path, 32<<10) {
+		if line = strings.TrimFunc(line, jsSpace); line == "" {
+			continue
+		}
+		v, err := settings.Parse([]byte(line))
+		o, ok := v.(*settings.Obj)
+		if err != nil || !ok || o.Get("type") != "GENERIC" {
+			continue
+		}
+		if s, ok := o.Get("content").(string); ok {
+			return s
+		}
+	}
+	return ""
+}

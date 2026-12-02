@@ -53,8 +53,10 @@ func TestMatchesTheTypeScriptGolden(t *testing.T) {
 		t.Fatal("golden did not decode")
 	}
 	for _, h := range g.Agy.Hooks {
-		if got := RenderHooksJSON(Config{DisabledHooks: h.Disabled, HookScriptPath: "/h/agy-hook.mjs"}); got != h.Out {
-			t.Errorf("hooks.json %v:\n got %s\nwant %s", h.Disabled, got, h.Out)
+		// TS ran `node <hooks dir>/agy-hook.mjs`; the binary is that script now.
+		want := strings.ReplaceAll(h.Out, `node \"/h/agy-hook.mjs\"`, `\"/bin/sb\" hook agy`)
+		if got := RenderHooksJSON(Config{DisabledHooks: h.Disabled, Exe: "/bin/sb"}); got != want {
+			t.Errorf("hooks.json %v:\n got %s\nwant %s", h.Disabled, got, want)
 		}
 	}
 	for _, s := range g.Agy.Settings {
@@ -72,7 +74,7 @@ func TestMatchesTheTypeScriptGolden(t *testing.T) {
 }
 
 func TestHooksNameNoRunAndAlwaysGateMCP(t *testing.T) {
-	raw := RenderHooksJSON(Config{HooksDir: "/hooks"})
+	raw := RenderHooksJSON(Config{Exe: "/opt/StackBoard Server"})
 	if strings.Contains(raw, "run=") || strings.Contains(raw, "http") {
 		t.Fatal("a run or URL baked into hooks.json")
 	}
@@ -90,8 +92,8 @@ func TestHooksNameNoRunAndAlwaysGateMCP(t *testing.T) {
 			t.Fatalf("%s escapes the document gate", name)
 		}
 	}
-	if !strings.Contains(raw, `node \"/hooks/agy-hook.mjs\" SessionStart || echo \"{}\"`) {
-		t.Fatalf("hook script path: %s", raw)
+	if !strings.Contains(raw, `\"/opt/StackBoard Server\" hook agy SessionStart || echo \"{}\"`) {
+		t.Fatalf("hook command: %s", raw)
 	}
 }
 

@@ -107,14 +107,20 @@ func Post(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) 
 }
 
 // RunCLI is `stackboard hook …`: `post <url template> [--retry-refused]` (what the generated settings'
-// exec form runs), or `<Event>` — shorthand for the task report of that event.
+// exec form runs), `statusline` (the exec-form statusline), `agy <Event> [tool]` (agy's hooks.json), or
+// `<Event>` — shorthand for the task report of that event.
 func RunCLI(args []string, stdin io.Reader, stdout, stderr io.Writer, getenv func(string) string, pr *PRActions) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "usage: stackboard hook post <url template> [--retry-refused] | stackboard hook <Event>")
+		fmt.Fprintln(stderr, "usage: stackboard hook post <url template> [--retry-refused] | statusline | agy <Event> [tool] | <Event>")
 		return 2
 	}
-	if args[0] == "post" {
+	switch args[0] {
+	case "post":
 		return Post(args[1:], stdin, stdout, getenv, pr)
+	case "statusline":
+		return Statusline(stdin, stdout, getenv)
+	case "agy":
+		return Agy(args[1:], stdin, stdout, getenv, pr)
 	}
 	if strings.ContainsAny(args[0], "/?$ ") {
 		fmt.Fprintf(stderr, "stackboard hook: %q is not an event name\n", args[0])

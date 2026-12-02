@@ -1,7 +1,8 @@
-// Package assets materialises the scripts sessions run from disk — the statusline, agy's hook, pi's
-// extension, the PR-action table they import, and the committed hook settings families — out of the
-// binary (go:embed) into the hooks dir, byte-identical to what is embedded. The same list is what a
-// remote host is shipped (internal/remote) and what a host bundle stages (internal/bundle).
+// Package assets materialises the files sessions read from disk — the POSIX statusline, pi's
+// extension, the PR-action table it imports, Langfuse's hook, and the committed hook settings
+// families — out of the binary (go:embed) into the hooks dir, byte-identical to what is embedded.
+// The same list is what a remote host is shipped (internal/remote) and what a host bundle stages
+// (internal/bundle).
 package assets
 
 import (
@@ -30,8 +31,8 @@ type File struct {
 const RemoteOnly = "mcp-servers/"
 
 // executable are the files the TypeScript tree carries with +x. Every one is run through an
-// interpreter (bash, node), so this is fidelity, not function.
-var executable = map[string]bool{"hooks/statusline-command.sh": true, "hooks/agy-hook.mjs": true, "hooks/langfuse/langfuse_hook.py": true}
+// interpreter (bash, python), so this is fidelity, not function.
+var executable = map[string]bool{"hooks/statusline-command.sh": true, "hooks/langfuse/langfuse_hook.py": true}
 
 // families are the committed --settings files (internal/hooks embeds them): hooks.Writer falls back
 // to <hooks dir>/<family>.json when a generated file cannot be written.

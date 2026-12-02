@@ -1,7 +1,8 @@
 // Package bundle is `stackboard bundle` (scripts/bundle-host.mjs): it stages dist/host — the host a
-// machine with no toolchain runs — as the Go binary at bin/StackBoard Server, the session scripts it
-// would otherwise materialise on boot, what puts the binary on PATH as `stackboard` (install-cli.sh and
-// the launchers), and bundle.json, the marker and the layout. It also answers
+// machine with no toolchain runs — as the Go binary at bin/StackBoard Server, the Linux builds an ssh
+// session runs (remote/), the session files it would otherwise materialise on boot, what puts the
+// binary on PATH as `stackboard` (install-cli.sh and the launchers), and bundle.json, the marker and
+// the layout. It also answers
 // `stackboard version [--json]`, the client's preflight of a staged binary.
 //
 // An installed bundle is code-signed and never written into: paths sends a bundle's logs and certs
@@ -223,6 +224,17 @@ func Stage(o Options) (Manifest, error) {
 		cmd.Env = append(os.Environ(), "GOOS="+o.GOOS, "GOARCH="+o.GOARCH)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			return Manifest{}, fmt.Errorf("go build: %v\n%s", err, out)
+		}
+		// The binary an ssh session on a Linux box runs (internal/remote BinaryFor): a bundle has no
+		// toolchain to build one when the session starts.
+		for _, arch := range []string{"amd64", "arm64"} {
+			o.logf("go build ./cmd/stackboard (linux/%s, for remote sessions)", arch)
+			cmd := exec.Command("go", "build", "-trimpath", "-ldflags=-s -w", "-o", filepath.Join(tmp, "remote", "stackboard-linux-"+arch), "./cmd/stackboard")
+			cmd.Dir = o.Source
+			cmd.Env = append(os.Environ(), "GOOS=linux", "GOARCH="+arch, "CGO_ENABLED=0")
+			if out, err := cmd.CombinedOutput(); err != nil {
+				return Manifest{}, fmt.Errorf("go build linux/%s: %v\n%s", arch, err, out)
+			}
 		}
 	}
 

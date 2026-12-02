@@ -192,24 +192,20 @@ type Config struct {
 	PluginDirs      []string
 	McpServers      []pty.McpServer
 	DisabledHooks   []string
-	HooksDir        string // where agy-hook.mjs and the statusline live ("" = $STACKBOARD_HOOKS_DIR)
-	HookScriptPath  string // overrides <HooksDir>/agy-hook.mjs
+	Exe             string // the stackboard binary the hooks run (`<Exe> hook agy …`); "" = this one
 	StatusLine      string // overrides the statusline command
 	Fullscreen      bool
 	TerminalSandbox bool
 }
 
-func (c Config) hookScript() string {
-	switch {
-	case c.HookScriptPath != "":
-		return c.HookScriptPath
-	case c.HooksDir != "":
-		return filepath.Join(c.HooksDir, "agy-hook.mjs")
-	case os.Getenv("STACKBOARD_HOOKS_DIR") != "":
-		return filepath.Join(os.Getenv("STACKBOARD_HOOKS_DIR"), "agy-hook.mjs")
+func (c Config) exe() string {
+	if c.Exe != "" {
+		return c.Exe
 	}
-	wd, _ := os.Getwd()
-	return filepath.Join(wd, "hooks", "agy-hook.mjs")
+	if exe, err := os.Executable(); err == nil {
+		return exe
+	}
+	return "stackboard"
 }
 
 func disabledSet(ids []string) map[string]bool {
@@ -222,12 +218,12 @@ func disabledSet(ids []string) map[string]bool {
 
 // RenderHooksJSON is `.agents/hooks.json`. agy 1.5 has six hook events — SessionStart,
 // PreInvocation (≈ UserPromptSubmit), PreToolUse, PostToolUse, PostInvocation, Stop; StopFailure is
-// a Stop whose terminationReason is ERROR, which agy-hook.mjs reports under that name. The file names
+// a Stop whose terminationReason is ERROR, which `stackboard hook agy` reports under that name. The file names
 // NO run: a hook inherits the session env ($STACKBOARD_RUN_ID, $HOOK_BASE_URL), and a baked-in run
 // let a second session in the same checkout rewrite the first one's routing.
 func RenderHooksJSON(c Config) string {
 	disabled := disabledSet(c.DisabledHooks)
-	script := c.hookScript()
+	exe := c.exe()
 	run := func(hook, tool string) string {
 		fallback := `echo "{}"`
 		if hook == "PreToolUse" {
@@ -237,7 +233,7 @@ func RenderHooksJSON(c Config) string {
 		if tool != "" {
 			t = " " + tool
 		}
-		return `node "` + script + `" ` + hook + t + " || " + fallback
+		return `"` + exe + `" hook agy ` + hook + t + " || " + fallback
 	}
 	flat := func(hook string) []harness.Obj {
 		return []harness.Obj{harness.O("type", "command", "command", run(hook, ""))}
@@ -298,11 +294,7 @@ func RenderSettingsJSON(c Config) string {
 	if cmd == "" {
 		cmd = `bash "$STACKBOARD_HOOKS_DIR/statusline-command.sh"`
 		if runtime.GOOS == "windows" {
-			p := "$STACKBOARD_HOOKS_DIR/statusline-command.mjs"
-			if c.HooksDir != "" {
-				p = filepath.Join(c.HooksDir, "statusline-command.mjs")
-			}
-			cmd = `node "` + p + `"`
+			cmd = `"` + c.exe() + `" hook statusline`
 		}
 	}
 	o = o.Add("statusLine", harness.O("command", cmd, "enabled", true, "stack_with_default", false))

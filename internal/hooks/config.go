@@ -188,9 +188,10 @@ var (
 func needsExecForm(goos, event string) bool { return goos == windowsGOOS || event == "PreToolUse" }
 
 // commandFor is hookCommandFor: one entry as goos must run it, nil when it cannot run there. A report
-// becomes the exec form `<exe> hook post <url template>` (lib/platform/hooks.mjs ran `node
-// post-hook.mjs` — the binary is that script now); off Windows only PreToolUse is touched.
-func commandFor(goos string, entry *settings.Obj, exe, hooksDir, event string) *settings.Obj {
+// becomes the exec form `<exe> hook post <url template>` and the statusline `<exe> hook statusline`
+// (the binary is what hooks/post-hook.mjs and statusline-command.mjs were); off Windows only
+// PreToolUse is touched.
+func commandFor(goos string, entry *settings.Obj, exe, event string) *settings.Obj {
 	if !needsExecForm(goos, event) {
 		return entry
 	}
@@ -203,7 +204,7 @@ func commandFor(goos string, entry *settings.Obj, exe, hooksDir, event string) *
 		return copyObj(entry).Set("command", cmd).Set("args", a)
 	}
 	if statusCmd.MatchString(command) {
-		return exec("node", hooksDir+"/statusline-command.mjs") // the statusline stays a shipped script
+		return exec(exe, "hook", "statusline")
 	}
 	if m := reportCmd.FindStringSubmatch(command); m != nil {
 		return exec(exe, "hook", "post", m[1])
@@ -219,10 +220,10 @@ func commandFor(goos string, entry *settings.Obj, exe, hooksDir, event string) *
 
 // ResolveConfig is resolveHooksConfig: config as goos must run it. Pure and non-mutating; empty groups
 // and events collapse. On POSIX it is the identity but for PreToolUse's exec form.
-func ResolveConfig(goos string, config *settings.Obj, exe, hooksDir string) *settings.Obj {
+func ResolveConfig(goos string, config *settings.Obj, exe string) *settings.Obj {
 	out := copyObj(config)
 	if sl := objAt(out, "statusLine"); sl != nil && goos == windowsGOOS {
-		if r := commandFor(goos, sl, exe, hooksDir, ""); r != nil {
+		if r := commandFor(goos, sl, exe, ""); r != nil {
 			out.Set("statusLine", r)
 		} else {
 			out.Delete("statusLine")
@@ -241,7 +242,7 @@ func ResolveConfig(goos string, config *settings.Obj, exe, hooksDir string) *set
 				var entries []any
 				for _, e := range arrAt(group, "hooks") {
 					if eo, _ := e.(*settings.Obj); eo != nil {
-						if r := commandFor(goos, eo, exe, hooksDir, event); r != nil {
+						if r := commandFor(goos, eo, exe, event); r != nil {
 							entries = append(entries, r)
 						}
 					}
@@ -309,8 +310,8 @@ type Writer struct {
 	Dir string
 	// Exe is the stackboard binary the PreToolUse exec form runs (`<Exe> hook post …`).
 	Exe string
-	// HooksDir is where the shipped hook scripts live ($STACKBOARD_HOOKS_DIR): the Windows statusline,
-	// and the committed copies a failed write falls back to.
+	// HooksDir is where the shipped hook files live ($STACKBOARD_HOOKS_DIR): the committed copies a
+	// failed write falls back to.
 	HooksDir string
 	GOOS     string
 	// LangfuseEnv / LangfuseGroup are google-monitoring's langfuseClaudeEnv / langfuseHookGroup; nil
@@ -356,7 +357,7 @@ func (w *Writer) write(family, out string, o fileOpts) (string, error) {
 		}
 		config = FilterConfig(config, set)
 	}
-	resolved := ResolveConfig(w.GOOS, config, w.Exe, w.HooksDir)
+	resolved := ResolveConfig(w.GOOS, config, w.Exe)
 	if w.GOOS != windowsGOOS && w.LangfuseGroup != nil { // ponytail: POSIX shell, like the vendored plugin
 		if lf := w.LangfuseGroup(); lf != nil {
 			h := copyObj(objAt(resolved, "hooks"))

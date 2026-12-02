@@ -33,8 +33,8 @@ func loadGolden(t *testing.T) tsGolden {
 	return g
 }
 
-// toGoExec rewrites TS's `node …/post-hook.mjs <template> [--retry-refused]` entries into the Go
-// binary's `/EXE hook post <template> [--retry-refused]`.
+// toGoExec rewrites TS's `node …/post-hook.mjs <template> [--retry-refused]` and `node
+// …/statusline-command.mjs` entries into the Go binary's `/EXE hook post …` and `/EXE hook statusline`.
 func toGoExec(t *testing.T, text string) string {
 	t.Helper()
 	v, err := settings.Parse([]byte(text))
@@ -46,8 +46,11 @@ func toGoExec(t *testing.T, text string) string {
 		switch x := v.(type) {
 		case *settings.Obj:
 			if args, ok := x.Get("args").([]any); ok && x.Get("command") == "node" && len(args) > 0 {
-				if a0, _ := args[0].(string); strings.HasSuffix(a0, "/post-hook.mjs") {
+				switch a0, _ := args[0].(string); {
+				case strings.HasSuffix(a0, "/post-hook.mjs"):
 					x.Set("command", "/EXE").Set("args", append([]any{"hook", "post"}, args[1:]...))
+				case strings.HasSuffix(a0, "/statusline-command.mjs"):
+					x.Set("command", "/EXE").Set("args", []any{"hook", "statusline"})
 				}
 			}
 			for _, k := range x.Keys() {
@@ -112,7 +115,7 @@ func TestResolveMatchesTS(t *testing.T) {
 		}
 		for goos, want := range map[string]string{"darwin": c.Darwin, "windows": c.Win32} {
 			cfg, _ := parseConfig(Base(f))
-			got := string(settings.Stringify(ResolveConfig(goos, cfg, "/EXE", "/HOOKS"), "  "))
+			got := string(settings.Stringify(ResolveConfig(goos, cfg, "/EXE"), "  "))
 			if want := toGoExec(t, want); got != want {
 				t.Errorf("%s on %s:\ngot  %s\nwant %s", f, goos, got, want)
 			}
@@ -125,11 +128,11 @@ func TestResolveMatchesTS(t *testing.T) {
 func TestResolveTripwires(t *testing.T) {
 	for _, f := range families {
 		cfg, _ := parseConfig(Base(f))
-		darwin := string(settings.Stringify(ResolveConfig("darwin", cfg, "/EXE", "/HOOKS"), ""))
+		darwin := string(settings.Stringify(ResolveConfig("darwin", cfg, "/EXE"), ""))
 		if strings.Contains(darwin, "PreToolUse?") && strings.Count(darwin, `"/EXE"`) == 0 {
 			t.Errorf("%s: PreToolUse is not in exec form", f)
 		}
-		win := string(settings.Stringify(ResolveConfig("windows", cfg, "/EXE", "/HOOKS"), ""))
+		win := string(settings.Stringify(ResolveConfig("windows", cfg, "/EXE"), ""))
 		for _, bad := range []string{"bash ", "cat |", "|| true"} {
 			if strings.Contains(win, bad) {
 				t.Errorf("%s on windows still runs %q", f, bad)

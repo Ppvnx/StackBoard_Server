@@ -97,7 +97,7 @@ func TestAgyRunsWriteTheWorkspaceAndKeepTheCarry(t *testing.T) {
 		t.Fatalf("argv %q", args)
 	}
 	hooks, _ := os.ReadFile(filepath.Join(cwd, ".agents", "hooks.json"))
-	if !strings.Contains(string(hooks), `/opt/sb/hooks/agy-hook.mjs`) || strings.Contains(string(hooks), `"Stop"`) {
+	if !strings.Contains(string(hooks), `\" hook agy SessionStart`) || strings.Contains(string(hooks), `"Stop"`) {
 		t.Fatalf("hooks.json: %s", hooks)
 	}
 	st, _ := os.ReadFile(filepath.Join(cwd, ".agents", "settings.json"))

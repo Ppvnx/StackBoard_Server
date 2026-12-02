@@ -113,7 +113,7 @@ func Managed(d Deps) map[string]pty.ManagedHarness {
 				// into the GLOBAL agy config comes out.
 				agy.CleanGlobalMcp(d.settingsServers(r.Settings))
 				agy.WriteWorkspaceConfig(r.Cwd, agy.Config{SystemPrompt: r.SystemPrompt, PluginDirs: r.PluginDirs,
-					McpServers: r.McpServers, DisabledHooks: DisabledHooks(r.Settings), HooksDir: hooksDir(r.Exports),
+					McpServers: r.McpServers, DisabledHooks: DisabledHooks(r.Settings),
 					Fullscreen: r.Fullscreen, TerminalSandbox: pty.Bool(r.Settings, "agy", "terminal_sandbox")})
 				// agy's transcript cannot hold the carried history, so it is kept beside the DB for
 				// agy's own next handoff.
