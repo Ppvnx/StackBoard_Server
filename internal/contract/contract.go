@@ -33,6 +33,7 @@ import (
 	"golang.org/x/text/message"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
+	"github.com/Ppvnx/StackBoard_Server/internal/ext"
 	"github.com/Ppvnx/StackBoard_Server/schema"
 )
 
@@ -154,6 +155,10 @@ func Handler(mux *http.ServeMux, selfChecked ...string) http.Handler {
 		rt, ok := routes[normalize(pattern)]
 		if !ok || rt.Raw {
 			mux.ServeHTTP(w, r)
+			return
+		}
+		if ext.APIWithdrawn(r.URL.Path) { // a switched-off extension's routes (`owns.api`) are not there at all
+			api.WriteError(w, api.NotFound(r.URL.Path))
 			return
 		}
 		if rt.Body != "" && !own[normalize(pattern)] {

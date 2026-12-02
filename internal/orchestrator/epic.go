@@ -449,6 +449,11 @@ func clipTail(s string, max int) string {
 	return "…(truncated)\n" + string(utf16.Decode(u[len(u)-max:]))
 }
 
+// BuildTaskContext is buildTaskContext for the Jira update queue (lib/ireSummary's one renderer).
+func (o *Orchestrator) BuildTaskContext(t *tasks.Task, status, template, slack string) string {
+	return o.buildTaskContext(t, status, template, slack)
+}
+
 // buildTaskContext renders one child's stage-1 user turn from the per-task template; each placeholder
 // is a self-contained section or "". The transcript is the agent's on-disk conversation tail, else its
 // live terminal.

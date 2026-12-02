@@ -96,6 +96,9 @@ func serve(args []string) int {
 		log.Printf("--addr %q: %v", *addr, err)
 		return 2
 	}
+	if os.Getenv("PORT") == "" { // the Gmail redirect URI and the Meet script's origin read it, as in TS
+		_ = os.Setenv("PORT", port)
+	}
 	cfg := supervisor.Config{Addr: *addr, Mode: mode, Root: paths.Root()}
 	return supervisor.Main(cfg, func() (http.Handler, error) {
 		log.Printf("stackboard serving on %s (upstream %q)", *addr, *upstream)

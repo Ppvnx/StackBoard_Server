@@ -7,6 +7,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -22,29 +23,47 @@ import (
 
 	"github.com/Ppvnx/StackBoard_Server/internal/actionitems"
 	"github.com/Ppvnx/StackBoard_Server/internal/agents"
+	"github.com/Ppvnx/StackBoard_Server/internal/alerts"
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
+	"github.com/Ppvnx/StackBoard_Server/internal/assets"
 	"github.com/Ppvnx/StackBoard_Server/internal/auth"
 	"github.com/Ppvnx/StackBoard_Server/internal/autocompact"
 	"github.com/Ppvnx/StackBoard_Server/internal/autostart"
 	"github.com/Ppvnx/StackBoard_Server/internal/boot"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
+	"github.com/Ppvnx/StackBoard_Server/internal/claudeplatform"
+	"github.com/Ppvnx/StackBoard_Server/internal/colab"
 	"github.com/Ppvnx/StackBoard_Server/internal/columns"
+	"github.com/Ppvnx/StackBoard_Server/internal/connectslack"
 	"github.com/Ppvnx/StackBoard_Server/internal/contract"
+	"github.com/Ppvnx/StackBoard_Server/internal/costs"
 	"github.com/Ppvnx/StackBoard_Server/internal/cron"
 	"github.com/Ppvnx/StackBoard_Server/internal/customtabs"
 	"github.com/Ppvnx/StackBoard_Server/internal/db"
+	"github.com/Ppvnx/StackBoard_Server/internal/ext"
+	"github.com/Ppvnx/StackBoard_Server/internal/ext/seams"
 	"github.com/Ppvnx/StackBoard_Server/internal/extras"
 	"github.com/Ppvnx/StackBoard_Server/internal/flows"
 	"github.com/Ppvnx/StackBoard_Server/internal/flows/morningwarm"
 	"github.com/Ppvnx/StackBoard_Server/internal/folders"
+	"github.com/Ppvnx/StackBoard_Server/internal/forcedbreak"
 	"github.com/Ppvnx/StackBoard_Server/internal/github"
+	"github.com/Ppvnx/StackBoard_Server/internal/gmail"
+	"github.com/Ppvnx/StackBoard_Server/internal/googleai"
+	"github.com/Ppvnx/StackBoard_Server/internal/googleflow"
+	"github.com/Ppvnx/StackBoard_Server/internal/grafana"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/launch"
 	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
+	"github.com/Ppvnx/StackBoard_Server/internal/jira"
 	"github.com/Ppvnx/StackBoard_Server/internal/judge"
+	"github.com/Ppvnx/StackBoard_Server/internal/langfuse"
+	"github.com/Ppvnx/StackBoard_Server/internal/lanhttps"
 	"github.com/Ppvnx/StackBoard_Server/internal/ledger"
 	"github.com/Ppvnx/StackBoard_Server/internal/manager"
 	"github.com/Ppvnx/StackBoard_Server/internal/managerctx"
 	"github.com/Ppvnx/StackBoard_Server/internal/mcp"
+	"github.com/Ppvnx/StackBoard_Server/internal/meet"
+	"github.com/Ppvnx/StackBoard_Server/internal/mermaid"
 	"github.com/Ppvnx/StackBoard_Server/internal/nag"
 	"github.com/Ppvnx/StackBoard_Server/internal/notes"
 	"github.com/Ppvnx/StackBoard_Server/internal/notify"
@@ -52,6 +71,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/orchestrator"
 	"github.com/Ppvnx/StackBoard_Server/internal/outbound"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
+	"github.com/Ppvnx/StackBoard_Server/internal/people"
 	"github.com/Ppvnx/StackBoard_Server/internal/pract"
 	"github.com/Ppvnx/StackBoard_Server/internal/prcomments"
 	"github.com/Ppvnx/StackBoard_Server/internal/presets"
@@ -60,16 +80,22 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/realtime"
 	"github.com/Ppvnx/StackBoard_Server/internal/remote"
 	"github.com/Ppvnx/StackBoard_Server/internal/repos"
+	"github.com/Ppvnx/StackBoard_Server/internal/reviewfiles"
+	"github.com/Ppvnx/StackBoard_Server/internal/reviewrequest"
 	"github.com/Ppvnx/StackBoard_Server/internal/runs"
 	"github.com/Ppvnx/StackBoard_Server/internal/scheduled"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
+	"github.com/Ppvnx/StackBoard_Server/internal/slack"
 	"github.com/Ppvnx/StackBoard_Server/internal/spawn"
 	"github.com/Ppvnx/StackBoard_Server/internal/ssh"
+	"github.com/Ppvnx/StackBoard_Server/internal/status"
 	"github.com/Ppvnx/StackBoard_Server/internal/supervisor"
 	"github.com/Ppvnx/StackBoard_Server/internal/tasks"
 	"github.com/Ppvnx/StackBoard_Server/internal/terminal"
 	"github.com/Ppvnx/StackBoard_Server/internal/terminal/host"
 	"github.com/Ppvnx/StackBoard_Server/internal/toolbox"
+	"github.com/Ppvnx/StackBoard_Server/internal/transitions"
+	"github.com/Ppvnx/StackBoard_Server/internal/usage"
 	"github.com/Ppvnx/StackBoard_Server/internal/version"
 	"github.com/Ppvnx/StackBoard_Server/internal/worktrees"
 )
@@ -110,6 +136,28 @@ var upstreamOwned = map[string]bool{
 	"POST /api/v2/auth/requests/{id}":       true,
 	// The session hook sinks: the TS host owns sessions while it is behind us.
 	"POST /api/agent-hooks/{event}": true,
+	// Monitoring state lives in one process's memory with the crons that feed it (the status round +
+	// mcp-health, the usage snapshot + usage-refresh, the cost-scan writer, the Forced Break clock), or
+	// files notifications/settings the TS host owns while it is behind us.
+	"GET /api/v2/status":           true,
+	"GET /api/v2/status/usage":     true,
+	"GET /api/v2/costs":            true,
+	"GET /api/v2/alerts":           true,
+	"POST /api/v2/grafana/connect": true,
+	"GET /api/v2/forced-break":     true,
+	"POST /api/v2/forced-break":    true,
+	"POST /api/v2/files":           true,
+	"DELETE /api/v2/files/{id}":    true,
+	// Connect Slack writes settings.json and keeps its nonce in memory: the three move together.
+	"GET /slack/start":      true,
+	"GET /slack/connected":  true,
+	"POST /slack/connected": true,
+	// Passes the TS host's own crons also run (one summary pass, one sync at a time).
+	"GET /api/v2/people":     true,
+	"POST /api/v2/jira/sync": true,
+	// settings.extensions has ONE writer (patchExtensions).
+	"PATCH /api/v2/extensions/{id}":      true,
+	"POST /api/v2/extensions/{id}/setup": true,
 }
 
 // selfChecked are the routes whose handler parses its body exactly as the TS host's zod schema does
@@ -194,6 +242,43 @@ func New(cfg Config) (http.Handler, error) {
 			return int(st.Failures), st.Reason, *st.AgentID
 		}}
 	notify.Use(hub)
+	items := &actionitems.Service{DB: sqlDB, Settings: store.Get, Notify: hub, Tasks: ts}
+
+	// The extension registry: bundled manifests + installed extensions, each installed one in its own
+	// node runner. ext.Use makes the package gates (Enabled, OwnedEnabled, APIWithdrawn, …) read it.
+	wd, _ := os.Getwd()
+	var usageSvc *usage.Service // the usage snapshot, built with the rest of Monitoring below
+	refreshUsage := func() {
+		if usageSvc != nil {
+			go usageSvc.Refresh(context.Background(), false)
+		}
+	}
+	extHost := ext.New(ext.Deps{Settings: store, Bus: bus.Default, BundledDir: filepath.Join(wd, "extensions"),
+		Notify: seams.Notify, ClearNotify: seams.ClearNotify, OneShot: seams.OneShot, Jobs: seams.Cron{},
+		ProposeActionItems: seams.Propose(items), RefreshUsage: refreshUsage,
+		ToolsOff: func(ctx context.Context, run string) []string {
+			var t *tasks.Task
+			if id, err := strconv.ParseInt(run, 10, 64); err == nil {
+				if r, _ := runStore.Get(id); r != nil {
+					t, _ = ts.Get(ctx, r.TaskID)
+				}
+			}
+			off, _ := ts.ToolsOffFor(ctx, t)
+			return off
+		}})
+	ext.Use(extHost)
+
+	// The Jira mirror (the ONE OnColumnChange every board move reaches Jira through) and Slack (the
+	// paced client, the feed, the send queue). Their other halves are filled in as their owners are built.
+	jiraSvc := &jira.Service{DB: sqlDB, Bus: bus.Default, Settings: store, Tasks: ts, Enabled: ext.Enabled}
+	jira.Use(jiraSvc)
+	slackSvc := slack.New(sqlDB, store.Get, bus.Default, ts, runStore, items)
+	slackSvc.Deps.FlowState = &flows.State{DB: sqlDB}
+	slackSvc.Deps.SetupPending = ext.SetupPending
+	slackSvc.Deps.Jira = slackJira{jiraSvc}
+	slack.Use(slackSvc)
+	jiraSvc.SlackContext = func(ctx context.Context, key string) string { return linkedSlackContext(ctx, slackSvc, key) }
+
 	cache := &autocompact.Cache{Bus: bus.Default}
 	var liveRuns func() []int64 // set once the PTY host is mounted
 
@@ -213,20 +298,21 @@ func New(cfg Config) (http.Handler, error) {
 		}
 	}})
 	columns.Register(mux)
-	agents.Register(mux, agentDeps(store))
+	ad := agentDeps(store)
+	ad.OwnedEnabled = ext.OwnedEnabled
+	agents.Register(mux, ad)
 	realtime.Register(mux, realtime.Config{Bus: bus.Default, Tasks: realtime.SQLTasks(sqlDB), NagState: nagSvc.State})
 	auth.Register(mux, tokens)
 	auth.RegisterSignIn(mux, auth.NewSignIns(tokens, bus.Default))
 	supervisor.Register(mux, cfg.Port)
 
 	// The core REST leaves.
-	wd, _ := os.Getwd()
 	version.Register(mux, wd)
 	customtabs.Register(mux, store)
 	extras.Register(mux, sqlDB)
 	toolbox.Register(mux, &toolbox.SetupTokens{})
 
-	presets.Register(mux, &presets.Service{Store: store, Repos: rs})
+	presets.Register(mux, &presets.Service{Store: store, Repos: rs, Ext: seams.Presets{H: extHost}})
 	if standalone {
 		if pruned, err := rs.PruneMissing(); err != nil {
 			log.Printf("[repos] prune missing: %v", err)
@@ -238,10 +324,24 @@ func New(cfg Config) (http.Handler, error) {
 	// The generated --settings files (hooks, statusline, reset env) and the pane harness: the hooks
 	// family for chats, aux panes and the Manager pool, plus agy's and pi's unmanaged launch parts.
 	exe, _ := os.Executable()
-	hookWriter := &hooks.Writer{Dir: filepath.Dir(paths.DB()), Exe: exe, HooksDir: paths.HooksDir(paths.Root()), GOOS: runtime.GOOS}
-	harness := launch.Unmanaged(&pty.Harness{HooksConfig: hookWriter.PaneHooksConfig})
+	// The scripts sessions exec from disk (statusline, agy's hook, pi's extension, Langfuse's hook,
+	// ../lib/pr_actions.mjs), out of the binary, before anything can spawn — the boot re-attach included.
+	if _, err := assets.Materialize(paths.HooksDir(paths.Root())); err != nil {
+		log.Printf("[assets] %v", err)
+	}
+	hookWriter := &hooks.Writer{Dir: filepath.Dir(paths.DB()), Exe: exe, HooksDir: paths.HooksDir(paths.Root()), GOOS: runtime.GOOS,
+		LangfuseEnv:   func() *settings.Obj { return langfuse.ClaudeEnv(store.Get()) },
+		LangfuseGroup: func() *settings.Obj { return langfuse.HookGroup(store.Get()) }}
+	lfSender := &langfuse.Sender{Settings: store.Get, TaskTags: langfuse.TaskTagsDB(sqlDB)}
+	lfTurns := &langfuse.Turns{Sender: lfSender}
+	lfEnv := func() map[string]string { return langfuse.EnvMap(store.Get()) }
+	resolveMcp := mcpByID(store.Get) // toResolvedMcpServer by id: chats, panes, the Manager pool, codex/agy/pi
+	harness := launch.Unmanaged(&pty.Harness{HooksConfig: hookWriter.PaneHooksConfig, ResolveMcp: resolveMcp})
 	sd := startDeps(ts, runStore)
 	sd.SpawnSnapshot = spawn.Snapshot
+	sd.ExtensionMcp = seams.McpServers(extHost)
+	sd.LangfuseTags = lfSender.Tags
+	sd.Harnesses = launch.Managed(launch.Deps{ResolveMcp: resolveMcp, LangfuseEnv: lfEnv})
 	sd.HooksFile = func(l agents.EffectiveLauncher, s settings.Settings, taskID int64, role string) string {
 		enabled := true
 		if t, _ := ts.Get(context.Background(), taskID); t != nil {
@@ -330,6 +430,9 @@ func New(cfg Config) (http.Handler, error) {
 		Runs: runStore, Worktrees: wt, Sessions: runSessions{h.Runs},
 		MoveTask: func(taskID int64, column string) error {
 			_, err := ts.Move(context.Background(), taskID, column)
+			if err == nil { // a session start moving the card (to in_progress) reaches Jira too
+				go jira.OnColumnChange(taskID, column, "")
+			}
 			return err
 		},
 		Kickoff: func(taskID, runID int64, prompt string) {
@@ -375,16 +478,25 @@ func New(cfg Config) (http.Handler, error) {
 		ManagerSessionID:    pool.SessionID,
 		PreemptManagers:     pool.PreemptForUserAction,
 		WakeScheduled:       as.WakeScheduled,
+		JiraMe:              jiraSvc.JiraMe,
+		FetchJiraIssue:      jiraSvc.FetchJiraIssue,
+		OnTitleChange:       jiraSvc.OnTitleChange,
+		OnParentChange:      jiraSvc.OnParentChange,
+		OnColumnChange:      jira.OnColumnChange,
+		ConfluenceTitle:     jiraSvc.ConfluenceTitle,
+		CopyConfluence:      jiraSvc.CopyConfluencePage,
 	}
 
 	// One-shot model calls (the Judge, the groomer, every oneshot agent) and the agent MCP routes.
-	oneshot.Init(oneshot.Deps{DB: sqlDB, Bus: bus.Default, Settings: store.Get})
+	oneshot.Init(oneshot.Deps{DB: sqlDB, Bus: bus.Default, Settings: store.Get, LangfuseEnv: lfEnv, Trace: lfSender.Oneshot})
 
 	// The orchestrator: projects, the stage agents' /api/mcp/* tools and ONE serial dispatcher. Its
 	// blocker hooks must be on ts.Hooks before tasks.Register (they gate /api/v2/cards/*).
 	orch = orchestrator.New(orchestrator.Deps{DB: sqlDB, Bus: bus.Default, Settings: store, Tasks: ts, Repos: rs,
-		Worktrees: wt, Runs: runStore, Sessions: h.Runs, Kickoff: h.Queue, FetchJiraIssue: ts.Hooks.FetchJiraIssue,
-		GHToken: github.TokenForOwner,
+		Worktrees: wt, Runs: runStore, Sessions: h.Runs, Kickoff: h.Queue,
+		FetchJiraIssue: jiraSvc.FetchJiraIssue, CreateJiraIssue: jiraSvc.CreateChildIssue, PostJiraComment: jiraSvc.PostMarkdownComment,
+		SlackThreads: slackSvc.IRESlackThreads,
+		GHToken:      github.TokenForOwner,
 		Notify: func(n orchestrator.Notification) {
 			notify.Create(context.Background(), notify.Opts{Category: n.Type, TaskID: n.TaskID, Title: n.Title})
 		},
@@ -399,6 +511,7 @@ func New(cfg Config) (http.Handler, error) {
 		},
 	})
 	close(orchReady)
+	jiraSvc.TaskContext = orch.BuildTaskContext
 	if standalone { // the TS host's dispatcher owns projects while it is behind us
 		orch.TaskHooks(&ts.Hooks)
 		orchestrator.Register(mux, orch)
@@ -414,7 +527,7 @@ func New(cfg Config) (http.Handler, error) {
 	ssh.Register(mux)
 	judge.ReadRemoteTail = ssh.ReadRemoteFileTail
 	oneshot.Register(mux, sqlDB)
-	mcp.RegisterRoutes(mux, mcp.RouteDeps{Tasks: ts, Runs: runStore}) // Slack: slack-jira-people's, not ported
+	mcp.RegisterRoutes(mux, mcp.RouteDeps{Tasks: ts, Runs: runStore, Slack: slackSvc.MCP()})
 	if standalone {
 		pool.Register(mux) // /api/v2/manager*, /api/v2/manager-runs*, POST /api/manager-hooks/{event}
 	}
@@ -434,24 +547,35 @@ func New(cfg Config) (http.Handler, error) {
 			id := h.Runs.LiveRunIDForTask(taskID)
 			return id, id != 0
 		},
-		StopRun: func(runID int64) { h.Runs.Stop(runID, pty.StopOpts{Silent: true}) },
-		Wake:    actionWake,
+		StopRun:     func(runID int64) { h.Runs.Stop(runID, pty.StopOpts{Silent: true}) },
+		Wake:        actionWake,
+		ReactToAsks: slackSvc.ReactToAsks,
 	}
-	items := &actionitems.Service{DB: sqlDB, Settings: store.Get, Notify: hub, Tasks: ts}
 	reviews.ResolveItems = func(url string) { items.ResolveReviewItemsForPr(context.Background(), url) }
 	poller := &github.Poller{DB: sqlDB, Tasks: ts, Repos: rs, Settings: store.Get, Bus: bus.Default, Reviews: reviews,
 		IsAutoStartBusy: as.IsAutoStartBusy, SweepReviewedItems: items.SweepReviewedPrItems}
 	prq := &prcomments.Queue{DB: sqlDB, Settings: store.Get, Bus: bus.Default, Hooks: prcomments.Hooks{
 		ParkReviewer: reviews.Park, SettleApproved: reviews.Settle, NoteMergedHere: hub.NoteMergedHere, TickPRs: poller.Tick}}
 	prcomments.Register(mux, prq)
-	gmailQ := &outbound.Gmail{DB: sqlDB, Settings: store.Get, Bus: bus.Default} // Send: the google key's
-	outboundSvc := &outbound.Service{DB: sqlDB, Settings: store.Get, PRComments: prq, Gmail: gmailQ, Bus: bus.Default}
+	gmailQ := &outbound.Gmail{DB: sqlDB, Settings: store.Get, Bus: bus.Default} // Send, FinishTask: internal/gmail's, set below
+	outboundSvc := &outbound.Service{DB: sqlDB, Settings: store.Get, PRComments: prq, Gmail: gmailQ, Bus: bus.Default,
+		Extensions: seams.Outbound{H: extHost},
+		Cancel: outbound.Cancellers{Jira: jiraSvc.Cancel,
+			Slack: func(id int64) bool { return slackSvc.Cancel(context.Background(), id) }}}
 	outbound.Register(mux, outboundSvc, ts, runStore)
-	cronEng := &cron.Engine{DB: sqlDB, Settings: store.Get}
+	jira.Register(mux, jiraSvc)
+	jira.RegisterJobs(jiraSvc)
+	peopleSvc := &people.Service{DB: sqlDB, Bus: bus.Default, Settings: store.Get, Enabled: ext.Enabled, Jira: jiraSvc,
+		Slack: peopleSlack{slackSvc.Client}, GhLogins: github.LoginsSync}
+	people.Register(mux, peopleSvc)
+	people.RegisterJobs(peopleSvc)
+	cronEng := &cron.Engine{DB: sqlDB, Settings: store.Get, JobEnabled: ext.JobEnabled, ExtensionsLoaded: extHost.Loaded}
+	reviewReq := &reviewrequest.Service{Tasks: ts, Slack: slackSvc}
 	pract.Register(mux, pract.Routes{
+		CCReview: reviewReq.CCPosted,
 		Service: &pract.Service{Tasks: ts, Runs: runStore, Repos: rs, Queue: prq, Settings: store.Get,
 			Hooks: pract.Hooks{SettleApproved: reviews.Settle, NoteMergedHere: hub.NoteMergedHere, LaunchReviewer: orch.LaunchReviewer}},
-		Reviewers: &pract.Reviewers{DB: sqlDB, Repos: rs, Settings: store.Get},
+		Reviewers: &pract.Reviewers{DB: sqlDB, Repos: rs, Settings: store.Get, Teammates: slackSvc.Teammates},
 		Refresh: func(ctx context.Context) {
 			if standalone {
 				cronEng.RunBuiltinsNow(ctx, []string{"builtin:pr-fetch", "builtin:ci-fetch"})
@@ -463,7 +587,10 @@ func New(cfg Config) (http.Handler, error) {
 		StartReview:   func(ctx context.Context, url string) (*tasks.Task, error) { return reviews.Start(ctx, url, "") },
 		RecheckReview: func(ctx context.Context, url string) (int64, bool) { return reviews.Recheck(ctx, url, "") },
 	})
-	(&github.CI{DB: sqlDB, Tasks: ts, Settings: store.Get}).Register(mux)
+	(&github.CI{DB: sqlDB, Tasks: ts, Settings: store.Get, AskLink: slackSvc.AskLink, ReviewThread: slackSvc.CIReviewThread}).Register(mux)
+	slack.Register(mux, slackSvc)
+	connectslack.Register(mux, connectslack.Deps{Settings: store, SetupPending: ext.SetupPending})
+	reviewrequest.Register(mux, reviewReq)
 
 	// Cron, scheduled messages and the flow engine.
 	cron.RegisterMerged(ts, wt)
@@ -491,7 +618,7 @@ func New(cfg Config) (http.Handler, error) {
 		LiveRunIDForTask: h.Runs.LiveRunIDForTask, Start: h.Runs.Start,
 		DeliverKickoffNow: func(taskID, runID int64) { h.Queue.DeliverKickoffNow(taskID, runID, true) },
 	}))
-	flowDeps := flows.RouteDeps{}
+	flowDeps := flows.RouteDeps{OwnedEnabled: ext.OwnedEnabled}
 	if standalone {
 		flowDeps.Patch = agentDeps(store).Patch
 	}
@@ -518,13 +645,141 @@ func New(cfg Config) (http.Handler, error) {
 			}
 			return t.ID, nil
 		},
-		Wake: actionWake,
+		Wake:                 actionWake,
+		AcceptExtensionReply: seams.AcceptReply(extHost),
 		RunOneShot: func(ctx context.Context, agentID, system, user string) (string, error) {
 			return oneshot.Default().RunText(ctx, user, oneshot.Opts{AgentID: agentID, System: system})
 		},
 		GhLogins: func(context.Context) []string { return github.LoginsSync() },
 	}
+	// (items.Deps was just overwritten whole: every field set below must come after it.)
+
+	// Slack's session-side halves: the reply agent, Create task's wake, the feed's Refresh and triggers.
+	items.Deps.StartSlackReply = slackSvc.StartReply
+	items.Deps.SlackContext = slackSvc.ItemContext
+	items.Deps.SlackLinkAgent = slackSvc.LinkAgent
+	slackSvc.Deps.Wake = func(ctx context.Context, o slack.WakeOpts) {
+		as.Wake(ctx, autostart.WakeOpts{Rule: o.Rule, TaskID: o.TaskID, AutoRestartPty: o.AutoRestartPty, Prompt: o.Prompt,
+			Reason: o.Reason, InjectOnly: o.InjectOnly, Notify: o.Notify})
+	}
+	slackSvc.Deps.StartSession = func(taskID int64, o slack.SessionOpts) (int64, error) {
+		return h.Runs.Start(taskID, pty.StartOpts{AutoTitle: o.AutoTitle, AppendSystemPrompt: o.AppendSystemPrompt,
+			ExtraMcpIDs: o.ExtraMcpIDs, LauncherName: o.LauncherName, Role: o.Role})
+	}
+	slackSvc.Deps.DeliverKickoffNow = func(taskID, runID int64) { h.Queue.DeliverKickoffNow(taskID, runID, true) }
+	slackSvc.Deps.RunBuiltinsNow = func(ctx context.Context, keys []string) []slack.BuiltinResult {
+		var out []slack.BuiltinResult
+		for _, r := range cronEng.RunBuiltinsNow(ctx, keys) {
+			out = append(out, slack.BuiltinResult{Status: r.Status, Log: r.Log})
+		}
+		return out
+	}
+	slackSvc.Deps.RunFlowsForEvent = func(ctx context.Context, event string, values map[string]string) []slack.FlowResult {
+		var out []slack.FlowResult
+		for _, r := range flows.RunForEvent(ctx, event, values, 0) {
+			out = append(out, slack.FlowResult{ID: r.ID, OK: r.OK})
+		}
+		return out
+	}
+
+	// google: the Email feed (+ the gmail_sent buffer's send), Colab, AI Studio, Flow, the Meet copilot.
+	gmailSvc := &gmail.Service{DB: sqlDB, Store: store, Bus: bus.Default, Queue: gmailQ, Tasks: ts, Runs: runStore, Repos: rs,
+		Items: items, Start: h.Runs.Start, DeliverKickoffNow: h.Queue.DeliverKickoffNow, SetupPending: ext.SetupPending,
+		RunFlow: func(ctx context.Context, builtin string, v flows.Values) map[string]flows.Values {
+			return flows.RunBuiltin(ctx, builtin, 0, v)
+		},
+		RunNow: func(ctx context.Context, key string) (string, string) {
+			r := cronEng.RunBuiltinsNow(ctx, []string{key})
+			if r[0].Status == nil {
+				return "", r[0].Log
+			}
+			return *r[0].Status, r[0].Log
+		}}
+	gmailQ.Send, gmailQ.FinishTask = gmailSvc.Send, gmailSvc.FinishReply
+	colabSvc := &colab.Service{Store: store, RefreshUsage: refreshUsage}
+	gmailSvc.Colab = colabSvc.CompleteOAuth
+	ts.Hooks.DriveName, ts.Hooks.CopyDrive = gmailSvc.DriveName, gmailSvc.CopyDrive
+	gmail.Register(mux, gmailSvc)
+	colab.Register(mux, colabSvc)
+	googleai.Register(mux, &googleai.Service{Store: store})
+	reviewFiles := &reviewfiles.Store{DB: sqlDB, Items: items}
+	reviewfiles.Register(mux, reviewFiles)
+	flowSvc := &googleflow.Service{Settings: store.Get, Runs: runStore,
+		ShareFile: func(path, note string, taskID *int64) error {
+			_, err := reviewFiles.Share(context.Background(), reviewfiles.ShareInput{Path: path, Note: note, TaskID: taskID})
+			return err
+		}}
+	googleflow.Register(mux, flowSvc)
+	meetSvc := meet.New(meet.Deps{Settings: store.Get, Bus: bus.Default, Tasks: ts, Runs: runStore, Repos: rs,
+		LiveRunIDForTask: h.Runs.LiveRunIDForTask, Start: h.Runs.Start,
+		StopSilent:          func(runID int64) { h.Runs.Stop(runID, pty.StopOpts{Silent: true}) },
+		DeliverKickoffNow:   h.Queue.DeliverKickoffNow,
+		ReconcileQueueFlush: h.Queue.Reconcile,
+		RunFlow:             func(ctx context.Context, builtin string, v flows.Values) { flows.RunBuiltin(ctx, builtin, 0, v) },
+		GhLogins:            github.LoginsSync}) // registers the start_meeting_copilot flow action
+	meet.Register(mux, meetSvc)
+	items.Deps.MeetingForCopilot = meetSvc.MeetingForCopilot
+	items.Deps.StartEmailReply = gmailSvc.StartReply
+	items.Deps.GmailContext = gmailSvc.Context
+	items.Deps.MeetTranscriptPath = meet.TranscriptPath
 	actionitems.Routes(mux, items)
+
+	// Monitoring: alerts + Grafana, costs, status, usage; Mermaid, LAN HTTPS, Forced Break.
+	grafanaClient := &grafana.Client{Settings: store.Get, ProfileDir: grafana.ProfileDir(paths.DB()), SignIn: grafanaSignIn,
+		SetConfig: func(patch map[string]any) error {
+			b, err := json.Marshal(patch)
+			if err != nil {
+				return err
+			}
+			return extHost.SetConfig(context.Background(), "grafana", b)
+		}}
+	grafana.Register(mux, grafanaClient, ext.APIWithdrawn)
+	alertsSvc := &alerts.Service{DB: sqlDB, Settings: store.Get, Grafana: grafanaClient, Items: items,
+		ExtensionSources: func() []alerts.Source { return extensionAlertSources(extHost) }}
+	alerts.Register(mux, alertsSvc)
+	costSvc := &costs.Service{DB: sqlDB, Settings: store.Get}
+	costs.Register(mux, costSvc)
+	probe := func(id, label string, fn func(ctx context.Context, s settings.Settings) (bool, string, string)) status.Probe {
+		return func(ctx context.Context) status.Check {
+			ok, detail, hint := fn(ctx, store.Get())
+			return status.Check{ID: id, Label: label, OK: ok, Detail: detail, Hint: hint}
+		}
+	}
+	statusSvc := &status.Service{DB: sqlDB, Bus: bus.Default, Settings: store.Get, Probes: map[string]status.Probe{
+		"langfuse": probe("langfuse", "Langfuse", langfuse.Probe),
+		"grafana": probe("grafana", "Grafana", func(ctx context.Context, _ settings.Settings) (bool, string, string) {
+			return grafanaClient.Probe(ctx)
+		}),
+		"claude-platform": probe("claude-platform", "Claude Platform", claudeplatform.Probe),
+		"colab": func(ctx context.Context) status.Check {
+			c := colabSvc.Probe(ctx)
+			return status.Check{ID: c.ID, Label: c.Label, OK: c.OK, Detail: c.Detail, Hint: c.Hint}
+		},
+		"google-flow": func(ctx context.Context) status.Check {
+			c := flowSvc.Probe(ctx)
+			return status.Check{ID: c.ID, Label: c.Label, OK: c.OK, Detail: c.Detail, Hint: c.Hint}
+		},
+	}, ExtensionChecks: func() []status.ExtProbe { return extensionProbes(extHost) }}
+	status.Register(mux, statusSvc)
+	usageSvc = &usage.Service{DB: sqlDB, Bus: bus.Default, Settings: store.Get, RemoteHosts: func() []string { return sshHosts(rs) },
+		Colab: func(ctx context.Context) *usage.Colab {
+			if b := colabSvc.Balance(ctx); b != nil {
+				return &usage.Colab{ComputeUnits: b.Units, FetchedAt: b.At}
+			}
+			return nil
+		},
+		GoogleFlow: func(ctx context.Context) *usage.Flow {
+			if c := flowSvc.Credits(ctx); c != nil {
+				return &usage.Flow{Credits: c.Credits, FetchedAt: c.At}
+			}
+			return nil
+		}}
+	usage.Register(mux, usageSvc)
+	usageSvc.Install()
+	mermaid.Register(mux, &mermaid.Renderer{})
+	lanhttps.Register(mux, lanhttps.Default(), cfg.Port)
+	forcedbreak.Register(mux, &forcedbreak.Clock{File: forcedbreak.File(paths.DB()), Settings: store.Get, InMeetCall: meetSvc.InCall,
+		Enabled: func() bool { return !ext.APIWithdrawn("/api/v2/forced-break") }})
 	queue := &priority.Service{DB: sqlDB, Bus: bus.Default, Settings: store.Get, Tasks: ts, ActionItems: items,
 		Deps: priority.Deps{
 			LiveRunIDs:      h.Runs.LiveRunIDs,
@@ -545,7 +800,7 @@ func New(cfg Config) (http.Handler, error) {
 		PTY: h.Runs, Queue: h.Queue, BgTasks: h.BgTasks, Subagents: h.Subagents, Cache: cache,
 		LogPath: filepath.Join(filepath.Dir(paths.DB()), "logs", "hooks.jsonl"),
 		Seams: hooks.Seams{
-			OutboundDeny: func(cmd string) string { return outbound.DirectPostDenyReason(cmd, nil) }, // nil: every guard on
+			OutboundDeny: func(cmd string) string { return outbound.DirectPostDenyReason(cmd, seams.Guarded(extHost)) },
 			PR:           PRActions(),
 			Notify: func(n hooks.Notification) *hooks.NotificationRef {
 				row := notify.Create(context.Background(), notify.Opts{Category: n.Type, TaskID: n.TaskID, RunID: n.RunID, Title: n.Title})
@@ -554,6 +809,7 @@ func New(cfg Config) (http.Handler, error) {
 				}
 				return &hooks.NotificationRef{ID: row.ID, Type: row.Type, Title: row.Title}
 			},
+			OnColumnChange: jira.OnColumnChange, // sink.transition, SurfaceStop and the PTY's stuck-park
 			ResolveNotifications: func(taskID int64, types []string) {
 				hub.ResolveTaskNotifications(context.Background(), taskID, types)
 			},
@@ -569,6 +825,9 @@ func New(cfg Config) (http.Handler, error) {
 				}
 				flowEng.RunSessionStop(ctx, st)
 			},
+			IsMeetingCopilot:           meetSvc.IsCopilotTask,
+			OnMeetingCopilotStop:       meetSvc.OnCopilotStop,
+			TraceTurns:                 lfTurns.TraceTurns,
 			NoteTurnSucceeded:          orch.NoteTurnSucceeded,
 			RecoverFromStopFailure:     orch.RecoverFromStopFailure,
 			AdvanceIdleWorker:          orch.AdvanceIdleWorker,
@@ -580,6 +839,7 @@ func New(cfg Config) (http.Handler, error) {
 		},
 	})
 	sink.Register(mux)
+	ext.Register(mux, extHost)
 	hooks.RegisterDescribe(mux, store.Get)
 	registerFlowActions(actionDeps{Tasks: ts, AutoStart: as, SurfaceStop: sink.SurfaceStop,
 		Context: managerctx.Deps{Tasks: ts, Runs: runStore, Buffers: h.Runs, Settings: store.Get}})
@@ -593,7 +853,9 @@ func New(cfg Config) (http.Handler, error) {
 		}}
 	cron.Register("builtin:session-sweep", "*/30 * * * * *", func(ctx context.Context, logf func(string)) error {
 		sweeper.Sessions(logf)
-		return items.SweepStuckBackgroundTaskItems(ctx, logf) // sweepGoneReviewFiles: google-monitoring's, not ported
+		err := items.SweepStuckBackgroundTaskItems(ctx, logf)
+		reviewFiles.SweepGone(ctx, logf)
+		return err
 	})
 	cron.Register("builtin:auto-compact", "*/30 * * * * *", func(_ context.Context, logf func(string)) error {
 		sweeper.AutoCompact(logf)
@@ -609,8 +871,16 @@ func New(cfg Config) (http.Handler, error) {
 	cron.Register("builtin:gmail-queue-sweep", "* * * * *", gmailQ.Sweep)
 	cron.Register("builtin:flow-schedules", "* * * * *", flowEng.SweepScheduled)
 	cron.Register("builtin:groom", "*/5 * * * *", queue.Groom)
+	cron.Register("builtin:slack-activity", "* * * * *", slackSvc.FetchActivity)
+	cron.Register("builtin:slack-queue-sweep", "* * * * *", slackSvc.Sweep)
+	cron.Register("builtin:gmail-fetch", "* * * * *", gmailSvc.Fetch)
+	cron.Register("builtin:alerts-watch", "* * * * *", alertsSvc.Watch)
+	cron.Register("builtin:cost-scan", "*/5 * * * *", costSvc.CronRun)
+	cron.Register("builtin:usage-refresh", "*/10 * * * *", usageSvc.CronRun)
+	cron.Register("builtin:mcp-health", "*/5 * * * *", statusSvc.McpHealth)
 
 	// Boot subscribers, listeners before the loops that feed them; the cron loop last.
+	boot.Add("built-in-transitions", (&transitions.Transitions{DB: sqlDB, Bus: bus.Default, Tasks: ts}).Install)
 	boot.Add("notifications", hub.Install)
 	boot.Add("auto-start", as.Install)
 	boot.Add("flow-engine", flowEng.Install)
@@ -618,7 +888,10 @@ func New(cfg Config) (http.Handler, error) {
 	boot.Add("waterfall-failover", func(context.Context) func() { return swapper.InstallWaterfallFailover() })
 	boot.Add("gh-accounts", func(context.Context) func() { github.Warm(); return nil })
 	boot.Add("concurrency-sampler", func(ctx context.Context) func() { _, _, _ = ts.RecordSample(ctx); return nil })
+	boot.Add("meet", meetSvc.Install)
 	boot.Add("cron", cronEng.Start)
+	// Extensions load last and asynchronously; reads before the load still see the manifests.
+	boot.Add("extensions", func(ctx context.Context) func() { go extHost.Load(ctx); return extHost.Close })
 	if standalone {
 		boot.RunAll(ctx)
 	}

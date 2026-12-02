@@ -11,13 +11,14 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/agents"
 	"github.com/Ppvnx/StackBoard_Server/internal/autostart"
 	"github.com/Ppvnx/StackBoard_Server/internal/flows"
+	"github.com/Ppvnx/StackBoard_Server/internal/jira"
 	"github.com/Ppvnx/StackBoard_Server/internal/judge"
 	"github.com/Ppvnx/StackBoard_Server/internal/managerctx"
 	"github.com/Ppvnx/StackBoard_Server/internal/tasks"
 )
 
 // lib/actions.ts: the builtin flow actions whose bodies compose subsystems ported in different
-// packages (start_task is the flow engine's own; start_meeting_copilot is Meet's, not ported). Each is
+// packages (start_task is the flow engine's own; start_meeting_copilot is internal/meet's). Each is
 // a thin adapter: the logic lives in judge, managerctx, autostart and the task model.
 
 type actionDeps struct {
@@ -133,7 +134,7 @@ func resolveLane(ctx context.Context, d actionDeps, in flows.Values) (bool, flow
 	if _, err := d.Tasks.Move(ctx, taskID, target); err != nil {
 		log.Printf("[actions] resolve_lane: move task %d → %s: %v", taskID, target, err)
 	}
-	// ponytail: the Jira mirror's onColumnChange is not ported; wire it here when it is.
+	go jira.OnColumnChange(taskID, target, "")
 	return true, flows.Values{"final_column": target,
 		"hands_to_manager": strconv.FormatBool(in["manager_can_resolve"] == "true" && managerWantsStop)}
 }

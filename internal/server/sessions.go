@@ -84,7 +84,7 @@ func (q queueStore) PrependQueuedMessages(taskID int64, msgs []string) {
 
 // startDeps are pty.Start's seams that the task model, the run store, the harness builders, the
 // handoff and the ssh runtime answer. The hooks file and the spawn snapshot are set by New (they need
-// the hooks writer); Langfuse is google-monitoring's and stays nil.
+// the hooks writer); New also re-builds the managed harnesses with the Langfuse env and MCP resolver.
 func startDeps(ts *tasks.Service, rs *runs.Store) pty.StartDeps {
 	task := func(id int64) *tasks.Task {
 		t, err := ts.Get(context.Background(), id)
@@ -113,8 +113,8 @@ func startDeps(ts *tasks.Service, rs *runs.Store) pty.StartDeps {
 				if s.OAuth != nil {
 					oauth, _ = json.Marshal(s.OAuth)
 				}
-				out = append(out, pty.McpServer{ID: s.ID, Transport: s.Transport, Command: s.Command, Args: s.Args,
-					Env: s.Env, URL: s.URL, Headers: s.Headers, OAuth: oauth})
+				out = append(out, ResolveMcp(ts.Settings.Get(), pty.McpServer{ID: s.ID, Transport: s.Transport, Command: s.Command,
+					Args: s.Args, Env: s.Env, URL: s.URL, Headers: s.Headers, OAuth: oauth}))
 			}
 			return out
 		},
