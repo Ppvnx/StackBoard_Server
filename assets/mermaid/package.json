@@ -1,0 +1,11 @@
+{
+  "name": "stackboard-mermaid-render",
+  "private": true,
+  "description": "The Mermaid → SVG sidecar the host spawns (mermaid-render.mjs): its two dependencies, pinned to the TypeScript host's.",
+  "license": "AGPL-3.0",
+  "type": "module",
+  "dependencies": {
+    "jsdom": "29.1.1",
+    "mermaid": "11.17.2"
+  }
+}
