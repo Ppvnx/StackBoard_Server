@@ -711,7 +711,7 @@ drop its registrations, emit `extension.changed`; restart on the next enable/upd
 
 ## 9. Tests
 
-All HTTP tests boot ONE throwaway host via `test/helpers/host.mjs` (temp DB/settings; env
+All HTTP tests boot ONE throwaway host via the harness (`conformance/host.go`, once `test/helpers/host.mjs`) (temp DB/settings; env
 overrides `STACKBOARD_MEET_DIR`, `STACKBOARD_EXTENSIONS`, `STACKBOARD_GFLOW` (a missing path),
 `STACKBOARD_CLAUDE_PROJECTS`, `STACKBOARD_FORCED_BREAK_HID=0`, `STACKBOARD_DB`, `STACKBOARD_WORKTREES`
 …). The Go server must honour every one of those env vars.

@@ -583,16 +583,16 @@ Dead code to decide on
 
 ## 9. Tests
 
-The suite is Node's runner against one throwaway host (`test/helpers/host.mjs`: temp
+The suite is `go test` against one throwaway host (`conformance/host.go`: temp
 `STACKBOARD_DB`, `STACKBOARD_SETTINGS`, `STACKBOARD_PTY_SOCK`, `STACKBOARD_LOGS`, …).
-`test/helpers/seed.mjs` `seedRun` INSERTs an `agent_run`, spawns a fixture PTY by
+`conformance/seed.go` `SeedRun` INSERTs an `agent_run`, spawns a fixture PTY by
 speaking the DAEMON PROTOCOL directly on `STACKBOARD_PTY_SOCK` (`/bin/sh -c 'printf
 STACKBOARD_TEST_PTY_READY; exec cat'`, meta `{taskId, cwd, remoteHost:null,
 fullscreen:false}`), then `POST /api/internal/restore` so the host adopts it. So the Go
 side must keep: the daemon protocol, `STACKBOARD_PTY_SOCK`, and restore-triggered re-attach.
 
 HTTP / WebSocket black-box (directly usable as conformance):
-- `test/ws-terminal.test.mjs` — runs family: seed frame carries replay; input echoes; resize accepted; offsets monotonic; drop + reconnect reassembles byte-for-byte vs `/api/runs/{id}/buffer`; works through the TLS proxy; input fence (`SessionEnd` clear hook → `lock` frame; late attach seeds `input_locked:true` with same reason); aux family (seed, input, contiguous offsets, reconnect splice, stopped pane still upgrades with `running:false`); terminals family (same); SessionStart `resume` → `rerender` delivers a SIGWINCH and returns to the real width.
+- `test/ws-terminal.test.mjs` (now `conformance/ws_terminal_test.go`) — runs family: seed frame carries replay; input echoes; resize accepted; offsets monotonic; drop + reconnect reassembles byte-for-byte vs `/api/runs/{id}/buffer`; works through the TLS proxy; input fence (`SessionEnd` clear hook → `lock` frame; late attach seeds `input_locked:true` with same reason); aux family (seed, input, contiguous offsets, reconnect splice, stopped pane still upgrades with `running:false`); terminals family (same); SessionStart `resume` → `rerender` delivers a SIGWINCH and returns to the real width.
 - `test/api-v2/sessions.test.mjs` — terminals create/list/stop, message, task-scoped cwd + filter, 400s (no repo/task, non-integer id, bad resize); aux list-all, create live, last prompt via aux hook, list/get agree, message, 409 dormant, resume then stop, delete, 400 no workspace, 400 blank label; chats list shape, 400s, `bbot` builtin, 404 stop / 409 message when not live; manager pool (owned elsewhere).
 - `test/api-v2/runs.test.mjs` — v2 buffer equals legacy buffer byte-for-byte; covers `[offset-len, offset)`; unknown run → empty; settings fields dropped; feedback delivers / 409; resize / 409; uploads; restart mints new run / 404; launcher swap; restart fresh on `/clear` with changed spawn settings; stop parks + 409.
 - `test/paste-wrap.test.mjs` — via queue + `queue/flush` into a raw-mode `cat`: >1000-byte message wrapped verbatim in markers; short one not.

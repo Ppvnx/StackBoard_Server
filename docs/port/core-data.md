@@ -310,7 +310,7 @@ Every `~/.stackboard` path MUST stay env-overridable (`STACKBOARD_DB`, `STACKBOA
 `STACKBOARD_LOGS`, `STACKBOARD_CERTS`, `STACKBOARD_PROCESSES`, `STACKBOARD_PTY_SOCK`, plus the ones
 other subsystems own: `STACKBOARD_WORKTREES`, `STACKBOARD_EXTENSIONS`, `STACKBOARD_VAPID`,
 `STACKBOARD_MEET_DIR`, `STACKBOARD_FCM`, `STACKBOARD_GFLOW`, `STACKBOARD_CLAUDE_PROJECTS`,
-`STACKBOARD_FORCED_BREAK_HID`). `test/helpers/host.mjs` sets all of them; a path the Go binary
+`STACKBOARD_FORCED_BREAK_HID`). The harness (`conformance/host.go`) sets all of them; a path the Go binary
 resolves from `$HOME` instead touches the developer's real board during `go test`/the suite.
 
 ---
@@ -759,7 +759,7 @@ while TS exists): `test/platform/{binaries,client_app,daemon_socket,hooks,memory
 `test/nav-placement.test.mjs`, `test/pr-prompt-migration.test.mjs`, `test/launcher-auth.test.mjs`
 (launcher env + `resolveOneshotLauncher` fallback), `test/test-host-isolation.test.mjs` (harness).
 
-Harness facts the Go binary must satisfy: `test/helpers/host.mjs` spawns `node scripts/dev-with-log.mjs`
+Harness facts the Go binary must satisfy (now `conformance/host.go`, which boots the binary itself): `test/helpers/host.mjs` spawned `node scripts/dev-with-log.mjs`
 with `PORT` and every `STACKBOARD_*` override, writes a starter `settings.json`
 (`{"notifications":{"nag_enabled":false,"notification_sound":"silent"}}` — so `getSettings` must
 normalise a near-empty file), deletes the DB (+wal/shm) before boot, and polls

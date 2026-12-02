@@ -949,14 +949,17 @@ Each bullet names its source in brackets. CN = docs/claude-notes.md section.
 
 ## 9. Tests
 
-Run on the Go server: the suite boots one throwaway host (`test/helpers/host.mjs`) and drives it over
-HTTP. Fixture sessions are an echoing shell PTY from `test/helpers/seed.mjs`; **no real `claude` is
+Run on the Go server: the suite boots one throwaway host (`conformance/host.go`) and drives it over
+HTTP. Fixture sessions are an echoing shell PTY from `conformance/seed.go`; **no real `claude` is
 ever spawned**. Many tests here are **source pins**: they `readFileSync` a TS file and regex it, or
 import a `.mjs`/`.ts` module directly. Those do **not** carry over to the Go server as they are.
 They must be re-pointed at Go sources or re-expressed as Go unit tests. The tables below separate the
 two kinds.
 
 ### Black-box HTTP (become the Go conformance suite as they are)
+
+They are Go now: `test/ask-user-unpark.test.mjs` is `conformance/ask_user_unpark_test.go`, `test/api-v2/runs.test.mjs` is
+`conformance/api-v2/runs_test.go`, and so on.
 
 | Test | What it asserts at the HTTP level |
 |---|---|

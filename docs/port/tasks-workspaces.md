@@ -670,9 +670,9 @@ clear `auto_resume_suppressed`; `resume_run_id` must belong to the task (404) an
 | `test/pr-url-record.test.mjs`, `test/last-prompt.test.mjs`, `test/blocked-lane.test.mjs`, `test/ask-user-unpark.test.mjs`, `test/sessions-visibility.test.mjs`, `test/background-tasks.test.mjs`, `test/subagents.test.mjs` | Exercise this subsystem's tables through agent-driver's hooks route (PR capture gate, last-prompt rules, blocked reason + Jira comment, answer un-parks, session visibility inputs on the wire, bg tasks, subagents) |
 | `test/events-v2.test.mjs`, `test/cli-v2/cli.test.mjs`, `test/smoke.test.mjs`, `test/fixtures.test.mjs` | Event mapping of task writes; CLI goldens over these routes; boot smoke |
 
-Harness facts that bind the port: `test/helpers/host.mjs` boots ONE throwaway host with
+Harness facts that bind the port: the harness (`conformance/host.go`, once `test/helpers/host.mjs`) boots ONE throwaway host with
 `STACKBOARD_DB`, `STACKBOARD_SETTINGS`, `STACKBOARD_WORKTREES`, `STACKBOARD_PTY_SOCK`, … pointed into a temp
-dir; some helpers (`seed.mjs` `setClaudeSessionId`, notifications) write the SQLite file directly — so the Go
+dir; some helpers (`seed.go` `SetClaudeSessionID`, notifications) write the SQLite file directly — so the Go
 host must tolerate external writers (WAL + busy timeout, and no in-memory cache that outlives a request
 without invalidation).
 

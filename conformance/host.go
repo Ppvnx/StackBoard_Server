@@ -13,9 +13,8 @@
 //	conformance.Eq / True / Until …                               // http.go
 //	conformance.Subscribe(t, "/api/v2/events") / Dial(t, "/api/runs/7/ws") // recording SSE / WebSocket clients
 //
-// A ported JS file is ONE Test<Stem> (api-v2/tasks.test.mjs → TestTasks), its describe/it blocks
-// t.Run with their JS names; a directory is one package, so file-local identifiers carry the stem
-// (tasksCreate). Write request paths with fmt.Sprintf ("/api/v2/tasks/%d") or as literals, never by
+// A file is ONE Test<Stem> (api-v2/tasks_test.go → TestTasks), its cases t.Run; a directory is one
+// package, so file-local identifiers carry the stem (tasksCreate). Write request paths with fmt.Sprintf ("/api/v2/tasks/%d") or as literals, never by
 // concatenation: internal/api's TestEveryContractRouteIsExercised greps this tree for its routes.
 // cmd/testhost is the same host, seeded, for the client repo.
 // The host is the binary at $STACKBOARD_BIN, else `go build ./cmd/stackboard` from this checkout.

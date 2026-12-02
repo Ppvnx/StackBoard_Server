@@ -109,20 +109,17 @@ func TestContractCarriesNoPresentation(t *testing.T) {
 }
 
 var requested = regexp.MustCompile("/api/v2/[^`\"'\\s)]*")
-var interpolation = regexp.MustCompile(`\$\{[^}]*\}|%[-+# 0-9.]*[a-zA-Z]`)
+var interpolation = regexp.MustCompile(`%[-+# 0-9.]*[a-zA-Z]`)
 
-// requestedPaths are the /api/v2 paths the conformance suite requests — its Go files (a fmt verb such
-// as %d matching any one segment) and the JS files not yet ported (a `${…}` likewise).
+// requestedPaths are the /api/v2 paths the conformance suite's Go files request (a fmt verb such as
+// %d matching any one segment).
 func requestedPaths(t *testing.T, root string) [][]string {
 	var out [][]string
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() && d.Name() == "node_modules" {
-			return filepath.SkipDir
-		}
-		if d.IsDir() || !(strings.HasSuffix(p, ".test.mjs") || strings.HasSuffix(p, ".go")) || strings.HasSuffix(p, "completeness.test.mjs") {
+		if d.IsDir() || !strings.HasSuffix(p, ".go") {
 			return nil
 		}
 		b, err := os.ReadFile(p)
@@ -208,7 +205,7 @@ func TestTheChecksThemselves(t *testing.T) {
 		addresses([]string{"runs", "restart-all"}, []string{"runs", "12"}) {
 		t.Error("addresses")
 	}
-	if got := interpolation.ReplaceAllString("/api/v2/tasks/%d/queue ${id} %v", "*"); got != "/api/v2/tasks/*/queue * *" {
+	if got := interpolation.ReplaceAllString("/api/v2/tasks/%d/queue %v", "*"); got != "/api/v2/tasks/*/queue *" {
 		t.Error("interpolation:", got)
 	}
 	if !stringly(map[string]any{"type": "string"}) || stringly(map[string]any{"type": "integer"}) ||

@@ -87,7 +87,7 @@ func Do(t testing.TB, method, path string, body any, hdr ...string) Res {
 	return Res{Status: res.StatusCode, Header: res.Header, Text: string(b), JSON: Parse(b)}
 }
 
-// API is helpers/host.mjs's api(): the JSON body of a 2xx, failing t (with the body) on anything else.
+// API is the JSON body of a 2xx, failing t (with the body) on anything else.
 func API(t testing.TB, method, path string, body any, hdr ...string) V {
 	t.Helper()
 	r := Do(t, method, path, body, hdr...)

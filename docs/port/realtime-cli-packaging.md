@@ -69,7 +69,7 @@ behind the token gate (§6, "gate").
 | `GET /api/v2/events` | No body. Frames: `event: <resource>` + `data: <v2EventSchema JSON>` = `{resource, id, change, project_id, event, data}`. | Same `ping` handshake and 25 s heartbeat. **No** `nag.state` seed. One shared bus listener exists only while ≥1 client is connected. Each frame is mapped, schema-checked and serialized once, then fanned out. `pty.data` and `size.challenge` are never sent. One bus event may produce 2 frames (§6). No `id:` or `retry:` fields, no Last-Event-ID replay: a client reconnects and refetches (the Flutter client's `V2Resync`, 75 s idle timeout). |
 | `POST /api/restart` | No body. `200 {ok:true, message:"restarting StackBoard — back in a few seconds"}`, or `409 {ok:false, error:"no supervisor in the process tree — …"}` (legacy error shape, a plain string). | Responds first, then fires the trigger after **250 ms**. `GET` answers **405** (the retired-routes test probes it), and a probe must never restart the host. |
 | `POST /api/v2/host/restart` | Body `restartHostBody` = `{dry_run?: boolean = false}`. Response `restartHostSchema` = `{trigger: "signal"\|"channel", supervised: boolean, restarting: boolean}`. | `dry_run` or no supervisor: `restarting:false`, and no error (`supervised:false` is an answer, not an error). Otherwise the trigger fires 250 ms after the response. The test host must answer `supervised:true`. The CLI's `restart` uses this route. |
-| `POST /api/internal/restore` | No body. `200 {ok:true}`. | Boot wiring, **idempotent**. TS `instrumentation.ts` calls it once on boot. `test/helpers/seed.mjs` calls it after every fixture PTY spawn so the host adopts a daemon session it did not spawn (`ptyManager.reattachAll()`). Extensions are loaded last and awaited before the response. |
+| `POST /api/internal/restore` | No body. `200 {ok:true}`. | Boot wiring, **idempotent**. TS `instrumentation.ts` calls it once on boot. The harness's `SeedRun` (`conformance/seed.go`) calls it after every fixture PTY spawn so the host adopts a daemon session it did not spawn (`ptyManager.reattachAll()`). Extensions are loaded last and awaited before the response. |
 | `* /*` (strangler) | Anything not ported goes to the legacy child. | Reverse proxy with SSE flush (`FlushInterval: -1`), WebSocket upgrade passthrough (`/api/{runs,aux-sessions,manager,chats,terminals}/<id>/ws`), and `x-stackboard-remote` set to the real peer (§6). |
 | `GET /<public file>` | Static files from `public/`: `sounds/`, `app-icons/`, `meet-content.js`, `icon-*.png`, `app.icns`, `index.html`, `docs.html`, `docs-assets/`. | Next serves `public/` at the root. `/` itself is a 404 ("the host serves the API only"). Serve with `http.FileServer` over an embedded FS, or from the bundle dir. |
 
@@ -629,7 +629,7 @@ Each bullet ends with its source in brackets: CLAUDE.md, a section of `docs/clau
 - **A test run never touches `~/.stackboard`.** Every path is redirected by env, and the worktrees
   root matters most: `gcOrphanWorktrees` reconciles that root against the host's (empty) DB, so a
   harness pointed at the real root deletes live checkouts. Go must honour every override listed in
-  §9. [CLAUDE.md; `test/helpers/host.mjs`]
+  §9. [CLAUDE.md; `conformance/host.go`, once `test/helpers/host.mjs`]
 - **Ready means migrated.** Readiness polls the DB-backed `GET /api/v2/tasks` until it answers 200,
   never a sleep, because seeds open the DB file directly. [`host.mjs` `httpReady`]
 - **Fresh DB every boot, `-wal` and `-shm` included.** [`host.mjs`]
@@ -753,7 +753,7 @@ Each bullet ends with its source in brackets: CLAUDE.md, a section of `docs/clau
 - **`test/dart-schema-drift.test.mjs`, `test/windows-deps-check.test.mjs`.** Client side (§11).
 - **`test/pty-daemon-ledger.test.mjs`.** Owned by pty-terminals; uses this ledger format.
 
-**Harness changes for the Go binary** (`test/helpers/host.mjs`):
+**Harness changes for the Go binary** (`test/helpers/host.mjs`; done, and the harness itself is Go now — `conformance/host.go`):
 
 - **Boot `$STACKBOARD_BIN`** instead of the three node scripts:
   - `stackboard pty-daemon` replaces `scripts/pty-daemon.mjs`
