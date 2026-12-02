@@ -49,9 +49,6 @@ type Deps struct {
 	RunFlowsForEvent func(ctx context.Context, event string, values map[string]string) []FlowResult
 	// FlowState is lib/flow_state (the `slack:<channel>` cursors): *flows.State.
 	FlowState FlowState
-	// ProposeFromActivity is action items' proposeFromSlackActivity(touched, inserted, log). nil: no
-	// proposals (the feed still works).
-	ProposeFromActivity func(ctx context.Context, touched, inserted []int64, logf func(string))
 }
 
 // WakeOpts is auto_start's wake request.

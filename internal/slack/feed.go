@@ -441,9 +441,9 @@ func (s *Service) FetchActivity(ctx context.Context, logf func(string)) error {
 
 	// 5b. Action items: every conversation this pass touched is offered; the proposer's own watermark
 	// decides. 5c. A pending reply the user answered in Slack is done — EVERY pass. Both best-effort.
-	if len(touchedKeys) > 0 && s.Deps.ProposeFromActivity != nil {
+	if len(touchedKeys) > 0 {
 		safely(logf, "action items: skipped", func() {
-			s.Deps.ProposeFromActivity(ctx, s.Store.IDsFor(ctx, touchedKeys), s.Store.IDsFor(ctx, insertedKeys), logf)
+			s.ProposeFromActivity(ctx, s.Store.IDsFor(ctx, touchedKeys), s.Store.IDsFor(ctx, insertedKeys), logf)
 		})
 	}
 	safely(logf, "action items: reply sweep skipped", func() {
