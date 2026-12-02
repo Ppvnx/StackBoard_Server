@@ -263,16 +263,6 @@ func (h *Remote) exit(e Exit) {
 // Pid is the session leader's pid (0 until the daemon reports it).
 func (h *Remote) Pid() int { return int(h.pid.Load()) }
 
-// OnData sets the output handler: each chunk with its all-time start offset.
-func (h *Remote) OnData(fn func(data string, offset int64)) {
-	h.mu.Lock()
-	h.onData = fn
-	h.mu.Unlock()
-}
-
-// OnExit sets the exit handler.
-func (h *Remote) OnExit(fn func(Exit)) { h.mu.Lock(); h.onExit = fn; h.mu.Unlock() }
-
 func (h *Remote) Write(data string) {
 	h.c.send(map[string]any{"t": "write", "key": h.Key, "data": data})
 }
@@ -298,8 +288,8 @@ func (h *Remote) Dispose() {
 	h.c.mu.Unlock()
 }
 
-func (c *Client) handle(key int64) *Remote {
-	h := &Remote{c: c, Key: key}
+func (c *Client) handle(key int64, onData func(string, int64), onExit func(Exit)) *Remote {
+	h := &Remote{c: c, Key: key, onData: onData, onExit: onExit}
 	c.mu.Lock()
 	c.handlers[key] = h
 	c.mu.Unlock()
@@ -317,10 +307,10 @@ type SpawnSpec struct {
 	Meta Meta
 }
 
-// Spawn asks the daemon for a fresh session under key and returns its handle. Set the handlers
-// right away: frames are routed as soon as the daemon answers.
-func (c *Client) Spawn(key int64, s SpawnSpec) *Remote {
-	h := c.handle(key)
+// Spawn asks the daemon for a fresh session under key and returns its handle. The handlers are
+// registered before the request goes out, so not even an instant exit frame can be missed.
+func (c *Client) Spawn(key int64, s SpawnSpec, onData func(data string, offset int64), onExit func(Exit)) *Remote {
+	h := c.handle(key, onData, onExit)
 	args := s.Args
 	if args == nil {
 		args = []string{}
@@ -331,8 +321,8 @@ func (c *Client) Spawn(key int64, s SpawnSpec) *Remote {
 }
 
 // Attach builds a handle for an ALREADY-RUNNING session (a re-attach). Spawns nothing.
-func (c *Client) Attach(key int64, pid int) *Remote {
-	h := c.handle(key)
+func (c *Client) Attach(key int64, pid int, onData func(data string, offset int64), onExit func(Exit)) *Remote {
+	h := c.handle(key, onData, onExit)
 	h.pid.Store(int64(pid))
 	return h
 }

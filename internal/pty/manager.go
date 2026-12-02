@@ -261,10 +261,11 @@ func (m *Manager) Launch(spec LaunchSpec) (int64, error) {
 	s := &session{runID: runID, taskID: spec.TaskID, cwd: spec.Cwd, remoteHost: spec.RemoteHost, startedAt: time.Now(),
 		cols: 120, rows: rows, fullscreen: spec.Fullscreen}
 	m.mu.Lock()
+	onData, onExit := m.handlers(s)
 	s.pty = m.d.Daemon.Spawn(runID, daemon.SpawnSpec{File: cmd.File, Args: cmd.Args, Cwd: spawnCwd, Env: cmd.Env,
-		Cols: 120, Rows: rows, Meta: daemon.Meta{TaskID: spec.TaskID, Cwd: spec.Cwd, RemoteHost: host, Fullscreen: &fs}})
+		Cols: 120, Rows: rows, Meta: daemon.Meta{TaskID: spec.TaskID, Cwd: spec.Cwd, RemoteHost: host, Fullscreen: &fs}},
+		onData, onExit)
 	m.sessions[runID] = s
-	m.wire(s)
 	m.mu.Unlock()
 	m.d.Bus.Emit(bus.RunLifecycle, bus.RunLifecyclePayload{RunID: runID, TaskID: spec.TaskID, Status: "running"})
 
@@ -293,9 +294,10 @@ func (m *Manager) Launch(spec LaunchSpec) (int64, error) {
 	return runID, nil
 }
 
-// wire attaches the daemon handlers (fresh start and re-attach alike). mu held.
-func (m *Manager) wire(s *session) {
-	s.pty.OnData(func(data string, off int64) {
+// handlers are a session's daemon callbacks (fresh start and re-attach alike). They take mu, so a
+// frame racing the caller's setup waits for it.
+func (m *Manager) handlers(s *session) (func(string, int64), func(daemon.Exit)) {
+	return func(data string, off int64) {
 		m.mu.Lock()
 		if s.seeding {
 			s.reattach = append(s.reattach, chunk{data, off})
@@ -308,8 +310,7 @@ func (m *Manager) wire(s *session) {
 			return
 		}
 		m.afterIngest(s, fresh, flushNow)
-	})
-	s.pty.OnExit(func(e daemon.Exit) { m.onExit(s, e) })
+	}, func(e daemon.Exit) { m.onExit(s, e) }
 }
 
 // ingestLocked applies one daemon frame to the mirror: the daemon owns the offsets, so bytes the
@@ -561,9 +562,9 @@ func (m *Manager) ReattachAll() int {
 			m.mu.Unlock()
 			continue
 		}
-		s.pty = m.d.Daemon.Attach(runID, info.Pid)
+		onData, onExit := m.handlers(s) // frames park until seeded
+		s.pty = m.d.Daemon.Attach(runID, info.Pid, onData, onExit)
 		m.sessions[runID] = s
-		m.wire(s) // frames park until seeded
 		m.mu.Unlock()
 		// The cold-start sweep marked it killed; the daemon just proved it alive.
 		if _, err := m.d.DB.Exec(`UPDATE agent_run SET status = 'running', ended_at = NULL, exit_reason = NULL WHERE id = ?`, runID); err != nil {

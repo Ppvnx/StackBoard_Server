@@ -265,44 +265,43 @@ func (m *Manager) spawnLocked(r *Row) error {
 		rows = 24 // a fullscreen TUI spawns at the displayed size; the client's resize corrects it
 	}
 	fs := l.fullscreen
-	h := m.d.Daemon.Spawn(daemonKey(r.ID), daemon.SpawnSpec{File: l.file, Args: l.args, Cwd: r.Cwd, Env: l.env,
-		Cols: defaultCols, Rows: rows, Meta: daemon.Meta{TaskID: r.TaskID, Cwd: r.Cwd, Fullscreen: &fs}})
-	lv := &live{id: r.ID, taskID: r.TaskID, kind: r.Kind, cwd: r.Cwd, pty: h, fullscreen: l.fullscreen}
+	lv := &live{id: r.ID, taskID: r.TaskID, kind: r.Kind, cwd: r.Cwd, fullscreen: l.fullscreen}
+	onData, onExit := m.handlers(lv)
+	lv.pty = m.d.Daemon.Spawn(daemonKey(r.ID), daemon.SpawnSpec{File: l.file, Args: l.args, Cwd: r.Cwd, Env: l.env,
+		Cols: defaultCols, Rows: rows, Meta: daemon.Meta{TaskID: r.TaskID, Cwd: r.Cwd, Fullscreen: &fs}}, onData, onExit)
 	m.live[r.ID] = lv
-	m.wire(lv)
 	return nil
 }
 
-// wire attaches output/exit handlers; offset dedup makes a re-attach and a fresh start identical.
-func (m *Manager) wire(lv *live) {
-	lv.pty.OnData(func(data string, off int64) {
-		m.mu.Lock()
-		defer m.mu.Unlock()
-		m.applyLocked(lv, terminal.Chunk{Data: data, Offset: off})
-	})
-	lv.pty.OnExit(func(e daemon.Exit) {
-		m.mu.Lock()
-		if m.live[lv.id] == lv {
-			delete(m.live, lv.id)
+// handlers are a pane's daemon callbacks; offset dedup makes a re-attach and a fresh start identical.
+func (m *Manager) handlers(lv *live) (func(string, int64), func(daemon.Exit)) {
+	return func(data string, off int64) {
+			m.mu.Lock()
+			defer m.mu.Unlock()
+			m.applyLocked(lv, terminal.Chunk{Data: data, Offset: off})
+		}, func(e daemon.Exit) {
+			m.mu.Lock()
+			if m.live[lv.id] == lv {
+				delete(m.live, lv.id)
+			}
+			// A deliberate kill, a signal death (possibly as 128+n) or exit 0 is intentional; any other
+			// non-zero exit means the pane died on its own and auto-resumes on next view.
+			expected := m.expectStop[lv.id]
+			delete(m.expectStop, lv.id)
+			kill := e.Signal
+			if kill == 0 && e.ExitCode > 128 {
+				kill = e.ExitCode - 128
+			}
+			if !expected && kill == 0 && e.ExitCode != 0 {
+				m.crashed[lv.id] = true
+			}
+			subs := m.subsLocked(lv.id)
+			m.mu.Unlock()
+			m.setStatus(lv.id, "stopped")
+			for _, s := range subs {
+				s.onExit("stopped")
+			}
 		}
-		// A deliberate kill, a signal death (possibly as 128+n) or exit 0 is intentional; any other
-		// non-zero exit means the pane died on its own and auto-resumes on next view.
-		expected := m.expectStop[lv.id]
-		delete(m.expectStop, lv.id)
-		kill := e.Signal
-		if kill == 0 && e.ExitCode > 128 {
-			kill = e.ExitCode - 128
-		}
-		if !expected && kill == 0 && e.ExitCode != 0 {
-			m.crashed[lv.id] = true
-		}
-		subs := m.subsLocked(lv.id)
-		m.mu.Unlock()
-		m.setStatus(lv.id, "stopped")
-		for _, s := range subs {
-			s.onExit("stopped")
-		}
-	})
 }
 
 // applyLocked ingests one daemon frame: park while seeding, else dedup against the mirror and fan
@@ -394,10 +393,10 @@ func (m *Manager) attachExisting(r *Row, key int64, pid int, fullscreen bool) {
 		m.mu.Unlock()
 		return
 	}
-	lv := &live{id: r.ID, taskID: r.TaskID, kind: r.Kind, cwd: r.Cwd, remoteHost: r.RemoteHost, fullscreen: fullscreen,
-		pty: m.d.Daemon.Attach(key, pid), seeding: true}
+	lv := &live{id: r.ID, taskID: r.TaskID, kind: r.Kind, cwd: r.Cwd, remoteHost: r.RemoteHost, fullscreen: fullscreen, seeding: true}
+	onData, onExit := m.handlers(lv) // frames park until seeded
+	lv.pty = m.d.Daemon.Attach(key, pid, onData, onExit)
 	m.live[r.ID] = lv
-	m.wire(lv) // frames park until seeded
 	m.mu.Unlock()
 	data, total, _, err := m.d.Daemon.Buffer(key)
 	m.mu.Lock()

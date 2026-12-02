@@ -1,0 +1,136 @@
+package daemon
+
+import (
+	"net"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+// startTestServer runs the daemon's serve loop in-process on a temp socket (no watchdog, no ledger).
+func startTestServer(t *testing.T) string {
+	t.Helper()
+	sock := filepath.Join(t.TempDir(), "d.sock")
+	ln, err := net.Listen("unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &server{sock: sock, sessions: map[int64]*session{}, clients: map[*outbox]bool{}, listener: ln, exit: func(int) {}}
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go s.serveConn(c)
+		}
+	}()
+	t.Cleanup(func() {
+		ln.Close()
+		s.mu.Lock()
+		for _, x := range s.sessions {
+			_ = x.proc.Kill(9)
+		}
+		s.mu.Unlock()
+	})
+	return sock
+}
+
+func waitFor(t *testing.T, what string, fn func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for !fn() {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s", what)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// The client and the daemon end to end: spawn, offsets, write echo, list, replay, resize, kill.
+func TestClientDaemonRoundTrip(t *testing.T) {
+	sock := startTestServer(t)
+	c := NewClient(sock)
+	c.spawnDaemon = func() { t.Error("the daemon is up; nothing should spawn one") }
+
+	var mu sync.Mutex
+	var got strings.Builder
+	var next int64
+	exited := make(chan Exit, 1)
+	fs := false
+	h := c.Spawn(5, SpawnSpec{File: "/bin/sh", Args: []string{"-c", "printf READY; exec cat"}, Cwd: os.TempDir(),
+		Env: map[string]string{"PATH": os.Getenv("PATH"), "CLAUDECODE": "1"}, Cols: 100, Rows: 30,
+		Meta: Meta{TaskID: 9, Cwd: "/w", Fullscreen: &fs}},
+		func(d string, off int64) {
+			mu.Lock()
+			defer mu.Unlock()
+			if off != next {
+				t.Errorf("offset %d, want contiguous %d", off, next)
+			}
+			next = off + int64(Len16(d))
+			got.WriteString(d)
+		}, func(e Exit) { exited <- e })
+	text := func() string { mu.Lock(); defer mu.Unlock(); return got.String() }
+	waitFor(t, "READY", func() bool { return strings.Contains(text(), "READY") })
+	h.Write("héllo😀\n")
+	waitFor(t, "the echo", func() bool { return strings.Count(text(), "héllo😀") >= 1 })
+
+	list := c.List()
+	if len(list) != 1 || list[0].Key != 5 || list[0].Cols != 100 || list[0].Rows != 30 {
+		t.Fatalf("list %+v", list)
+	}
+	if m := list[0].ParsedMeta(); m == nil || m.TaskID != 9 || m.Cwd != "/w" || m.Fullscreen == nil || *m.Fullscreen {
+		t.Fatalf("meta %+v", list[0].ParsedMeta())
+	}
+	if h.Pid() == 0 {
+		t.Fatal("spawned frame carries the pid")
+	}
+	data, total, alive, err := c.Buffer(5)
+	if err != nil || !alive || int64(Len16(data)) != total || !strings.Contains(data, "READY") {
+		t.Fatalf("replay %q %d %v %v", data, total, alive, err)
+	}
+	h.Resize(1, 0) // clamped to 2x1, recorded as sent
+	waitFor(t, "the resize", func() bool { l := c.List(); return len(l) == 1 && l[0].Cols == 1 && l[0].Rows == 0 })
+
+	h.Kill("")
+	select {
+	case e := <-exited:
+		if e.Signal != 15 {
+			t.Fatalf("exit %+v, want SIGTERM", e)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("no exit frame")
+	}
+	if l := c.List(); len(l) != 0 {
+		t.Fatalf("session still listed after exit: %+v", l)
+	}
+	if _, _, alive, _ := c.Buffer(5); alive {
+		t.Fatal("replay of an exited session reports alive")
+	}
+}
+
+// A duplicate spawn key is ignored; a failed spawn answers exit code 1.
+func TestSpawnEdges(t *testing.T) {
+	sock := startTestServer(t)
+	c := NewClient(sock)
+	h := c.Spawn(1, SpawnSpec{File: "/bin/sh", Args: []string{"-c", "exec sleep 30"}, Cwd: os.TempDir(), Env: map[string]string{}}, nil, nil)
+	waitFor(t, "spawned", func() bool { return h.Pid() != 0 })
+	pid := h.Pid()
+	c.Spawn(1, SpawnSpec{File: "/bin/sh", Args: []string{"-c", "exec sleep 30"}, Cwd: os.TempDir()}, nil, nil)
+	if l := c.List(); len(l) != 1 || l[0].Pid != pid {
+		t.Fatalf("duplicate key must be ignored: %+v", l)
+	}
+	exited := make(chan Exit, 1)
+	c.Spawn(2, SpawnSpec{File: "/no/such/binary", Cwd: os.TempDir()}, nil, func(e Exit) { exited <- e })
+	select {
+	case e := <-exited:
+		if e.ExitCode != 1 {
+			t.Fatalf("failed spawn exit %+v", e)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("a failed spawn must answer an exit frame")
+	}
+}
