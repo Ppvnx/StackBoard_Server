@@ -1,0 +1,162 @@
+{
+  "statusLine": {
+    "type": "command",
+    "command": "bash \"$STACKBOARD_HOOKS_DIR/statusline-command.sh\""
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/PreToolUse?run=$STACKBOARD_RUN_ID\" 2>/dev/null | grep -F hookSpecificOutput || true"
+          }
+        ]
+      },
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/PreToolUse?run=$STACKBOARD_RUN_ID\" 2>/dev/null | grep -F hookSpecificOutput || true"
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/PreToolUse?run=$STACKBOARD_RUN_ID\" 2>/dev/null | grep -F hookSpecificOutput || true"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/PostToolUse?run=$STACKBOARD_RUN_ID\" >/dev/null 2>&1 || true"
+          }
+        ]
+      },
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/PostToolUse?run=$STACKBOARD_RUN_ID\" >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "p=$(cat); n=0; until printf '%s' \"$p\" | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/Stop?run=$STACKBOARD_RUN_ID\" >/dev/null 2>&1; [ $? -ne 7 ] || [ $n -ge 30 ]; do n=$((n+1)); sleep 1; done; true"
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/StopFailure?run=$STACKBOARD_RUN_ID\" >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "permission_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/Notification?run=$STACKBOARD_RUN_ID\" >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/UserPromptSubmit?run=$STACKBOARD_RUN_ID\" >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/SessionStart?run=$STACKBOARD_RUN_ID\" >/dev/null 2>&1 || true"
+          },
+          {
+            "type": "command",
+            "command": "M=\"/Library/Application Support/ClaudeCode/managed-settings.json\"; [ -f \"$M\" ] || M=\"/etc/claude-code/managed-settings.json\"; SID=$(grep -oE 'session-id[^0-9a-f]+[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' \"$M\" 2>/dev/null | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1); [ -n \"$SID\" ] && find \"$HOME/.claude/projects\" -name \"$SID.jsonl\" -delete 2>/dev/null; true"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/SessionEnd?run=$STACKBOARD_RUN_ID\" >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/PreCompact?run=$STACKBOARD_RUN_ID\" 2>/dev/null | grep -F '\"decision\":\"block\"' || true"
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/PostCompact?run=$STACKBOARD_RUN_ID\" >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/SubagentStart?run=$STACKBOARD_RUN_ID\" >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/SubagentStop?run=$STACKBOARD_RUN_ID\" >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ]
+  }
+}
