@@ -12,6 +12,9 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+// quitSignals end a following `logs` cleanly (exit 0), as Ctrl-C and `kill` did the TS one.
+var quitSignals = []os.Signal{os.Interrupt, syscall.SIGTERM}
+
 // terminate is SIGTERM.
 func terminate(pid int) error { return syscall.Kill(pid, syscall.SIGTERM) }
 

@@ -10,6 +10,8 @@ import (
 	"github.com/mattn/go-isatty"
 )
 
+var quitSignals = []os.Signal{os.Interrupt}
+
 // terminate ends a process (Windows has no SIGTERM; Node's process.kill is TerminateProcess too).
 func terminate(pid int) error {
 	p, err := os.FindProcess(pid)

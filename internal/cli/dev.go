@@ -37,6 +37,23 @@ func (c *cli) cmdDev(name string, args []string) {
 	if !isCheckout(root) {
 		c.fail(name + ": no server checkout here (" + root + ") — run it from inside one")
 	}
+	// A suite run in place inside a card worktree SIGTERMed the agent session that started it (nine
+	// sessions died that way; root cause unknown), so there the gate runs on a mirror outside the
+	// worktrees root — and `test` takes that road too rather than hand anyone the foot-gun.
+	// ponytail: a path match, as in TS — the worktrees layout is fixed.
+	if (name == "test" || name == "gate") && strings.Contains(root, filepath.Join(".stackboard", "worktrees")) {
+		if name == "test" {
+			c.log(c.dim("worktree → running the mirrored gate instead (a bare suite here kills the session)"))
+			name, args = "gate", nil
+		}
+		mirror := filepath.Join(os.TempDir(), "stackboard-gate-"+filepath.Base(root))
+		sync := exec.Command("rsync", "-a", "--delete", "--exclude", ".git", root+"/", mirror+"/")
+		sync.Stdout, sync.Stderr = c.out, c.errw
+		if err := sync.Run(); err != nil {
+			c.fail("could not mirror " + root + " to " + mirror + ": " + err.Error())
+		}
+		root = mirror
+	}
 	var steps [][]string
 	switch name {
 	case "test":

@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -780,8 +781,15 @@ func (c *cli) cmdLogs() {
 	c.write(lastLines(file, n))
 	off := fileSize(file)
 	lastCheck := time.Now()
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, quitSignals...)
+	defer signal.Stop(quit)
 	for {
-		sleep(250 * time.Millisecond)
+		select {
+		case <-quit:
+			return
+		case <-time.After(250 * time.Millisecond):
+		}
 		if size := fileSize(file); size < off { // truncated: start over, as tail -F does
 			off = 0
 		}
