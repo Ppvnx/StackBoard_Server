@@ -128,11 +128,12 @@ func newCLI(args []string, stdin io.Reader, stdout, stderr io.Writer, env func(s
 func (c *cli) run() (code int) {
 	defer func() {
 		if r := recover(); r != nil {
-			e, ok := r.(exit)
-			if !ok {
-				panic(r)
+			if e, ok := r.(exit); ok {
+				code = e.code
+			} else { // main().catch((e) => fail(e.message)): a reply of an unexpected shape, say
+				c.logErr(c.red("error: ") + fmt.Sprint(r))
+				code = 1
 			}
-			code = e.code
 		}
 		for _, h := range c.exitHooks {
 			h(code)
