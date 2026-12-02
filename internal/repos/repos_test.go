@@ -271,11 +271,11 @@ func TestOwnerRepoAndIgnoreChecks(t *testing.T) {
 	}
 	s := &repos.Store{DB: openDB(t)}
 	if _, err := s.DB.Exec(`INSERT INTO repo (name, path, remote_url, ci_ignore_checks) VALUES
-	  ('w', '/w', 'git@github.com:Acme/Widgets.git', '["Jira Validate", 3, " "]'), ('x', '/x', NULL, '["a"]')`); err != nil {
+	  ('w', '/w', 'git@github.com:Acme/Widgets.git', '["Title Lint", 3, " "]'), ('x', '/x', NULL, '["a"]')`); err != nil {
 		t.Fatal(err)
 	}
 	m, err := s.CIIgnoreChecksBySlug()
-	if err != nil || len(m) != 1 || !m["acme/widgets"]["jira validate"] {
+	if err != nil || len(m) != 1 || !m["acme/widgets"]["title lint"] {
 		t.Fatalf("CIIgnoreChecksBySlug = %v %v", m, err)
 	}
 }
