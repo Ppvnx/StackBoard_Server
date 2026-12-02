@@ -1,0 +1,993 @@
+{
+ "canonicalDocUrl": [
+  [
+   "https://acme.atlassian.net/wiki/spaces/BAC/pages/4015194180/Experiment+Deployment+in+widgets",
+   "https://acme.atlassian.net/wiki/spaces/BAC/pages/4015194180/Experiment+Deployment+in+widgets"
+  ],
+  [
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ/edit?tab=t.0",
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ"
+  ],
+  [
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ/edit#heading=h.abc",
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ"
+  ],
+  [
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ/",
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ"
+  ],
+  [
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ",
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ"
+  ],
+  [
+   "http://www.notion.so/Spec-999?pvs=4",
+   "https://www.notion.so/Spec-999"
+  ],
+  [
+   "https://www.figma.com/design/xyz/Board?node-id=1",
+   "https://www.figma.com/design/xyz/Board"
+  ],
+  [
+   "the design doc",
+   ""
+  ],
+  [
+   "  https://example.com/a/b///  ",
+   "https://example.com/a/b"
+  ],
+  [
+   "ftp://x/y",
+   ""
+  ],
+  [
+   "https://a b",
+   ""
+  ],
+  [
+   "",
+   ""
+  ],
+  [
+   "https://acme.atlassian.net/wiki/x/AQAlUAE",
+   "https://acme.atlassian.net/wiki/x/AQAlUAE"
+  ],
+  [
+   "https://acme.atlassian.net/wiki/spaces/BAC/pages",
+   "https://acme.atlassian.net/wiki/spaces/BAC/pages"
+  ],
+  [
+   "https://acme.atlassian.net/wiki/spaces/BAC/pages/edit-v2/7001",
+   "https://acme.atlassian.net/wiki/spaces/BAC/pages/edit-v2/7001"
+  ],
+  [
+   "https://acme.atlassian.net/wiki/x/A",
+   "https://acme.atlassian.net/wiki/x/A"
+  ],
+  [
+   "https://acme.atlassian.net/wiki/x/AAAA",
+   "https://acme.atlassian.net/wiki/x/AAAA"
+  ],
+  [
+   "https://docs.google.com/spreadsheets/d/abc/edit#gid=0",
+   "https://docs.google.com/spreadsheets/d/abc"
+  ]
+ ],
+ "docUrlsIn": [
+  [
+   "{\"id\":\"4015194180\",\"_links\":{\"webui\":\"/spaces/BAC/pages/4015194180/Experiment\",\"base\":\"https://acme.atlassian.net/wiki\"}}",
+   []
+  ],
+  [
+   "see https://acme.atlassian.net/wiki/spaces/ENG/pages/1/Someone+Elses+Page and https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ/edit?x=1 and https://acme.atlassian.net/wiki/spaces/BAC/pages\n",
+   [
+    "https://acme.atlassian.net/wiki/spaces/ENG/pages/1/Someone+Elses+Page",
+    "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ"
+   ]
+  ],
+  [
+   "print('https://acme.atlassian.net/wiki/spaces/BAC/pages/' + d['id'])",
+   []
+  ],
+  [
+   "{\"spreadsheetId\":\"1bXaHyJOtSX2PF7FbLW46BVdObU5Zgzb7xCChHzrxA0I\",\"range\":\"A1\"}",
+   []
+  ],
+  [
+   "{\"spreadsheet_id\":\"2bXaHyJOtSX2PF7FbLW46BVdObU5Zgzb7xCChHzrxA0I\"}",
+   []
+  ],
+  [
+   "curl https://sheets.googleapis.com/v4/spreadsheets/1bXaHyJOtSX2PF7FbLW46BVdObU5Zgzb7xCChHzrxA0I/values/A1 and documents/d/1OpXbxbQse1vw8MGwdA90WR6tM",
+   []
+  ],
+  [
+   "\"presentationId\": \"3OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQ\" https://notion.so/x https://team.notion.so/y)",
+   [
+    "https://notion.so/x",
+    "https://team.notion.so/y"
+   ]
+  ],
+  [
+   "nothing here",
+   []
+  ],
+  [
+   "https://docs.google.com/presentation/d/zzzzzzzzzzzzzzzzzzzzzzzzz/edit tail",
+   [
+    "https://docs.google.com/presentation/d/zzzzzzzzzzzzzzzzzzzzzzzzz"
+   ]
+  ],
+  [
+   "https://acme.atlassian.net/wiki/spaces/BAC/pages/4015194180/Experiment+Deployment+in+widgets",
+   [
+    "https://acme.atlassian.net/wiki/spaces/BAC/pages/4015194180/Experiment+Deployment+in+widgets"
+   ]
+  ],
+  [
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ/edit?tab=t.0",
+   [
+    "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ"
+   ]
+  ],
+  [
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ/edit#heading=h.abc",
+   [
+    "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ"
+   ]
+  ],
+  [
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ/",
+   [
+    "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ"
+   ]
+  ],
+  [
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ",
+   [
+    "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ"
+   ]
+  ],
+  [
+   "http://www.notion.so/Spec-999?pvs=4",
+   [
+    "https://www.notion.so/Spec-999"
+   ]
+  ],
+  [
+   "https://www.figma.com/design/xyz/Board?node-id=1",
+   []
+  ],
+  [
+   "the design doc",
+   []
+  ],
+  [
+   "  https://example.com/a/b///  ",
+   []
+  ],
+  [
+   "ftp://x/y",
+   []
+  ],
+  [
+   "https://a b",
+   []
+  ],
+  [
+   "",
+   []
+  ],
+  [
+   "https://acme.atlassian.net/wiki/x/AQAlUAE",
+   [
+    "https://acme.atlassian.net/wiki/x/AQAlUAE"
+   ]
+  ],
+  [
+   "https://acme.atlassian.net/wiki/spaces/BAC/pages",
+   []
+  ],
+  [
+   "https://acme.atlassian.net/wiki/spaces/BAC/pages/edit-v2/7001",
+   [
+    "https://acme.atlassian.net/wiki/spaces/BAC/pages/edit-v2/7001"
+   ]
+  ],
+  [
+   "https://acme.atlassian.net/wiki/x/A",
+   [
+    "https://acme.atlassian.net/wiki/x/A"
+   ]
+  ],
+  [
+   "https://acme.atlassian.net/wiki/x/AAAA",
+   [
+    "https://acme.atlassian.net/wiki/x/AAAA"
+   ]
+  ],
+  [
+   "https://docs.google.com/spreadsheets/d/abc/edit#gid=0",
+   [
+    "https://docs.google.com/spreadsheets/d/abc"
+   ]
+  ]
+ ],
+ "confluenceContentId": [
+  [
+   "https://acme.atlassian.net/wiki/spaces/BAC/pages/4015194180/Experiment+Deployment+in+widgets",
+   "4015194180"
+  ],
+  [
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ/edit?tab=t.0",
+   ""
+  ],
+  [
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ/edit#heading=h.abc",
+   ""
+  ],
+  [
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ/",
+   ""
+  ],
+  [
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ",
+   ""
+  ],
+  [
+   "http://www.notion.so/Spec-999?pvs=4",
+   ""
+  ],
+  [
+   "https://www.figma.com/design/xyz/Board?node-id=1",
+   ""
+  ],
+  [
+   "the design doc",
+   ""
+  ],
+  [
+   "  https://example.com/a/b///  ",
+   ""
+  ],
+  [
+   "ftp://x/y",
+   ""
+  ],
+  [
+   "https://a b",
+   ""
+  ],
+  [
+   "",
+   ""
+  ],
+  [
+   "https://acme.atlassian.net/wiki/x/AQAlUAE",
+   "5639569409"
+  ],
+  [
+   "https://acme.atlassian.net/wiki/spaces/BAC/pages",
+   ""
+  ],
+  [
+   "https://acme.atlassian.net/wiki/spaces/BAC/pages/edit-v2/7001",
+   "7001"
+  ],
+  [
+   "https://acme.atlassian.net/wiki/x/A",
+   ""
+  ],
+  [
+   "https://acme.atlassian.net/wiki/x/AAAA",
+   ""
+  ],
+  [
+   "https://docs.google.com/spreadsheets/d/abc/edit#gid=0",
+   ""
+  ]
+ ],
+ "googleDocUrls": [
+  [
+   "{\"id\":\"4015194180\",\"_links\":{\"webui\":\"/spaces/BAC/pages/4015194180/Experiment\",\"base\":\"https://acme.atlassian.net/wiki\"}}",
+   []
+  ],
+  [
+   "see https://acme.atlassian.net/wiki/spaces/ENG/pages/1/Someone+Elses+Page and https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ/edit?x=1 and https://acme.atlassian.net/wiki/spaces/BAC/pages\n",
+   [
+    "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ"
+   ]
+  ],
+  [
+   "print('https://acme.atlassian.net/wiki/spaces/BAC/pages/' + d['id'])",
+   []
+  ],
+  [
+   "{\"spreadsheetId\":\"1bXaHyJOtSX2PF7FbLW46BVdObU5Zgzb7xCChHzrxA0I\",\"range\":\"A1\"}",
+   [
+    "https://docs.google.com/spreadsheets/d/1bXaHyJOtSX2PF7FbLW46BVdObU5Zgzb7xCChHzrxA0I"
+   ]
+  ],
+  [
+   "{\"spreadsheet_id\":\"2bXaHyJOtSX2PF7FbLW46BVdObU5Zgzb7xCChHzrxA0I\"}",
+   [
+    "https://docs.google.com/spreadsheets/d/2bXaHyJOtSX2PF7FbLW46BVdObU5Zgzb7xCChHzrxA0I"
+   ]
+  ],
+  [
+   "curl https://sheets.googleapis.com/v4/spreadsheets/1bXaHyJOtSX2PF7FbLW46BVdObU5Zgzb7xCChHzrxA0I/values/A1 and documents/d/1OpXbxbQse1vw8MGwdA90WR6tM",
+   [
+    "https://docs.google.com/spreadsheets/d/1bXaHyJOtSX2PF7FbLW46BVdObU5Zgzb7xCChHzrxA0I",
+    "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM"
+   ]
+  ],
+  [
+   "\"presentationId\": \"3OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQ\" https://notion.so/x https://team.notion.so/y)",
+   [
+    "https://docs.google.com/presentation/d/3OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQ"
+   ]
+  ],
+  [
+   "nothing here",
+   []
+  ],
+  [
+   "https://docs.google.com/presentation/d/zzzzzzzzzzzzzzzzzzzzzzzzz/edit tail",
+   [
+    "https://docs.google.com/presentation/d/zzzzzzzzzzzzzzzzzzzzzzzzz"
+   ]
+  ],
+  [
+   "https://acme.atlassian.net/wiki/spaces/BAC/pages/4015194180/Experiment+Deployment+in+widgets",
+   []
+  ],
+  [
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ/edit?tab=t.0",
+   [
+    "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ"
+   ]
+  ],
+  [
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ/edit#heading=h.abc",
+   [
+    "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ"
+   ]
+  ],
+  [
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ/",
+   [
+    "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ"
+   ]
+  ],
+  [
+   "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ",
+   [
+    "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ"
+   ]
+  ],
+  [
+   "http://www.notion.so/Spec-999?pvs=4",
+   []
+  ],
+  [
+   "https://www.figma.com/design/xyz/Board?node-id=1",
+   []
+  ],
+  [
+   "the design doc",
+   []
+  ],
+  [
+   "  https://example.com/a/b///  ",
+   []
+  ],
+  [
+   "ftp://x/y",
+   []
+  ],
+  [
+   "https://a b",
+   []
+  ],
+  [
+   "",
+   []
+  ],
+  [
+   "https://acme.atlassian.net/wiki/x/AQAlUAE",
+   []
+  ],
+  [
+   "https://acme.atlassian.net/wiki/spaces/BAC/pages",
+   []
+  ],
+  [
+   "https://acme.atlassian.net/wiki/spaces/BAC/pages/edit-v2/7001",
+   []
+  ],
+  [
+   "https://acme.atlassian.net/wiki/x/A",
+   []
+  ],
+  [
+   "https://acme.atlassian.net/wiki/x/AAAA",
+   []
+  ],
+  [
+   "https://docs.google.com/spreadsheets/d/abc/edit#gid=0",
+   []
+  ]
+ ],
+ "isDocWrite": [
+  [
+   "Bash",
+   {
+    "command": "curl -s -X PUT https://acme.atlassian.net/wiki/api/v2/pages/4015194180 -d @body.json"
+   },
+   true
+  ],
+  [
+   "Bash",
+   {
+    "command": "curl -s https://acme.atlassian.net/wiki/api/v2/pages/5557649460"
+   },
+   false
+  ],
+  [
+   "Bash",
+   {
+    "command": "curl -X POST https://github.com/Acme/widgets/pull/6317/comments -d '{}'"
+   },
+   true
+  ],
+  [
+   "Bash",
+   {
+    "command": "curl --request=PATCH x"
+   },
+   true
+  ],
+  [
+   "Bash",
+   {
+    "command": "curl --data-urlencode a=b x"
+   },
+   true
+  ],
+  [
+   "Bash",
+   {
+    "command": "grep -rn 'http' docs/"
+   },
+   false
+  ],
+  [
+   "Bash",
+   {
+    "command": 42
+   },
+   false
+  ],
+  [
+   "Bash",
+   null,
+   false
+  ],
+  [
+   "WebFetch",
+   {
+    "url": "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ"
+   },
+   false
+  ],
+  [
+   "Write",
+   {
+    "file_path": "a.md",
+    "content": "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ"
+   },
+   false
+  ],
+  [
+   "mcp__claude_ai_Google_Docs__update",
+   {
+    "url": "https://docs.google.com/document/d/1OpXbxbQse1vw8MGwdA90WR6tM-QTVgIbifNDDLSQVvQ"
+   },
+   true
+  ],
+  [
+   "mcp__claude_ai_Atlassian_MCP__createConfluencePage",
+   {
+    "title": "x"
+   },
+   true
+  ],
+  [
+   "mcp__claude_ai_Atlassian_MCP__getConfluencePage",
+   {
+    "pageId": "1"
+   },
+   false
+  ],
+  [
+   "mcp__google-docs__writeSpreadsheet",
+   {
+    "spreadsheetId": "1bXaHyJOtSX2PF7FbLW46BVdObU5Zgzb7xCChHzrxA0I"
+   },
+   true
+  ],
+  [
+   "mcp__google-docs__readSpreadsheet",
+   {},
+   false
+  ],
+  [
+   "mcp__google-docs__getSpreadsheetInfo",
+   {},
+   false
+  ],
+  [
+   "mcp__google-docs__listTables",
+   {},
+   false
+  ],
+  [
+   "mcp__claude_ai_Atlassian_Rovo__confluence_search",
+   {},
+   false
+  ],
+  [
+   "mcp__google-docs__formatCells",
+   {},
+   true
+  ],
+  [
+   "mcp__google-docs__setDropdownValidation",
+   {},
+   true
+  ],
+  [
+   "mcp__claude_ai_Google_Sheets__update_cells",
+   {},
+   true
+  ],
+  [
+   "mcp__notion__notion-fetch",
+   {},
+   false
+  ],
+  [
+   "mcp__notion__notion-create-pages",
+   {},
+   true
+  ],
+  [
+   "mcp__google-docs__getHTML",
+   {},
+   false
+  ],
+  [
+   "mcp__x__GoogleSlidesExportPdf",
+   {},
+   false
+  ]
+ ],
+ "confluenceWriteUrl": [
+  [
+   "curl -s -X PUT https://acme.atlassian.net/wiki/api/v2/pages/4015194180 -d @body.json",
+   "{\"id\":\"4015194180\",\"_links\":{\"webui\":\"/spaces/BAC/pages/4015194180/Experiment+Deployment+in+widgets\",\"base\":\"https://acme.atlassian.net/wiki\"}}",
+   "https://acme.atlassian.net/wiki/spaces/BAC/pages/4015194180/Experiment+Deployment+in+widgets"
+  ],
+  [
+   "curl -s -o /dev/null -w \"%{http_code}\" -X PUT --data @payload.json https://acme.atlassian.net/wiki/api/v2/pages/5639569409",
+   "200\n",
+   "https://acme.atlassian.net/wiki/x/AQAlUAE"
+  ],
+  [
+   "curl -s -X PUT https://acme.atlassian.net/wiki/api/v2/pages -d @d.json",
+   "{\"id\":\"5639569410\",\"_links\":{\"webui\":\"/pages/resumedraft.action?draftId=5639569410\",\"tinyui\":\"/x/AgAlUAE\",\"base\":\"https://acme.atlassian.net/wiki\"}}",
+   "https://acme.atlassian.net/wiki/x/AgAlUAE"
+  ],
+  [
+   "curl -s -X POST https://acme.atlassian.net/wiki/api/v2/pages --data @r.json > resp.json",
+   "5639569411 draft Retro /pages/resumedraft.action?draftId=5639569411&draftShareId=b7d1\n",
+   "https://acme.atlassian.net/wiki/x/AwAlUAE"
+  ],
+  [
+   "curl -s -X POST https://acme.atlassian.net/wiki/api/v2/pages -d @new.json",
+   "",
+   ""
+  ],
+  [
+   "curl -s -X PUT \"https://acme.atlassian.net/wiki/api/v2/$ep\" -d @body.json",
+   "",
+   ""
+  ],
+  [
+   "curl https://acme.atlassian.net/wiki/rest/api/content/255",
+   "",
+   "https://acme.atlassian.net/wiki/x/_w"
+  ],
+  [
+   "",
+   "",
+   ""
+  ]
+ ],
+ "canonicalPrUrl": [
+  [
+   "https://github.com/Acme/StackBoard/pull/424242/files#diff-abc",
+   "https://github.com/Acme/StackBoard/pull/424242"
+  ],
+  [
+   "http://GITHUB.com/a/b/pull/7/",
+   "https://GITHUB.com/a/b/pull/7"
+  ],
+  [
+   " https://github.com/a/b/pull/7223/ ",
+   "https://github.com/a/b/pull/7223"
+  ],
+  [
+   "https://github.com/a/b/issues/7",
+   ""
+  ],
+  [
+   "https://example.com/not/a/pr",
+   ""
+  ],
+  [
+   "github.com/a/b/pull/1",
+   ""
+  ]
+ ],
+ "slugify": [
+  [
+   "SB-12",
+   "sb-12"
+  ],
+  [
+   " Ing-496 Integration test for HubSpot! ",
+   "ing-496-integration-test-for-hubspot"
+  ],
+  [
+   "--a__b--",
+   "a-b"
+  ],
+  [
+   "Ünïcode Ä 9",
+   "n-code-9"
+  ],
+  [
+   "",
+   ""
+  ]
+ ],
+ "deny": {
+  "docs": [
+   [
+    "https://acme.atlassian.net/wiki/spaces/BAC/pages/7001/Retention+Decision",
+    "read",
+    "Retention Decision"
+   ],
+   [
+    "https://acme.atlassian.net/wiki/x/WRsAAA",
+    "read",
+    null
+   ],
+   [
+    "https://acme.atlassian.net/wiki/spaces/BAC/pages/8001/Granted",
+    "write",
+    null
+   ],
+   [
+    "https://docs.google.com/spreadsheets/d/1bXaHyJOtSX2PF7FbLW46BVdObU5Zgzb7xCChHzrxA0I",
+    "read",
+    null
+   ],
+   [
+    "https://www.notion.so/Spec-999",
+    "read",
+    null
+   ]
+  ],
+  "files": {
+   "draft.json": "{\"status\":\"draft\",\"title\":\"x\"}",
+   "pub.json": "{\"status\":\"current\"}"
+  },
+  "cases": [
+   [
+    "Bash",
+    {
+     "command": "curl -X PUT https://acme.atlassian.net/wiki/api/v2/pages/7001 -d @body.json"
+    },
+    "StackBoard blocks editing a document this task already has: Retention Decision, https://acme.atlassian.net/wiki/x/WRsAAA. An agent may make its own documents, but changing one a teammate can already read is the user's decision. Ask them to switch that document to \"write\" in the Documents section of the task page — or to use \"Create a copy\" there, which hands you a duplicate to work on and leaves the original alone."
+   ],
+   [
+    "mcp__atlassian__updateConfluencePage",
+    {
+     "pageId": "7001",
+     "body": "new text"
+    },
+    "StackBoard blocks editing a document this task already has: Retention Decision, https://acme.atlassian.net/wiki/x/WRsAAA. An agent may make its own documents, but changing one a teammate can already read is the user's decision. Ask them to switch that document to \"write\" in the Documents section of the task page — or to use \"Create a copy\" there, which hands you a duplicate to work on and leaves the original alone."
+   ],
+   [
+    "Bash",
+    {
+     "command": "curl -s https://acme.atlassian.net/wiki/api/v2/pages/7001"
+    },
+    ""
+   ],
+   [
+    "mcp__atlassian__getConfluencePage",
+    {
+     "pageId": "7001"
+    },
+    ""
+   ],
+   [
+    "Bash",
+    {
+     "command": "curl -X POST https://acme.atlassian.net/wiki/api/v2/pages -d @pub.json"
+    },
+    "StackBoard blocks PUBLISHING a Confluence page from an agent session. A published page is readable by everyone in its space the moment it exists, so it is an outbound act with no queue to park it in. Create it as a DRAFT instead — `\"status\": \"draft\"` in the create body — then say the draft is there and link it; the user publishes it. Writing a draft is free, the edits after it included. To publish from a session, the user switches that document to \"write\" in the Documents section of the task page."
+   ],
+   [
+    "Bash",
+    {
+     "command": "curl -X POST https://acme.atlassian.net/wiki/api/v2/pages --data @draft.json"
+    },
+    ""
+   ],
+   [
+    "Bash",
+    {
+     "command": "curl -X POST https://acme.atlassian.net/wiki/api/v2/pages -d '{\"status\":\"draft\"}'"
+    },
+    ""
+   ],
+   [
+    "mcp__atlassian__createConfluencePage",
+    {
+     "spaceId": "1",
+     "title": "New",
+     "status": "draft"
+    },
+    ""
+   ],
+   [
+    "mcp__atlassian__createConfluencePage",
+    {
+     "spaceId": "1",
+     "title": "New"
+    },
+    "StackBoard blocks PUBLISHING a Confluence page from an agent session. A published page is readable by everyone in its space the moment it exists, so it is an outbound act with no queue to park it in. Create it as a DRAFT instead — `\"status\": \"draft\"` in the create body — then say the draft is there and link it; the user publishes it. Writing a draft is free, the edits after it included. To publish from a session, the user switches that document to \"write\" in the Documents section of the task page."
+   ],
+   [
+    "Bash",
+    {
+     "command": "curl -X PUT https://acme.atlassian.net/wiki/api/v2/pages/8001 -d @pub.json"
+    },
+    ""
+   ],
+   [
+    "mcp__google-docs__writeSpreadsheet",
+    {
+     "spreadsheetId": "1bXaHyJOtSX2PF7FbLW46BVdObU5Zgzb7xCChHzrxA0I",
+     "range": "A1"
+    },
+    "StackBoard blocks editing a document this task already has: https://docs.google.com/spreadsheets/d/1bXaHyJOtSX2PF7FbLW46BVdObU5Zgzb7xCChHzrxA0I. An agent may make its own documents, but changing one a teammate can already read is the user's decision. Ask them to switch that document to \"write\" in the Documents section of the task page — or to use \"Create a copy\" there, which hands you a duplicate to work on and leaves the original alone."
+   ],
+   [
+    "mcp__google-docs__createSpreadsheet",
+    {
+     "title": "fresh"
+    },
+    ""
+   ],
+   [
+    "mcp__notion__notion-update-page",
+    {
+     "url": "https://www.notion.so/Spec-999"
+    },
+    "StackBoard blocks editing a document this task already has: https://www.notion.so/Spec-999. An agent may make its own documents, but changing one a teammate can already read is the user's decision. Ask them to switch that document to \"write\" in the Documents section of the task page — or to use \"Create a copy\" there, which hands you a duplicate to work on and leaves the original alone."
+   ],
+   [
+    "mcp__atlassian__editJiraIssue",
+    {
+     "issueIdOrKey": "ING-1"
+    },
+    ""
+   ],
+   [
+    "Bash",
+    {
+     "command": "curl -X PUT https://acme.atlassian.net/wiki/x/WRsAAA -d @pub.json"
+    },
+    "StackBoard blocks editing a document this task already has: Retention Decision, https://acme.atlassian.net/wiki/x/WRsAAA. An agent may make its own documents, but changing one a teammate can already read is the user's decision. Ask them to switch that document to \"write\" in the Documents section of the task page — or to use \"Create a copy\" there, which hands you a duplicate to work on and leaves the original alone."
+   ],
+   [
+    "mcp__atlassian__updateConfluencePage",
+    {
+     "content_id": 7001,
+     "title": "<b>&</b> "
+    },
+    "StackBoard blocks editing a document this task already has: Retention Decision, https://acme.atlassian.net/wiki/x/WRsAAA. An agent may make its own documents, but changing one a teammate can already read is the user's decision. Ask them to switch that document to \"write\" in the Documents section of the task page — or to use \"Create a copy\" there, which hands you a duplicate to work on and leaves the original alone."
+   ]
+  ]
+ },
+ "signature": {
+  "repoId": 1,
+  "cases": [
+   [
+    {},
+    null,
+    null,
+    "{\"strict\":true,\"stackboard\":true,\"ids\":[]}"
+   ],
+   [
+    {},
+    "{\"alpha\":false,\"zeta\":false,\"nope\":true}",
+    "{\"skills\":{\"s1\":true},\"tools\":{\"slack_post\":true,\"extra_tool\":false}}",
+    "{\"strict\":true,\"stackboard\":true,\"ids\":[],\"tools_off\":[\"extra_tool\"]}"
+   ],
+   [
+    {
+     "mcp": {
+      "strict": false,
+      "stackboard": true,
+      "servers": [
+       {
+        "id": "zeta",
+        "label": "Z",
+        "enabled": true,
+        "transport": "stdio",
+        "command": "z"
+       },
+       {
+        "id": "alpha",
+        "label": "A",
+        "enabled": false,
+        "transport": "http",
+        "url": "http://x",
+        "repo_defaults": {
+         "1": true
+        }
+       },
+       {
+        "id": "mid",
+        "label": "M",
+        "enabled": true,
+        "transport": "stdio",
+        "command": "m",
+        "repo_defaults": {
+         "1": false
+        }
+       }
+      ]
+     },
+     "skills": {
+      "entries": [
+       {
+        "id": "s2",
+        "kind": "dir",
+        "source": "/s2",
+        "enabled": true
+       },
+       {
+        "id": "s1",
+        "kind": "url",
+        "source": "u",
+        "enabled": false
+       }
+      ]
+     },
+     "plugins": {
+      "entries": [
+       {
+        "id": "p1",
+        "kind": "dir",
+        "source": "/p",
+        "enabled": true
+       }
+      ]
+     },
+     "tools": {
+      "defaults": {
+       "slack_post": {
+        "enabled": false
+       },
+       "gen_image": {
+        "enabled": true,
+        "repo_defaults": {
+         "1": false
+        }
+       }
+      }
+     }
+    },
+    null,
+    null,
+    "{\"strict\":false,\"stackboard\":true,\"ids\":[\"alpha\",\"zeta\"],\"skills\":[\"s2\"],\"plugins\":[\"p1\"],\"tools_off\":[\"gen_image\",\"slack_post\"]}"
+   ],
+   [
+    {
+     "mcp": {
+      "strict": false,
+      "stackboard": true,
+      "servers": [
+       {
+        "id": "zeta",
+        "label": "Z",
+        "enabled": true,
+        "transport": "stdio",
+        "command": "z"
+       },
+       {
+        "id": "alpha",
+        "label": "A",
+        "enabled": false,
+        "transport": "http",
+        "url": "http://x",
+        "repo_defaults": {
+         "1": true
+        }
+       },
+       {
+        "id": "mid",
+        "label": "M",
+        "enabled": true,
+        "transport": "stdio",
+        "command": "m",
+        "repo_defaults": {
+         "1": false
+        }
+       }
+      ]
+     },
+     "skills": {
+      "entries": [
+       {
+        "id": "s2",
+        "kind": "dir",
+        "source": "/s2",
+        "enabled": true
+       },
+       {
+        "id": "s1",
+        "kind": "url",
+        "source": "u",
+        "enabled": false
+       }
+      ]
+     },
+     "plugins": {
+      "entries": [
+       {
+        "id": "p1",
+        "kind": "dir",
+        "source": "/p",
+        "enabled": true
+       }
+      ]
+     },
+     "tools": {
+      "defaults": {
+       "slack_post": {
+        "enabled": false
+       },
+       "gen_image": {
+        "enabled": true,
+        "repo_defaults": {
+         "1": false
+        }
+       }
+      }
+     }
+    },
+    "{\"alpha\":false,\"zeta\":false,\"nope\":true}",
+    "{\"skills\":{\"s1\":true},\"tools\":{\"slack_post\":true,\"extra_tool\":false}}",
+    "{\"strict\":false,\"stackboard\":true,\"ids\":[],\"skills\":[\"s1\",\"s2\"],\"plugins\":[\"p1\"],\"tools_off\":[\"extra_tool\",\"gen_image\"]}"
+   ]
+  ]
+ }
+}
