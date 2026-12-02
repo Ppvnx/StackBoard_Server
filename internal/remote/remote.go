@@ -3,6 +3,11 @@
 // synced by content hash, the per-session settings file, dropped files, the one-time bypass and
 // folder-trust seeds, the remote resume decision, and the LOCAL Playwright MCP a remote session's
 // browser opens through. Runtime() hands it to the PTY host as pty.StartDeps.Remote.
+//
+// The bundle is the JavaScript runtime (porting spec agent-driver, "Option A"): the local binary
+// cannot run on the remote's OS/arch, so a remote session reaches the host through hooks/post-hook.mjs
+// and mcp-servers/agent-state/server.standalone.mjs under the remote's own Node >= 18, both embedded
+// in this binary (internal/assets). The pushed --settings file is re-pointed at them (remoteSettings).
 package remote
 
 import (
@@ -28,9 +33,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/assets"
 	"github.com/Ppvnx/StackBoard_Server/internal/git"
-	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
+	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 	"github.com/Ppvnx/StackBoard_Server/internal/ssh"
 )
 
@@ -43,20 +49,24 @@ const (
 
 // Deps are what the runtime reads from other subsystems. Every one is optional.
 type Deps struct {
-	// Bundle is the tree shipped to a remote host: hooks/…, lib/pr_actions.mjs and
-	// mcp-servers/agent-state/server.standalone.mjs. nil: the directory the session hooks dir sits
-	// in (the TypeScript layout: <root>/hooks beside <root>/lib and <root>/mcp-servers).
+	// Bundle overrides the tree shipped to a remote host (hooks/…, lib/pr_actions.mjs and
+	// mcp-servers/agent-state/server.standalone.mjs are taken from it). nil: the embedded runtime.
 	Bundle fs.FS
 	// PlaywrightEnv is lib/playwright_login playwrightSharedLoginEnv — the browser opens HERE, so it
 	// shares the local agents' login. nil: none.
 	PlaywrightEnv func() map[string]string
 }
 
-func (d Deps) bundle() fs.FS {
+// files is the bundle: Bundle's, else every embedded runtime file.
+func (d Deps) files() ([]file, error) {
 	if d.Bundle != nil {
-		return d.Bundle
+		return bundleFiles(d.Bundle)
 	}
-	return os.DirFS(filepath.Dir(paths.HooksDir(paths.Root())))
+	var out []file
+	for _, f := range assets.Files() {
+		out = append(out, file{f.Rel, f.Data, f.Mode})
+	}
+	return out, nil
 }
 
 type file struct {
@@ -233,7 +243,7 @@ func (d Deps) Sync(host string) (Paths, error) {
 		return Paths{}, err
 	}
 	p := Paths{RuntimeDir: dir, HooksDir: dir + "/hooks", McpServerPath: dir + "/" + McpServerFile, NodePath: resolveNode(host)}
-	files, err := bundleFiles(d.bundle())
+	files, err := d.files()
 	if err != nil {
 		return Paths{}, err
 	}
@@ -580,7 +590,11 @@ func (d Deps) Prepare(host, hooksFile string, playwright bool) (pty.RemoteRuntim
 	if err != nil {
 		return pty.RemoteRuntime{}, err
 	}
-	rt := pty.RemoteRuntime{HooksDir: p.HooksDir, McpServerPath: p.McpServerPath, NodePath: p.NodePath}
+	node := p.NodePath
+	if node == "" {
+		node = "node" // none >= 18 found: the box's own, and the probe has logged what that costs
+	}
+	rt := pty.RemoteRuntime{HooksDir: p.HooksDir, McpServerPath: p.McpServerPath, NodePath: node}
 	if playwright {
 		d.EnsureLocalPlaywright(host)
 		ssh.EnsureReverseTunnel(host, PlaywrightPort)
@@ -591,9 +605,61 @@ func (d Deps) Prepare(host, hooksFile string, playwright bool) (pty.RemoteRuntim
 		if err != nil {
 			return pty.RemoteRuntime{}, err
 		}
-		if rt.SettingsPath, err = PushSessionSettings(host, p.RuntimeDir, content); err != nil {
+		if rt.SettingsPath, err = PushSessionSettings(host, p.RuntimeDir, remoteSettings(content, p.HooksDir, node)); err != nil {
 			return pty.RemoteRuntime{}, err
 		}
 	}
 	return rt, nil
+}
+
+// remoteSettings re-points a session --settings file, resolved for THIS host, at the remote's runtime:
+// the exec-form report hook `<local binary> hook post <url> [--retry-refused]` runs as
+// `<node> <hooks dir>/post-hook.mjs <url> [--retry-refused]` there (the same transport, failing closed
+// the same way — the local binary does not exist on the remote), and an exec-form statusline (a
+// Windows host's) names the remote's copy. Anything else — every curl hook — is left as written.
+// Unparseable content is pushed as it is.
+func remoteSettings(content []byte, hooksDir, node string) []byte {
+	v, err := settings.Parse(content)
+	cfg, ok := v.(*settings.Obj)
+	if err != nil || !ok {
+		return content
+	}
+	repoint := func(e *settings.Obj) {
+		args, _ := e.Get("args").([]any)
+		a := make([]string, len(args))
+		for i, x := range args {
+			a[i], _ = x.(string)
+		}
+		switch {
+		case len(a) >= 3 && a[0] == "hook" && a[1] == "post":
+			out := []any{hooksDir + "/post-hook.mjs"}
+			for _, x := range a[2:] {
+				out = append(out, x)
+			}
+			e.Set("command", node).Set("args", out)
+		case len(a) == 1 && path.Base(filepath.ToSlash(a[0])) == "statusline-command.mjs":
+			e.Set("command", node).Set("args", []any{hooksDir + "/statusline-command.mjs"})
+		}
+	}
+	if sl, _ := cfg.Get("statusLine").(*settings.Obj); sl != nil {
+		repoint(sl)
+	}
+	if hooks, _ := cfg.Get("hooks").(*settings.Obj); hooks != nil {
+		for _, event := range hooks.Keys() {
+			groups, _ := hooks.Get(event).([]any)
+			for _, g := range groups {
+				group, _ := g.(*settings.Obj)
+				if group == nil {
+					continue
+				}
+				entries, _ := group.Get("hooks").([]any)
+				for _, x := range entries {
+					if e, _ := x.(*settings.Obj); e != nil {
+						repoint(e)
+					}
+				}
+			}
+		}
+	}
+	return settings.Stringify(cfg, "  ")
 }

@@ -9,7 +9,9 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
+	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
 // loopback puts an `ssh` on PATH that runs the remote command HERE, with $HOME the fake remote's —
@@ -227,5 +229,75 @@ func TestNodeNames(t *testing.T) {
 		if b := nodeBase(in); b != want[0] || nodeExt(b) != want[1] {
 			t.Errorf("%q → %q %q", in, b, nodeExt(b))
 		}
+	}
+}
+
+// The default bundle is the embedded JavaScript runtime, and it RUNS where it lands: the transport
+// fails closed on a PR write with the host down (post-hook.mjs → ../lib/pr_actions.mjs resolves in
+// the shipped layout), and the MCP server loads (stdin closed → exit 0, the bundler's own gate).
+func TestTheEmbeddedRuntimeShipsAndRuns(t *testing.T) {
+	home, _ := loopback(t)
+	p, err := Deps{}.Sync("box-embedded")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range []string{"hooks/post-hook.mjs", "hooks/statusline-command.sh", "hooks/agy-hook.mjs", "hooks/pi-extension.mjs", "hooks/settings.json", PrActionsFile, McpServerFile} {
+		if _, err := os.Stat(filepath.Join(p.RuntimeDir, rel)); err != nil {
+			t.Fatalf("%s did not land: %v", rel, err)
+		}
+	}
+	if st, _ := os.Stat(filepath.Join(p.HooksDir, "statusline-command.sh")); st.Mode().Perm()&0o100 == 0 {
+		t.Fatal("the statusline lost its mode")
+	}
+	if !strings.HasPrefix(p.RuntimeDir, home) {
+		t.Fatalf("runtime %s is not on the remote", p.RuntimeDir)
+	}
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("no node on PATH")
+	}
+	hook := exec.Command(node, filepath.Join(p.HooksDir, "post-hook.mjs"), "http://127.0.0.1:1/api/agent-hooks/PreToolUse?run=1")
+	hook.Stdin = strings.NewReader(`{"tool_name":"Bash","tool_input":{"command":"gh pr create --fill"}}`)
+	out, err := hook.Output()
+	if err != nil || !strings.Contains(string(out), `"permissionDecision":"deny"`) {
+		t.Fatalf("a PR write with the host down must be denied: %v %s", err, out)
+	}
+	mcp := exec.Command(node, p.McpServerPath)
+	if out, err := mcp.CombinedOutput(); err != nil {
+		t.Fatalf("the standalone MCP server does not load: %v %s", err, out)
+	}
+}
+
+// The --settings file the hooks writer resolves for this host, re-pointed at the remote runtime: the
+// exec-form PreToolUse transport becomes node + post-hook.mjs, every curl hook is untouched.
+func TestRemoteSettingsRepointsTheTransport(t *testing.T) {
+	dir := t.TempDir()
+	st, err := settings.Open(filepath.Join(dir, "settings.json"), settings.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, goos := range []string{"darwin", "windows"} {
+		w := &hooks.Writer{Dir: filepath.Join(dir, goos), Exe: "/local/bin/stackboard", HooksDir: "/local/hooks", GOOS: goos}
+		local, err := os.ReadFile(w.Session(st.Get(), nil, true))
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := string(remoteSettings(local, "/r/agent-runtime/hooks", "/r/node"))
+		if strings.Contains(out, "/local/") {
+			t.Fatalf("%s: a local path reached the remote:\n%s", goos, out)
+		}
+		flat := strings.Join(strings.Fields(out), "")
+		if !strings.Contains(flat, `"command":"/r/node","args":["/r/agent-runtime/hooks/post-hook.mjs","$HOOK_BASE_URL/api/agent-hooks/PreToolUse?run=$STACKBOARD_RUN_ID"]`) {
+			t.Fatalf("%s: PreToolUse not re-pointed:\n%s", goos, out)
+		}
+		if goos == "darwin" && strings.Count(out, "cat | curl") != strings.Count(string(local), "cat | curl") {
+			t.Fatal("a curl hook was touched")
+		}
+		if goos == "windows" && !strings.Contains(out, `"/r/agent-runtime/hooks/statusline-command.mjs"`) {
+			t.Fatalf("the exec-form statusline names the remote copy:\n%s", out)
+		}
+	}
+	if got := remoteSettings([]byte("not json"), "/r", "node"); string(got) != "not json" {
+		t.Fatal("unparseable content is pushed as is")
 	}
 }
