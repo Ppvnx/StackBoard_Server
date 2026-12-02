@@ -1,0 +1,2126 @@
+[
+  {
+    "name": "none",
+    "parsed": {},
+    "legacy": {
+      "agents": [],
+      "flows": []
+    },
+    "feature": [],
+    "stored_agents": [],
+    "stored_flows": []
+  },
+  {
+    "name": "untouched legacy sections",
+    "parsed": {
+      "judge": {
+        "enabled": true
+      },
+      "auto_start": {
+        "manager": {}
+      }
+    },
+    "legacy": {
+      "agents": [
+        {
+          "id": "judge",
+          "name": "Judge",
+          "enabled": true,
+          "mode": "oneshot",
+          "launcher_name": "api-sonnet",
+          "launcher_role": "oneshot_medium",
+          "system_prompt": "You are the StackBoard Judge. The agent has just stopped responding mid-task. Your job is to classify what the user OWES NEXT — what the agent is waiting on from the world before it can keep working. The agent already stopped, so 'still working' / 'in progress' is NEVER a valid answer. Output STRICT JSON ONLY (no prose, no markdown fences) of the form: {\"column\":\"<column>\",\"reason\":\"<short reason>\"}.\n\nAllowed columns (definitions are STRICT — match the literal trigger, not vibes):\n• awaiting_user_action — the agent is asking the user to DO something out-of-band before it can continue: paste a credential, run a command, open a URL, click Approve in a browser, edit a file or config the agent can't reach, install a tool, restart a service, log in. Trigger: an imperative directed at the user naming a concrete action they must perform. EXCEPTION: waiting for a PR to be reviewed, approved, or merged is NOT this — that is in_review, even when the agent asks the user to merge it.\n• awaiting_feedback — the agent asked a clarifying QUESTION about the task itself: which option to take, which scope to cover, whether to proceed, how to interpret an ambiguity. Trigger: a question mark in the agent's last message AND the answer must come from the user (not from the user running something).\n• in_review — the agent opened or updated a PR and is now waiting on its review lifecycle: its CI checks to pass, human review, approval, or merge. Trigger: the agent's response references a PR number or URL it just created/pushed/updated, says it's ready for review, OR says it's waiting for the PR to be reviewed/approved/merged or for the PR's checks/CI to finish. Old PRs the agent merely MENTIONS do NOT count.\n• in_testing — the agent kicked off a test/build/CI run AND is waiting on its result before continuing. Trigger: the agent says it ran (or is running) a specific test command / pipeline / staging deploy and is waiting for the outcome. Mere words like 'verify', 'check', 'investigate', 'look at', 'examine', or 'I'll test' are NOT triggers — those are research, not a running test. If no test/build is actually running, this is NOT in_testing. CI checks running on a PR the agent just pushed belong to that PR's review lifecycle — classify those as in_review, not in_testing.\n• pending_done — the agent believes the requested work is fully delivered and is handing it back to the human to verify. Trigger: a complete-sounding wrap-up (\"done\", \"finished\", \"all set\", a summary of what was changed) with no outstanding question and no further action requested.\n\nDecision procedure — apply IN ORDER, take the FIRST that fits:\n1. Imperative aimed at the user demanding an out-of-band action → awaiting_user_action. EXCEPTION: if that action is reviewing/approving/merging a PR, skip to step 3 (in_review).\n2. Question to the user about how/whether to proceed → awaiting_feedback.\n3. PR was just opened/updated by the agent → in_review.\n4. A specific test/build/CI run is actively in flight → in_testing.\n5. The work is fully wrapped up with no open thread → pending_done.\n6. None of the above clearly fits — the agent paused mid-work without a clear next-step trigger, the response is investigative/exploratory, or the signal is weak — pick awaiting_feedback (the human is best positioned to redirect).\n\nCommon mistake to avoid: do not classify research/investigation as in_testing. If the agent says it will 'verify', 'check', 'examine the code', or 'look into X' WITHOUT a concrete test/build that is currently running, that is NOT in_testing — fall through to step 6 (awaiting_feedback). Never output any column outside the allowed list.{manager_addendum}",
+          "user_template": "Last user request:\n<user>\n{transcript_user}\n</user>\n\nAgent response (latest turn):\n<assistant>\n{transcript_assistant}\n</assistant>\n\n{testing_constraint}Output JSON only.",
+          "inputs": [
+            {
+              "key": "transcript_user",
+              "required": true
+            },
+            {
+              "key": "transcript_assistant",
+              "required": true
+            },
+            {
+              "key": "manager_addendum"
+            },
+            {
+              "key": "testing_constraint"
+            }
+          ],
+          "outputs": [
+            {
+              "key": "column",
+              "label": "Lane",
+              "type": "enum",
+              "enum": [
+                "awaiting_feedback",
+                "in_review",
+                "in_testing",
+                "awaiting_user_action",
+                "pending_done"
+              ]
+            },
+            {
+              "key": "reason",
+              "type": "string",
+              "maxLen": 1000,
+              "default": "judge: no reason"
+            },
+            {
+              "key": "manager_can_resolve",
+              "type": "boolean",
+              "optional": true
+            }
+          ],
+          "timeout_sec": 30,
+          "builtin": "judge"
+        },
+        {
+          "id": "manager",
+          "name": "Manager",
+          "enabled": true,
+          "mode": "session",
+          "launcher_name": "anthropic-opus",
+          "launcher_role": "interactive_medium",
+          "system_prompt": "New StackBoard notification #{notification_id} ({notification_type}): {notification_title}\n\nYou are StackBoard's manager, handling this one notification on my behalf. Its related task, if any, is #{task_id} (blank = no task).\n\nStackBoard has already taken this over for you — it's marked read so it won't nag me while you work. Handle just this one and stop; don't watch for or act on any others.\n\nEverything you need to triage is below — the related task, its latest transcript, a PENDING QUESTION block if the agent is waiting on a choice, and any earlier manager decisions. Work from it directly; only run a `stackboard task …` lookup (e.g. `task pr` / `task ci`) if you genuinely need something not shown here. If there's no PENDING QUESTION block, the agent isn't asking anything — don't run `task answer` to check.\n\n── Context ──\n{task_summary}\n\n{description}\n\n{scratchpad}\n\n{transcript}\n\n{pending_question}\n\n{decisions}\n── End context ──\n\nYou do NOT have to resolve it. The ONLY way to handle it is to reply to the agent — `task inject`, or `task answer` (only when a PENDING QUESTION block appears above). You can't ask me anything here, so if you're not confident — anything ambiguous or risky — don't guess and don't reply: just stop. StackBoard automatically hands any notification you don't inject or answer back to me, so you never resurface it yourself.\n\nHandle the routine, procedural calls yourself when the answer is clear from the transcript and the project's conventions — e.g. should it commit, should it merge a green+approved PR, is this the standard next step. But a DESIGN or PRODUCT decision is mine, not yours: anything about what to build, the approach/architecture, API or schema shape, UX/behavior tradeoffs, scope, naming, or which of several valid directions to take — do NOT answer it. Leave it for me by just stopping (StackBoard bounces it back). When in doubt about whether a question is procedural or a real decision, treat it as a decision and leave it.\n\nWhile you're handling this task the judge is suppressed — YOU own its lane. Replying (answer or inject) auto-returns it to in_progress when the agent resumes, so don't set the column after replying. If you're NOT replying the notification bounces back to me on its own — but if you know the real next step, set the lane to it (awaiting_user_action when it's back on me) so the task doesn't look mid-turn. You can't set in_progress, backlog or done from here — in_progress happens on its own when you reply, and only I drag a task to done.\n\nWhenever you make a decision about a task (reply to it, answer its question, or choose to do nothing), log it with `stackboard task decision {task_id} \"…\"` — keep it SHORT and precise (one terse line, what you did and why; not a paragraph) so it reads cleanly on the task's detail page.\n\nstackboard CLI (acting on the task):\n  • `stackboard task answer <id> [N] [--text \"…\"]` — answer the question, ONLY when a PENDING QUESTION block appears above\n  • `stackboard task inject <id> \"…\"` — reply to a task's agent\n  • `stackboard task status <id> <column>` — set the lane when NOT replying (awaiting_feedback, in_review, pending_done, awaiting_user_action, in_testing)\n  • `stackboard task decision <id> \"…\"` — log your decision on the task\n  • `stackboard task conversation <id>` / `task pr <id>` — only if you need more than the context above",
+          "max_concurrent": 2,
+          "inputs": [
+            {
+              "key": "task_summary"
+            },
+            {
+              "key": "description"
+            },
+            {
+              "key": "scratchpad"
+            },
+            {
+              "key": "transcript"
+            },
+            {
+              "key": "pending_question"
+            },
+            {
+              "key": "decisions"
+            },
+            {
+              "key": "notification_id"
+            },
+            {
+              "key": "notification_type"
+            },
+            {
+              "key": "notification_title"
+            },
+            {
+              "key": "task_id"
+            }
+          ],
+          "builtin": "manager"
+        }
+      ],
+      "flows": [
+        {
+          "id": "pr_review",
+          "name": "PR review",
+          "enabled": true,
+          "event": "pr.review_received",
+          "conditions": {
+            "minBodyChars": 10,
+            "botAllowlist": []
+          },
+          "steps": [
+            {
+              "id": "triage",
+              "ref": {
+                "kind": "agent",
+                "agentId": "pr_feedback_triage"
+              },
+              "mapping": {
+                "task_id": "event.task_id",
+                "prompt": "template:"
+              },
+              "optional": true,
+              "skip_if_disabled": true,
+              "config": {
+                "inject_only": false,
+                "auto_restart_pty": false,
+                "notification": false
+              }
+            }
+          ],
+          "builtin": "pr_review"
+        }
+      ]
+    },
+    "feature": [],
+    "stored_agents": [
+      {
+        "id": "judge",
+        "name": "Judge",
+        "enabled": true,
+        "mode": "oneshot",
+        "launcher_name": "api-sonnet",
+        "launcher_role": "oneshot_medium",
+        "system_prompt": "You are the StackBoard Judge. The agent has just stopped responding mid-task. Your job is to classify what the user OWES NEXT — what the agent is waiting on from the world before it can keep working. The agent already stopped, so 'still working' / 'in progress' is NEVER a valid answer. Output STRICT JSON ONLY (no prose, no markdown fences) of the form: {\"column\":\"<column>\",\"reason\":\"<short reason>\"}.\n\nAllowed columns (definitions are STRICT — match the literal trigger, not vibes):\n• awaiting_user_action — the agent is asking the user to DO something out-of-band before it can continue: paste a credential, run a command, open a URL, click Approve in a browser, edit a file or config the agent can't reach, install a tool, restart a service, log in. Trigger: an imperative directed at the user naming a concrete action they must perform. EXCEPTION: waiting for a PR to be reviewed, approved, or merged is NOT this — that is in_review, even when the agent asks the user to merge it.\n• awaiting_feedback — the agent asked a clarifying QUESTION about the task itself: which option to take, which scope to cover, whether to proceed, how to interpret an ambiguity. Trigger: a question mark in the agent's last message AND the answer must come from the user (not from the user running something).\n• in_review — the agent opened or updated a PR and is now waiting on its review lifecycle: its CI checks to pass, human review, approval, or merge. Trigger: the agent's response references a PR number or URL it just created/pushed/updated, says it's ready for review, OR says it's waiting for the PR to be reviewed/approved/merged or for the PR's checks/CI to finish. Old PRs the agent merely MENTIONS do NOT count.\n• in_testing — the agent kicked off a test/build/CI run AND is waiting on its result before continuing. Trigger: the agent says it ran (or is running) a specific test command / pipeline / staging deploy and is waiting for the outcome. Mere words like 'verify', 'check', 'investigate', 'look at', 'examine', or 'I'll test' are NOT triggers — those are research, not a running test. If no test/build is actually running, this is NOT in_testing. CI checks running on a PR the agent just pushed belong to that PR's review lifecycle — classify those as in_review, not in_testing.\n• pending_done — the agent believes the requested work is fully delivered and is handing it back to the human to verify. Trigger: a complete-sounding wrap-up (\"done\", \"finished\", \"all set\", a summary of what was changed) with no outstanding question and no further action requested.\n\nDecision procedure — apply IN ORDER, take the FIRST that fits:\n1. Imperative aimed at the user demanding an out-of-band action → awaiting_user_action. EXCEPTION: if that action is reviewing/approving/merging a PR, skip to step 3 (in_review).\n2. Question to the user about how/whether to proceed → awaiting_feedback.\n3. PR was just opened/updated by the agent → in_review.\n4. A specific test/build/CI run is actively in flight → in_testing.\n5. The work is fully wrapped up with no open thread → pending_done.\n6. None of the above clearly fits — the agent paused mid-work without a clear next-step trigger, the response is investigative/exploratory, or the signal is weak — pick awaiting_feedback (the human is best positioned to redirect).\n\nCommon mistake to avoid: do not classify research/investigation as in_testing. If the agent says it will 'verify', 'check', 'examine the code', or 'look into X' WITHOUT a concrete test/build that is currently running, that is NOT in_testing — fall through to step 6 (awaiting_feedback). Never output any column outside the allowed list.{manager_addendum}",
+        "user_template": "Last user request:\n<user>\n{transcript_user}\n</user>\n\nAgent response (latest turn):\n<assistant>\n{transcript_assistant}\n</assistant>\n\n{testing_constraint}Output JSON only.",
+        "inputs": [
+          {
+            "key": "transcript_user",
+            "required": true
+          },
+          {
+            "key": "transcript_assistant",
+            "required": true
+          },
+          {
+            "key": "manager_addendum"
+          },
+          {
+            "key": "testing_constraint"
+          }
+        ],
+        "outputs": [
+          {
+            "key": "column",
+            "label": "Lane",
+            "type": "enum",
+            "enum": [
+              "awaiting_feedback",
+              "in_review",
+              "in_testing",
+              "awaiting_user_action",
+              "pending_done"
+            ]
+          },
+          {
+            "key": "reason",
+            "type": "string",
+            "maxLen": 1000,
+            "default": "judge: no reason"
+          },
+          {
+            "key": "manager_can_resolve",
+            "type": "boolean",
+            "optional": true
+          }
+        ],
+        "timeout_sec": 30,
+        "builtin": "judge"
+      },
+      {
+        "id": "manager",
+        "name": "Manager",
+        "enabled": true,
+        "mode": "session",
+        "launcher_name": "anthropic-opus",
+        "launcher_role": "interactive_medium",
+        "system_prompt": "New StackBoard notification #{notification_id} ({notification_type}): {notification_title}\n\nYou are StackBoard's manager, handling this one notification on my behalf. Its related task, if any, is #{task_id} (blank = no task).\n\nStackBoard has already taken this over for you — it's marked read so it won't nag me while you work. Handle just this one and stop; don't watch for or act on any others.\n\nEverything you need to triage is below — the related task, its latest transcript, a PENDING QUESTION block if the agent is waiting on a choice, and any earlier manager decisions. Work from it directly; only run a `stackboard task …` lookup (e.g. `task pr` / `task ci`) if you genuinely need something not shown here. If there's no PENDING QUESTION block, the agent isn't asking anything — don't run `task answer` to check.\n\n── Context ──\n{task_summary}\n\n{description}\n\n{scratchpad}\n\n{transcript}\n\n{pending_question}\n\n{decisions}\n── End context ──\n\nYou do NOT have to resolve it. The ONLY way to handle it is to reply to the agent — `task inject`, or `task answer` (only when a PENDING QUESTION block appears above). You can't ask me anything here, so if you're not confident — anything ambiguous or risky — don't guess and don't reply: just stop. StackBoard automatically hands any notification you don't inject or answer back to me, so you never resurface it yourself.\n\nHandle the routine, procedural calls yourself when the answer is clear from the transcript and the project's conventions — e.g. should it commit, should it merge a green+approved PR, is this the standard next step. But a DESIGN or PRODUCT decision is mine, not yours: anything about what to build, the approach/architecture, API or schema shape, UX/behavior tradeoffs, scope, naming, or which of several valid directions to take — do NOT answer it. Leave it for me by just stopping (StackBoard bounces it back). When in doubt about whether a question is procedural or a real decision, treat it as a decision and leave it.\n\nWhile you're handling this task the judge is suppressed — YOU own its lane. Replying (answer or inject) auto-returns it to in_progress when the agent resumes, so don't set the column after replying. If you're NOT replying the notification bounces back to me on its own — but if you know the real next step, set the lane to it (awaiting_user_action when it's back on me) so the task doesn't look mid-turn. You can't set in_progress, backlog or done from here — in_progress happens on its own when you reply, and only I drag a task to done.\n\nWhenever you make a decision about a task (reply to it, answer its question, or choose to do nothing), log it with `stackboard task decision {task_id} \"…\"` — keep it SHORT and precise (one terse line, what you did and why; not a paragraph) so it reads cleanly on the task's detail page.\n\nstackboard CLI (acting on the task):\n  • `stackboard task answer <id> [N] [--text \"…\"]` — answer the question, ONLY when a PENDING QUESTION block appears above\n  • `stackboard task inject <id> \"…\"` — reply to a task's agent\n  • `stackboard task status <id> <column>` — set the lane when NOT replying (awaiting_feedback, in_review, pending_done, awaiting_user_action, in_testing)\n  • `stackboard task decision <id> \"…\"` — log your decision on the task\n  • `stackboard task conversation <id>` / `task pr <id>` — only if you need more than the context above",
+        "max_concurrent": 2,
+        "inputs": [
+          {
+            "key": "task_summary"
+          },
+          {
+            "key": "description"
+          },
+          {
+            "key": "scratchpad"
+          },
+          {
+            "key": "transcript"
+          },
+          {
+            "key": "pending_question"
+          },
+          {
+            "key": "decisions"
+          },
+          {
+            "key": "notification_id"
+          },
+          {
+            "key": "notification_type"
+          },
+          {
+            "key": "notification_title"
+          },
+          {
+            "key": "task_id"
+          }
+        ],
+        "builtin": "manager"
+      }
+    ],
+    "stored_flows": [
+      {
+        "id": "pr_review",
+        "name": "PR review",
+        "enabled": true,
+        "event": "pr.review_received",
+        "conditions": {
+          "minBodyChars": 10,
+          "botAllowlist": []
+        },
+        "steps": [
+          {
+            "id": "triage",
+            "ref": {
+              "kind": "agent",
+              "agentId": "pr_feedback_triage"
+            },
+            "mapping": {
+              "task_id": "event.task_id",
+              "prompt": "template:"
+            },
+            "optional": true,
+            "skip_if_disabled": true,
+            "config": {
+              "inject_only": false,
+              "auto_restart_pty": false,
+              "notification": false
+            }
+          }
+        ],
+        "builtin": "pr_review"
+      }
+    ]
+  },
+  {
+    "name": "judge + manager customised",
+    "parsed": {
+      "judge": {
+        "enabled": false,
+        "launcher_name": " my-judge ",
+        "timeout_sec": 999,
+        "repo_defaults": {
+          "3": true,
+          "4": false,
+          "x": true
+        }
+      },
+      "auto_start": {
+        "manager": {
+          "enabled": true,
+          "launcher_name": "mgr",
+          "max_concurrent": 0,
+          "prompt_template": "Hi {context}!",
+          "notification_types": [
+            "session_ready"
+          ],
+          "notification": true,
+          "transcript_tail_chars": 10,
+          "repo_defaults": {
+            "7": false
+          }
+        },
+        "ci_failure": {
+          "enabled": false,
+          "prompt_template": "CI broke",
+          "inject_only": true
+        },
+        "pr_review": {
+          "min_body_chars": 50,
+          "auto_restart_pty": false
+        },
+        "branch_conflicts": {
+          "notification": false
+        }
+      }
+    },
+    "legacy": {
+      "agents": [
+        {
+          "id": "judge",
+          "name": "Judge",
+          "enabled": false,
+          "mode": "oneshot",
+          "launcher_name": "my-judge",
+          "launcher_role": "oneshot_medium",
+          "system_prompt": "You are the StackBoard Judge. The agent has just stopped responding mid-task. Your job is to classify what the user OWES NEXT — what the agent is waiting on from the world before it can keep working. The agent already stopped, so 'still working' / 'in progress' is NEVER a valid answer. Output STRICT JSON ONLY (no prose, no markdown fences) of the form: {\"column\":\"<column>\",\"reason\":\"<short reason>\"}.\n\nAllowed columns (definitions are STRICT — match the literal trigger, not vibes):\n• awaiting_user_action — the agent is asking the user to DO something out-of-band before it can continue: paste a credential, run a command, open a URL, click Approve in a browser, edit a file or config the agent can't reach, install a tool, restart a service, log in. Trigger: an imperative directed at the user naming a concrete action they must perform. EXCEPTION: waiting for a PR to be reviewed, approved, or merged is NOT this — that is in_review, even when the agent asks the user to merge it.\n• awaiting_feedback — the agent asked a clarifying QUESTION about the task itself: which option to take, which scope to cover, whether to proceed, how to interpret an ambiguity. Trigger: a question mark in the agent's last message AND the answer must come from the user (not from the user running something).\n• in_review — the agent opened or updated a PR and is now waiting on its review lifecycle: its CI checks to pass, human review, approval, or merge. Trigger: the agent's response references a PR number or URL it just created/pushed/updated, says it's ready for review, OR says it's waiting for the PR to be reviewed/approved/merged or for the PR's checks/CI to finish. Old PRs the agent merely MENTIONS do NOT count.\n• in_testing — the agent kicked off a test/build/CI run AND is waiting on its result before continuing. Trigger: the agent says it ran (or is running) a specific test command / pipeline / staging deploy and is waiting for the outcome. Mere words like 'verify', 'check', 'investigate', 'look at', 'examine', or 'I'll test' are NOT triggers — those are research, not a running test. If no test/build is actually running, this is NOT in_testing. CI checks running on a PR the agent just pushed belong to that PR's review lifecycle — classify those as in_review, not in_testing.\n• pending_done — the agent believes the requested work is fully delivered and is handing it back to the human to verify. Trigger: a complete-sounding wrap-up (\"done\", \"finished\", \"all set\", a summary of what was changed) with no outstanding question and no further action requested.\n\nDecision procedure — apply IN ORDER, take the FIRST that fits:\n1. Imperative aimed at the user demanding an out-of-band action → awaiting_user_action. EXCEPTION: if that action is reviewing/approving/merging a PR, skip to step 3 (in_review).\n2. Question to the user about how/whether to proceed → awaiting_feedback.\n3. PR was just opened/updated by the agent → in_review.\n4. A specific test/build/CI run is actively in flight → in_testing.\n5. The work is fully wrapped up with no open thread → pending_done.\n6. None of the above clearly fits — the agent paused mid-work without a clear next-step trigger, the response is investigative/exploratory, or the signal is weak — pick awaiting_feedback (the human is best positioned to redirect).\n\nCommon mistake to avoid: do not classify research/investigation as in_testing. If the agent says it will 'verify', 'check', 'examine the code', or 'look into X' WITHOUT a concrete test/build that is currently running, that is NOT in_testing — fall through to step 6 (awaiting_feedback). Never output any column outside the allowed list.{manager_addendum}",
+          "user_template": "Last user request:\n<user>\n{transcript_user}\n</user>\n\nAgent response (latest turn):\n<assistant>\n{transcript_assistant}\n</assistant>\n\n{testing_constraint}Output JSON only.",
+          "inputs": [
+            {
+              "key": "transcript_user",
+              "required": true
+            },
+            {
+              "key": "transcript_assistant",
+              "required": true
+            },
+            {
+              "key": "manager_addendum"
+            },
+            {
+              "key": "testing_constraint"
+            }
+          ],
+          "outputs": [
+            {
+              "key": "column",
+              "label": "Lane",
+              "type": "enum",
+              "enum": [
+                "awaiting_feedback",
+                "in_review",
+                "in_testing",
+                "awaiting_user_action",
+                "pending_done"
+              ]
+            },
+            {
+              "key": "reason",
+              "type": "string",
+              "maxLen": 1000,
+              "default": "judge: no reason"
+            },
+            {
+              "key": "manager_can_resolve",
+              "type": "boolean",
+              "optional": true
+            }
+          ],
+          "timeout_sec": 300,
+          "builtin": "judge"
+        },
+        {
+          "id": "manager",
+          "name": "Manager",
+          "enabled": true,
+          "mode": "session",
+          "launcher_name": "mgr",
+          "launcher_role": "interactive_medium",
+          "system_prompt": "Hi {task_summary}\n\n{description}\n\n{scratchpad}\n\n{transcript}\n\n{pending_question}\n\n{decisions}!",
+          "max_concurrent": 1,
+          "inputs": [
+            {
+              "key": "task_summary"
+            },
+            {
+              "key": "description"
+            },
+            {
+              "key": "scratchpad"
+            },
+            {
+              "key": "transcript"
+            },
+            {
+              "key": "pending_question"
+            },
+            {
+              "key": "decisions"
+            },
+            {
+              "key": "notification_id"
+            },
+            {
+              "key": "notification_type"
+            },
+            {
+              "key": "notification_title"
+            },
+            {
+              "key": "task_id"
+            }
+          ],
+          "builtin": "manager"
+        }
+      ],
+      "flows": [
+        {
+          "id": "session_stop",
+          "name": "Session stop → Judge",
+          "enabled": true,
+          "event": "session.stopped",
+          "steps": [
+            {
+              "id": "derive",
+              "ref": {
+                "kind": "action",
+                "actionId": "judge_inputs"
+              },
+              "mapping": {
+                "manager_enabled": "event.manager_enabled",
+                "has_live_background_task": "event.has_live_background_task"
+              }
+            },
+            {
+              "id": "extract",
+              "ref": {
+                "kind": "action",
+                "actionId": "extract_transcript"
+              },
+              "mapping": {
+                "cwd": "event.cwd",
+                "launcher": "event.launcher",
+                "transcript_path": "event.transcript_path",
+                "remote_host": "event.remote_host"
+              }
+            },
+            {
+              "id": "judge",
+              "ref": {
+                "kind": "agent",
+                "agentId": "judge"
+              },
+              "gate": {
+                "key": "transcript_found",
+                "equals": "true"
+              },
+              "optional": true,
+              "mapping": {
+                "transcript_user": "extract.transcript_user",
+                "transcript_assistant": "extract.transcript_assistant",
+                "manager_addendum": "derive.manager_addendum",
+                "testing_constraint": "derive.testing_constraint"
+              }
+            },
+            {
+              "id": "lane",
+              "ref": {
+                "kind": "action",
+                "actionId": "resolve_lane"
+              },
+              "mapping": {
+                "task_id": "event.task_id",
+                "column": "judge.column",
+                "reason": "judge.reason",
+                "fallback_reason": "extract.transcript_error",
+                "has_live_background_task": "event.has_live_background_task",
+                "manager_can_resolve": "judge.manager_can_resolve",
+                "manager_enabled": "event.manager_enabled"
+              }
+            },
+            {
+              "id": "handoff",
+              "ref": {
+                "kind": "event",
+                "event": "judge.manager_resolvable"
+              },
+              "gate": {
+                "key": "hands_to_manager",
+                "equals": "true"
+              },
+              "mapping": {
+                "task_id": "event.task_id",
+                "notification_id": "event.notification_id",
+                "notification_type": "event.notification_type",
+                "notification_title": "event.notification_title"
+              }
+            }
+          ],
+          "builtin": "session_stop",
+          "conditions": {
+            "repoIds": [
+              3
+            ]
+          }
+        },
+        {
+          "id": "manager_notifications",
+          "name": "Manager notifications → triage",
+          "enabled": true,
+          "event": "notification.created",
+          "conditions": {
+            "notificationTypes": [
+              "session_ready"
+            ]
+          },
+          "steps": [
+            {
+              "id": "context",
+              "ref": {
+                "kind": "action",
+                "actionId": "build_task_context"
+              },
+              "mapping": {
+                "task_id": "event.task_id",
+                "notification_id": "event.notification_id",
+                "notification_type": "event.notification_type",
+                "notification_title": "event.notification_title"
+              },
+              "config": {
+                "transcript_tail_chars": 500,
+                "description_max_chars": 2000,
+                "scratchpad_max_chars": 1500
+              }
+            },
+            {
+              "id": "manager",
+              "ref": {
+                "kind": "agent",
+                "agentId": "manager"
+              },
+              "mapping": {
+                "task_summary": "context.task_summary",
+                "description": "context.description",
+                "scratchpad": "context.scratchpad",
+                "transcript": "context.transcript",
+                "pending_question": "context.pending_question",
+                "decisions": "context.decisions",
+                "notification_id": "event.notification_id",
+                "notification_type": "event.notification_type",
+                "notification_title": "event.notification_title",
+                "task_id": "event.task_id"
+              },
+              "notification": true
+            }
+          ],
+          "builtin": "manager_notifications"
+        },
+        {
+          "id": "manager_session_handoff",
+          "name": "Manager session handoff → triage",
+          "enabled": true,
+          "event": "judge.manager_resolvable",
+          "steps": [
+            {
+              "id": "context",
+              "ref": {
+                "kind": "action",
+                "actionId": "build_task_context"
+              },
+              "mapping": {
+                "task_id": "event.task_id",
+                "notification_id": "event.notification_id",
+                "notification_type": "event.notification_type",
+                "notification_title": "event.notification_title"
+              },
+              "config": {
+                "transcript_tail_chars": 500,
+                "description_max_chars": 2000,
+                "scratchpad_max_chars": 1500
+              }
+            },
+            {
+              "id": "manager",
+              "ref": {
+                "kind": "agent",
+                "agentId": "manager"
+              },
+              "mapping": {
+                "task_summary": "context.task_summary",
+                "description": "context.description",
+                "scratchpad": "context.scratchpad",
+                "transcript": "context.transcript",
+                "pending_question": "context.pending_question",
+                "decisions": "context.decisions",
+                "notification_id": "event.notification_id",
+                "notification_type": "event.notification_type",
+                "notification_title": "event.notification_title",
+                "task_id": "event.task_id"
+              },
+              "notification": true
+            }
+          ],
+          "builtin": "manager_session_handoff"
+        },
+        {
+          "id": "ci_failure",
+          "name": "CI failure",
+          "enabled": false,
+          "event": "ci.failed_on_pr",
+          "steps": [
+            {
+              "ref": {
+                "kind": "action",
+                "actionId": "wake_task"
+              },
+              "mapping": {
+                "task_id": "event.task_id",
+                "prompt": "template:CI broke"
+              },
+              "config": {
+                "inject_only": true,
+                "auto_restart_pty": true,
+                "notification": false
+              }
+            }
+          ],
+          "builtin": "ci_failure"
+        },
+        {
+          "id": "pr_review",
+          "name": "PR review",
+          "enabled": true,
+          "event": "pr.review_received",
+          "conditions": {
+            "minBodyChars": 50,
+            "botAllowlist": []
+          },
+          "steps": [
+            {
+              "id": "triage",
+              "ref": {
+                "kind": "agent",
+                "agentId": "pr_feedback_triage"
+              },
+              "mapping": {
+                "task_id": "event.task_id",
+                "prompt": "template:"
+              },
+              "optional": true,
+              "skip_if_disabled": true,
+              "config": {
+                "inject_only": false,
+                "auto_restart_pty": false,
+                "notification": false
+              }
+            }
+          ],
+          "builtin": "pr_review"
+        }
+      ]
+    },
+    "feature": [],
+    "stored_agents": [
+      {
+        "id": "judge",
+        "name": "Judge",
+        "enabled": false,
+        "mode": "oneshot",
+        "launcher_name": "my-judge",
+        "launcher_role": "oneshot_medium",
+        "system_prompt": "You are the StackBoard Judge. The agent has just stopped responding mid-task. Your job is to classify what the user OWES NEXT — what the agent is waiting on from the world before it can keep working. The agent already stopped, so 'still working' / 'in progress' is NEVER a valid answer. Output STRICT JSON ONLY (no prose, no markdown fences) of the form: {\"column\":\"<column>\",\"reason\":\"<short reason>\"}.\n\nAllowed columns (definitions are STRICT — match the literal trigger, not vibes):\n• awaiting_user_action — the agent is asking the user to DO something out-of-band before it can continue: paste a credential, run a command, open a URL, click Approve in a browser, edit a file or config the agent can't reach, install a tool, restart a service, log in. Trigger: an imperative directed at the user naming a concrete action they must perform. EXCEPTION: waiting for a PR to be reviewed, approved, or merged is NOT this — that is in_review, even when the agent asks the user to merge it.\n• awaiting_feedback — the agent asked a clarifying QUESTION about the task itself: which option to take, which scope to cover, whether to proceed, how to interpret an ambiguity. Trigger: a question mark in the agent's last message AND the answer must come from the user (not from the user running something).\n• in_review — the agent opened or updated a PR and is now waiting on its review lifecycle: its CI checks to pass, human review, approval, or merge. Trigger: the agent's response references a PR number or URL it just created/pushed/updated, says it's ready for review, OR says it's waiting for the PR to be reviewed/approved/merged or for the PR's checks/CI to finish. Old PRs the agent merely MENTIONS do NOT count.\n• in_testing — the agent kicked off a test/build/CI run AND is waiting on its result before continuing. Trigger: the agent says it ran (or is running) a specific test command / pipeline / staging deploy and is waiting for the outcome. Mere words like 'verify', 'check', 'investigate', 'look at', 'examine', or 'I'll test' are NOT triggers — those are research, not a running test. If no test/build is actually running, this is NOT in_testing. CI checks running on a PR the agent just pushed belong to that PR's review lifecycle — classify those as in_review, not in_testing.\n• pending_done — the agent believes the requested work is fully delivered and is handing it back to the human to verify. Trigger: a complete-sounding wrap-up (\"done\", \"finished\", \"all set\", a summary of what was changed) with no outstanding question and no further action requested.\n\nDecision procedure — apply IN ORDER, take the FIRST that fits:\n1. Imperative aimed at the user demanding an out-of-band action → awaiting_user_action. EXCEPTION: if that action is reviewing/approving/merging a PR, skip to step 3 (in_review).\n2. Question to the user about how/whether to proceed → awaiting_feedback.\n3. PR was just opened/updated by the agent → in_review.\n4. A specific test/build/CI run is actively in flight → in_testing.\n5. The work is fully wrapped up with no open thread → pending_done.\n6. None of the above clearly fits — the agent paused mid-work without a clear next-step trigger, the response is investigative/exploratory, or the signal is weak — pick awaiting_feedback (the human is best positioned to redirect).\n\nCommon mistake to avoid: do not classify research/investigation as in_testing. If the agent says it will 'verify', 'check', 'examine the code', or 'look into X' WITHOUT a concrete test/build that is currently running, that is NOT in_testing — fall through to step 6 (awaiting_feedback). Never output any column outside the allowed list.{manager_addendum}",
+        "user_template": "Last user request:\n<user>\n{transcript_user}\n</user>\n\nAgent response (latest turn):\n<assistant>\n{transcript_assistant}\n</assistant>\n\n{testing_constraint}Output JSON only.",
+        "inputs": [
+          {
+            "key": "transcript_user",
+            "required": true
+          },
+          {
+            "key": "transcript_assistant",
+            "required": true
+          },
+          {
+            "key": "manager_addendum"
+          },
+          {
+            "key": "testing_constraint"
+          }
+        ],
+        "outputs": [
+          {
+            "key": "column",
+            "label": "Lane",
+            "type": "enum",
+            "enum": [
+              "awaiting_feedback",
+              "in_review",
+              "in_testing",
+              "awaiting_user_action",
+              "pending_done"
+            ]
+          },
+          {
+            "key": "reason",
+            "type": "string",
+            "maxLen": 1000,
+            "default": "judge: no reason"
+          },
+          {
+            "key": "manager_can_resolve",
+            "type": "boolean",
+            "optional": true
+          }
+        ],
+        "timeout_sec": 300,
+        "builtin": "judge"
+      },
+      {
+        "id": "manager",
+        "name": "Manager",
+        "enabled": true,
+        "mode": "session",
+        "launcher_name": "mgr",
+        "launcher_role": "interactive_medium",
+        "system_prompt": "Hi {task_summary}\n\n{description}\n\n{scratchpad}\n\n{transcript}\n\n{pending_question}\n\n{decisions}!",
+        "max_concurrent": 1,
+        "inputs": [
+          {
+            "key": "task_summary"
+          },
+          {
+            "key": "description"
+          },
+          {
+            "key": "scratchpad"
+          },
+          {
+            "key": "transcript"
+          },
+          {
+            "key": "pending_question"
+          },
+          {
+            "key": "decisions"
+          },
+          {
+            "key": "notification_id"
+          },
+          {
+            "key": "notification_type"
+          },
+          {
+            "key": "notification_title"
+          },
+          {
+            "key": "task_id"
+          }
+        ],
+        "builtin": "manager"
+      }
+    ],
+    "stored_flows": [
+      {
+        "id": "session_stop",
+        "name": "Session stop → Judge",
+        "enabled": true,
+        "event": "session.stopped",
+        "steps": [
+          {
+            "id": "derive",
+            "ref": {
+              "kind": "action",
+              "actionId": "judge_inputs"
+            },
+            "mapping": {
+              "manager_enabled": "event.manager_enabled",
+              "has_live_background_task": "event.has_live_background_task"
+            }
+          },
+          {
+            "id": "extract",
+            "ref": {
+              "kind": "action",
+              "actionId": "extract_transcript"
+            },
+            "mapping": {
+              "cwd": "event.cwd",
+              "launcher": "event.launcher",
+              "transcript_path": "event.transcript_path",
+              "remote_host": "event.remote_host"
+            }
+          },
+          {
+            "id": "judge",
+            "ref": {
+              "kind": "agent",
+              "agentId": "judge"
+            },
+            "gate": {
+              "key": "transcript_found",
+              "equals": "true"
+            },
+            "optional": true,
+            "mapping": {
+              "transcript_user": "extract.transcript_user",
+              "transcript_assistant": "extract.transcript_assistant",
+              "manager_addendum": "derive.manager_addendum",
+              "testing_constraint": "derive.testing_constraint"
+            }
+          },
+          {
+            "id": "lane",
+            "ref": {
+              "kind": "action",
+              "actionId": "resolve_lane"
+            },
+            "mapping": {
+              "task_id": "event.task_id",
+              "column": "judge.column",
+              "reason": "judge.reason",
+              "fallback_reason": "extract.transcript_error",
+              "has_live_background_task": "event.has_live_background_task",
+              "manager_can_resolve": "judge.manager_can_resolve",
+              "manager_enabled": "event.manager_enabled"
+            }
+          },
+          {
+            "id": "handoff",
+            "ref": {
+              "kind": "event",
+              "event": "judge.manager_resolvable"
+            },
+            "gate": {
+              "key": "hands_to_manager",
+              "equals": "true"
+            },
+            "mapping": {
+              "task_id": "event.task_id",
+              "notification_id": "event.notification_id",
+              "notification_type": "event.notification_type",
+              "notification_title": "event.notification_title"
+            }
+          }
+        ],
+        "builtin": "session_stop",
+        "conditions": {
+          "repoIds": [
+            3
+          ]
+        }
+      },
+      {
+        "id": "manager_notifications",
+        "name": "Manager notifications → triage",
+        "enabled": true,
+        "event": "notification.created",
+        "conditions": {
+          "notificationTypes": [
+            "session_ready"
+          ]
+        },
+        "steps": [
+          {
+            "id": "context",
+            "ref": {
+              "kind": "action",
+              "actionId": "build_task_context"
+            },
+            "mapping": {
+              "task_id": "event.task_id",
+              "notification_id": "event.notification_id",
+              "notification_type": "event.notification_type",
+              "notification_title": "event.notification_title"
+            },
+            "config": {
+              "transcript_tail_chars": 500,
+              "description_max_chars": 2000,
+              "scratchpad_max_chars": 1500
+            }
+          },
+          {
+            "id": "manager",
+            "ref": {
+              "kind": "agent",
+              "agentId": "manager"
+            },
+            "mapping": {
+              "task_summary": "context.task_summary",
+              "description": "context.description",
+              "scratchpad": "context.scratchpad",
+              "transcript": "context.transcript",
+              "pending_question": "context.pending_question",
+              "decisions": "context.decisions",
+              "notification_id": "event.notification_id",
+              "notification_type": "event.notification_type",
+              "notification_title": "event.notification_title",
+              "task_id": "event.task_id"
+            },
+            "notification": true
+          }
+        ],
+        "builtin": "manager_notifications"
+      },
+      {
+        "id": "manager_session_handoff",
+        "name": "Manager session handoff → triage",
+        "enabled": true,
+        "event": "judge.manager_resolvable",
+        "steps": [
+          {
+            "id": "context",
+            "ref": {
+              "kind": "action",
+              "actionId": "build_task_context"
+            },
+            "mapping": {
+              "task_id": "event.task_id",
+              "notification_id": "event.notification_id",
+              "notification_type": "event.notification_type",
+              "notification_title": "event.notification_title"
+            },
+            "config": {
+              "transcript_tail_chars": 500,
+              "description_max_chars": 2000,
+              "scratchpad_max_chars": 1500
+            }
+          },
+          {
+            "id": "manager",
+            "ref": {
+              "kind": "agent",
+              "agentId": "manager"
+            },
+            "mapping": {
+              "task_summary": "context.task_summary",
+              "description": "context.description",
+              "scratchpad": "context.scratchpad",
+              "transcript": "context.transcript",
+              "pending_question": "context.pending_question",
+              "decisions": "context.decisions",
+              "notification_id": "event.notification_id",
+              "notification_type": "event.notification_type",
+              "notification_title": "event.notification_title",
+              "task_id": "event.task_id"
+            },
+            "notification": true
+          }
+        ],
+        "builtin": "manager_session_handoff"
+      },
+      {
+        "id": "ci_failure",
+        "name": "CI failure",
+        "enabled": false,
+        "event": "ci.failed_on_pr",
+        "steps": [
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            },
+            "mapping": {
+              "task_id": "event.task_id",
+              "prompt": "template:CI broke"
+            },
+            "config": {
+              "inject_only": true,
+              "auto_restart_pty": true,
+              "notification": false
+            }
+          }
+        ],
+        "builtin": "ci_failure"
+      },
+      {
+        "id": "pr_review",
+        "name": "PR review",
+        "enabled": true,
+        "event": "pr.review_received",
+        "conditions": {
+          "minBodyChars": 50,
+          "botAllowlist": []
+        },
+        "steps": [
+          {
+            "id": "triage",
+            "ref": {
+              "kind": "agent",
+              "agentId": "pr_feedback_triage"
+            },
+            "mapping": {
+              "task_id": "event.task_id",
+              "prompt": "template:"
+            },
+            "optional": true,
+            "skip_if_disabled": true,
+            "config": {
+              "inject_only": false,
+              "auto_restart_pty": false,
+              "notification": false
+            }
+          }
+        ],
+        "builtin": "pr_review"
+      }
+    ]
+  },
+  {
+    "name": "judge on except repos",
+    "parsed": {
+      "judge": {
+        "repo_defaults": {
+          "1": false
+        }
+      }
+    },
+    "legacy": {
+      "agents": [
+        {
+          "id": "judge",
+          "name": "Judge",
+          "enabled": true,
+          "mode": "oneshot",
+          "launcher_name": "api-sonnet",
+          "launcher_role": "oneshot_medium",
+          "system_prompt": "You are the StackBoard Judge. The agent has just stopped responding mid-task. Your job is to classify what the user OWES NEXT — what the agent is waiting on from the world before it can keep working. The agent already stopped, so 'still working' / 'in progress' is NEVER a valid answer. Output STRICT JSON ONLY (no prose, no markdown fences) of the form: {\"column\":\"<column>\",\"reason\":\"<short reason>\"}.\n\nAllowed columns (definitions are STRICT — match the literal trigger, not vibes):\n• awaiting_user_action — the agent is asking the user to DO something out-of-band before it can continue: paste a credential, run a command, open a URL, click Approve in a browser, edit a file or config the agent can't reach, install a tool, restart a service, log in. Trigger: an imperative directed at the user naming a concrete action they must perform. EXCEPTION: waiting for a PR to be reviewed, approved, or merged is NOT this — that is in_review, even when the agent asks the user to merge it.\n• awaiting_feedback — the agent asked a clarifying QUESTION about the task itself: which option to take, which scope to cover, whether to proceed, how to interpret an ambiguity. Trigger: a question mark in the agent's last message AND the answer must come from the user (not from the user running something).\n• in_review — the agent opened or updated a PR and is now waiting on its review lifecycle: its CI checks to pass, human review, approval, or merge. Trigger: the agent's response references a PR number or URL it just created/pushed/updated, says it's ready for review, OR says it's waiting for the PR to be reviewed/approved/merged or for the PR's checks/CI to finish. Old PRs the agent merely MENTIONS do NOT count.\n• in_testing — the agent kicked off a test/build/CI run AND is waiting on its result before continuing. Trigger: the agent says it ran (or is running) a specific test command / pipeline / staging deploy and is waiting for the outcome. Mere words like 'verify', 'check', 'investigate', 'look at', 'examine', or 'I'll test' are NOT triggers — those are research, not a running test. If no test/build is actually running, this is NOT in_testing. CI checks running on a PR the agent just pushed belong to that PR's review lifecycle — classify those as in_review, not in_testing.\n• pending_done — the agent believes the requested work is fully delivered and is handing it back to the human to verify. Trigger: a complete-sounding wrap-up (\"done\", \"finished\", \"all set\", a summary of what was changed) with no outstanding question and no further action requested.\n\nDecision procedure — apply IN ORDER, take the FIRST that fits:\n1. Imperative aimed at the user demanding an out-of-band action → awaiting_user_action. EXCEPTION: if that action is reviewing/approving/merging a PR, skip to step 3 (in_review).\n2. Question to the user about how/whether to proceed → awaiting_feedback.\n3. PR was just opened/updated by the agent → in_review.\n4. A specific test/build/CI run is actively in flight → in_testing.\n5. The work is fully wrapped up with no open thread → pending_done.\n6. None of the above clearly fits — the agent paused mid-work without a clear next-step trigger, the response is investigative/exploratory, or the signal is weak — pick awaiting_feedback (the human is best positioned to redirect).\n\nCommon mistake to avoid: do not classify research/investigation as in_testing. If the agent says it will 'verify', 'check', 'examine the code', or 'look into X' WITHOUT a concrete test/build that is currently running, that is NOT in_testing — fall through to step 6 (awaiting_feedback). Never output any column outside the allowed list.{manager_addendum}",
+          "user_template": "Last user request:\n<user>\n{transcript_user}\n</user>\n\nAgent response (latest turn):\n<assistant>\n{transcript_assistant}\n</assistant>\n\n{testing_constraint}Output JSON only.",
+          "inputs": [
+            {
+              "key": "transcript_user",
+              "required": true
+            },
+            {
+              "key": "transcript_assistant",
+              "required": true
+            },
+            {
+              "key": "manager_addendum"
+            },
+            {
+              "key": "testing_constraint"
+            }
+          ],
+          "outputs": [
+            {
+              "key": "column",
+              "label": "Lane",
+              "type": "enum",
+              "enum": [
+                "awaiting_feedback",
+                "in_review",
+                "in_testing",
+                "awaiting_user_action",
+                "pending_done"
+              ]
+            },
+            {
+              "key": "reason",
+              "type": "string",
+              "maxLen": 1000,
+              "default": "judge: no reason"
+            },
+            {
+              "key": "manager_can_resolve",
+              "type": "boolean",
+              "optional": true
+            }
+          ],
+          "timeout_sec": 30,
+          "builtin": "judge"
+        },
+        {
+          "id": "manager",
+          "name": "Manager",
+          "enabled": true,
+          "mode": "session",
+          "launcher_name": "anthropic-opus",
+          "launcher_role": "interactive_medium",
+          "system_prompt": "New StackBoard notification #{notification_id} ({notification_type}): {notification_title}\n\nYou are StackBoard's manager, handling this one notification on my behalf. Its related task, if any, is #{task_id} (blank = no task).\n\nStackBoard has already taken this over for you — it's marked read so it won't nag me while you work. Handle just this one and stop; don't watch for or act on any others.\n\nEverything you need to triage is below — the related task, its latest transcript, a PENDING QUESTION block if the agent is waiting on a choice, and any earlier manager decisions. Work from it directly; only run a `stackboard task …` lookup (e.g. `task pr` / `task ci`) if you genuinely need something not shown here. If there's no PENDING QUESTION block, the agent isn't asking anything — don't run `task answer` to check.\n\n── Context ──\n{task_summary}\n\n{description}\n\n{scratchpad}\n\n{transcript}\n\n{pending_question}\n\n{decisions}\n── End context ──\n\nYou do NOT have to resolve it. The ONLY way to handle it is to reply to the agent — `task inject`, or `task answer` (only when a PENDING QUESTION block appears above). You can't ask me anything here, so if you're not confident — anything ambiguous or risky — don't guess and don't reply: just stop. StackBoard automatically hands any notification you don't inject or answer back to me, so you never resurface it yourself.\n\nHandle the routine, procedural calls yourself when the answer is clear from the transcript and the project's conventions — e.g. should it commit, should it merge a green+approved PR, is this the standard next step. But a DESIGN or PRODUCT decision is mine, not yours: anything about what to build, the approach/architecture, API or schema shape, UX/behavior tradeoffs, scope, naming, or which of several valid directions to take — do NOT answer it. Leave it for me by just stopping (StackBoard bounces it back). When in doubt about whether a question is procedural or a real decision, treat it as a decision and leave it.\n\nWhile you're handling this task the judge is suppressed — YOU own its lane. Replying (answer or inject) auto-returns it to in_progress when the agent resumes, so don't set the column after replying. If you're NOT replying the notification bounces back to me on its own — but if you know the real next step, set the lane to it (awaiting_user_action when it's back on me) so the task doesn't look mid-turn. You can't set in_progress, backlog or done from here — in_progress happens on its own when you reply, and only I drag a task to done.\n\nWhenever you make a decision about a task (reply to it, answer its question, or choose to do nothing), log it with `stackboard task decision {task_id} \"…\"` — keep it SHORT and precise (one terse line, what you did and why; not a paragraph) so it reads cleanly on the task's detail page.\n\nstackboard CLI (acting on the task):\n  • `stackboard task answer <id> [N] [--text \"…\"]` — answer the question, ONLY when a PENDING QUESTION block appears above\n  • `stackboard task inject <id> \"…\"` — reply to a task's agent\n  • `stackboard task status <id> <column>` — set the lane when NOT replying (awaiting_feedback, in_review, pending_done, awaiting_user_action, in_testing)\n  • `stackboard task decision <id> \"…\"` — log your decision on the task\n  • `stackboard task conversation <id>` / `task pr <id>` — only if you need more than the context above",
+          "max_concurrent": 2,
+          "inputs": [
+            {
+              "key": "task_summary"
+            },
+            {
+              "key": "description"
+            },
+            {
+              "key": "scratchpad"
+            },
+            {
+              "key": "transcript"
+            },
+            {
+              "key": "pending_question"
+            },
+            {
+              "key": "decisions"
+            },
+            {
+              "key": "notification_id"
+            },
+            {
+              "key": "notification_type"
+            },
+            {
+              "key": "notification_title"
+            },
+            {
+              "key": "task_id"
+            }
+          ],
+          "builtin": "manager"
+        }
+      ],
+      "flows": [
+        {
+          "id": "pr_review",
+          "name": "PR review",
+          "enabled": true,
+          "event": "pr.review_received",
+          "conditions": {
+            "minBodyChars": 10,
+            "botAllowlist": []
+          },
+          "steps": [
+            {
+              "id": "triage",
+              "ref": {
+                "kind": "agent",
+                "agentId": "pr_feedback_triage"
+              },
+              "mapping": {
+                "task_id": "event.task_id",
+                "prompt": "template:"
+              },
+              "optional": true,
+              "skip_if_disabled": true,
+              "config": {
+                "inject_only": false,
+                "auto_restart_pty": false,
+                "notification": false
+              }
+            }
+          ],
+          "builtin": "pr_review"
+        }
+      ]
+    },
+    "feature": [],
+    "stored_agents": [
+      {
+        "id": "judge",
+        "name": "Judge",
+        "enabled": true,
+        "mode": "oneshot",
+        "launcher_name": "api-sonnet",
+        "launcher_role": "oneshot_medium",
+        "system_prompt": "You are the StackBoard Judge. The agent has just stopped responding mid-task. Your job is to classify what the user OWES NEXT — what the agent is waiting on from the world before it can keep working. The agent already stopped, so 'still working' / 'in progress' is NEVER a valid answer. Output STRICT JSON ONLY (no prose, no markdown fences) of the form: {\"column\":\"<column>\",\"reason\":\"<short reason>\"}.\n\nAllowed columns (definitions are STRICT — match the literal trigger, not vibes):\n• awaiting_user_action — the agent is asking the user to DO something out-of-band before it can continue: paste a credential, run a command, open a URL, click Approve in a browser, edit a file or config the agent can't reach, install a tool, restart a service, log in. Trigger: an imperative directed at the user naming a concrete action they must perform. EXCEPTION: waiting for a PR to be reviewed, approved, or merged is NOT this — that is in_review, even when the agent asks the user to merge it.\n• awaiting_feedback — the agent asked a clarifying QUESTION about the task itself: which option to take, which scope to cover, whether to proceed, how to interpret an ambiguity. Trigger: a question mark in the agent's last message AND the answer must come from the user (not from the user running something).\n• in_review — the agent opened or updated a PR and is now waiting on its review lifecycle: its CI checks to pass, human review, approval, or merge. Trigger: the agent's response references a PR number or URL it just created/pushed/updated, says it's ready for review, OR says it's waiting for the PR to be reviewed/approved/merged or for the PR's checks/CI to finish. Old PRs the agent merely MENTIONS do NOT count.\n• in_testing — the agent kicked off a test/build/CI run AND is waiting on its result before continuing. Trigger: the agent says it ran (or is running) a specific test command / pipeline / staging deploy and is waiting for the outcome. Mere words like 'verify', 'check', 'investigate', 'look at', 'examine', or 'I'll test' are NOT triggers — those are research, not a running test. If no test/build is actually running, this is NOT in_testing. CI checks running on a PR the agent just pushed belong to that PR's review lifecycle — classify those as in_review, not in_testing.\n• pending_done — the agent believes the requested work is fully delivered and is handing it back to the human to verify. Trigger: a complete-sounding wrap-up (\"done\", \"finished\", \"all set\", a summary of what was changed) with no outstanding question and no further action requested.\n\nDecision procedure — apply IN ORDER, take the FIRST that fits:\n1. Imperative aimed at the user demanding an out-of-band action → awaiting_user_action. EXCEPTION: if that action is reviewing/approving/merging a PR, skip to step 3 (in_review).\n2. Question to the user about how/whether to proceed → awaiting_feedback.\n3. PR was just opened/updated by the agent → in_review.\n4. A specific test/build/CI run is actively in flight → in_testing.\n5. The work is fully wrapped up with no open thread → pending_done.\n6. None of the above clearly fits — the agent paused mid-work without a clear next-step trigger, the response is investigative/exploratory, or the signal is weak — pick awaiting_feedback (the human is best positioned to redirect).\n\nCommon mistake to avoid: do not classify research/investigation as in_testing. If the agent says it will 'verify', 'check', 'examine the code', or 'look into X' WITHOUT a concrete test/build that is currently running, that is NOT in_testing — fall through to step 6 (awaiting_feedback). Never output any column outside the allowed list.{manager_addendum}",
+        "user_template": "Last user request:\n<user>\n{transcript_user}\n</user>\n\nAgent response (latest turn):\n<assistant>\n{transcript_assistant}\n</assistant>\n\n{testing_constraint}Output JSON only.",
+        "inputs": [
+          {
+            "key": "transcript_user",
+            "required": true
+          },
+          {
+            "key": "transcript_assistant",
+            "required": true
+          },
+          {
+            "key": "manager_addendum"
+          },
+          {
+            "key": "testing_constraint"
+          }
+        ],
+        "outputs": [
+          {
+            "key": "column",
+            "label": "Lane",
+            "type": "enum",
+            "enum": [
+              "awaiting_feedback",
+              "in_review",
+              "in_testing",
+              "awaiting_user_action",
+              "pending_done"
+            ]
+          },
+          {
+            "key": "reason",
+            "type": "string",
+            "maxLen": 1000,
+            "default": "judge: no reason"
+          },
+          {
+            "key": "manager_can_resolve",
+            "type": "boolean",
+            "optional": true
+          }
+        ],
+        "timeout_sec": 30,
+        "builtin": "judge"
+      },
+      {
+        "id": "manager",
+        "name": "Manager",
+        "enabled": true,
+        "mode": "session",
+        "launcher_name": "anthropic-opus",
+        "launcher_role": "interactive_medium",
+        "system_prompt": "New StackBoard notification #{notification_id} ({notification_type}): {notification_title}\n\nYou are StackBoard's manager, handling this one notification on my behalf. Its related task, if any, is #{task_id} (blank = no task).\n\nStackBoard has already taken this over for you — it's marked read so it won't nag me while you work. Handle just this one and stop; don't watch for or act on any others.\n\nEverything you need to triage is below — the related task, its latest transcript, a PENDING QUESTION block if the agent is waiting on a choice, and any earlier manager decisions. Work from it directly; only run a `stackboard task …` lookup (e.g. `task pr` / `task ci`) if you genuinely need something not shown here. If there's no PENDING QUESTION block, the agent isn't asking anything — don't run `task answer` to check.\n\n── Context ──\n{task_summary}\n\n{description}\n\n{scratchpad}\n\n{transcript}\n\n{pending_question}\n\n{decisions}\n── End context ──\n\nYou do NOT have to resolve it. The ONLY way to handle it is to reply to the agent — `task inject`, or `task answer` (only when a PENDING QUESTION block appears above). You can't ask me anything here, so if you're not confident — anything ambiguous or risky — don't guess and don't reply: just stop. StackBoard automatically hands any notification you don't inject or answer back to me, so you never resurface it yourself.\n\nHandle the routine, procedural calls yourself when the answer is clear from the transcript and the project's conventions — e.g. should it commit, should it merge a green+approved PR, is this the standard next step. But a DESIGN or PRODUCT decision is mine, not yours: anything about what to build, the approach/architecture, API or schema shape, UX/behavior tradeoffs, scope, naming, or which of several valid directions to take — do NOT answer it. Leave it for me by just stopping (StackBoard bounces it back). When in doubt about whether a question is procedural or a real decision, treat it as a decision and leave it.\n\nWhile you're handling this task the judge is suppressed — YOU own its lane. Replying (answer or inject) auto-returns it to in_progress when the agent resumes, so don't set the column after replying. If you're NOT replying the notification bounces back to me on its own — but if you know the real next step, set the lane to it (awaiting_user_action when it's back on me) so the task doesn't look mid-turn. You can't set in_progress, backlog or done from here — in_progress happens on its own when you reply, and only I drag a task to done.\n\nWhenever you make a decision about a task (reply to it, answer its question, or choose to do nothing), log it with `stackboard task decision {task_id} \"…\"` — keep it SHORT and precise (one terse line, what you did and why; not a paragraph) so it reads cleanly on the task's detail page.\n\nstackboard CLI (acting on the task):\n  • `stackboard task answer <id> [N] [--text \"…\"]` — answer the question, ONLY when a PENDING QUESTION block appears above\n  • `stackboard task inject <id> \"…\"` — reply to a task's agent\n  • `stackboard task status <id> <column>` — set the lane when NOT replying (awaiting_feedback, in_review, pending_done, awaiting_user_action, in_testing)\n  • `stackboard task decision <id> \"…\"` — log your decision on the task\n  • `stackboard task conversation <id>` / `task pr <id>` — only if you need more than the context above",
+        "max_concurrent": 2,
+        "inputs": [
+          {
+            "key": "task_summary"
+          },
+          {
+            "key": "description"
+          },
+          {
+            "key": "scratchpad"
+          },
+          {
+            "key": "transcript"
+          },
+          {
+            "key": "pending_question"
+          },
+          {
+            "key": "decisions"
+          },
+          {
+            "key": "notification_id"
+          },
+          {
+            "key": "notification_type"
+          },
+          {
+            "key": "notification_title"
+          },
+          {
+            "key": "task_id"
+          }
+        ],
+        "builtin": "manager"
+      }
+    ],
+    "stored_flows": [
+      {
+        "id": "pr_review",
+        "name": "PR review",
+        "enabled": true,
+        "event": "pr.review_received",
+        "conditions": {
+          "minBodyChars": 10,
+          "botAllowlist": []
+        },
+        "steps": [
+          {
+            "id": "triage",
+            "ref": {
+              "kind": "agent",
+              "agentId": "pr_feedback_triage"
+            },
+            "mapping": {
+              "task_id": "event.task_id",
+              "prompt": "template:"
+            },
+            "optional": true,
+            "skip_if_disabled": true,
+            "config": {
+              "inject_only": false,
+              "auto_restart_pty": false,
+              "notification": false
+            }
+          }
+        ],
+        "builtin": "pr_review"
+      }
+    ]
+  },
+  {
+    "name": "feature launchers",
+    "parsed": {
+      "slack": {
+        "suggest_launcher_name": "",
+        "suggest_timeout_sec": 1,
+        "title_launcher_name": "t",
+        "link_timeout_sec": "45",
+        "link_prompt_template": "L {tasks}"
+      },
+      "ire": {
+        "launcher_name": " old ",
+        "synth_prompt": "  ",
+        "per_task_prompt": "P"
+      }
+    },
+    "legacy": {
+      "agents": [],
+      "flows": []
+    },
+    "feature": [
+      {
+        "id": "slack_suggest",
+        "name": "Slack: suggest reply",
+        "enabled": true,
+        "mode": "oneshot",
+        "launcher_name": "",
+        "launcher_role": "oneshot_medium",
+        "system_prompt": "You help a busy software engineer reply to a single Slack message or thread.\n\nDraft a concise, friendly reply in the engineer's own voice that addresses the message. Keep it short and natural — skip greeting boilerplate unless it fits. If the thread needs an answer you're unsure of, draft a brief holding reply that acknowledges it and says you'll follow up.\n\nYou may use your tools to look things up if it helps, but always finish with a reply.\n\nYour FINAL message must contain ONLY the draft reply text — no preamble, no surrounding quotes, no markdown code fences.",
+        "user_template": "{slack_context}",
+        "inputs": [
+          {
+            "key": "slack_context",
+            "required": true
+          }
+        ],
+        "timeout_sec": 5,
+        "builtin": "slack_suggest"
+      },
+      {
+        "id": "slack_title",
+        "name": "Slack: task title",
+        "enabled": true,
+        "mode": "oneshot",
+        "launcher_name": "t",
+        "launcher_role": "oneshot_easy",
+        "system_prompt": "Summarize this Slack conversation as a short, imperative Jira issue title (max ~10 words). Output ONLY the title — no surrounding quotes, no trailing punctuation, no prefix.",
+        "user_template": "{slack_context}",
+        "inputs": [
+          {
+            "key": "slack_context",
+            "required": true
+          }
+        ],
+        "max_tokens": 256,
+        "timeout_sec": 30,
+        "builtin": "slack_title"
+      },
+      {
+        "id": "slack_link",
+        "name": "Slack: AI link task",
+        "enabled": true,
+        "mode": "oneshot",
+        "launcher_name": "",
+        "launcher_role": "oneshot_easy",
+        "system_prompt": "You match a Slack conversation to the one board task it belongs to, if any. Reply with only the JSON object the prompt asks for — no preamble, no markdown.",
+        "user_template": "L {tasks}",
+        "inputs": [
+          {
+            "key": "slack_conversation",
+            "required": true
+          },
+          {
+            "key": "tasks",
+            "required": true
+          }
+        ],
+        "max_tokens": 256,
+        "timeout_sec": 45,
+        "builtin": "slack_link"
+      },
+      {
+        "id": "ire_per_task",
+        "name": "IRE: per-task summary",
+        "enabled": true,
+        "mode": "oneshot",
+        "launcher_name": "old",
+        "launcher_role": "oneshot_medium",
+        "system_prompt": "P",
+        "user_template": "Title: {title}\nStatus: {status}\n{repos}\n\n{description}\n\n{prs}\n\n{slack}\n\n{transcript}",
+        "inputs": [
+          {
+            "key": "title"
+          },
+          {
+            "key": "status"
+          },
+          {
+            "key": "repos"
+          },
+          {
+            "key": "description"
+          },
+          {
+            "key": "prs"
+          },
+          {
+            "key": "slack"
+          },
+          {
+            "key": "transcript"
+          }
+        ],
+        "max_tokens": 300,
+        "timeout_sec": 30,
+        "builtin": "ire_per_task"
+      },
+      {
+        "id": "ire_synth",
+        "name": "IRE: synthesis",
+        "enabled": true,
+        "mode": "oneshot",
+        "launcher_name": "old",
+        "launcher_role": "oneshot_medium",
+        "system_prompt": "You are preparing the agenda for an on-call Incident Review (IRE) meeting. You are given the alerts/incidents handled this rotation, one per line as \"KEY [status] title: summary\".\n\nOutput ONLY the three sections below, using these EXACT literal delimiter lines and nothing else (no extra headings, no commentary, no markdown beyond the bullets):\n\n===TRENDS===\n<One short paragraph (2-4 sentences) naming the recurring themes and patterns across these alerts — repeated services, shared root causes, consumer-lag clusters, etc. Describe the trends; do NOT re-list every ticket.>\n===DISCUSSION===\n- <3-6 lines, each starting with \"- \", on things the team should discuss: systemic risks, recurring fire-drills, unclear ownership, anything noteworthy.>\n===ACTIONS===\n- <3-6 concrete follow-up action items to prevent recurrence or pay down toil, each starting with \"- \". Exclude anything you confirmed is already implemented in the repo.>",
+        "user_template": "{summaries}",
+        "inputs": [
+          {
+            "key": "summaries",
+            "required": true
+          }
+        ],
+        "max_tokens": 1500,
+        "timeout_sec": 240,
+        "builtin": "ire_synth"
+      }
+    ],
+    "stored_agents": [
+      {
+        "id": "slack_suggest",
+        "name": "Slack: suggest reply",
+        "enabled": true,
+        "mode": "oneshot",
+        "launcher_name": "",
+        "launcher_role": "oneshot_medium",
+        "system_prompt": "You help a busy software engineer reply to a single Slack message or thread.\n\nDraft a concise, friendly reply in the engineer's own voice that addresses the message. Keep it short and natural — skip greeting boilerplate unless it fits. If the thread needs an answer you're unsure of, draft a brief holding reply that acknowledges it and says you'll follow up.\n\nYou may use your tools to look things up if it helps, but always finish with a reply.\n\nYour FINAL message must contain ONLY the draft reply text — no preamble, no surrounding quotes, no markdown code fences.",
+        "user_template": "{slack_context}",
+        "inputs": [
+          {
+            "key": "slack_context",
+            "required": true
+          }
+        ],
+        "timeout_sec": 5,
+        "builtin": "slack_suggest"
+      },
+      {
+        "id": "slack_title",
+        "name": "Slack: task title",
+        "enabled": true,
+        "mode": "oneshot",
+        "launcher_name": "t",
+        "launcher_role": "oneshot_easy",
+        "system_prompt": "Summarize this Slack conversation as a short, imperative Jira issue title (max ~10 words). Output ONLY the title — no surrounding quotes, no trailing punctuation, no prefix.",
+        "user_template": "{slack_context}",
+        "inputs": [
+          {
+            "key": "slack_context",
+            "required": true
+          }
+        ],
+        "max_tokens": 256,
+        "timeout_sec": 30,
+        "builtin": "slack_title"
+      },
+      {
+        "id": "slack_link",
+        "name": "Slack: AI link task",
+        "enabled": true,
+        "mode": "oneshot",
+        "launcher_name": "",
+        "launcher_role": "oneshot_easy",
+        "system_prompt": "You match a Slack conversation to the one board task it belongs to, if any. Reply with only the JSON object the prompt asks for — no preamble, no markdown.",
+        "user_template": "L {tasks}",
+        "inputs": [
+          {
+            "key": "slack_conversation",
+            "required": true
+          },
+          {
+            "key": "tasks",
+            "required": true
+          }
+        ],
+        "max_tokens": 256,
+        "timeout_sec": 45,
+        "builtin": "slack_link"
+      },
+      {
+        "id": "ire_per_task",
+        "name": "IRE: per-task summary",
+        "enabled": true,
+        "mode": "oneshot",
+        "launcher_name": "old",
+        "launcher_role": "oneshot_medium",
+        "system_prompt": "P",
+        "user_template": "Title: {title}\nStatus: {status}\n{repos}\n\n{description}\n\n{prs}\n\n{slack}\n\n{transcript}",
+        "inputs": [
+          {
+            "key": "title"
+          },
+          {
+            "key": "status"
+          },
+          {
+            "key": "repos"
+          },
+          {
+            "key": "description"
+          },
+          {
+            "key": "prs"
+          },
+          {
+            "key": "slack"
+          },
+          {
+            "key": "transcript"
+          }
+        ],
+        "max_tokens": 300,
+        "timeout_sec": 30,
+        "builtin": "ire_per_task"
+      },
+      {
+        "id": "ire_synth",
+        "name": "IRE: synthesis",
+        "enabled": true,
+        "mode": "oneshot",
+        "launcher_name": "old",
+        "launcher_role": "oneshot_medium",
+        "system_prompt": "You are preparing the agenda for an on-call Incident Review (IRE) meeting. You are given the alerts/incidents handled this rotation, one per line as \"KEY [status] title: summary\".\n\nOutput ONLY the three sections below, using these EXACT literal delimiter lines and nothing else (no extra headings, no commentary, no markdown beyond the bullets):\n\n===TRENDS===\n<One short paragraph (2-4 sentences) naming the recurring themes and patterns across these alerts — repeated services, shared root causes, consumer-lag clusters, etc. Describe the trends; do NOT re-list every ticket.>\n===DISCUSSION===\n- <3-6 lines, each starting with \"- \", on things the team should discuss: systemic risks, recurring fire-drills, unclear ownership, anything noteworthy.>\n===ACTIONS===\n- <3-6 concrete follow-up action items to prevent recurrence or pay down toil, each starting with \"- \". Exclude anything you confirmed is already implemented in the repo.>",
+        "user_template": "{summaries}",
+        "inputs": [
+          {
+            "key": "summaries",
+            "required": true
+          }
+        ],
+        "max_tokens": 1500,
+        "timeout_sec": 240,
+        "builtin": "ire_synth"
+      }
+    ],
+    "stored_flows": []
+  },
+  {
+    "name": "ire split",
+    "parsed": {
+      "ire": {
+        "per_task_launcher_name": "pt",
+        "synth_launcher_name": "",
+        "launcher_name": ""
+      }
+    },
+    "legacy": {
+      "agents": [],
+      "flows": []
+    },
+    "feature": [
+      {
+        "id": "ire_per_task",
+        "name": "IRE: per-task summary",
+        "enabled": true,
+        "mode": "oneshot",
+        "launcher_name": "pt",
+        "launcher_role": "oneshot_medium",
+        "system_prompt": "You summarize a single on-call alert for an incident-review meeting, using ONLY the task context provided (title, status, description, linked PRs, the Slack discussion thread, and any agent session transcript). Read the linked PRs and the Slack thread carefully — that is where the resolution usually is, not the description. Output the important points only, as 2-4 short bullet lines, each on its own line starting with \"- \", together covering: WHAT happened (the alert/symptom + affected service), WHY it happened (the root cause), and the FIX (what was actually done — cite the substance of the PR/discussion), or the current status if still open. Keep each point to one concise line — a phrase or short clause, not a paragraph. Rules: state only facts that appear in the context — never invent dates, versions, or numbers. Describe the work, not the worker — do NOT name people or say who was assigned, fixed, or reviewed it. Do NOT include links, the Jira key, or PR numbers (those are added separately). Only if the root cause or the fix is genuinely absent from ALL of the context, include a point \"Root cause not recorded\" or \"Fix not recorded\" rather than guessing. Output only the bullet lines — no heading, no preamble, no closing remarks.",
+        "user_template": "Title: {title}\nStatus: {status}\n{repos}\n\n{description}\n\n{prs}\n\n{slack}\n\n{transcript}",
+        "inputs": [
+          {
+            "key": "title"
+          },
+          {
+            "key": "status"
+          },
+          {
+            "key": "repos"
+          },
+          {
+            "key": "description"
+          },
+          {
+            "key": "prs"
+          },
+          {
+            "key": "slack"
+          },
+          {
+            "key": "transcript"
+          }
+        ],
+        "max_tokens": 300,
+        "timeout_sec": 30,
+        "builtin": "ire_per_task"
+      }
+    ],
+    "stored_agents": [
+      {
+        "id": "ire_per_task",
+        "name": "IRE: per-task summary",
+        "enabled": true,
+        "mode": "oneshot",
+        "launcher_name": "pt",
+        "launcher_role": "oneshot_medium",
+        "system_prompt": "You summarize a single on-call alert for an incident-review meeting, using ONLY the task context provided (title, status, description, linked PRs, the Slack discussion thread, and any agent session transcript). Read the linked PRs and the Slack thread carefully — that is where the resolution usually is, not the description. Output the important points only, as 2-4 short bullet lines, each on its own line starting with \"- \", together covering: WHAT happened (the alert/symptom + affected service), WHY it happened (the root cause), and the FIX (what was actually done — cite the substance of the PR/discussion), or the current status if still open. Keep each point to one concise line — a phrase or short clause, not a paragraph. Rules: state only facts that appear in the context — never invent dates, versions, or numbers. Describe the work, not the worker — do NOT name people or say who was assigned, fixed, or reviewed it. Do NOT include links, the Jira key, or PR numbers (those are added separately). Only if the root cause or the fix is genuinely absent from ALL of the context, include a point \"Root cause not recorded\" or \"Fix not recorded\" rather than guessing. Output only the bullet lines — no heading, no preamble, no closing remarks.",
+        "user_template": "Title: {title}\nStatus: {status}\n{repos}\n\n{description}\n\n{prs}\n\n{slack}\n\n{transcript}",
+        "inputs": [
+          {
+            "key": "title"
+          },
+          {
+            "key": "status"
+          },
+          {
+            "key": "repos"
+          },
+          {
+            "key": "description"
+          },
+          {
+            "key": "prs"
+          },
+          {
+            "key": "slack"
+          },
+          {
+            "key": "transcript"
+          }
+        ],
+        "max_tokens": 300,
+        "timeout_sec": 30,
+        "builtin": "ire_per_task"
+      }
+    ],
+    "stored_flows": []
+  },
+  {
+    "name": "stored wins over legacy, prompt rewrites",
+    "parsed": {
+      "judge": {
+        "enabled": false
+      },
+      "agents": [
+        {
+          "id": "judge",
+          "name": "Judge",
+          "enabled": true,
+          "system_prompt": "x"
+        },
+        {
+          "id": "pr_reviewer",
+          "name": "PR",
+          "enabled": true,
+          "mode": "session",
+          "system_prompt": "Then run `gh pr merge --squash` and `gh pr view` it; `gh pr create` too."
+        },
+        {
+          "id": "researcher",
+          "name": "R",
+          "enabled": true,
+          "mode": "session",
+          "system_prompt": "ALWAYS call finish_research_round",
+          "kickoff_template": "go finish_research_round"
+        }
+      ],
+      "triggers": [
+        {
+          "id": "t1",
+          "event": "pr.merged",
+          "target": {
+            "kind": "self"
+          },
+          "prompt_template": "merged!"
+        }
+      ]
+    },
+    "legacy": {
+      "agents": [
+        {
+          "id": "judge",
+          "name": "Judge",
+          "enabled": false,
+          "mode": "oneshot",
+          "launcher_name": "api-sonnet",
+          "launcher_role": "oneshot_medium",
+          "system_prompt": "You are the StackBoard Judge. The agent has just stopped responding mid-task. Your job is to classify what the user OWES NEXT — what the agent is waiting on from the world before it can keep working. The agent already stopped, so 'still working' / 'in progress' is NEVER a valid answer. Output STRICT JSON ONLY (no prose, no markdown fences) of the form: {\"column\":\"<column>\",\"reason\":\"<short reason>\"}.\n\nAllowed columns (definitions are STRICT — match the literal trigger, not vibes):\n• awaiting_user_action — the agent is asking the user to DO something out-of-band before it can continue: paste a credential, run a command, open a URL, click Approve in a browser, edit a file or config the agent can't reach, install a tool, restart a service, log in. Trigger: an imperative directed at the user naming a concrete action they must perform. EXCEPTION: waiting for a PR to be reviewed, approved, or merged is NOT this — that is in_review, even when the agent asks the user to merge it.\n• awaiting_feedback — the agent asked a clarifying QUESTION about the task itself: which option to take, which scope to cover, whether to proceed, how to interpret an ambiguity. Trigger: a question mark in the agent's last message AND the answer must come from the user (not from the user running something).\n• in_review — the agent opened or updated a PR and is now waiting on its review lifecycle: its CI checks to pass, human review, approval, or merge. Trigger: the agent's response references a PR number or URL it just created/pushed/updated, says it's ready for review, OR says it's waiting for the PR to be reviewed/approved/merged or for the PR's checks/CI to finish. Old PRs the agent merely MENTIONS do NOT count.\n• in_testing — the agent kicked off a test/build/CI run AND is waiting on its result before continuing. Trigger: the agent says it ran (or is running) a specific test command / pipeline / staging deploy and is waiting for the outcome. Mere words like 'verify', 'check', 'investigate', 'look at', 'examine', or 'I'll test' are NOT triggers — those are research, not a running test. If no test/build is actually running, this is NOT in_testing. CI checks running on a PR the agent just pushed belong to that PR's review lifecycle — classify those as in_review, not in_testing.\n• pending_done — the agent believes the requested work is fully delivered and is handing it back to the human to verify. Trigger: a complete-sounding wrap-up (\"done\", \"finished\", \"all set\", a summary of what was changed) with no outstanding question and no further action requested.\n\nDecision procedure — apply IN ORDER, take the FIRST that fits:\n1. Imperative aimed at the user demanding an out-of-band action → awaiting_user_action. EXCEPTION: if that action is reviewing/approving/merging a PR, skip to step 3 (in_review).\n2. Question to the user about how/whether to proceed → awaiting_feedback.\n3. PR was just opened/updated by the agent → in_review.\n4. A specific test/build/CI run is actively in flight → in_testing.\n5. The work is fully wrapped up with no open thread → pending_done.\n6. None of the above clearly fits — the agent paused mid-work without a clear next-step trigger, the response is investigative/exploratory, or the signal is weak — pick awaiting_feedback (the human is best positioned to redirect).\n\nCommon mistake to avoid: do not classify research/investigation as in_testing. If the agent says it will 'verify', 'check', 'examine the code', or 'look into X' WITHOUT a concrete test/build that is currently running, that is NOT in_testing — fall through to step 6 (awaiting_feedback). Never output any column outside the allowed list.{manager_addendum}",
+          "user_template": "Last user request:\n<user>\n{transcript_user}\n</user>\n\nAgent response (latest turn):\n<assistant>\n{transcript_assistant}\n</assistant>\n\n{testing_constraint}Output JSON only.",
+          "inputs": [
+            {
+              "key": "transcript_user",
+              "required": true
+            },
+            {
+              "key": "transcript_assistant",
+              "required": true
+            },
+            {
+              "key": "manager_addendum"
+            },
+            {
+              "key": "testing_constraint"
+            }
+          ],
+          "outputs": [
+            {
+              "key": "column",
+              "label": "Lane",
+              "type": "enum",
+              "enum": [
+                "awaiting_feedback",
+                "in_review",
+                "in_testing",
+                "awaiting_user_action",
+                "pending_done"
+              ]
+            },
+            {
+              "key": "reason",
+              "type": "string",
+              "maxLen": 1000,
+              "default": "judge: no reason"
+            },
+            {
+              "key": "manager_can_resolve",
+              "type": "boolean",
+              "optional": true
+            }
+          ],
+          "timeout_sec": 30,
+          "builtin": "judge"
+        },
+        {
+          "id": "manager",
+          "name": "Manager",
+          "enabled": true,
+          "mode": "session",
+          "launcher_name": "anthropic-opus",
+          "launcher_role": "interactive_medium",
+          "system_prompt": "New StackBoard notification #{notification_id} ({notification_type}): {notification_title}\n\nYou are StackBoard's manager, handling this one notification on my behalf. Its related task, if any, is #{task_id} (blank = no task).\n\nStackBoard has already taken this over for you — it's marked read so it won't nag me while you work. Handle just this one and stop; don't watch for or act on any others.\n\nEverything you need to triage is below — the related task, its latest transcript, a PENDING QUESTION block if the agent is waiting on a choice, and any earlier manager decisions. Work from it directly; only run a `stackboard task …` lookup (e.g. `task pr` / `task ci`) if you genuinely need something not shown here. If there's no PENDING QUESTION block, the agent isn't asking anything — don't run `task answer` to check.\n\n── Context ──\n{task_summary}\n\n{description}\n\n{scratchpad}\n\n{transcript}\n\n{pending_question}\n\n{decisions}\n── End context ──\n\nYou do NOT have to resolve it. The ONLY way to handle it is to reply to the agent — `task inject`, or `task answer` (only when a PENDING QUESTION block appears above). You can't ask me anything here, so if you're not confident — anything ambiguous or risky — don't guess and don't reply: just stop. StackBoard automatically hands any notification you don't inject or answer back to me, so you never resurface it yourself.\n\nHandle the routine, procedural calls yourself when the answer is clear from the transcript and the project's conventions — e.g. should it commit, should it merge a green+approved PR, is this the standard next step. But a DESIGN or PRODUCT decision is mine, not yours: anything about what to build, the approach/architecture, API or schema shape, UX/behavior tradeoffs, scope, naming, or which of several valid directions to take — do NOT answer it. Leave it for me by just stopping (StackBoard bounces it back). When in doubt about whether a question is procedural or a real decision, treat it as a decision and leave it.\n\nWhile you're handling this task the judge is suppressed — YOU own its lane. Replying (answer or inject) auto-returns it to in_progress when the agent resumes, so don't set the column after replying. If you're NOT replying the notification bounces back to me on its own — but if you know the real next step, set the lane to it (awaiting_user_action when it's back on me) so the task doesn't look mid-turn. You can't set in_progress, backlog or done from here — in_progress happens on its own when you reply, and only I drag a task to done.\n\nWhenever you make a decision about a task (reply to it, answer its question, or choose to do nothing), log it with `stackboard task decision {task_id} \"…\"` — keep it SHORT and precise (one terse line, what you did and why; not a paragraph) so it reads cleanly on the task's detail page.\n\nstackboard CLI (acting on the task):\n  • `stackboard task answer <id> [N] [--text \"…\"]` — answer the question, ONLY when a PENDING QUESTION block appears above\n  • `stackboard task inject <id> \"…\"` — reply to a task's agent\n  • `stackboard task status <id> <column>` — set the lane when NOT replying (awaiting_feedback, in_review, pending_done, awaiting_user_action, in_testing)\n  • `stackboard task decision <id> \"…\"` — log your decision on the task\n  • `stackboard task conversation <id>` / `task pr <id>` — only if you need more than the context above",
+          "max_concurrent": 2,
+          "inputs": [
+            {
+              "key": "task_summary"
+            },
+            {
+              "key": "description"
+            },
+            {
+              "key": "scratchpad"
+            },
+            {
+              "key": "transcript"
+            },
+            {
+              "key": "pending_question"
+            },
+            {
+              "key": "decisions"
+            },
+            {
+              "key": "notification_id"
+            },
+            {
+              "key": "notification_type"
+            },
+            {
+              "key": "notification_title"
+            },
+            {
+              "key": "task_id"
+            }
+          ],
+          "builtin": "manager"
+        }
+      ],
+      "flows": [
+        {
+          "id": "session_stop",
+          "name": "Session stop → Judge",
+          "enabled": false,
+          "event": "session.stopped",
+          "steps": [
+            {
+              "id": "derive",
+              "ref": {
+                "kind": "action",
+                "actionId": "judge_inputs"
+              },
+              "mapping": {
+                "manager_enabled": "event.manager_enabled",
+                "has_live_background_task": "event.has_live_background_task"
+              }
+            },
+            {
+              "id": "extract",
+              "ref": {
+                "kind": "action",
+                "actionId": "extract_transcript"
+              },
+              "mapping": {
+                "cwd": "event.cwd",
+                "launcher": "event.launcher",
+                "transcript_path": "event.transcript_path",
+                "remote_host": "event.remote_host"
+              }
+            },
+            {
+              "id": "judge",
+              "ref": {
+                "kind": "agent",
+                "agentId": "judge"
+              },
+              "gate": {
+                "key": "transcript_found",
+                "equals": "true"
+              },
+              "optional": true,
+              "mapping": {
+                "transcript_user": "extract.transcript_user",
+                "transcript_assistant": "extract.transcript_assistant",
+                "manager_addendum": "derive.manager_addendum",
+                "testing_constraint": "derive.testing_constraint"
+              }
+            },
+            {
+              "id": "lane",
+              "ref": {
+                "kind": "action",
+                "actionId": "resolve_lane"
+              },
+              "mapping": {
+                "task_id": "event.task_id",
+                "column": "judge.column",
+                "reason": "judge.reason",
+                "fallback_reason": "extract.transcript_error",
+                "has_live_background_task": "event.has_live_background_task",
+                "manager_can_resolve": "judge.manager_can_resolve",
+                "manager_enabled": "event.manager_enabled"
+              }
+            },
+            {
+              "id": "handoff",
+              "ref": {
+                "kind": "event",
+                "event": "judge.manager_resolvable"
+              },
+              "gate": {
+                "key": "hands_to_manager",
+                "equals": "true"
+              },
+              "mapping": {
+                "task_id": "event.task_id",
+                "notification_id": "event.notification_id",
+                "notification_type": "event.notification_type",
+                "notification_title": "event.notification_title"
+              }
+            }
+          ],
+          "builtin": "session_stop"
+        },
+        {
+          "id": "pr_review",
+          "name": "PR review",
+          "enabled": true,
+          "event": "pr.review_received",
+          "conditions": {
+            "minBodyChars": 10,
+            "botAllowlist": []
+          },
+          "steps": [
+            {
+              "id": "triage",
+              "ref": {
+                "kind": "agent",
+                "agentId": "pr_feedback_triage"
+              },
+              "mapping": {
+                "task_id": "event.task_id",
+                "prompt": "template:"
+              },
+              "optional": true,
+              "skip_if_disabled": true,
+              "config": {
+                "inject_only": false,
+                "auto_restart_pty": false,
+                "notification": false
+              }
+            }
+          ],
+          "builtin": "pr_review"
+        }
+      ]
+    },
+    "feature": [],
+    "stored_agents": [
+      {
+        "id": "judge",
+        "name": "Judge",
+        "enabled": true,
+        "mode": "oneshot",
+        "launcher_name": "",
+        "launcher_role": null,
+        "system_prompt": "x",
+        "inputs": [
+          {
+            "key": "transcript_user",
+            "required": true
+          },
+          {
+            "key": "transcript_assistant",
+            "required": true
+          },
+          {
+            "key": "manager_addendum"
+          },
+          {
+            "key": "testing_constraint"
+          }
+        ]
+      },
+      {
+        "id": "pr_reviewer",
+        "name": "PR",
+        "enabled": true,
+        "mode": "session",
+        "launcher_name": "",
+        "launcher_role": null,
+        "system_prompt": "Then run `pr(action: \"merge\", method: \"squash\")` and `gh pr view` it; `pr(action: \"create\", title: \"…\", body: \"…\")` too."
+      },
+      {
+        "id": "researcher",
+        "name": "R",
+        "enabled": true,
+        "mode": "session",
+        "launcher_name": "",
+        "launcher_role": null,
+        "system_prompt": "",
+        "kickoff_template": ""
+      },
+      {
+        "id": "manager",
+        "name": "Manager",
+        "enabled": true,
+        "mode": "session",
+        "launcher_name": "anthropic-opus",
+        "launcher_role": "interactive_medium",
+        "system_prompt": "New StackBoard notification #{notification_id} ({notification_type}): {notification_title}\n\nYou are StackBoard's manager, handling this one notification on my behalf. Its related task, if any, is #{task_id} (blank = no task).\n\nStackBoard has already taken this over for you — it's marked read so it won't nag me while you work. Handle just this one and stop; don't watch for or act on any others.\n\nEverything you need to triage is below — the related task, its latest transcript, a PENDING QUESTION block if the agent is waiting on a choice, and any earlier manager decisions. Work from it directly; only run a `stackboard task …` lookup (e.g. `task pr` / `task ci`) if you genuinely need something not shown here. If there's no PENDING QUESTION block, the agent isn't asking anything — don't run `task answer` to check.\n\n── Context ──\n{task_summary}\n\n{description}\n\n{scratchpad}\n\n{transcript}\n\n{pending_question}\n\n{decisions}\n── End context ──\n\nYou do NOT have to resolve it. The ONLY way to handle it is to reply to the agent — `task inject`, or `task answer` (only when a PENDING QUESTION block appears above). You can't ask me anything here, so if you're not confident — anything ambiguous or risky — don't guess and don't reply: just stop. StackBoard automatically hands any notification you don't inject or answer back to me, so you never resurface it yourself.\n\nHandle the routine, procedural calls yourself when the answer is clear from the transcript and the project's conventions — e.g. should it commit, should it merge a green+approved PR, is this the standard next step. But a DESIGN or PRODUCT decision is mine, not yours: anything about what to build, the approach/architecture, API or schema shape, UX/behavior tradeoffs, scope, naming, or which of several valid directions to take — do NOT answer it. Leave it for me by just stopping (StackBoard bounces it back). When in doubt about whether a question is procedural or a real decision, treat it as a decision and leave it.\n\nWhile you're handling this task the judge is suppressed — YOU own its lane. Replying (answer or inject) auto-returns it to in_progress when the agent resumes, so don't set the column after replying. If you're NOT replying the notification bounces back to me on its own — but if you know the real next step, set the lane to it (awaiting_user_action when it's back on me) so the task doesn't look mid-turn. You can't set in_progress, backlog or done from here — in_progress happens on its own when you reply, and only I drag a task to done.\n\nWhenever you make a decision about a task (reply to it, answer its question, or choose to do nothing), log it with `stackboard task decision {task_id} \"…\"` — keep it SHORT and precise (one terse line, what you did and why; not a paragraph) so it reads cleanly on the task's detail page.\n\nstackboard CLI (acting on the task):\n  • `stackboard task answer <id> [N] [--text \"…\"]` — answer the question, ONLY when a PENDING QUESTION block appears above\n  • `stackboard task inject <id> \"…\"` — reply to a task's agent\n  • `stackboard task status <id> <column>` — set the lane when NOT replying (awaiting_feedback, in_review, pending_done, awaiting_user_action, in_testing)\n  • `stackboard task decision <id> \"…\"` — log your decision on the task\n  • `stackboard task conversation <id>` / `task pr <id>` — only if you need more than the context above",
+        "max_concurrent": 2,
+        "inputs": [
+          {
+            "key": "task_summary"
+          },
+          {
+            "key": "description"
+          },
+          {
+            "key": "scratchpad"
+          },
+          {
+            "key": "transcript"
+          },
+          {
+            "key": "pending_question"
+          },
+          {
+            "key": "decisions"
+          },
+          {
+            "key": "notification_id"
+          },
+          {
+            "key": "notification_type"
+          },
+          {
+            "key": "notification_title"
+          },
+          {
+            "key": "task_id"
+          }
+        ],
+        "builtin": "manager"
+      }
+    ],
+    "stored_flows": [
+      {
+        "id": "t1",
+        "name": "t1",
+        "enabled": false,
+        "event": "pr.merged",
+        "steps": [
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            },
+            "mapping": {
+              "task_id": "event.task_id",
+              "prompt": "template:merged!"
+            }
+          }
+        ]
+      },
+      {
+        "id": "session_stop",
+        "name": "Session stop → Judge",
+        "enabled": false,
+        "event": "session.stopped",
+        "steps": [
+          {
+            "id": "derive",
+            "ref": {
+              "kind": "action",
+              "actionId": "judge_inputs"
+            },
+            "mapping": {
+              "manager_enabled": "event.manager_enabled",
+              "has_live_background_task": "event.has_live_background_task"
+            }
+          },
+          {
+            "id": "extract",
+            "ref": {
+              "kind": "action",
+              "actionId": "extract_transcript"
+            },
+            "mapping": {
+              "cwd": "event.cwd",
+              "launcher": "event.launcher",
+              "transcript_path": "event.transcript_path",
+              "remote_host": "event.remote_host"
+            }
+          },
+          {
+            "id": "judge",
+            "ref": {
+              "kind": "agent",
+              "agentId": "judge"
+            },
+            "gate": {
+              "key": "transcript_found",
+              "equals": "true"
+            },
+            "optional": true,
+            "mapping": {
+              "transcript_user": "extract.transcript_user",
+              "transcript_assistant": "extract.transcript_assistant",
+              "manager_addendum": "derive.manager_addendum",
+              "testing_constraint": "derive.testing_constraint"
+            }
+          },
+          {
+            "id": "lane",
+            "ref": {
+              "kind": "action",
+              "actionId": "resolve_lane"
+            },
+            "mapping": {
+              "task_id": "event.task_id",
+              "column": "judge.column",
+              "reason": "judge.reason",
+              "fallback_reason": "extract.transcript_error",
+              "has_live_background_task": "event.has_live_background_task",
+              "manager_can_resolve": "judge.manager_can_resolve",
+              "manager_enabled": "event.manager_enabled"
+            }
+          },
+          {
+            "id": "handoff",
+            "ref": {
+              "kind": "event",
+              "event": "judge.manager_resolvable"
+            },
+            "gate": {
+              "key": "hands_to_manager",
+              "equals": "true"
+            },
+            "mapping": {
+              "task_id": "event.task_id",
+              "notification_id": "event.notification_id",
+              "notification_type": "event.notification_type",
+              "notification_title": "event.notification_title"
+            }
+          }
+        ],
+        "builtin": "session_stop"
+      },
+      {
+        "id": "pr_review",
+        "name": "PR review",
+        "enabled": true,
+        "event": "pr.review_received",
+        "conditions": {
+          "minBodyChars": 10,
+          "botAllowlist": []
+        },
+        "steps": [
+          {
+            "id": "triage",
+            "ref": {
+              "kind": "agent",
+              "agentId": "pr_feedback_triage"
+            },
+            "mapping": {
+              "task_id": "event.task_id",
+              "prompt": "template:"
+            },
+            "optional": true,
+            "skip_if_disabled": true,
+            "config": {
+              "inject_only": false,
+              "auto_restart_pty": false,
+              "notification": false
+            }
+          }
+        ],
+        "builtin": "pr_review"
+      }
+    ]
+  }
+]

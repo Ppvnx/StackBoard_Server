@@ -1,0 +1,6466 @@
+[
+  {
+    "name": "defaults, no snapshot",
+    "usage": null,
+    "settings": {
+      "providers": [
+        {
+          "id": "claude-sub",
+          "label": "Claude subscription",
+          "type": "claude-code",
+          "reset_local_env": true,
+          "env": {},
+          "models": [
+            {
+              "name": "opus",
+              "id": "opus"
+            },
+            {
+              "name": "sonnet",
+              "id": "sonnet"
+            },
+            {
+              "name": "fable",
+              "id": "fable"
+            },
+            {
+              "name": "haiku",
+              "id": "haiku"
+            }
+          ]
+        },
+        {
+          "id": "claude-api",
+          "label": "Claude Code with an API key",
+          "type": "claude-code",
+          "reset_local_env": true,
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "opus",
+              "id": "opus"
+            },
+            {
+              "name": "sonnet",
+              "id": "sonnet"
+            },
+            {
+              "name": "fable",
+              "id": "fable"
+            },
+            {
+              "name": "haiku",
+              "id": "haiku"
+            }
+          ]
+        },
+        {
+          "id": "anthropic-api",
+          "label": "Anthropic API",
+          "type": "anthropic-api",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "Opus 5",
+              "id": "claude-opus-5"
+            },
+            {
+              "name": "Sonnet 5",
+              "id": "claude-sonnet-5"
+            },
+            {
+              "name": "Fable 5.1",
+              "id": "claude-fable-5-1"
+            },
+            {
+              "name": "Haiku 4.5",
+              "id": "claude-haiku-4-5-20251001"
+            }
+          ]
+        },
+        {
+          "id": "openai-api",
+          "label": "OpenAI API",
+          "type": "openai-api",
+          "env": {
+            "OPENAI_BASE_URL": "https://api.openai.com/v1",
+            "OPENAI_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "GPT-5",
+              "id": "gpt-5"
+            },
+            {
+              "name": "GPT-5 mini",
+              "id": "gpt-5-mini"
+            }
+          ]
+        },
+        {
+          "id": "antigravity",
+          "label": "Antigravity CLI (agy)",
+          "type": "agy",
+          "env": {},
+          "models": [
+            {
+              "name": "Gemini 3.8 Flash (High)",
+              "id": "gemini-3.8-flash-high"
+            },
+            {
+              "name": "Gemini 3.8 Flash (Medium)",
+              "id": "gemini-3.8-flash-medium"
+            },
+            {
+              "name": "Gemini 3.8 Flash (Low)",
+              "id": "gemini-3.8-flash-low"
+            }
+          ]
+        },
+        {
+          "id": "pi",
+          "label": "Pi coding agent",
+          "type": "pi",
+          "env": {}
+        },
+        {
+          "id": "codex",
+          "label": "Codex CLI",
+          "type": "codex",
+          "env": {}
+        }
+      ],
+      "launchers": [
+        {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "opus"
+        },
+        {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "fable"
+        },
+        {
+          "name": "anthropic-sonnet",
+          "provider": "claude-sub",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "sonnet"
+        },
+        {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "opus"
+        },
+        {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "model": "claude-sonnet-5"
+        },
+        {
+          "name": "api-haiku",
+          "provider": "anthropic-api",
+          "model": "claude-haiku-4-5-20251001"
+        },
+        {
+          "name": "waterfall-opus",
+          "waterfall": [
+            "anthropic-opus",
+            "api-opus"
+          ]
+        },
+        {
+          "name": "waterfall-fable",
+          "waterfall": [
+            "anthropic-fable"
+          ]
+        },
+        {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "cmd": "agy --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high"
+        },
+        {
+          "name": "pi",
+          "provider": "pi",
+          "cmd": "pi"
+        },
+        {
+          "name": "codex",
+          "provider": "codex",
+          "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen"
+        }
+      ],
+      "default_launcher": "anthropic-opus",
+      "launcher_roles": {
+        "oneshot_easy": "api-haiku",
+        "oneshot_medium": "api-sonnet",
+        "interactive_medium": "waterfall-opus",
+        "interactive_hard": "waterfall-fable"
+      },
+      "extensions": {
+        "disabled": []
+      }
+    },
+    "off": {},
+    "resolve": {
+      "": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-sonnet": {
+        "ok": {
+          "name": "anthropic-sonnet",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model sonnet --effort xhigh --dangerously-skip-permissions",
+          "model": "sonnet",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "api-opus": {
+        "ok": {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": true
+        }
+      },
+      "api-sonnet": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-haiku": {
+        "ok": {
+          "name": "api-haiku",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-haiku-4-5-20251001",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "waterfall-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "waterfall-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "codex": {
+        "ok": {
+          "name": "codex",
+          "provider": "codex",
+          "type": "codex",
+          "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "oneshot": {
+      "": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "anthropic-opus": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "anthropic-fable": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "anthropic-sonnet": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-opus": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-sonnet": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-haiku": {
+        "ok": {
+          "name": "api-haiku",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-haiku-4-5-20251001",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "waterfall-opus": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "waterfall-fable": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "codex": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      }
+    },
+    "interactive": {
+      "": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-sonnet": {
+        "ok": {
+          "name": "anthropic-sonnet",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model sonnet --effort xhigh --dangerously-skip-permissions",
+          "model": "sonnet",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "api-opus": {
+        "ok": {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": true
+        }
+      },
+      "api-sonnet": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "api-haiku": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "waterfall-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "waterfall-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "codex": {
+        "ok": {
+          "name": "codex",
+          "provider": "codex",
+          "type": "codex",
+          "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "member": {
+      "": null,
+      "nope": null,
+      "anthropic-opus": null,
+      "anthropic-fable": null,
+      "anthropic-sonnet": null,
+      "api-opus": null,
+      "api-sonnet": null,
+      "api-haiku": null,
+      "waterfall-opus": "anthropic-opus",
+      "waterfall-fable": "anthropic-fable",
+      "gemini-flash": null,
+      "pi": null,
+      "codex": null
+    },
+    "enabled": {
+      "anthropic-opus": true,
+      "anthropic-fable": true,
+      "anthropic-sonnet": true,
+      "api-opus": true,
+      "api-sonnet": true,
+      "api-haiku": true,
+      "waterfall-opus": true,
+      "waterfall-fable": true,
+      "gemini-flash": true,
+      "pi": true,
+      "codex": true
+    },
+    "interactive_ok": {
+      "anthropic-opus": true,
+      "anthropic-fable": true,
+      "anthropic-sonnet": true,
+      "api-opus": true,
+      "api-sonnet": false,
+      "api-haiku": false,
+      "waterfall-opus": true,
+      "waterfall-fable": true,
+      "gemini-flash": true,
+      "pi": true,
+      "codex": true
+    }
+  },
+  {
+    "name": "defaults, seat fresh",
+    "usage": [
+      {
+        "id": "default",
+        "available": true,
+        "buckets": [
+          {
+            "id": "session",
+            "utilization": 10
+          },
+          {
+            "id": "weekly",
+            "utilization": 20
+          },
+          {
+            "id": "weekly_opus",
+            "utilization": 100
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "providers": [
+        {
+          "id": "claude-sub",
+          "label": "Claude subscription",
+          "type": "claude-code",
+          "reset_local_env": true,
+          "env": {},
+          "models": [
+            {
+              "name": "opus",
+              "id": "opus"
+            },
+            {
+              "name": "sonnet",
+              "id": "sonnet"
+            },
+            {
+              "name": "fable",
+              "id": "fable"
+            },
+            {
+              "name": "haiku",
+              "id": "haiku"
+            }
+          ]
+        },
+        {
+          "id": "claude-api",
+          "label": "Claude Code with an API key",
+          "type": "claude-code",
+          "reset_local_env": true,
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "opus",
+              "id": "opus"
+            },
+            {
+              "name": "sonnet",
+              "id": "sonnet"
+            },
+            {
+              "name": "fable",
+              "id": "fable"
+            },
+            {
+              "name": "haiku",
+              "id": "haiku"
+            }
+          ]
+        },
+        {
+          "id": "anthropic-api",
+          "label": "Anthropic API",
+          "type": "anthropic-api",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "Opus 5",
+              "id": "claude-opus-5"
+            },
+            {
+              "name": "Sonnet 5",
+              "id": "claude-sonnet-5"
+            },
+            {
+              "name": "Fable 5.1",
+              "id": "claude-fable-5-1"
+            },
+            {
+              "name": "Haiku 4.5",
+              "id": "claude-haiku-4-5-20251001"
+            }
+          ]
+        },
+        {
+          "id": "openai-api",
+          "label": "OpenAI API",
+          "type": "openai-api",
+          "env": {
+            "OPENAI_BASE_URL": "https://api.openai.com/v1",
+            "OPENAI_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "GPT-5",
+              "id": "gpt-5"
+            },
+            {
+              "name": "GPT-5 mini",
+              "id": "gpt-5-mini"
+            }
+          ]
+        },
+        {
+          "id": "antigravity",
+          "label": "Antigravity CLI (agy)",
+          "type": "agy",
+          "env": {},
+          "models": [
+            {
+              "name": "Gemini 3.8 Flash (High)",
+              "id": "gemini-3.8-flash-high"
+            },
+            {
+              "name": "Gemini 3.8 Flash (Medium)",
+              "id": "gemini-3.8-flash-medium"
+            },
+            {
+              "name": "Gemini 3.8 Flash (Low)",
+              "id": "gemini-3.8-flash-low"
+            }
+          ]
+        },
+        {
+          "id": "pi",
+          "label": "Pi coding agent",
+          "type": "pi",
+          "env": {}
+        },
+        {
+          "id": "codex",
+          "label": "Codex CLI",
+          "type": "codex",
+          "env": {}
+        }
+      ],
+      "launchers": [
+        {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "opus"
+        },
+        {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "fable"
+        },
+        {
+          "name": "anthropic-sonnet",
+          "provider": "claude-sub",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "sonnet"
+        },
+        {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "opus"
+        },
+        {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "model": "claude-sonnet-5"
+        },
+        {
+          "name": "api-haiku",
+          "provider": "anthropic-api",
+          "model": "claude-haiku-4-5-20251001"
+        },
+        {
+          "name": "waterfall-opus",
+          "waterfall": [
+            "anthropic-opus",
+            "api-opus"
+          ]
+        },
+        {
+          "name": "waterfall-fable",
+          "waterfall": [
+            "anthropic-fable"
+          ]
+        },
+        {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "cmd": "agy --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high"
+        },
+        {
+          "name": "pi",
+          "provider": "pi",
+          "cmd": "pi"
+        },
+        {
+          "name": "codex",
+          "provider": "codex",
+          "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen"
+        }
+      ],
+      "default_launcher": "anthropic-opus",
+      "launcher_roles": {
+        "oneshot_easy": "api-haiku",
+        "oneshot_medium": "api-sonnet",
+        "interactive_medium": "waterfall-opus",
+        "interactive_hard": "waterfall-fable"
+      },
+      "extensions": {
+        "disabled": []
+      }
+    },
+    "off": {},
+    "resolve": {
+      "": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-sonnet": {
+        "ok": {
+          "name": "anthropic-sonnet",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model sonnet --effort xhigh --dangerously-skip-permissions",
+          "model": "sonnet",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "api-opus": {
+        "ok": {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": true
+        }
+      },
+      "api-sonnet": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-haiku": {
+        "ok": {
+          "name": "api-haiku",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-haiku-4-5-20251001",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "waterfall-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "waterfall-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "codex": {
+        "ok": {
+          "name": "codex",
+          "provider": "codex",
+          "type": "codex",
+          "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "oneshot": {
+      "": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "anthropic-opus": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "anthropic-fable": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "anthropic-sonnet": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-opus": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-sonnet": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-haiku": {
+        "ok": {
+          "name": "api-haiku",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-haiku-4-5-20251001",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "waterfall-opus": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "waterfall-fable": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "codex": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      }
+    },
+    "interactive": {
+      "": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-sonnet": {
+        "ok": {
+          "name": "anthropic-sonnet",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model sonnet --effort xhigh --dangerously-skip-permissions",
+          "model": "sonnet",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "api-opus": {
+        "ok": {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": true
+        }
+      },
+      "api-sonnet": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "api-haiku": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "waterfall-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "waterfall-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "codex": {
+        "ok": {
+          "name": "codex",
+          "provider": "codex",
+          "type": "codex",
+          "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "member": {
+      "": null,
+      "nope": null,
+      "anthropic-opus": null,
+      "anthropic-fable": null,
+      "anthropic-sonnet": null,
+      "api-opus": null,
+      "api-sonnet": null,
+      "api-haiku": null,
+      "waterfall-opus": "anthropic-opus",
+      "waterfall-fable": "anthropic-fable",
+      "gemini-flash": null,
+      "pi": null,
+      "codex": null
+    },
+    "enabled": {
+      "anthropic-opus": true,
+      "anthropic-fable": true,
+      "anthropic-sonnet": true,
+      "api-opus": true,
+      "api-sonnet": true,
+      "api-haiku": true,
+      "waterfall-opus": true,
+      "waterfall-fable": true,
+      "gemini-flash": true,
+      "pi": true,
+      "codex": true
+    },
+    "interactive_ok": {
+      "anthropic-opus": true,
+      "anthropic-fable": true,
+      "anthropic-sonnet": true,
+      "api-opus": true,
+      "api-sonnet": false,
+      "api-haiku": false,
+      "waterfall-opus": true,
+      "waterfall-fable": true,
+      "gemini-flash": true,
+      "pi": true,
+      "codex": true
+    }
+  },
+  {
+    "name": "defaults, session at threshold",
+    "usage": [
+      {
+        "id": "default",
+        "available": true,
+        "buckets": [
+          {
+            "id": "session",
+            "utilization": 95
+          },
+          {
+            "id": "weekly",
+            "utilization": 0
+          },
+          {
+            "id": "weekly_opus",
+            "utilization": 100
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "providers": [
+        {
+          "id": "claude-sub",
+          "label": "Claude subscription",
+          "type": "claude-code",
+          "reset_local_env": true,
+          "env": {},
+          "models": [
+            {
+              "name": "opus",
+              "id": "opus"
+            },
+            {
+              "name": "sonnet",
+              "id": "sonnet"
+            },
+            {
+              "name": "fable",
+              "id": "fable"
+            },
+            {
+              "name": "haiku",
+              "id": "haiku"
+            }
+          ]
+        },
+        {
+          "id": "claude-api",
+          "label": "Claude Code with an API key",
+          "type": "claude-code",
+          "reset_local_env": true,
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "opus",
+              "id": "opus"
+            },
+            {
+              "name": "sonnet",
+              "id": "sonnet"
+            },
+            {
+              "name": "fable",
+              "id": "fable"
+            },
+            {
+              "name": "haiku",
+              "id": "haiku"
+            }
+          ]
+        },
+        {
+          "id": "anthropic-api",
+          "label": "Anthropic API",
+          "type": "anthropic-api",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "Opus 5",
+              "id": "claude-opus-5"
+            },
+            {
+              "name": "Sonnet 5",
+              "id": "claude-sonnet-5"
+            },
+            {
+              "name": "Fable 5.1",
+              "id": "claude-fable-5-1"
+            },
+            {
+              "name": "Haiku 4.5",
+              "id": "claude-haiku-4-5-20251001"
+            }
+          ]
+        },
+        {
+          "id": "openai-api",
+          "label": "OpenAI API",
+          "type": "openai-api",
+          "env": {
+            "OPENAI_BASE_URL": "https://api.openai.com/v1",
+            "OPENAI_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "GPT-5",
+              "id": "gpt-5"
+            },
+            {
+              "name": "GPT-5 mini",
+              "id": "gpt-5-mini"
+            }
+          ]
+        },
+        {
+          "id": "antigravity",
+          "label": "Antigravity CLI (agy)",
+          "type": "agy",
+          "env": {},
+          "models": [
+            {
+              "name": "Gemini 3.8 Flash (High)",
+              "id": "gemini-3.8-flash-high"
+            },
+            {
+              "name": "Gemini 3.8 Flash (Medium)",
+              "id": "gemini-3.8-flash-medium"
+            },
+            {
+              "name": "Gemini 3.8 Flash (Low)",
+              "id": "gemini-3.8-flash-low"
+            }
+          ]
+        },
+        {
+          "id": "pi",
+          "label": "Pi coding agent",
+          "type": "pi",
+          "env": {}
+        },
+        {
+          "id": "codex",
+          "label": "Codex CLI",
+          "type": "codex",
+          "env": {}
+        }
+      ],
+      "launchers": [
+        {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "opus"
+        },
+        {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "fable"
+        },
+        {
+          "name": "anthropic-sonnet",
+          "provider": "claude-sub",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "sonnet"
+        },
+        {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "opus"
+        },
+        {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "model": "claude-sonnet-5"
+        },
+        {
+          "name": "api-haiku",
+          "provider": "anthropic-api",
+          "model": "claude-haiku-4-5-20251001"
+        },
+        {
+          "name": "waterfall-opus",
+          "waterfall": [
+            "anthropic-opus",
+            "api-opus"
+          ]
+        },
+        {
+          "name": "waterfall-fable",
+          "waterfall": [
+            "anthropic-fable"
+          ]
+        },
+        {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "cmd": "agy --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high"
+        },
+        {
+          "name": "pi",
+          "provider": "pi",
+          "cmd": "pi"
+        },
+        {
+          "name": "codex",
+          "provider": "codex",
+          "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen"
+        }
+      ],
+      "default_launcher": "anthropic-opus",
+      "launcher_roles": {
+        "oneshot_easy": "api-haiku",
+        "oneshot_medium": "api-sonnet",
+        "interactive_medium": "waterfall-opus",
+        "interactive_hard": "waterfall-fable"
+      },
+      "extensions": {
+        "disabled": []
+      }
+    },
+    "off": {},
+    "resolve": {
+      "": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-sonnet": {
+        "ok": {
+          "name": "anthropic-sonnet",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model sonnet --effort xhigh --dangerously-skip-permissions",
+          "model": "sonnet",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "api-opus": {
+        "ok": {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": true
+        }
+      },
+      "api-sonnet": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-haiku": {
+        "ok": {
+          "name": "api-haiku",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-haiku-4-5-20251001",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "waterfall-opus": {
+        "ok": {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": true
+        }
+      },
+      "waterfall-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "codex": {
+        "ok": {
+          "name": "codex",
+          "provider": "codex",
+          "type": "codex",
+          "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "oneshot": {
+      "": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "anthropic-opus": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "anthropic-fable": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "anthropic-sonnet": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-opus": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-sonnet": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-haiku": {
+        "ok": {
+          "name": "api-haiku",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-haiku-4-5-20251001",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "waterfall-opus": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "waterfall-fable": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "codex": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      }
+    },
+    "interactive": {
+      "": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-sonnet": {
+        "ok": {
+          "name": "anthropic-sonnet",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model sonnet --effort xhigh --dangerously-skip-permissions",
+          "model": "sonnet",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "api-opus": {
+        "ok": {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": true
+        }
+      },
+      "api-sonnet": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "api-haiku": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "waterfall-opus": {
+        "ok": {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": true
+        }
+      },
+      "waterfall-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "codex": {
+        "ok": {
+          "name": "codex",
+          "provider": "codex",
+          "type": "codex",
+          "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "member": {
+      "": null,
+      "nope": null,
+      "anthropic-opus": null,
+      "anthropic-fable": null,
+      "anthropic-sonnet": null,
+      "api-opus": null,
+      "api-sonnet": null,
+      "api-haiku": null,
+      "waterfall-opus": "api-opus",
+      "waterfall-fable": "anthropic-fable",
+      "gemini-flash": null,
+      "pi": null,
+      "codex": null
+    },
+    "enabled": {
+      "anthropic-opus": true,
+      "anthropic-fable": true,
+      "anthropic-sonnet": true,
+      "api-opus": true,
+      "api-sonnet": true,
+      "api-haiku": true,
+      "waterfall-opus": true,
+      "waterfall-fable": true,
+      "gemini-flash": true,
+      "pi": true,
+      "codex": true
+    },
+    "interactive_ok": {
+      "anthropic-opus": true,
+      "anthropic-fable": true,
+      "anthropic-sonnet": true,
+      "api-opus": true,
+      "api-sonnet": false,
+      "api-haiku": false,
+      "waterfall-opus": true,
+      "waterfall-fable": true,
+      "gemini-flash": true,
+      "pi": true,
+      "codex": true
+    }
+  },
+  {
+    "name": "defaults, session just under",
+    "usage": [
+      {
+        "id": "default",
+        "available": true,
+        "buckets": [
+          {
+            "id": "session",
+            "utilization": 94.9
+          },
+          {
+            "id": "weekly",
+            "utilization": 50
+          },
+          {
+            "id": "weekly_opus",
+            "utilization": 100
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "providers": [
+        {
+          "id": "claude-sub",
+          "label": "Claude subscription",
+          "type": "claude-code",
+          "reset_local_env": true,
+          "env": {},
+          "models": [
+            {
+              "name": "opus",
+              "id": "opus"
+            },
+            {
+              "name": "sonnet",
+              "id": "sonnet"
+            },
+            {
+              "name": "fable",
+              "id": "fable"
+            },
+            {
+              "name": "haiku",
+              "id": "haiku"
+            }
+          ]
+        },
+        {
+          "id": "claude-api",
+          "label": "Claude Code with an API key",
+          "type": "claude-code",
+          "reset_local_env": true,
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "opus",
+              "id": "opus"
+            },
+            {
+              "name": "sonnet",
+              "id": "sonnet"
+            },
+            {
+              "name": "fable",
+              "id": "fable"
+            },
+            {
+              "name": "haiku",
+              "id": "haiku"
+            }
+          ]
+        },
+        {
+          "id": "anthropic-api",
+          "label": "Anthropic API",
+          "type": "anthropic-api",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "Opus 5",
+              "id": "claude-opus-5"
+            },
+            {
+              "name": "Sonnet 5",
+              "id": "claude-sonnet-5"
+            },
+            {
+              "name": "Fable 5.1",
+              "id": "claude-fable-5-1"
+            },
+            {
+              "name": "Haiku 4.5",
+              "id": "claude-haiku-4-5-20251001"
+            }
+          ]
+        },
+        {
+          "id": "openai-api",
+          "label": "OpenAI API",
+          "type": "openai-api",
+          "env": {
+            "OPENAI_BASE_URL": "https://api.openai.com/v1",
+            "OPENAI_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "GPT-5",
+              "id": "gpt-5"
+            },
+            {
+              "name": "GPT-5 mini",
+              "id": "gpt-5-mini"
+            }
+          ]
+        },
+        {
+          "id": "antigravity",
+          "label": "Antigravity CLI (agy)",
+          "type": "agy",
+          "env": {},
+          "models": [
+            {
+              "name": "Gemini 3.8 Flash (High)",
+              "id": "gemini-3.8-flash-high"
+            },
+            {
+              "name": "Gemini 3.8 Flash (Medium)",
+              "id": "gemini-3.8-flash-medium"
+            },
+            {
+              "name": "Gemini 3.8 Flash (Low)",
+              "id": "gemini-3.8-flash-low"
+            }
+          ]
+        },
+        {
+          "id": "pi",
+          "label": "Pi coding agent",
+          "type": "pi",
+          "env": {}
+        },
+        {
+          "id": "codex",
+          "label": "Codex CLI",
+          "type": "codex",
+          "env": {}
+        }
+      ],
+      "launchers": [
+        {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "opus"
+        },
+        {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "fable"
+        },
+        {
+          "name": "anthropic-sonnet",
+          "provider": "claude-sub",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "sonnet"
+        },
+        {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "opus"
+        },
+        {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "model": "claude-sonnet-5"
+        },
+        {
+          "name": "api-haiku",
+          "provider": "anthropic-api",
+          "model": "claude-haiku-4-5-20251001"
+        },
+        {
+          "name": "waterfall-opus",
+          "waterfall": [
+            "anthropic-opus",
+            "api-opus"
+          ]
+        },
+        {
+          "name": "waterfall-fable",
+          "waterfall": [
+            "anthropic-fable"
+          ]
+        },
+        {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "cmd": "agy --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high"
+        },
+        {
+          "name": "pi",
+          "provider": "pi",
+          "cmd": "pi"
+        },
+        {
+          "name": "codex",
+          "provider": "codex",
+          "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen"
+        }
+      ],
+      "default_launcher": "anthropic-opus",
+      "launcher_roles": {
+        "oneshot_easy": "api-haiku",
+        "oneshot_medium": "api-sonnet",
+        "interactive_medium": "waterfall-opus",
+        "interactive_hard": "waterfall-fable"
+      },
+      "extensions": {
+        "disabled": []
+      }
+    },
+    "off": {},
+    "resolve": {
+      "": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-sonnet": {
+        "ok": {
+          "name": "anthropic-sonnet",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model sonnet --effort xhigh --dangerously-skip-permissions",
+          "model": "sonnet",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "api-opus": {
+        "ok": {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": true
+        }
+      },
+      "api-sonnet": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-haiku": {
+        "ok": {
+          "name": "api-haiku",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-haiku-4-5-20251001",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "waterfall-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "waterfall-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "codex": {
+        "ok": {
+          "name": "codex",
+          "provider": "codex",
+          "type": "codex",
+          "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "oneshot": {
+      "": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "anthropic-opus": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "anthropic-fable": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "anthropic-sonnet": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-opus": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-sonnet": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-haiku": {
+        "ok": {
+          "name": "api-haiku",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-haiku-4-5-20251001",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "waterfall-opus": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "waterfall-fable": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "codex": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      }
+    },
+    "interactive": {
+      "": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-sonnet": {
+        "ok": {
+          "name": "anthropic-sonnet",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model sonnet --effort xhigh --dangerously-skip-permissions",
+          "model": "sonnet",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "api-opus": {
+        "ok": {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": true
+        }
+      },
+      "api-sonnet": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "api-haiku": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "waterfall-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "waterfall-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "codex": {
+        "ok": {
+          "name": "codex",
+          "provider": "codex",
+          "type": "codex",
+          "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "member": {
+      "": null,
+      "nope": null,
+      "anthropic-opus": null,
+      "anthropic-fable": null,
+      "anthropic-sonnet": null,
+      "api-opus": null,
+      "api-sonnet": null,
+      "api-haiku": null,
+      "waterfall-opus": "anthropic-opus",
+      "waterfall-fable": "anthropic-fable",
+      "gemini-flash": null,
+      "pi": null,
+      "codex": null
+    },
+    "enabled": {
+      "anthropic-opus": true,
+      "anthropic-fable": true,
+      "anthropic-sonnet": true,
+      "api-opus": true,
+      "api-sonnet": true,
+      "api-haiku": true,
+      "waterfall-opus": true,
+      "waterfall-fable": true,
+      "gemini-flash": true,
+      "pi": true,
+      "codex": true
+    },
+    "interactive_ok": {
+      "anthropic-opus": true,
+      "anthropic-fable": true,
+      "anthropic-sonnet": true,
+      "api-opus": true,
+      "api-sonnet": false,
+      "api-haiku": false,
+      "waterfall-opus": true,
+      "waterfall-fable": true,
+      "gemini-flash": true,
+      "pi": true,
+      "codex": true
+    }
+  },
+  {
+    "name": "defaults, weekly exhausted",
+    "usage": [
+      {
+        "id": "default",
+        "available": true,
+        "buckets": [
+          {
+            "id": "session",
+            "utilization": 36
+          },
+          {
+            "id": "weekly",
+            "utilization": 100
+          },
+          {
+            "id": "weekly_opus",
+            "utilization": 100
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "providers": [
+        {
+          "id": "claude-sub",
+          "label": "Claude subscription",
+          "type": "claude-code",
+          "reset_local_env": true,
+          "env": {},
+          "models": [
+            {
+              "name": "opus",
+              "id": "opus"
+            },
+            {
+              "name": "sonnet",
+              "id": "sonnet"
+            },
+            {
+              "name": "fable",
+              "id": "fable"
+            },
+            {
+              "name": "haiku",
+              "id": "haiku"
+            }
+          ]
+        },
+        {
+          "id": "claude-api",
+          "label": "Claude Code with an API key",
+          "type": "claude-code",
+          "reset_local_env": true,
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "opus",
+              "id": "opus"
+            },
+            {
+              "name": "sonnet",
+              "id": "sonnet"
+            },
+            {
+              "name": "fable",
+              "id": "fable"
+            },
+            {
+              "name": "haiku",
+              "id": "haiku"
+            }
+          ]
+        },
+        {
+          "id": "anthropic-api",
+          "label": "Anthropic API",
+          "type": "anthropic-api",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "Opus 5",
+              "id": "claude-opus-5"
+            },
+            {
+              "name": "Sonnet 5",
+              "id": "claude-sonnet-5"
+            },
+            {
+              "name": "Fable 5.1",
+              "id": "claude-fable-5-1"
+            },
+            {
+              "name": "Haiku 4.5",
+              "id": "claude-haiku-4-5-20251001"
+            }
+          ]
+        },
+        {
+          "id": "openai-api",
+          "label": "OpenAI API",
+          "type": "openai-api",
+          "env": {
+            "OPENAI_BASE_URL": "https://api.openai.com/v1",
+            "OPENAI_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "GPT-5",
+              "id": "gpt-5"
+            },
+            {
+              "name": "GPT-5 mini",
+              "id": "gpt-5-mini"
+            }
+          ]
+        },
+        {
+          "id": "antigravity",
+          "label": "Antigravity CLI (agy)",
+          "type": "agy",
+          "env": {},
+          "models": [
+            {
+              "name": "Gemini 3.8 Flash (High)",
+              "id": "gemini-3.8-flash-high"
+            },
+            {
+              "name": "Gemini 3.8 Flash (Medium)",
+              "id": "gemini-3.8-flash-medium"
+            },
+            {
+              "name": "Gemini 3.8 Flash (Low)",
+              "id": "gemini-3.8-flash-low"
+            }
+          ]
+        },
+        {
+          "id": "pi",
+          "label": "Pi coding agent",
+          "type": "pi",
+          "env": {}
+        },
+        {
+          "id": "codex",
+          "label": "Codex CLI",
+          "type": "codex",
+          "env": {}
+        }
+      ],
+      "launchers": [
+        {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "opus"
+        },
+        {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "fable"
+        },
+        {
+          "name": "anthropic-sonnet",
+          "provider": "claude-sub",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "sonnet"
+        },
+        {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "opus"
+        },
+        {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "model": "claude-sonnet-5"
+        },
+        {
+          "name": "api-haiku",
+          "provider": "anthropic-api",
+          "model": "claude-haiku-4-5-20251001"
+        },
+        {
+          "name": "waterfall-opus",
+          "waterfall": [
+            "anthropic-opus",
+            "api-opus"
+          ]
+        },
+        {
+          "name": "waterfall-fable",
+          "waterfall": [
+            "anthropic-fable"
+          ]
+        },
+        {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "cmd": "agy --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high"
+        },
+        {
+          "name": "pi",
+          "provider": "pi",
+          "cmd": "pi"
+        },
+        {
+          "name": "codex",
+          "provider": "codex",
+          "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen"
+        }
+      ],
+      "default_launcher": "anthropic-opus",
+      "launcher_roles": {
+        "oneshot_easy": "api-haiku",
+        "oneshot_medium": "api-sonnet",
+        "interactive_medium": "waterfall-opus",
+        "interactive_hard": "waterfall-fable"
+      },
+      "extensions": {
+        "disabled": []
+      }
+    },
+    "off": {},
+    "resolve": {
+      "": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-sonnet": {
+        "ok": {
+          "name": "anthropic-sonnet",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model sonnet --effort xhigh --dangerously-skip-permissions",
+          "model": "sonnet",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "api-opus": {
+        "ok": {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": true
+        }
+      },
+      "api-sonnet": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-haiku": {
+        "ok": {
+          "name": "api-haiku",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-haiku-4-5-20251001",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "waterfall-opus": {
+        "ok": {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": true
+        }
+      },
+      "waterfall-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "codex": {
+        "ok": {
+          "name": "codex",
+          "provider": "codex",
+          "type": "codex",
+          "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "oneshot": {
+      "": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "anthropic-opus": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "anthropic-fable": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "anthropic-sonnet": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-opus": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-sonnet": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-haiku": {
+        "ok": {
+          "name": "api-haiku",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-haiku-4-5-20251001",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "waterfall-opus": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "waterfall-fable": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "codex": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      }
+    },
+    "interactive": {
+      "": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-sonnet": {
+        "ok": {
+          "name": "anthropic-sonnet",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model sonnet --effort xhigh --dangerously-skip-permissions",
+          "model": "sonnet",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "api-opus": {
+        "ok": {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": true
+        }
+      },
+      "api-sonnet": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "api-haiku": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "waterfall-opus": {
+        "ok": {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": true
+        }
+      },
+      "waterfall-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "codex": {
+        "ok": {
+          "name": "codex",
+          "provider": "codex",
+          "type": "codex",
+          "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "member": {
+      "": null,
+      "nope": null,
+      "anthropic-opus": null,
+      "anthropic-fable": null,
+      "anthropic-sonnet": null,
+      "api-opus": null,
+      "api-sonnet": null,
+      "api-haiku": null,
+      "waterfall-opus": "api-opus",
+      "waterfall-fable": "anthropic-fable",
+      "gemini-flash": null,
+      "pi": null,
+      "codex": null
+    },
+    "enabled": {
+      "anthropic-opus": true,
+      "anthropic-fable": true,
+      "anthropic-sonnet": true,
+      "api-opus": true,
+      "api-sonnet": true,
+      "api-haiku": true,
+      "waterfall-opus": true,
+      "waterfall-fable": true,
+      "gemini-flash": true,
+      "pi": true,
+      "codex": true
+    },
+    "interactive_ok": {
+      "anthropic-opus": true,
+      "anthropic-fable": true,
+      "anthropic-sonnet": true,
+      "api-opus": true,
+      "api-sonnet": false,
+      "api-haiku": false,
+      "waterfall-opus": true,
+      "waterfall-fable": true,
+      "gemini-flash": true,
+      "pi": true,
+      "codex": true
+    }
+  },
+  {
+    "name": "defaults, unread seat",
+    "usage": [
+      {
+        "id": "default",
+        "available": false,
+        "reason": "x"
+      }
+    ],
+    "settings": {
+      "providers": [
+        {
+          "id": "claude-sub",
+          "label": "Claude subscription",
+          "type": "claude-code",
+          "reset_local_env": true,
+          "env": {},
+          "models": [
+            {
+              "name": "opus",
+              "id": "opus"
+            },
+            {
+              "name": "sonnet",
+              "id": "sonnet"
+            },
+            {
+              "name": "fable",
+              "id": "fable"
+            },
+            {
+              "name": "haiku",
+              "id": "haiku"
+            }
+          ]
+        },
+        {
+          "id": "claude-api",
+          "label": "Claude Code with an API key",
+          "type": "claude-code",
+          "reset_local_env": true,
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "opus",
+              "id": "opus"
+            },
+            {
+              "name": "sonnet",
+              "id": "sonnet"
+            },
+            {
+              "name": "fable",
+              "id": "fable"
+            },
+            {
+              "name": "haiku",
+              "id": "haiku"
+            }
+          ]
+        },
+        {
+          "id": "anthropic-api",
+          "label": "Anthropic API",
+          "type": "anthropic-api",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "Opus 5",
+              "id": "claude-opus-5"
+            },
+            {
+              "name": "Sonnet 5",
+              "id": "claude-sonnet-5"
+            },
+            {
+              "name": "Fable 5.1",
+              "id": "claude-fable-5-1"
+            },
+            {
+              "name": "Haiku 4.5",
+              "id": "claude-haiku-4-5-20251001"
+            }
+          ]
+        },
+        {
+          "id": "openai-api",
+          "label": "OpenAI API",
+          "type": "openai-api",
+          "env": {
+            "OPENAI_BASE_URL": "https://api.openai.com/v1",
+            "OPENAI_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "GPT-5",
+              "id": "gpt-5"
+            },
+            {
+              "name": "GPT-5 mini",
+              "id": "gpt-5-mini"
+            }
+          ]
+        },
+        {
+          "id": "antigravity",
+          "label": "Antigravity CLI (agy)",
+          "type": "agy",
+          "env": {},
+          "models": [
+            {
+              "name": "Gemini 3.8 Flash (High)",
+              "id": "gemini-3.8-flash-high"
+            },
+            {
+              "name": "Gemini 3.8 Flash (Medium)",
+              "id": "gemini-3.8-flash-medium"
+            },
+            {
+              "name": "Gemini 3.8 Flash (Low)",
+              "id": "gemini-3.8-flash-low"
+            }
+          ]
+        },
+        {
+          "id": "pi",
+          "label": "Pi coding agent",
+          "type": "pi",
+          "env": {}
+        },
+        {
+          "id": "codex",
+          "label": "Codex CLI",
+          "type": "codex",
+          "env": {}
+        }
+      ],
+      "launchers": [
+        {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "opus"
+        },
+        {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "fable"
+        },
+        {
+          "name": "anthropic-sonnet",
+          "provider": "claude-sub",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "sonnet"
+        },
+        {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "cmd": "claude --effort xhigh --dangerously-skip-permissions",
+          "model": "opus"
+        },
+        {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "model": "claude-sonnet-5"
+        },
+        {
+          "name": "api-haiku",
+          "provider": "anthropic-api",
+          "model": "claude-haiku-4-5-20251001"
+        },
+        {
+          "name": "waterfall-opus",
+          "waterfall": [
+            "anthropic-opus",
+            "api-opus"
+          ]
+        },
+        {
+          "name": "waterfall-fable",
+          "waterfall": [
+            "anthropic-fable"
+          ]
+        },
+        {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "cmd": "agy --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high"
+        },
+        {
+          "name": "pi",
+          "provider": "pi",
+          "cmd": "pi"
+        },
+        {
+          "name": "codex",
+          "provider": "codex",
+          "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen"
+        }
+      ],
+      "default_launcher": "anthropic-opus",
+      "launcher_roles": {
+        "oneshot_easy": "api-haiku",
+        "oneshot_medium": "api-sonnet",
+        "interactive_medium": "waterfall-opus",
+        "interactive_hard": "waterfall-fable"
+      },
+      "extensions": {
+        "disabled": []
+      }
+    },
+    "off": {},
+    "resolve": {
+      "": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-sonnet": {
+        "ok": {
+          "name": "anthropic-sonnet",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model sonnet --effort xhigh --dangerously-skip-permissions",
+          "model": "sonnet",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "api-opus": {
+        "ok": {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": true
+        }
+      },
+      "api-sonnet": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-haiku": {
+        "ok": {
+          "name": "api-haiku",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-haiku-4-5-20251001",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "waterfall-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "waterfall-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "codex": {
+        "ok": {
+          "name": "codex",
+          "provider": "codex",
+          "type": "codex",
+          "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "oneshot": {
+      "": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "anthropic-opus": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "anthropic-fable": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "anthropic-sonnet": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-opus": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-sonnet": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "api-haiku": {
+        "ok": {
+          "name": "api-haiku",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-haiku-4-5-20251001",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "waterfall-opus": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "waterfall-fable": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      },
+      "codex": {
+        "ok": {
+          "name": "api-sonnet",
+          "provider": "anthropic-api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": false
+        }
+      }
+    },
+    "interactive": {
+      "": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "anthropic-sonnet": {
+        "ok": {
+          "name": "anthropic-sonnet",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model sonnet --effort xhigh --dangerously-skip-permissions",
+          "model": "sonnet",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "api-opus": {
+        "ok": {
+          "name": "api-opus",
+          "provider": "claude-api",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_API_KEY": ""
+          },
+          "reset_local_env": true
+        }
+      },
+      "api-sonnet": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "api-haiku": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "waterfall-opus": {
+        "ok": {
+          "name": "anthropic-opus",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort xhigh --dangerously-skip-permissions",
+          "model": "opus",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "waterfall-fable": {
+        "ok": {
+          "name": "anthropic-fable",
+          "provider": "claude-sub",
+          "type": "claude-code",
+          "cmd": "claude --model fable --effort xhigh --dangerously-skip-permissions",
+          "model": "fable",
+          "env": {},
+          "reset_local_env": true
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "codex": {
+        "ok": {
+          "name": "codex",
+          "provider": "codex",
+          "type": "codex",
+          "cmd": "codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --no-alt-screen",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "member": {
+      "": null,
+      "nope": null,
+      "anthropic-opus": null,
+      "anthropic-fable": null,
+      "anthropic-sonnet": null,
+      "api-opus": null,
+      "api-sonnet": null,
+      "api-haiku": null,
+      "waterfall-opus": "anthropic-opus",
+      "waterfall-fable": "anthropic-fable",
+      "gemini-flash": null,
+      "pi": null,
+      "codex": null
+    },
+    "enabled": {
+      "anthropic-opus": true,
+      "anthropic-fable": true,
+      "anthropic-sonnet": true,
+      "api-opus": true,
+      "api-sonnet": true,
+      "api-haiku": true,
+      "waterfall-opus": true,
+      "waterfall-fable": true,
+      "gemini-flash": true,
+      "pi": true,
+      "codex": true
+    },
+    "interactive_ok": {
+      "anthropic-opus": true,
+      "anthropic-fable": true,
+      "anthropic-sonnet": true,
+      "api-opus": true,
+      "api-sonnet": false,
+      "api-haiku": false,
+      "waterfall-opus": true,
+      "waterfall-fable": true,
+      "gemini-flash": true,
+      "pi": true,
+      "codex": true
+    }
+  },
+  {
+    "name": "api-keyed tail and oauth seats",
+    "usage": [
+      {
+        "id": "provider:max1",
+        "available": true,
+        "buckets": [
+          {
+            "id": "session",
+            "utilization": 99
+          },
+          {
+            "id": "weekly",
+            "utilization": 0
+          },
+          {
+            "id": "weekly_opus",
+            "utilization": 100
+          }
+        ]
+      },
+      {
+        "id": "provider:max2",
+        "available": true,
+        "buckets": [
+          {
+            "id": "session",
+            "utilization": 10
+          },
+          {
+            "id": "weekly",
+            "utilization": 96
+          },
+          {
+            "id": "weekly_opus",
+            "utilization": 100
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "providers": [
+        {
+          "id": "max1",
+          "label": "max1",
+          "type": "claude-code",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t1"
+          }
+        },
+        {
+          "id": "max2",
+          "label": "max2",
+          "type": "claude-code",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t2"
+          }
+        },
+        {
+          "id": "gw",
+          "label": "gw",
+          "type": "claude-code",
+          "env": {
+            "ANTHROPIC_API_KEY": "k",
+            "ANTHROPIC_BASE_URL": "https://gw.example"
+          },
+          "reset_local_env": true
+        },
+        {
+          "id": "api",
+          "label": "api",
+          "type": "anthropic-api",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          }
+        },
+        {
+          "id": "gem",
+          "label": "gem",
+          "type": "openai-api",
+          "env": {
+            "OPENAI_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai",
+            "OPENAI_API_KEY": "k"
+          }
+        },
+        {
+          "id": "cx",
+          "label": "cx",
+          "type": "codex",
+          "env": {}
+        },
+        {
+          "id": "antigravity",
+          "label": "Antigravity CLI (agy)",
+          "type": "agy",
+          "env": {},
+          "models": [
+            {
+              "name": "Gemini 3.8 Flash (High)",
+              "id": "gemini-3.8-flash-high"
+            },
+            {
+              "name": "Gemini 3.8 Flash (Medium)",
+              "id": "gemini-3.8-flash-medium"
+            },
+            {
+              "name": "Gemini 3.8 Flash (Low)",
+              "id": "gemini-3.8-flash-low"
+            }
+          ]
+        },
+        {
+          "id": "pi",
+          "label": "Pi coding agent",
+          "type": "pi",
+          "env": {}
+        }
+      ],
+      "launchers": [
+        {
+          "name": "m1",
+          "provider": "max1",
+          "cmd": "claude --model opus --effort high"
+        },
+        {
+          "name": "m2",
+          "provider": "max2",
+          "cmd": "claude",
+          "model": "sonnet"
+        },
+        {
+          "name": "g",
+          "provider": "gw",
+          "cmd": "claude",
+          "model": "it's 'q'"
+        },
+        {
+          "name": "wf",
+          "waterfall": [
+            "m1",
+            "nested",
+            "missing",
+            "m2",
+            "g"
+          ]
+        },
+        {
+          "name": "nested",
+          "waterfall": [
+            "m1"
+          ]
+        },
+        {
+          "name": "wf-dead",
+          "waterfall": [
+            "missing"
+          ]
+        },
+        {
+          "name": "a1",
+          "provider": "api",
+          "model": "claude-sonnet-5"
+        },
+        {
+          "name": "gem1",
+          "provider": "gem",
+          "model": "gemini-flash"
+        },
+        {
+          "name": "c1",
+          "provider": "cx",
+          "cmd": "codex -m gpt-5 --x",
+          "model": "o3"
+        },
+        {
+          "name": "hidden",
+          "provider": "max1",
+          "cmd": "claude",
+          "judge_only": true
+        },
+        {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "cmd": "agy --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high"
+        },
+        {
+          "name": "pi",
+          "provider": "pi",
+          "cmd": "pi"
+        }
+      ],
+      "default_launcher": "wf",
+      "launcher_roles": {
+        "oneshot_easy": "api-haiku",
+        "oneshot_medium": "api-sonnet",
+        "interactive_medium": "waterfall-opus",
+        "interactive_hard": "waterfall-fable"
+      },
+      "extensions": {
+        "disabled": []
+      }
+    },
+    "off": {},
+    "resolve": {
+      "": {
+        "ok": {
+          "name": "g",
+          "provider": "gw",
+          "type": "claude-code",
+          "cmd": "claude --model 'it'\\''s '\\''q'\\'''",
+          "model": "it's 'q'",
+          "env": {
+            "ANTHROPIC_API_KEY": "k",
+            "ANTHROPIC_BASE_URL": "https://gw.example"
+          },
+          "reset_local_env": true
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "g",
+          "provider": "gw",
+          "type": "claude-code",
+          "cmd": "claude --model 'it'\\''s '\\''q'\\'''",
+          "model": "it's 'q'",
+          "env": {
+            "ANTHROPIC_API_KEY": "k",
+            "ANTHROPIC_BASE_URL": "https://gw.example"
+          },
+          "reset_local_env": true
+        }
+      },
+      "m1": {
+        "ok": {
+          "name": "m1",
+          "provider": "max1",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort high",
+          "model": "",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t1"
+          },
+          "reset_local_env": false
+        }
+      },
+      "m2": {
+        "ok": {
+          "name": "m2",
+          "provider": "max2",
+          "type": "claude-code",
+          "cmd": "claude --model sonnet",
+          "model": "sonnet",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t2"
+          },
+          "reset_local_env": false
+        }
+      },
+      "g": {
+        "ok": {
+          "name": "g",
+          "provider": "gw",
+          "type": "claude-code",
+          "cmd": "claude --model 'it'\\''s '\\''q'\\'''",
+          "model": "it's 'q'",
+          "env": {
+            "ANTHROPIC_API_KEY": "k",
+            "ANTHROPIC_BASE_URL": "https://gw.example"
+          },
+          "reset_local_env": true
+        }
+      },
+      "wf": {
+        "ok": {
+          "name": "g",
+          "provider": "gw",
+          "type": "claude-code",
+          "cmd": "claude --model 'it'\\''s '\\''q'\\'''",
+          "model": "it's 'q'",
+          "env": {
+            "ANTHROPIC_API_KEY": "k",
+            "ANTHROPIC_BASE_URL": "https://gw.example"
+          },
+          "reset_local_env": true
+        }
+      },
+      "nested": {
+        "ok": {
+          "name": "m1",
+          "provider": "max1",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort high",
+          "model": "",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t1"
+          },
+          "reset_local_env": false
+        }
+      },
+      "wf-dead": {
+        "ok": {
+          "name": "wf-dead",
+          "provider": "max1",
+          "type": "claude-code",
+          "cmd": "",
+          "model": "",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t1"
+          },
+          "reset_local_env": false
+        }
+      },
+      "a1": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "gem1": {
+        "ok": {
+          "name": "gem1",
+          "provider": "gem",
+          "type": "openai-api",
+          "cmd": "",
+          "model": "gemini-flash",
+          "env": {
+            "OPENAI_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai",
+            "OPENAI_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "c1": {
+        "ok": {
+          "name": "c1",
+          "provider": "cx",
+          "type": "codex",
+          "cmd": "codex -m o3 --x",
+          "model": "o3",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "hidden": {
+        "ok": {
+          "name": "hidden",
+          "provider": "max1",
+          "type": "claude-code",
+          "cmd": "claude",
+          "model": "",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t1"
+          },
+          "reset_local_env": false,
+          "judge_only": true
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "oneshot": {
+      "": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "m1": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "m2": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "g": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "wf": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "nested": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "wf-dead": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "a1": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "gem1": {
+        "ok": {
+          "name": "gem1",
+          "provider": "gem",
+          "type": "openai-api",
+          "cmd": "",
+          "model": "gemini-flash",
+          "env": {
+            "OPENAI_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai",
+            "OPENAI_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "c1": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "hidden": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      }
+    },
+    "interactive": {
+      "": {
+        "ok": {
+          "name": "g",
+          "provider": "gw",
+          "type": "claude-code",
+          "cmd": "claude --model 'it'\\''s '\\''q'\\'''",
+          "model": "it's 'q'",
+          "env": {
+            "ANTHROPIC_API_KEY": "k",
+            "ANTHROPIC_BASE_URL": "https://gw.example"
+          },
+          "reset_local_env": true
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "g",
+          "provider": "gw",
+          "type": "claude-code",
+          "cmd": "claude --model 'it'\\''s '\\''q'\\'''",
+          "model": "it's 'q'",
+          "env": {
+            "ANTHROPIC_API_KEY": "k",
+            "ANTHROPIC_BASE_URL": "https://gw.example"
+          },
+          "reset_local_env": true
+        }
+      },
+      "m1": {
+        "ok": {
+          "name": "m1",
+          "provider": "max1",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort high",
+          "model": "",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t1"
+          },
+          "reset_local_env": false
+        }
+      },
+      "m2": {
+        "ok": {
+          "name": "m2",
+          "provider": "max2",
+          "type": "claude-code",
+          "cmd": "claude --model sonnet",
+          "model": "sonnet",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t2"
+          },
+          "reset_local_env": false
+        }
+      },
+      "g": {
+        "ok": {
+          "name": "g",
+          "provider": "gw",
+          "type": "claude-code",
+          "cmd": "claude --model 'it'\\''s '\\''q'\\'''",
+          "model": "it's 'q'",
+          "env": {
+            "ANTHROPIC_API_KEY": "k",
+            "ANTHROPIC_BASE_URL": "https://gw.example"
+          },
+          "reset_local_env": true
+        }
+      },
+      "wf": {
+        "ok": {
+          "name": "g",
+          "provider": "gw",
+          "type": "claude-code",
+          "cmd": "claude --model 'it'\\''s '\\''q'\\'''",
+          "model": "it's 'q'",
+          "env": {
+            "ANTHROPIC_API_KEY": "k",
+            "ANTHROPIC_BASE_URL": "https://gw.example"
+          },
+          "reset_local_env": true
+        }
+      },
+      "nested": {
+        "ok": {
+          "name": "m1",
+          "provider": "max1",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort high",
+          "model": "",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t1"
+          },
+          "reset_local_env": false
+        }
+      },
+      "wf-dead": {
+        "ok": {
+          "name": "wf-dead",
+          "provider": "max1",
+          "type": "claude-code",
+          "cmd": "",
+          "model": "",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t1"
+          },
+          "reset_local_env": false
+        }
+      },
+      "a1": {
+        "ok": {
+          "name": "m1",
+          "provider": "max1",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort high",
+          "model": "",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t1"
+          },
+          "reset_local_env": false
+        }
+      },
+      "gem1": {
+        "ok": {
+          "name": "m1",
+          "provider": "max1",
+          "type": "claude-code",
+          "cmd": "claude --model opus --effort high",
+          "model": "",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t1"
+          },
+          "reset_local_env": false
+        }
+      },
+      "c1": {
+        "ok": {
+          "name": "c1",
+          "provider": "cx",
+          "type": "codex",
+          "cmd": "codex -m o3 --x",
+          "model": "o3",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "hidden": {
+        "ok": {
+          "name": "hidden",
+          "provider": "max1",
+          "type": "claude-code",
+          "cmd": "claude",
+          "model": "",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t1"
+          },
+          "reset_local_env": false,
+          "judge_only": true
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "member": {
+      "": null,
+      "nope": null,
+      "m1": null,
+      "m2": null,
+      "g": null,
+      "wf": "g",
+      "nested": "m1",
+      "wf-dead": null,
+      "a1": null,
+      "gem1": null,
+      "c1": null,
+      "hidden": null,
+      "gemini-flash": null,
+      "pi": null
+    },
+    "enabled": {
+      "m1": true,
+      "m2": true,
+      "g": true,
+      "wf": true,
+      "nested": true,
+      "wf-dead": true,
+      "a1": true,
+      "gem1": true,
+      "c1": true,
+      "hidden": true,
+      "gemini-flash": true,
+      "pi": true
+    },
+    "interactive_ok": {
+      "m1": true,
+      "m2": true,
+      "g": true,
+      "wf": true,
+      "nested": true,
+      "wf-dead": true,
+      "a1": false,
+      "gem1": false,
+      "c1": true,
+      "hidden": false,
+      "gemini-flash": true,
+      "pi": true
+    }
+  },
+  {
+    "name": "harness switched off",
+    "usage": null,
+    "settings": {
+      "providers": [
+        {
+          "id": "max1",
+          "label": "max1",
+          "type": "claude-code",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t1"
+          }
+        },
+        {
+          "id": "api",
+          "label": "api",
+          "type": "anthropic-api",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          }
+        },
+        {
+          "id": "gem",
+          "label": "gem",
+          "type": "openai-api",
+          "env": {
+            "OPENAI_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai"
+          }
+        },
+        {
+          "id": "cx",
+          "label": "cx",
+          "type": "codex",
+          "env": {}
+        },
+        {
+          "id": "antigravity",
+          "label": "Antigravity CLI (agy)",
+          "type": "agy",
+          "env": {},
+          "models": [
+            {
+              "name": "Gemini 3.8 Flash (High)",
+              "id": "gemini-3.8-flash-high"
+            },
+            {
+              "name": "Gemini 3.8 Flash (Medium)",
+              "id": "gemini-3.8-flash-medium"
+            },
+            {
+              "name": "Gemini 3.8 Flash (Low)",
+              "id": "gemini-3.8-flash-low"
+            }
+          ]
+        },
+        {
+          "id": "pi",
+          "label": "Pi coding agent",
+          "type": "pi",
+          "env": {}
+        }
+      ],
+      "launchers": [
+        {
+          "name": "m1",
+          "provider": "max1",
+          "cmd": "claude"
+        },
+        {
+          "name": "gem1",
+          "provider": "gem",
+          "model": "gemini-flash"
+        },
+        {
+          "name": "a1",
+          "provider": "api",
+          "model": "claude-sonnet-5"
+        },
+        {
+          "name": "wf",
+          "waterfall": [
+            "m1",
+            "c1"
+          ]
+        },
+        {
+          "name": "wf-off",
+          "waterfall": [
+            "m1"
+          ]
+        },
+        {
+          "name": "c1",
+          "provider": "cx",
+          "cmd": "codex"
+        },
+        {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "cmd": "agy --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high"
+        },
+        {
+          "name": "pi",
+          "provider": "pi",
+          "cmd": "pi"
+        }
+      ],
+      "default_launcher": "m1",
+      "launcher_roles": {
+        "oneshot_easy": "api-haiku",
+        "oneshot_medium": "api-sonnet",
+        "interactive_medium": "waterfall-opus",
+        "interactive_hard": "waterfall-fable"
+      },
+      "extensions": {
+        "disabled": [
+          "claude",
+          "google-ai-studio"
+        ]
+      }
+    },
+    "off": {
+      "m1": "claude",
+      "gem1": "google-ai-studio",
+      "wf-off": "claude"
+    },
+    "resolve": {
+      "": {
+        "ok": {
+          "name": "m1",
+          "provider": "max1",
+          "type": "claude-code",
+          "cmd": "claude",
+          "model": "",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t1"
+          },
+          "reset_local_env": false
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "m1",
+          "provider": "max1",
+          "type": "claude-code",
+          "cmd": "claude",
+          "model": "",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t1"
+          },
+          "reset_local_env": false
+        }
+      },
+      "m1": {
+        "ok": {
+          "name": "m1",
+          "provider": "max1",
+          "type": "claude-code",
+          "cmd": "claude",
+          "model": "",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t1"
+          },
+          "reset_local_env": false
+        }
+      },
+      "gem1": {
+        "ok": {
+          "name": "gem1",
+          "provider": "gem",
+          "type": "openai-api",
+          "cmd": "",
+          "model": "gemini-flash",
+          "env": {
+            "OPENAI_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai"
+          },
+          "reset_local_env": false
+        }
+      },
+      "a1": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "wf": {
+        "ok": {
+          "name": "c1",
+          "provider": "cx",
+          "type": "codex",
+          "cmd": "codex",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "wf-off": {
+        "ok": {
+          "name": "wf-off",
+          "provider": "max1",
+          "type": "claude-code",
+          "cmd": "",
+          "model": "",
+          "env": {
+            "CLAUDE_CODE_OAUTH_TOKEN": "t1"
+          },
+          "reset_local_env": false
+        }
+      },
+      "c1": {
+        "ok": {
+          "name": "c1",
+          "provider": "cx",
+          "type": "codex",
+          "cmd": "codex",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "oneshot": {
+      "": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "m1": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "gem1": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "a1": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "wf": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "wf-off": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "c1": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "claude-sonnet-5",
+          "env": {
+            "ANTHROPIC_API_KEY": "k"
+          },
+          "reset_local_env": false
+        }
+      }
+    },
+    "interactive": {
+      "": {
+        "ok": {
+          "name": "c1",
+          "provider": "cx",
+          "type": "codex",
+          "cmd": "codex",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "c1",
+          "provider": "cx",
+          "type": "codex",
+          "cmd": "codex",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "m1": {
+        "ok": {
+          "name": "c1",
+          "provider": "cx",
+          "type": "codex",
+          "cmd": "codex",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "gem1": {
+        "ok": {
+          "name": "c1",
+          "provider": "cx",
+          "type": "codex",
+          "cmd": "codex",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "a1": {
+        "ok": {
+          "name": "c1",
+          "provider": "cx",
+          "type": "codex",
+          "cmd": "codex",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "wf": {
+        "ok": {
+          "name": "c1",
+          "provider": "cx",
+          "type": "codex",
+          "cmd": "codex",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "wf-off": {
+        "ok": {
+          "name": "c1",
+          "provider": "cx",
+          "type": "codex",
+          "cmd": "codex",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "c1": {
+        "ok": {
+          "name": "c1",
+          "provider": "cx",
+          "type": "codex",
+          "cmd": "codex",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "member": {
+      "": null,
+      "nope": null,
+      "m1": null,
+      "gem1": null,
+      "a1": null,
+      "wf": "c1",
+      "wf-off": null,
+      "c1": null,
+      "gemini-flash": null,
+      "pi": null
+    },
+    "enabled": {
+      "m1": false,
+      "gem1": false,
+      "a1": true,
+      "wf": true,
+      "wf-off": false,
+      "c1": true,
+      "gemini-flash": true,
+      "pi": true
+    },
+    "interactive_ok": {
+      "m1": false,
+      "gem1": false,
+      "a1": false,
+      "wf": true,
+      "wf-off": false,
+      "c1": true,
+      "gemini-flash": true,
+      "pi": true
+    }
+  },
+  {
+    "name": "nothing runs",
+    "usage": null,
+    "settings": {
+      "providers": [
+        {
+          "id": "max1",
+          "label": "max1",
+          "type": "claude-code",
+          "env": {}
+        },
+        {
+          "id": "api",
+          "label": "api",
+          "type": "anthropic-api",
+          "env": {}
+        },
+        {
+          "id": "openai-api",
+          "label": "OpenAI API",
+          "type": "openai-api",
+          "env": {
+            "OPENAI_BASE_URL": "https://api.openai.com/v1",
+            "OPENAI_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "GPT-5",
+              "id": "gpt-5"
+            },
+            {
+              "name": "GPT-5 mini",
+              "id": "gpt-5-mini"
+            }
+          ]
+        },
+        {
+          "id": "antigravity",
+          "label": "Antigravity CLI (agy)",
+          "type": "agy",
+          "env": {},
+          "models": [
+            {
+              "name": "Gemini 3.8 Flash (High)",
+              "id": "gemini-3.8-flash-high"
+            },
+            {
+              "name": "Gemini 3.8 Flash (Medium)",
+              "id": "gemini-3.8-flash-medium"
+            },
+            {
+              "name": "Gemini 3.8 Flash (Low)",
+              "id": "gemini-3.8-flash-low"
+            }
+          ]
+        },
+        {
+          "id": "pi",
+          "label": "Pi coding agent",
+          "type": "pi",
+          "env": {}
+        }
+      ],
+      "launchers": [
+        {
+          "name": "m1",
+          "provider": "max1",
+          "cmd": "claude"
+        },
+        {
+          "name": "a1",
+          "provider": "api",
+          "model": "x"
+        },
+        {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "cmd": "agy --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high"
+        },
+        {
+          "name": "pi",
+          "provider": "pi",
+          "cmd": "pi"
+        }
+      ],
+      "default_launcher": "m1",
+      "launcher_roles": {
+        "oneshot_easy": "api-haiku",
+        "oneshot_medium": "api-sonnet",
+        "interactive_medium": "waterfall-opus",
+        "interactive_hard": "waterfall-fable"
+      },
+      "extensions": {
+        "disabled": [
+          "claude",
+          "codex",
+          "agy",
+          "pi"
+        ]
+      }
+    },
+    "off": {
+      "m1": "claude",
+      "gemini-flash": "agy",
+      "pi": "pi"
+    },
+    "resolve": {
+      "": {
+        "ok": {
+          "name": "m1",
+          "provider": "max1",
+          "type": "claude-code",
+          "cmd": "claude",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "m1",
+          "provider": "max1",
+          "type": "claude-code",
+          "cmd": "claude",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "m1": {
+        "ok": {
+          "name": "m1",
+          "provider": "max1",
+          "type": "claude-code",
+          "cmd": "claude",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "a1": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "x",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "oneshot": {
+      "": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "x",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "x",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "m1": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "x",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "a1": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "x",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "x",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "a1",
+          "provider": "api",
+          "type": "anthropic-api",
+          "cmd": "",
+          "model": "x",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "interactive": {
+      "": {
+        "error": "no agent harness is switched on — a session needs Claude Code, Codex, Antigravity or Pi (Extensions)"
+      },
+      "nope": {
+        "error": "no agent harness is switched on — a session needs Claude Code, Codex, Antigravity or Pi (Extensions)"
+      },
+      "m1": {
+        "error": "no agent harness is switched on — a session needs Claude Code, Codex, Antigravity or Pi (Extensions)"
+      },
+      "a1": {
+        "error": "no agent harness is switched on — a session needs Claude Code, Codex, Antigravity or Pi (Extensions)"
+      },
+      "gemini-flash": {
+        "error": "no agent harness is switched on — a session needs Claude Code, Codex, Antigravity or Pi (Extensions)"
+      },
+      "pi": {
+        "error": "no agent harness is switched on — a session needs Claude Code, Codex, Antigravity or Pi (Extensions)"
+      }
+    },
+    "member": {
+      "": null,
+      "nope": null,
+      "m1": null,
+      "a1": null,
+      "gemini-flash": null,
+      "pi": null
+    },
+    "enabled": {
+      "m1": false,
+      "a1": true,
+      "gemini-flash": false,
+      "pi": false
+    },
+    "interactive_ok": {
+      "m1": false,
+      "a1": false,
+      "gemini-flash": false,
+      "pi": false
+    }
+  },
+  {
+    "name": "agy model + effort",
+    "usage": null,
+    "settings": {
+      "providers": [
+        {
+          "id": "ag",
+          "label": "ag",
+          "type": "agy",
+          "env": {},
+          "models": [
+            {
+              "name": "f",
+              "id": "gemini-3.8-flash-high"
+            }
+          ]
+        },
+        {
+          "id": "openai-api",
+          "label": "OpenAI API",
+          "type": "openai-api",
+          "env": {
+            "OPENAI_BASE_URL": "https://api.openai.com/v1",
+            "OPENAI_API_KEY": ""
+          },
+          "models": [
+            {
+              "name": "GPT-5",
+              "id": "gpt-5"
+            },
+            {
+              "name": "GPT-5 mini",
+              "id": "gpt-5-mini"
+            }
+          ]
+        },
+        {
+          "id": "pi",
+          "label": "Pi coding agent",
+          "type": "pi",
+          "env": {}
+        }
+      ],
+      "launchers": [
+        {
+          "name": "ag1",
+          "provider": "ag",
+          "cmd": "agy --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-low"
+        },
+        {
+          "name": "ag2",
+          "provider": "ag",
+          "cmd": "agy --effort=low",
+          "model": "x"
+        },
+        {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "cmd": "agy --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high"
+        },
+        {
+          "name": "pi",
+          "provider": "pi",
+          "cmd": "pi"
+        }
+      ],
+      "default_launcher": "ag1",
+      "launcher_roles": {
+        "oneshot_easy": "api-haiku",
+        "oneshot_medium": "api-sonnet",
+        "interactive_medium": "waterfall-opus",
+        "interactive_hard": "waterfall-fable"
+      },
+      "extensions": {
+        "disabled": []
+      }
+    },
+    "off": {},
+    "resolve": {
+      "": {
+        "ok": {
+          "name": "ag1",
+          "provider": "ag",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-low --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-low",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "ag1",
+          "provider": "ag",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-low --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-low",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "ag1": {
+        "ok": {
+          "name": "ag1",
+          "provider": "ag",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-low --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-low",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "ag2": {
+        "ok": {
+          "name": "ag2",
+          "provider": "ag",
+          "type": "agy",
+          "cmd": "agy --model x",
+          "model": "x",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "oneshot": {
+      "": {
+        "ok": {
+          "name": "ag1",
+          "provider": "ag",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-low --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-low",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "ag1",
+          "provider": "ag",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-low --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-low",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "ag1": {
+        "ok": {
+          "name": "ag1",
+          "provider": "ag",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-low --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-low",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "ag2": {
+        "ok": {
+          "name": "ag2",
+          "provider": "ag",
+          "type": "agy",
+          "cmd": "agy --model x",
+          "model": "x",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "interactive": {
+      "": {
+        "ok": {
+          "name": "ag1",
+          "provider": "ag",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-low --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-low",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "nope": {
+        "ok": {
+          "name": "ag1",
+          "provider": "ag",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-low --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-low",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "ag1": {
+        "ok": {
+          "name": "ag1",
+          "provider": "ag",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-low --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-low",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "ag2": {
+        "ok": {
+          "name": "ag2",
+          "provider": "ag",
+          "type": "agy",
+          "cmd": "agy --model x",
+          "model": "x",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "gemini-flash": {
+        "ok": {
+          "name": "gemini-flash",
+          "provider": "antigravity",
+          "type": "agy",
+          "cmd": "agy --model gemini-3.8-flash-high --dangerously-skip-permissions",
+          "model": "gemini-3.8-flash-high",
+          "env": {},
+          "reset_local_env": false
+        }
+      },
+      "pi": {
+        "ok": {
+          "name": "pi",
+          "provider": "pi",
+          "type": "pi",
+          "cmd": "pi",
+          "model": "",
+          "env": {},
+          "reset_local_env": false
+        }
+      }
+    },
+    "member": {
+      "": null,
+      "nope": null,
+      "ag1": null,
+      "ag2": null,
+      "gemini-flash": null,
+      "pi": null
+    },
+    "enabled": {
+      "ag1": true,
+      "ag2": true,
+      "gemini-flash": true,
+      "pi": true
+    },
+    "interactive_ok": {
+      "ag1": true,
+      "ag2": true,
+      "gemini-flash": true,
+      "pi": true
+    }
+  }
+]

@@ -1,0 +1,1116 @@
+[
+  {
+    "name": "junk",
+    "agents_in": [
+      null,
+      1,
+      "x",
+      {},
+      {
+        "id": "  "
+      },
+      {
+        "id": "a"
+      },
+      {
+        "id": "a",
+        "name": "dup"
+      }
+    ],
+    "flows_in": [
+      null,
+      {},
+      {
+        "id": "f"
+      }
+    ],
+    "agents": [
+      {
+        "id": "a",
+        "name": "a",
+        "enabled": false,
+        "mode": "oneshot",
+        "launcher_name": "",
+        "launcher_role": null,
+        "system_prompt": ""
+      }
+    ],
+    "flows": []
+  },
+  {
+    "name": "agent fields",
+    "agents_in": [
+      {
+        "id": " u1 ",
+        "name": "  ",
+        "enabled": "yes",
+        "mode": "session",
+        "launcher_name": 5,
+        "launcher_role": "bogus",
+        "system_prompt": "sp",
+        "user_template": "",
+        "inputs": [
+          {
+            "key": " a ",
+            "label": " L ",
+            "required": false
+          },
+          {
+            "key": ""
+          },
+          null,
+          {
+            "key": "b",
+            "required": "x"
+          }
+        ],
+        "outputs": [
+          {
+            "key": "o",
+            "type": "enum",
+            "enum": [
+              "x",
+              1,
+              "y"
+            ],
+            "maxLen": 10.7,
+            "optional": true,
+            "default": ""
+          },
+          {
+            "key": "p",
+            "type": "number",
+            "maxLen": -1,
+            "enum": []
+          }
+        ],
+        "max_concurrent": "3",
+        "mcp": {
+          "a": true,
+          "b": "no",
+          "c": false
+        },
+        "tools": [
+          " Bash ",
+          "Bash",
+          "",
+          3
+        ],
+        "disallowed_tools": [],
+        "extras": {
+          "skills": {
+            "s": true
+          },
+          "plugins": {}
+        },
+        "kickoff_template": "   ",
+        "max_tokens": 0,
+        "timeout_sec": 12.9,
+        "builtin": "nope",
+        "check_template": "chk"
+      },
+      {
+        "id": "u2",
+        "name": "Two",
+        "enabled": true,
+        "launcher_role": "oneshot_easy",
+        "extras": {
+          "skills": {},
+          "plugins": {}
+        },
+        "kickoff_template": " k ",
+        "builtin": "judge",
+        "max_concurrent": -2,
+        "mcp": {}
+      }
+    ],
+    "flows_in": [],
+    "agents": [
+      {
+        "id": "u1",
+        "name": "u1",
+        "enabled": false,
+        "mode": "session",
+        "launcher_name": "",
+        "launcher_role": null,
+        "system_prompt": "sp",
+        "inputs": [
+          {
+            "key": "a",
+            "label": "L",
+            "required": false
+          },
+          {
+            "key": "b"
+          }
+        ],
+        "outputs": [
+          {
+            "key": "o",
+            "type": "enum",
+            "enum": [
+              "x",
+              "y"
+            ],
+            "maxLen": 10,
+            "optional": true,
+            "default": ""
+          },
+          {
+            "key": "p"
+          }
+        ],
+        "max_concurrent": 3,
+        "mcp": {
+          "a": true,
+          "c": false
+        },
+        "tools": [
+          "Bash"
+        ],
+        "extras": {
+          "skills": {
+            "s": true
+          }
+        },
+        "timeout_sec": 12
+      },
+      {
+        "id": "u2",
+        "name": "Two",
+        "enabled": true,
+        "mode": "oneshot",
+        "launcher_name": "",
+        "launcher_role": "oneshot_easy",
+        "system_prompt": "",
+        "inputs": [
+          {
+            "key": "transcript_user",
+            "required": true
+          },
+          {
+            "key": "transcript_assistant",
+            "required": true
+          },
+          {
+            "key": "manager_addendum"
+          },
+          {
+            "key": "testing_constraint"
+          }
+        ],
+        "kickoff_template": " k ",
+        "builtin": "judge"
+      }
+    ],
+    "flows": []
+  },
+  {
+    "name": "judge and manager self-heal",
+    "agents_in": [
+      {
+        "id": "judge",
+        "name": "Judge",
+        "enabled": true,
+        "inputs": [
+          {
+            "key": "assess_manager"
+          },
+          {
+            "key": "allow_in_testing"
+          }
+        ],
+        "system_prompt": "x"
+      },
+      {
+        "id": "manager",
+        "name": "M",
+        "enabled": true,
+        "mode": "session",
+        "inputs": [
+          {
+            "key": "id"
+          }
+        ],
+        "system_prompt": "#{id} ({type}): {title} {id}"
+      }
+    ],
+    "flows_in": [],
+    "agents": [
+      {
+        "id": "judge",
+        "name": "Judge",
+        "enabled": true,
+        "mode": "oneshot",
+        "launcher_name": "",
+        "launcher_role": null,
+        "system_prompt": "x",
+        "inputs": [
+          {
+            "key": "transcript_user",
+            "required": true
+          },
+          {
+            "key": "transcript_assistant",
+            "required": true
+          },
+          {
+            "key": "manager_addendum"
+          },
+          {
+            "key": "testing_constraint"
+          }
+        ]
+      },
+      {
+        "id": "manager",
+        "name": "M",
+        "enabled": true,
+        "mode": "session",
+        "launcher_name": "",
+        "launcher_role": null,
+        "system_prompt": "#{notification_id} ({notification_type}): {notification_title} {notification_id}",
+        "inputs": [
+          {
+            "key": "task_summary"
+          },
+          {
+            "key": "description"
+          },
+          {
+            "key": "scratchpad"
+          },
+          {
+            "key": "transcript"
+          },
+          {
+            "key": "pending_question"
+          },
+          {
+            "key": "decisions"
+          },
+          {
+            "key": "notification_id"
+          },
+          {
+            "key": "notification_type"
+          },
+          {
+            "key": "notification_title"
+          },
+          {
+            "key": "task_id"
+          }
+        ]
+      }
+    ],
+    "flows": []
+  },
+  {
+    "name": "flow shapes",
+    "agents_in": [],
+    "flows_in": [
+      {
+        "id": "pr_merged",
+        "event": "pr.merged",
+        "steps": [
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            }
+          }
+        ]
+      },
+      {
+        "id": "x",
+        "builtin": "pr_merged",
+        "event": "pr.merged",
+        "steps": [
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            }
+          }
+        ]
+      },
+      {
+        "id": "badev",
+        "event": "nope",
+        "steps": [
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            }
+          }
+        ]
+      },
+      {
+        "id": "nosteps",
+        "event": "pr.merged",
+        "steps": []
+      },
+      {
+        "id": "legacy",
+        "event": "ci.failed_on_pr",
+        "enabled": true,
+        "target": {
+          "kind": "self"
+        },
+        "prompt_template": "fix {pr_url}",
+        "inject_only": true,
+        "notification": false
+      },
+      {
+        "id": "legacy2",
+        "event": "ci.failed_on_pr",
+        "prompt_template": "",
+        "target": {
+          "kind": "agent",
+          "agentId": "manager"
+        },
+        "auto_restart_pty": true
+      },
+      {
+        "id": "legacy3",
+        "event": "ci.failed_on_pr",
+        "target": null
+      },
+      {
+        "id": " steps ",
+        "name": "",
+        "enabled": 1,
+        "event": "pr.merge_blocked",
+        "conditions": {
+          "notificationTypes": [
+            "a",
+            1
+          ],
+          "repoIds": [
+            1,
+            "2",
+            3.5
+          ],
+          "minBodyChars": 7.9,
+          "botAllowlist": [
+            " b ",
+            "",
+            4
+          ],
+          "slackChannel": " C1 ",
+          "textRegex": "  ",
+          "cadence": "*/5 * * * *",
+          "extra": 1
+        },
+        "steps": [
+          {
+            "ref": {
+              "kind": "self"
+            },
+            "prompt_template": "hi",
+            "inject_only": false,
+            "auto_restart_pty": true,
+            "notification": true,
+            "mapping": {
+              "a": "x",
+              "b": "",
+              "c": 3
+            }
+          },
+          {
+            "ref": {
+              "kind": "agent",
+              "agentId": " manager "
+            },
+            "id": " s2 ",
+            "gate": {
+              "key": " k ",
+              "equals": "",
+              "not_equals": 1
+            },
+            "optional": "yes",
+            "skip_if_disabled": true,
+            "prompt_template": "p",
+            "inject_only": true,
+            "notification": false,
+            "config": {
+              "n": 1,
+              "s": "x",
+              "b": false,
+              "o": {}
+            }
+          },
+          {
+            "ref": {
+              "kind": "event",
+              "event": "judge.manager_resolvable"
+            },
+            "gate": {
+              "key": ""
+            },
+            "mapping": {},
+            "config": {}
+          },
+          {
+            "ref": {
+              "kind": "event",
+              "event": "nope"
+            }
+          },
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            },
+            "mapping": {
+              "prompt": "template:keep"
+            },
+            "prompt_template": "lose",
+            "inject_only": true,
+            "config": {
+              "inject_only": false
+            }
+          },
+          null
+        ]
+      },
+      {
+        "id": "empty-conds",
+        "event": "pr.merged",
+        "conditions": {
+          "textRegex": " "
+        },
+        "steps": [
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            }
+          }
+        ]
+      },
+      {
+        "id": "empty-arrays",
+        "event": "pr.merged",
+        "conditions": {
+          "notificationTypes": [],
+          "repoIds": []
+        },
+        "steps": [
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            }
+          }
+        ]
+      }
+    ],
+    "agents": [],
+    "flows": [
+      {
+        "id": "legacy",
+        "name": "legacy",
+        "enabled": true,
+        "event": "ci.failed_on_pr",
+        "steps": [
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            },
+            "mapping": {
+              "task_id": "event.task_id",
+              "prompt": "template:fix {pr_url}"
+            },
+            "config": {
+              "inject_only": true,
+              "notification": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "legacy2",
+        "name": "legacy2",
+        "enabled": false,
+        "event": "ci.failed_on_pr",
+        "steps": [
+          {
+            "ref": {
+              "kind": "agent",
+              "agentId": "manager"
+            },
+            "config": {
+              "auto_restart_pty": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "legacy3",
+        "name": "legacy3",
+        "enabled": false,
+        "event": "ci.failed_on_pr",
+        "steps": [
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            },
+            "mapping": {
+              "task_id": "event.task_id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "steps",
+        "name": "steps",
+        "enabled": false,
+        "event": "pr.merge_blocked",
+        "conditions": {
+          "notificationTypes": [
+            "a"
+          ],
+          "repoIds": [
+            1,
+            3.5
+          ],
+          "minBodyChars": 7,
+          "botAllowlist": [
+            "b"
+          ],
+          "slackChannel": "C1",
+          "cadence": "*/5 * * * *"
+        },
+        "steps": [
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            },
+            "mapping": {
+              "a": "x",
+              "task_id": "event.task_id",
+              "prompt": "template:hi"
+            },
+            "config": {
+              "inject_only": false,
+              "auto_restart_pty": true,
+              "notification": true
+            }
+          },
+          {
+            "ref": {
+              "kind": "agent",
+              "agentId": "manager"
+            },
+            "id": "s2",
+            "gate": {
+              "key": "k",
+              "equals": ""
+            },
+            "skip_if_disabled": true,
+            "config": {
+              "n": 1,
+              "s": "x",
+              "b": false
+            },
+            "mapping": {
+              "prompt": "template:p"
+            },
+            "inject_only": true,
+            "notification": false
+          },
+          {
+            "ref": {
+              "kind": "event",
+              "event": "judge.manager_resolvable"
+            }
+          },
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            }
+          },
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            },
+            "mapping": {
+              "prompt": "template:keep",
+              "task_id": "event.task_id"
+            },
+            "config": {
+              "inject_only": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "empty-conds",
+        "name": "empty-conds",
+        "enabled": false,
+        "event": "pr.merged",
+        "steps": [
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            }
+          }
+        ]
+      },
+      {
+        "id": "empty-arrays",
+        "name": "empty-arrays",
+        "enabled": false,
+        "event": "pr.merged",
+        "conditions": {
+          "notificationTypes": [],
+          "repoIds": []
+        },
+        "steps": [
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "session_stop old shape + handoff",
+    "agents_in": [],
+    "flows_in": [
+      {
+        "id": "session_stop",
+        "enabled": false,
+        "event": "session.stopped",
+        "conditions": {
+          "repoIds": [
+            4
+          ]
+        },
+        "steps": [
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "extract_transcript"
+            }
+          },
+          {
+            "ref": {
+              "kind": "agent",
+              "agentId": "judge"
+            }
+          },
+          {
+            "ref": {
+              "kind": "agent",
+              "agentId": "manager"
+            }
+          }
+        ]
+      }
+    ],
+    "agents": [],
+    "flows": [
+      {
+        "id": "session_stop",
+        "name": "session_stop",
+        "enabled": false,
+        "event": "session.stopped",
+        "conditions": {
+          "repoIds": [
+            4
+          ]
+        },
+        "steps": [
+          {
+            "id": "derive",
+            "ref": {
+              "kind": "action",
+              "actionId": "judge_inputs"
+            },
+            "mapping": {
+              "manager_enabled": "event.manager_enabled",
+              "has_live_background_task": "event.has_live_background_task"
+            }
+          },
+          {
+            "id": "extract",
+            "ref": {
+              "kind": "action",
+              "actionId": "extract_transcript"
+            },
+            "mapping": {
+              "cwd": "event.cwd",
+              "launcher": "event.launcher",
+              "transcript_path": "event.transcript_path",
+              "remote_host": "event.remote_host"
+            }
+          },
+          {
+            "id": "judge",
+            "ref": {
+              "kind": "agent",
+              "agentId": "judge"
+            },
+            "gate": {
+              "key": "transcript_found",
+              "equals": "true"
+            },
+            "optional": true,
+            "mapping": {
+              "transcript_user": "extract.transcript_user",
+              "transcript_assistant": "extract.transcript_assistant",
+              "manager_addendum": "derive.manager_addendum",
+              "testing_constraint": "derive.testing_constraint"
+            }
+          },
+          {
+            "id": "lane",
+            "ref": {
+              "kind": "action",
+              "actionId": "resolve_lane"
+            },
+            "mapping": {
+              "task_id": "event.task_id",
+              "column": "judge.column",
+              "reason": "judge.reason",
+              "fallback_reason": "extract.transcript_error",
+              "has_live_background_task": "event.has_live_background_task",
+              "manager_can_resolve": "judge.manager_can_resolve",
+              "manager_enabled": "event.manager_enabled"
+            }
+          },
+          {
+            "id": "handoff",
+            "ref": {
+              "kind": "event",
+              "event": "judge.manager_resolvable"
+            },
+            "gate": {
+              "key": "hands_to_manager",
+              "equals": "true"
+            },
+            "mapping": {
+              "task_id": "event.task_id",
+              "notification_id": "event.notification_id",
+              "notification_type": "event.notification_type",
+              "notification_title": "event.notification_title"
+            }
+          }
+        ]
+      },
+      {
+        "id": "manager_session_handoff",
+        "name": "Manager session handoff → triage",
+        "enabled": true,
+        "event": "judge.manager_resolvable",
+        "steps": [
+          {
+            "id": "context",
+            "ref": {
+              "kind": "action",
+              "actionId": "build_task_context"
+            },
+            "mapping": {
+              "task_id": "event.task_id",
+              "notification_id": "event.notification_id",
+              "notification_type": "event.notification_type",
+              "notification_title": "event.notification_title"
+            },
+            "config": {
+              "transcript_tail_chars": 6000,
+              "description_max_chars": 2000,
+              "scratchpad_max_chars": 1500
+            }
+          },
+          {
+            "id": "manager",
+            "ref": {
+              "kind": "agent",
+              "agentId": "manager"
+            },
+            "mapping": {
+              "task_summary": "context.task_summary",
+              "description": "context.description",
+              "scratchpad": "context.scratchpad",
+              "transcript": "context.transcript",
+              "pending_question": "context.pending_question",
+              "decisions": "context.decisions",
+              "notification_id": "event.notification_id",
+              "notification_type": "event.notification_type",
+              "notification_title": "event.notification_title",
+              "task_id": "event.task_id"
+            },
+            "notification": false
+          }
+        ],
+        "builtin": "manager_session_handoff"
+      }
+    ]
+  },
+  {
+    "name": "session_stop derive without remote_host",
+    "agents_in": [],
+    "flows_in": [
+      {
+        "id": "session_stop",
+        "enabled": true,
+        "event": "session.stopped",
+        "builtin": "session_stop",
+        "steps": [
+          {
+            "id": "derive",
+            "ref": {
+              "kind": "action",
+              "actionId": "judge_inputs"
+            }
+          },
+          {
+            "id": "extract",
+            "ref": {
+              "kind": "action",
+              "actionId": "extract_transcript"
+            },
+            "mapping": {
+              "cwd": "event.cwd"
+            }
+          },
+          {
+            "id": "handoff",
+            "ref": {
+              "kind": "event",
+              "event": "judge.manager_resolvable"
+            }
+          }
+        ]
+      },
+      {
+        "id": "manager_session_handoff",
+        "enabled": false,
+        "event": "judge.manager_resolvable",
+        "steps": [
+          {
+            "ref": {
+              "kind": "agent",
+              "agentId": "manager"
+            }
+          }
+        ]
+      }
+    ],
+    "agents": [],
+    "flows": [
+      {
+        "id": "session_stop",
+        "name": "session_stop",
+        "enabled": true,
+        "event": "session.stopped",
+        "steps": [
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "judge_inputs"
+            },
+            "id": "derive"
+          },
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "extract_transcript"
+            },
+            "id": "extract",
+            "mapping": {
+              "cwd": "event.cwd",
+              "remote_host": "event.remote_host"
+            }
+          },
+          {
+            "ref": {
+              "kind": "event",
+              "event": "judge.manager_resolvable"
+            },
+            "id": "handoff"
+          }
+        ],
+        "builtin": "session_stop"
+      },
+      {
+        "id": "manager_session_handoff",
+        "name": "manager_session_handoff",
+        "enabled": false,
+        "event": "judge.manager_resolvable",
+        "steps": [
+          {
+            "ref": {
+              "kind": "agent",
+              "agentId": "manager"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "pr_review old one-step + manager mapping rename",
+    "agents_in": [],
+    "flows_in": [
+      {
+        "id": "pr_review",
+        "enabled": false,
+        "event": "pr.review_received",
+        "steps": [
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            },
+            "mapping": {
+              "task_id": "event.task_id",
+              "prompt": "template:x"
+            }
+          }
+        ]
+      },
+      {
+        "id": "pr_review2",
+        "builtin": "pr_review",
+        "enabled": true,
+        "event": "pr.review_received",
+        "steps": [
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            },
+            "gate": {
+              "key": "mine"
+            }
+          }
+        ]
+      },
+      {
+        "id": "manager_notifications",
+        "builtin": "manager_notifications",
+        "enabled": true,
+        "event": "notification.created",
+        "conditions": {
+          "notificationTypes": [
+            "session_ready",
+            "ask_user_question"
+          ]
+        },
+        "steps": [
+          {
+            "id": "manager",
+            "ref": {
+              "kind": "agent",
+              "agentId": "manager"
+            },
+            "mapping": {
+              "id": "event.id",
+              "type": "event.type",
+              "title": "event.title",
+              "task_id": "event.task_id"
+            }
+          }
+        ]
+      }
+    ],
+    "agents": [],
+    "flows": [
+      {
+        "id": "pr_review",
+        "name": "pr_review",
+        "enabled": false,
+        "event": "pr.review_received",
+        "steps": [
+          {
+            "id": "triage",
+            "ref": {
+              "kind": "agent",
+              "agentId": "pr_feedback_triage"
+            },
+            "mapping": {
+              "pr_url": "event.pr_url",
+              "feedback": "event.feedback"
+            },
+            "optional": true,
+            "skip_if_disabled": true
+          },
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            },
+            "mapping": {
+              "task_id": "event.task_id",
+              "prompt": "template:x"
+            },
+            "gate": {
+              "key": "actionable",
+              "not_equals": "false"
+            }
+          }
+        ]
+      },
+      {
+        "id": "pr_review2",
+        "name": "pr_review2",
+        "enabled": true,
+        "event": "pr.review_received",
+        "steps": [
+          {
+            "ref": {
+              "kind": "action",
+              "actionId": "wake_task"
+            },
+            "gate": {
+              "key": "mine"
+            }
+          }
+        ],
+        "builtin": "pr_review"
+      },
+      {
+        "id": "manager_notifications",
+        "name": "manager_notifications",
+        "enabled": true,
+        "event": "notification.created",
+        "conditions": {
+          "notificationTypes": [
+            "session_stopped",
+            "ask_user_question"
+          ]
+        },
+        "steps": [
+          {
+            "ref": {
+              "kind": "agent",
+              "agentId": "manager"
+            },
+            "id": "manager",
+            "mapping": {
+              "notification_id": "event.notification_id",
+              "notification_type": "event.notification_type",
+              "notification_title": "event.notification_title",
+              "task_id": "event.task_id"
+            }
+          }
+        ],
+        "builtin": "manager_notifications"
+      }
+    ]
+  }
+]
