@@ -1,39 +1,32 @@
 // Package mermaid is lib/mermaid.ts + POST /api/v2/mermaid: Mermaid source → pure SVG (no
-// <foreignObject>, which flutter_svg cannot draw), rendered in a Node child process running the
-// embedded assets/mermaid sidecar, memoised on sha256(source) (FIFO-evicted at 200).
+// <foreignObject>, which flutter_svg cannot draw), memoised on sha256(source) (FIFO-evicted at 200).
 //
-// The sidecar's two npm dependencies live next to it. Where it runs, first hit wins:
-//   - $STACKBOARD_MERMAID_DIR, a directory holding mermaid-render.mjs and its node_modules;
-//   - <install root>/assets/mermaid, when staged there with node_modules (the bundle);
-//   - a per-version directory under the user cache dir, written from the embedded copy, whose
-//     node_modules are installed from the embedded lockfile (`npm ci`) the first time it renders.
+// Mermaid is a browser library, so it renders in one: a headless Chrome per render (ssobrowser's
+// RunHeadless), the vendored assets/mermaid library evaluated in its blank page, then renderJS — the
+// render plus the two passes flutter_svg needs (the theme <style> resolved onto the elements as
+// presentation attributes, and node labels flattened to absolutely positioned text).
 package mermaid
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log"
 	"net/http"
-	"os"
-	"os/exec"
-	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
 	asset "github.com/Ppvnx/StackBoard_Server/assets/mermaid"
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
-	"github.com/Ppvnx/StackBoard_Server/internal/paths"
+	"github.com/Ppvnx/StackBoard_Server/internal/ssobrowser"
 )
 
 const (
 	cacheMax      = 200
 	renderTimeout = 30 * time.Second
-	installTimout = 5 * time.Minute
 )
 
 // SourceError is "the diagram itself is at fault" — a 400, its message forwarded.
@@ -41,20 +34,14 @@ type SourceError struct{ msg string }
 
 func (e *SourceError) Error() string { return e.msg }
 
-// Renderer renders and caches. Zero value: the sidecar located as the package doc says.
+// Renderer renders and caches. Zero value: Chrome found where ssobrowser looks for it.
 type Renderer struct {
-	// Dir holds mermaid-render.mjs and its node_modules; "" = locate it.
-	Dir string
-	// Node is the node binary; "" = $STACKBOARD_NODE, else node on PATH.
-	Node string
+	// Chrome is the browser binary; "" = ssobrowser.FindChrome(ssobrowser.ChromePaths).
+	Chrome string
 
 	mu    sync.Mutex
 	cache map[string]string
 	order []string
-
-	setup    sync.Mutex
-	located  string
-	setupErr error
 }
 
 // Key is mermaidCacheKey.
@@ -63,128 +50,102 @@ func Key(source string) string {
 	return hex.EncodeToString(h[:])
 }
 
-func hasDeps(dir string) bool {
-	_, err := os.Stat(filepath.Join(dir, "node_modules", "mermaid", "package.json"))
-	return err == nil
-}
+// renderJS is called with the source and answers {svg} or {source: <parse error>}; a throw is a
+// renderer fault. theme dark: the only client is the dark Flutter app. strict: DOMPurify over the
+// output. htmlLabels off everywhere (each diagram reads its own): HTML labels are a <foreignObject>.
+// The cascade is source order then an element's own style="" — not specificity; mermaid's theme
+// sheet is one flat block of like-specific rules. Arrowhead <marker>s stay: flutter_svg ignores them.
+const renderJS = `async (src) => {
+  mermaid.initialize({startOnLoad: false, theme: "dark", securityLevel: "strict", htmlLabels: false,
+    flowchart: {htmlLabels: false}, class: {htmlLabels: false}, logLevel: "error"});
+  try { await mermaid.parse(src); } catch (e) { return {source: String(e?.message ?? e)}; }
+  const {svg} = await mermaid.render("stackboard-mermaid", src);
+  if (/<foreignObject/i.test(svg)) throw new Error("the diagram rendered HTML labels, which the client cannot draw");
+  const root = document.body.appendChild(new DOMParser().parseFromString(svg, "image/svg+xml").documentElement);
+  const props = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin",
+    "stroke-opacity", "opacity", "color", "font-family", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline"];
+  const paint = (el, st) => { for (const p of props) { const v = st.getPropertyValue(p); if (v) el.setAttribute(p, v); } };
+  const styles = [...root.querySelectorAll("style")];
+  for (const s of styles) for (const rule of s.sheet?.cssRules ?? []) {
+    if (!rule.selectorText) continue;
+    let hits = [];
+    try { hits = document.querySelectorAll(rule.selectorText); } catch {}
+    for (const el of hits) if (root.contains(el)) paint(el, rule.style);
+  }
+  for (const el of root.querySelectorAll("[style]")) paint(el, el.style);
+  styles.forEach((s) => s.remove());
+  // One <text> per node label, one <tspan> per wrapped line, in user units at absolute x/y: flutter_svg
+  // resolves neither mermaid's em offsets nor its per-word tspans. A node is centred on its accumulated
+  // translate; baselines sit ~0.34em below each line's middle (flutter_svg ignores dominant-baseline).
+  const NS = "http://www.w3.org/2000/svg";
+  const shift = (el) => { const m = /translate\(\s*(-?[\d.]+)(?:\s*[ ,]\s*(-?[\d.]+))?/.exec(el.getAttribute?.("transform") || ""); return m ? [+m[1], +(m[2] || 0)] : [0, 0]; };
+  const overlay = document.createElementNS(NS, "g");
+  overlay.setAttribute("class", "fl-node-labels");
+  for (const node of root.querySelectorAll(".node")) {
+    const text = node.querySelector("text");
+    if (!text) continue;
+    const rows = [...text.children].filter((c) => c.localName === "tspan");
+    const lines = (rows.length ? rows.map((r) => r.textContent) : [text.textContent]).map((t) => (t || "").replace(/\s+/g, " ").trim()).filter(Boolean);
+    if (!lines.length) continue;
+    let cx = 0, cy = 0;
+    for (let el = node; el && el !== root.parentNode; el = el.parentNode) { const [x, y] = shift(el); cx += x; cy += y; }
+    const size = parseFloat(text.getAttribute("font-size")) || 16, lineH = size * 1.2;
+    const y0 = cy - ((lines.length - 1) * lineH) / 2 + size * 0.34;
+    const out = overlay.appendChild(document.createElementNS(NS, "text"));
+    out.setAttribute("x", cx);
+    out.setAttribute("text-anchor", "middle");
+    for (const p of ["fill", "font-family", "font-size", "font-weight", "font-style"]) { const v = text.getAttribute(p); if (v) out.setAttribute(p, v); }
+    lines.forEach((line, i) => {
+      const t = out.appendChild(document.createElementNS(NS, "tspan"));
+      t.setAttribute("x", cx);
+      t.setAttribute("y", y0 + i * lineH);
+      t.textContent = line;
+    });
+    text.remove();
+  }
+  if (overlay.childNodes.length) root.appendChild(overlay);
+  return {svg: new XMLSerializer().serializeToString(root)};
+}`
 
-func (r *Renderer) node() string {
-	if r.Node != "" {
-		return r.Node
+// render is one diagram in a fresh headless Chrome.
+func (r *Renderer) render(ctx context.Context, source string) (string, error) {
+	if strings.TrimSpace(source) == "" {
+		return "", &SourceError{"source is empty"}
 	}
-	if n := os.Getenv("STACKBOARD_NODE"); n != "" {
-		return n
+	chrome := r.Chrome
+	if chrome == "" {
+		chrome = ssobrowser.FindChrome(ssobrowser.ChromePaths)
 	}
-	if n, err := exec.LookPath("node"); err == nil {
-		return n
-	}
-	return "node"
-}
-
-// dir locates (and on first use prepares) the sidecar directory.
-func (r *Renderer) dir() (string, error) {
-	if r.Dir != "" {
-		return r.Dir, nil
-	}
-	r.setup.Lock()
-	defer r.setup.Unlock()
-	if r.located != "" {
-		return r.located, nil
-	}
-	if d := os.Getenv("STACKBOARD_MERMAID_DIR"); d != "" {
-		r.located = d
-		return d, nil
-	}
-	if d := filepath.Join(paths.Root(), "assets", "mermaid"); hasDeps(d) {
-		r.located = d
-		return d, nil
-	}
-	base, err := os.UserCacheDir()
-	if err != nil {
-		base = os.TempDir()
-	}
-	h := sha256.New()
-	h.Write(asset.Script)
-	h.Write(asset.PackageLock)
-	d := filepath.Join(base, "stackboard", "mermaid-"+hex.EncodeToString(h.Sum(nil))[:12])
-	if err := os.MkdirAll(d, 0o755); err != nil {
-		return "", err
-	}
-	for name, b := range map[string][]byte{"mermaid-render.mjs": asset.Script, "package.json": asset.PackageJSON, "package-lock.json": asset.PackageLock} {
-		if err := os.WriteFile(filepath.Join(d, name), b, 0o644); err != nil {
-			return "", err
-		}
-	}
-	if !hasDeps(d) {
-		if r.setupErr != nil {
-			return "", r.setupErr // one install attempt per process
-		}
-		ctx, cancel := context.WithTimeout(context.Background(), installTimout)
-		defer cancel()
-		npm := filepath.Join(filepath.Dir(r.node()), "npm")
-		if _, err := os.Stat(npm); err != nil {
-			npm = "npm"
-		}
-		log.Printf("[mermaid] installing the renderer's dependencies into %s", d)
-		cmd := exec.CommandContext(ctx, npm, "ci", "--omit=dev", "--no-audit", "--no-fund", "--ignore-scripts")
-		cmd.Dir = d
-		if out, err := cmd.CombinedOutput(); err != nil {
-			r.setupErr = fmt.Errorf("npm ci: %v: %s", err, tail(out, 2000))
-			return "", r.setupErr
-		}
-	}
-	r.located = d
-	return d, nil
-}
-
-func tail(b []byte, n int) string {
-	if len(b) > n {
-		b = b[len(b)-n:]
-	}
-	return string(b)
-}
-
-// renderInChild runs the sidecar once: {"source"} on stdin, one JSON line on stdout.
-func (r *Renderer) renderInChild(ctx context.Context, source string) (string, error) {
-	dir, err := r.dir()
-	if err != nil {
-		log.Printf("[mermaid] renderer unavailable: %v", err)
-		return "", errors.New("the mermaid renderer failed to start")
+	if chrome == "" {
+		return "", errors.New("the mermaid renderer is unavailable: no Chrome/Chromium found")
 	}
 	ctx, cancel := context.WithTimeout(ctx, renderTimeout)
 	defer cancel()
-	in, _ := json.Marshal(map[string]string{"source": source})
-	cmd := exec.CommandContext(ctx, r.node(), filepath.Join(dir, "mermaid-render.mjs"))
-	cmd.Dir = dir
-	cmd.Stdin = bytes.NewReader(in)
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	runErr := cmd.Run()
-	if ctx.Err() == context.DeadlineExceeded {
+	src, _ := json.Marshal(source)
+	raw, err := ssobrowser.RunHeadless(ctx, chrome, asset.Library, "("+renderJS+")("+string(src)+")")
+	if errors.Is(err, context.DeadlineExceeded) {
 		return "", &SourceError{"rendering the diagram timed out"}
 	}
-	var payload struct {
-		OK      bool   `json:"ok"`
-		Kind    string `json:"kind"`
-		SVG     any    `json:"svg"`
-		Message string `json:"message"`
+	var out struct {
+		SVG    *string `json:"svg"`
+		Source *string `json:"source"`
 	}
-	if err := json.Unmarshal(bytes.TrimSpace(stdout.Bytes()), &payload); err != nil {
-		// No answer at all: a server fault; stderr is the only clue and goes to the log, never the client.
-		log.Printf("[mermaid] renderer produced no answer (%v): %s", runErr, tail(stderr.Bytes(), 2000))
-		return "", errors.New("the mermaid renderer failed to start")
+	if err == nil {
+		err = json.Unmarshal(raw, &out)
 	}
-	if svg, ok := payload.SVG.(string); payload.OK && ok {
-		return svg, nil
+	switch {
+	case err != nil:
+		// Details go to the log, never the client: they can name host paths.
+		log.Printf("[mermaid] renderer fault: %v", err)
+		return "", errors.New("the mermaid renderer failed")
+	case out.SVG != nil:
+		return *out.SVG, nil
+	case out.Source != nil && *out.Source != "":
+		return "", &SourceError{*out.Source}
+	case out.Source != nil:
+		return "", &SourceError{"the diagram could not be rendered"}
 	}
-	if payload.Kind == "source" {
-		msg := payload.Message
-		if msg == "" {
-			msg = "the diagram could not be rendered"
-		}
-		return "", &SourceError{msg}
-	}
-	log.Printf("[mermaid] renderer fault: %s %s", payload.Message, tail(stderr.Bytes(), 2000))
+	log.Printf("[mermaid] renderer gave no answer: %s", raw)
 	return "", errors.New("the mermaid renderer failed")
 }
 
@@ -197,7 +158,7 @@ func (r *Renderer) Render(ctx context.Context, source string) (svg string, cache
 		return hit, true, nil
 	}
 	r.mu.Unlock()
-	svg, err = r.renderInChild(ctx, source)
+	svg, err = r.render(ctx, source)
 	if err != nil {
 		return "", false, err
 	}

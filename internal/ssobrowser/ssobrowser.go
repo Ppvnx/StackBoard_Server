@@ -1,7 +1,8 @@
 // Package ssobrowser is lib/sso_browser.mjs: Chrome driven over RAW CDP — never Playwright, whose
 // browser download would triple the host bundle — on a dedicated profile beside the database. A
 // caller's headful sign-in (Colab's and Grafana's Connect) and the headless reads that ride the
-// session it left (the Colab balance) both go through EvaluateAfterSignIn.
+// session it left (the Colab balance) both go through EvaluateAfterSignIn. RunHeadless is the
+// profile-less one-shot (internal/mermaid renders in it).
 //
 // Six CDP methods: Target.getTargets, Target.attachToTarget {flatten}, Runtime.evaluate
 // {returnByValue, awaitPromise}, Network.getCookies, Browser.close — over one websocket whose pending
@@ -175,6 +176,7 @@ type cdp struct {
 	pending map[int]chan reply
 	dead    chan struct{}
 	why     string
+	timeout time.Duration // per call; 0 = callTimeout
 }
 
 type reply struct {
@@ -272,7 +274,11 @@ func (c *cdp) send(method string, params any, sessionID string, out any) error {
 		msg["sessionId"] = sessionID
 	}
 	b, _ := json.Marshal(msg)
-	ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
+	timeout := c.timeout
+	if timeout == 0 {
+		timeout = callTimeout
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	if err := c.ws.Write(ctx, websocket.MessageText, b); err != nil {
 		c.mu.Lock()
@@ -293,7 +299,7 @@ func (c *cdp) send(method string, params any, sessionID string, out any) error {
 		c.mu.Lock()
 		delete(c.pending, id)
 		c.mu.Unlock()
-		return fmt.Errorf("%s did not answer within %ds", method, int(callTimeout/time.Second))
+		return fmt.Errorf("%s did not answer within %ds", method, int(timeout/time.Second))
 	}
 }
 
@@ -375,24 +381,7 @@ func EvaluateAfterSignIn(o Options) Result {
 	}
 	deadline := time.Now().Add(o.Timeout)
 	var c *cdp
-	defer func() {
-		if c != nil && c.alive() {
-			done := make(chan struct{})
-			go func() { _ = c.send("Browser.close", nil, "", nil); close(done) }()
-			select {
-			case <-done:
-			case <-time.After(3 * time.Second):
-			}
-		}
-		select {
-		case <-exited:
-		case <-time.After(8 * time.Second):
-		}
-		killGroup(cmd.Process.Pid)
-		if c != nil {
-			c.close()
-		}
-	}()
+	defer func() { shutdown(c, cmd, exited) }()
 	cdpDeadline := deadline
 	if d := time.Now().Add(20 * time.Second); d.Before(cdpDeadline) {
 		cdpDeadline = d
@@ -450,6 +439,27 @@ func EvaluateAfterSignIn(o Options) Result {
 	return Result{Detail: fmt.Sprintf("no sign-in within %d minutes", int((o.Timeout+30*time.Second)/time.Minute))}
 }
 
+// shutdown tears a Chrome down: Browser.close, its exit awaited (it writes its cookie store AFTER
+// answering), then the whole process group killed. c may be nil (never dialled).
+func shutdown(c *cdp, cmd *exec.Cmd, exited <-chan struct{}) {
+	if c != nil && c.alive() {
+		done := make(chan struct{})
+		go func() { _ = c.send("Browser.close", nil, "", nil); close(done) }()
+		select {
+		case <-done:
+		case <-time.After(3 * time.Second):
+		}
+	}
+	select {
+	case <-exited:
+	case <-time.After(8 * time.Second):
+	}
+	killGroup(cmd.Process.Pid)
+	if c != nil {
+		c.close()
+	}
+}
+
 // evaluate runs the expression in the page (attaching when the page changed); ok is false for a
 // null answer and for a page turning mid-evaluate.
 func evaluate(c *cdp, page string, targetID, sessionID *string, expr string) (any, bool) {
@@ -471,4 +481,106 @@ func evaluate(c *cdp, page string, targetID, sessionID *string, expr string) (an
 		return nil, false
 	}
 	return res.Result.Value, res.Result.Value != nil
+}
+
+// ── the headless one-shot ────────────────────────────────────────────────
+
+// RunHeadless evaluates scripts, in order, in the about:blank page of a fresh headless Chrome on a
+// throwaway profile, and returns the last one's value as JSON. A script that throws is an error.
+// ctx ending kills the browser (failing the call in flight); Chrome is always torn down and its
+// profile removed.
+func RunHeadless(ctx context.Context, chrome string, scripts ...string) (json.RawMessage, error) {
+	profile, err := os.MkdirTemp("", "stackboard-headless-")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(profile) // runs last: after Chrome has exited
+	cmd := exec.Command(chrome, "--headless=new", "--remote-debugging-port=0", "--user-data-dir="+profile,
+		"--no-first-run", "--no-default-browser-check", "--remote-allow-origins=*", "about:blank")
+	detach(cmd)
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+	exited := make(chan struct{})
+	go func() { _ = cmd.Wait(); close(exited) }()
+	var c *cdp
+	defer func() { shutdown(c, cmd, exited) }()
+	defer context.AfterFunc(ctx, func() { killGroup(cmd.Process.Pid) })()
+
+	// --remote-debugging-port=0: Chrome names the port it took (and the browser's path) in the profile.
+	var wsURL string
+	for wsURL == "" {
+		if b, err := os.ReadFile(filepath.Join(profile, "DevToolsActivePort")); err == nil {
+			if l := strings.Split(strings.TrimSpace(string(b)), "\n"); len(l) == 2 {
+				wsURL = "ws://127.0.0.1:" + l[0] + l[1]
+				break
+			}
+		}
+		select {
+		case <-exited:
+			return nil, errors.New("Chrome exited before its debugger came up")
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
+	if c, err = dial(ctx, wsURL); err != nil {
+		return nil, err
+	}
+	if d, ok := ctx.Deadline(); ok {
+		c.timeout = time.Until(d) + time.Second // ctx's own end kills Chrome first
+	}
+	var targets struct {
+		TargetInfos []struct {
+			TargetID string `json:"targetId"`
+			Type     string `json:"type"`
+		} `json:"targetInfos"`
+	}
+	if err := c.send("Target.getTargets", nil, "", &targets); err != nil {
+		return nil, err
+	}
+	page := ""
+	for _, t := range targets.TargetInfos {
+		if t.Type == "page" {
+			page = t.TargetID
+			break
+		}
+	}
+	if page == "" {
+		return nil, errors.New("headless Chrome opened no page")
+	}
+	var att struct {
+		SessionID string `json:"sessionId"`
+	}
+	if err := c.send("Target.attachToTarget", map[string]any{"targetId": page, "flatten": true}, "", &att); err != nil {
+		return nil, err
+	}
+	var last json.RawMessage
+	for _, js := range scripts {
+		var res struct {
+			Result struct {
+				Value json.RawMessage `json:"value"`
+			} `json:"result"`
+			ExceptionDetails *struct {
+				Text      string `json:"text"`
+				Exception struct {
+					Description string `json:"description"`
+				} `json:"exception"`
+			} `json:"exceptionDetails"`
+		}
+		if err := c.send("Runtime.evaluate", map[string]any{"expression": js, "returnByValue": true, "awaitPromise": true}, att.SessionID, &res); err != nil {
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
+			return nil, err
+		}
+		if e := res.ExceptionDetails; e != nil {
+			if e.Exception.Description != "" {
+				return nil, errors.New(e.Exception.Description)
+			}
+			return nil, errors.New(e.Text)
+		}
+		last = res.Result.Value
+	}
+	return last, nil
 }

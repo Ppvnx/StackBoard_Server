@@ -1,57 +1,58 @@
 package mermaid
 
 import (
-	"bytes"
 	"context"
 	"errors"
-	"os"
-	"os/exec"
-	"path/filepath"
+	"strings"
 	"testing"
 
-	asset "github.com/Ppvnx/StackBoard_Server/assets/mermaid"
+	"github.com/Ppvnx/StackBoard_Server/internal/ssobrowser"
 )
 
-// fake is a stand-in sidecar speaking the same one-line protocol.
-const fake = `let s = ""; process.stdin.on("data", (d) => (s += d)); process.stdin.on("end", () => {
-  const { source } = JSON.parse(s);
-  if (source === "bad") process.stdout.write(JSON.stringify({ ok: false, kind: "source", message: "Parse error" }) + "\n");
-  else if (source === "boom") { process.stderr.write("/Users/someone/secret"); process.stdout.write(JSON.stringify({ ok: false, kind: "renderer", message: "x" }) + "\n"); }
-  else if (source === "die") process.exit(3);
-  else process.stdout.write(JSON.stringify({ ok: true, svg: "<svg>" + source + "x".repeat(70000) + "</svg>" }) + "\n");
-});`
-
-func TestRenderCacheAndErrors(t *testing.T) {
-	if _, err := exec.LookPath("node"); err != nil {
-		t.Skip("no node")
-	}
-	dir := t.TempDir()
-	_ = os.WriteFile(filepath.Join(dir, "mermaid-render.mjs"), []byte(fake), 0o644)
-	r := &Renderer{Dir: dir}
+func TestFaultsNeedNoBrowser(t *testing.T) {
 	ctx := context.Background()
-	svg, cached, err := r.Render(ctx, "A")
-	if err != nil || cached || len(svg) < 70000 {
-		t.Fatal(len(svg), cached, err)
-	}
-	if again, cached, _ := r.Render(ctx, "A"); !cached || again != svg {
-		t.Fatal("a repeat is a cache hit")
-	}
-	if _, cached, _ := r.Render(ctx, "B"); cached {
-		t.Fatal("keyed on the source")
-	}
 	var se *SourceError
-	if _, _, err := r.Render(ctx, "bad"); !errors.As(err, &se) || se.msg != "Parse error" {
-		t.Fatal(err)
+	if _, _, err := (&Renderer{Chrome: "/nonexistent/chrome"}).Render(ctx, "  \n"); !errors.As(err, &se) || se.msg != "source is empty" {
+		t.Fatalf("an empty source is the caller's fault: %v", err)
 	}
-	for _, src := range []string{"boom", "die"} {
-		if _, _, err := r.Render(ctx, src); err == nil || errors.As(err, &se) || bytes.Contains([]byte(err.Error()), []byte("/Users")) {
-			t.Fatalf("%s: a renderer fault is generic: %v", src, err)
-		}
+	// A browser that cannot start is a server fault, and its message names no host path.
+	if _, _, err := (&Renderer{Chrome: "/nonexistent/chrome"}).Render(ctx, "graph TD; A-->B"); err == nil || errors.As(err, &se) || strings.Contains(err.Error(), "/nonexistent") {
+		t.Fatalf("a renderer fault is generic: %v", err)
+	}
+	saved := ssobrowser.ChromePaths
+	ssobrowser.ChromePaths = nil
+	defer func() { ssobrowser.ChromePaths = saved }()
+	if _, _, err := (&Renderer{}).Render(ctx, "graph TD; A-->B"); err == nil || errors.As(err, &se) || !strings.Contains(err.Error(), "no Chrome") {
+		t.Fatalf("no Chrome is a clear server fault: %v", err)
 	}
 }
 
-func TestEmbeddedScriptIsTheSidecar(t *testing.T) {
-	if !bytes.Contains(asset.Script, []byte(`await import("mermaid")`)) || !bytes.Contains(asset.PackageLock, []byte(`"node_modules/mermaid"`)) {
-		t.Fatal("assets/mermaid is not the sidecar")
+func TestRenderInChrome(t *testing.T) {
+	if ssobrowser.FindChrome(ssobrowser.ChromePaths) == "" {
+		t.Skip("no Chrome/Chromium")
+	}
+	r := &Renderer{}
+	ctx := context.Background()
+	src := "graph TD\n  A[Start here] --> B{Is it a long label that wraps onto more lines}\n  B -->|yes| C[Done]\n  style C fill:#f9f"
+	svg, cached, err := r.Render(ctx, src)
+	if err != nil || cached {
+		t.Fatal(cached, err)
+	}
+	for _, bad := range []string{"<style", "<foreignObject", "<br"} {
+		if strings.Contains(svg, bad) {
+			t.Errorf("the SVG still carries %s", bad)
+		}
+	}
+	for _, want := range []string{`class="fl-node-labels"`, ">Start here</tspan>", ">Done</tspan>", `fill="`, `stroke="`} {
+		if !strings.Contains(svg, want) {
+			t.Errorf("the SVG lacks %s", want)
+		}
+	}
+	if again, cached, _ := r.Render(ctx, src); !cached || again != svg {
+		t.Fatal("a repeat is a cache hit")
+	}
+	var se *SourceError
+	if _, _, err := r.Render(ctx, "graph TD\n  A --> --> B ]]"); !errors.As(err, &se) || se.msg == "" {
+		t.Fatalf("a bad diagram is a source error: %v", err)
 	}
 }

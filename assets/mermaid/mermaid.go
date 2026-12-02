@@ -1,15 +1,10 @@
-// Package mermaid embeds the Mermaid → SVG sidecar (mermaid-render.mjs, byte-identical to the TS host's
-// scripts/mermaid-render.mjs) and the npm manifest + lockfile of its two dependencies (jsdom, mermaid).
-// Mermaid is a browser library with no Go equivalent; it renders in a Node child process of its own.
+// Package mermaid embeds Mermaid's browser build, mermaid.min.js (mermaid@11.17.2 from npm, verified
+// against its registry sha512; MIT, LICENSE beside it), vendored unmodified. Mermaid is a browser
+// library with no Go equivalent, so internal/mermaid evaluates it inside headless Chrome — JavaScript
+// that runs only in a browser, one of the repo's deliberate exceptions to "no JavaScript".
 package mermaid
 
 import _ "embed"
 
-var (
-	//go:embed mermaid-render.mjs
-	Script []byte
-	//go:embed package.json
-	PackageJSON []byte
-	//go:embed package-lock.json
-	PackageLock []byte
-)
+//go:embed mermaid.min.js
+var Library string
