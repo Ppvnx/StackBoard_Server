@@ -182,6 +182,18 @@ func TestHandlerRequestBodies(t *testing.T) {
 	if code, _ = serve(t, h, "POST", "/api/v2/not-in-the-contract", `not json`); code != 200 {
 		t.Fatalf("undeclared route validated: %d", code)
 	}
+
+	// A self-checked route's body is its handler's to judge (any wildcard name).
+	own := Handler(mux, "POST /api/v2/tasks", "PATCH /api/v2/tasks/{task}")
+	if code, _ = serve(t, own, "POST", "/api/v2/tasks", `{}`); code != 200 {
+		t.Fatalf("self-checked body validated: %d", code)
+	}
+	if code, _ = serve(t, own, "PATCH", "/api/v2/tasks/7", `{"column_id":5}`); code != 200 {
+		t.Fatalf("self-checked renamed wildcard validated: %d", code)
+	}
+	if code, _ = serve(t, own, "PATCH", "/api/v2/notifications", `{}`); code != 400 {
+		t.Fatalf("an unlisted route lost its validation: %d", code)
+	}
 }
 
 func TestHandlerResponses(t *testing.T) {

@@ -17,7 +17,7 @@ behind the Go front door during the strangler phase.
 
 | Path | Lines | Role |
 |---|---:|---|
-| `lib/events.ts` | 505 | The typed process-wide bus: 61 event names + payload types, `on/once/off/emit/onAny`, a 64-listener leak warning. |
+| `lib/events.ts` | 505 | The typed process-wide bus: 54 event names + payload types, `on/once/off/emit/onAny`, a 64-listener leak warning. |
 | `app/api/events/stream/route.ts` | 163 | `GET /api/events/stream`: legacy SSE, every bus event verbatim, `?pty=1` adds the PTY firehose, re-seeds `nag.state` per connection. |
 | `app/api/v2/events/route.ts` | 117 | `GET /api/v2/events`: resource-typed SSE. One shared bus listener while ≥1 client is connected. |
 | `lib/api_v2/events.ts` | 175 | Bus event → v2 frame mapping (`MAP`, a complete record). Task-vs-card resolution. Per-frame schema check. |
@@ -209,7 +209,7 @@ function.
 17. `auxManager.reattachAll()` (pty-terminals)
 18. `await loadExtensions()`, last (google-monitoring-extensions)
 
-**Bus.** This subsystem *is* the bus. Below are the 61 event names, who emits each, and who subscribes
+**Bus.** This subsystem *is* the bus. Below are the event names (54 in `StackboardEvents`), who emits each, and who subscribes
 in-process. The SSE routes subscribe to everything through `onAny`, and so does `lib/extensions.ts`,
 for its `host.on`.
 
@@ -791,7 +791,7 @@ internal/paths/            logsDir, certsDir, processesDir, authTokensPath, binD
 internal/ledger/           Register/Update/Unregister/Read(+prune), PidAlive, RecordPids
 internal/platform/         listener probes, freePort, process tree; restart trigger
                            (trigger.go pure; signal_unix.go; pipe_windows.go)
-internal/bus/              events.go (61 event consts + payload structs, exact JSON tags),
+internal/bus/              events.go (54 event consts + payload structs, exact JSON tags),
                            bus.go (On/Once/Off/Emit/OnAny, recover, leak warn)
 internal/realtime/         sse.go (writer, ping, 25s heartbeat, bounded client chan),
                            legacy.go (/api/events/stream, ?pty, nag seed),

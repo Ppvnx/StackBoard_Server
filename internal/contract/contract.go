@@ -133,11 +133,19 @@ func normalize(pattern string) string {
 
 // Handler serves mux, validating each request body — and, with STACKBOARD_VALIDATE_RESPONSES=1, each
 // 200 response — of a route the contract declares. Routes it does not declare pass through untouched.
-func Handler(mux *http.ServeMux) http.Handler {
+//
+// selfChecked names patterns whose handler parses its body as zod does itself (issue order, message
+// text, .trim()) — this validator reports the same paths in its own order and words, and trips over
+// trimmed lengths — so their bodies are left to the handler; their responses are still checked.
+func Handler(mux *http.ServeMux, selfChecked ...string) http.Handler {
 	if err := load(); err != nil {
 		panic(fmt.Sprintf("contract: embedded schema/v2 is broken: %v", err)) // a build defect, not a runtime state
 	}
 	checkResponses := os.Getenv("STACKBOARD_VALIDATE_RESPONSES") == "1"
+	own := map[string]bool{}
+	for _, p := range selfChecked {
+		own[normalize(p)] = true
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, pattern := mux.Handler(r)
 		if pattern != "" && !strings.Contains(pattern, " ") {
@@ -148,7 +156,7 @@ func Handler(mux *http.ServeMux) http.Handler {
 			mux.ServeHTTP(w, r)
 			return
 		}
-		if rt.Body != "" {
+		if rt.Body != "" && !own[normalize(pattern)] {
 			b, err := io.ReadAll(r.Body)
 			if err != nil {
 				api.WriteError(w, err) // TS: req.text() threw — not an ApiError, so internal

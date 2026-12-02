@@ -26,6 +26,29 @@ with no upstream.
 - **The Go total is smaller than the TypeScript total.** A file that dies at load counts as one failure,
   however many tests it holds. The Go column is therefore a count of failing files as much as of tests.
 
+## Wave 1 merged
+
+`main` with contract, db, shell (paths, ledger, auth gate, supervisor), realtime, settings (+ presets,
+columns), agents and this harness merged and wired into `stackboard serve` (2026-12-01). Run with
+`STACKBOARD_BIN=<built binary> conformance/run.sh` and the tally reporter.
+
+| | tests | pass | fail |
+|---|---|---|---|
+| TypeScript, `run.sh` with `STACKBOARD_CONFORMANCE_TS` (baseline above) | 2070 | 2061 | 9 |
+| Go, `run.sh`, Wave 1 merged, no upstream | 1192 | 37 | 1155 |
+
+- **Unchanged from `c2073c1`, and expected.** Readiness is `GET /api/v2/tasks` answering 200 (migrated,
+  not just listening), and the task routes are not in Wave 1, so every host file still fails at boot.
+  The 37 passes are the same vacuous ones listed below.
+- **Diagnostic only (not the baseline):** with readiness pointed at `/api/v2/healthz` in a scratch copy
+  of the harness, the Wave 1 files score `api-v2/launcher-roles` 7/7, `api-v2/processes` 7/9,
+  `api-v2/auth` 6/9, `api-v2/config` 25/47, `events-v2` 0/7. Every failure there traced to a route or
+  subcommand outside Wave 1 (`GET /api/v2/version`, `POST /api/v2/repos`, `/flows`, `/cron-jobs`,
+  `/scheduled`, `/custom-tabs`, `/extras`, `/lan-https`, `/installed-tools`,
+  `POST /api/v2/launchers/setup-token`, `stackboard pty-daemon`), plus one harness expectation: the
+  TypeScript test host runs its dev supervisor, so `processes` expects `mode: "dev"`; the Go host
+  reports `prod`.
+
 ## Why Go fails today
 
 - **Host files** (`host`, `host+src`) fail at boot. Readiness means *migrated*: `GET /api/v2/tasks`

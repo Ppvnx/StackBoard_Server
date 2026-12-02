@@ -7,24 +7,80 @@ package server
 
 import (
 	"fmt"
-	"net"
+	"log"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/agents"
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
+	"github.com/Ppvnx/StackBoard_Server/internal/auth"
+	"github.com/Ppvnx/StackBoard_Server/internal/bus"
+	"github.com/Ppvnx/StackBoard_Server/internal/columns"
+	"github.com/Ppvnx/StackBoard_Server/internal/contract"
+	"github.com/Ppvnx/StackBoard_Server/internal/db"
+	"github.com/Ppvnx/StackBoard_Server/internal/ledger"
+	"github.com/Ppvnx/StackBoard_Server/internal/paths"
+	"github.com/Ppvnx/StackBoard_Server/internal/presets"
+	"github.com/Ppvnx/StackBoard_Server/internal/realtime"
+	"github.com/Ppvnx/StackBoard_Server/internal/settings"
+	"github.com/Ppvnx/StackBoard_Server/internal/supervisor"
 )
 
 type Config struct {
-	// Upstream is the TypeScript host's base URL. Empty: nothing is forwarded and unported routes 404.
+	// Upstream is the TypeScript host's base URL. Empty: standalone — nothing is forwarded, unported
+	// routes 404 and Go owns every route it has, writes included.
 	Upstream string
+	// Port is the public port (it names the restart pipe on Windows).
+	Port string
 }
 
-// New returns the host's handler. Ported routes are registered in routes().
-func New(cfg Config) (http.Handler, error) {
-	mux := http.NewServeMux()
-	routes(mux)
+// upstreamOwned are routes Go has but leaves to the TypeScript host while one is behind it:
+//   - settings.json writes — TS's in-process writers (builtin:jira-sync, …) and the PATCH side effects
+//     (nudgeRunMeta, syncNag) have no Go owner yet, and two writers lose writes (one-writer rule);
+//   - both event streams — every emitter still lives in TS — and sign-in requests, which clients
+//     learn of only through GET /api/v2/events.
+//
+// Standalone (no upstream) Go serves them all. Keys are patterns exactly as registered.
+var upstreamOwned = map[string]bool{
+	"PATCH /api/v2/settings":                true,
+	"POST /api/v2/setup/presets/{id}/apply": true,
+	"POST /api/v2/setup/presets/{id}/repos": true,
+	"POST /api/v2/agents":                   true,
+	"PATCH /api/v2/agents/{id}":             true,
+	"DELETE /api/v2/agents/{id}":            true,
+	"POST /api/v2/launchers":                true,
+	"PATCH /api/v2/launchers/{name}":        true,
+	"DELETE /api/v2/launchers/{name}":       true,
+	"GET /api/events/stream":                true,
+	"GET /api/v2/events":                    true,
+	"GET /api/v2/auth/requests":             true,
+	"POST /api/v2/auth/requests":            true,
+	"GET /api/v2/auth/requests/{id}":        true,
+	"POST /api/v2/auth/requests/{id}":       true,
+}
 
+// selfChecked are the routes whose handler parses its body exactly as the TS host's zod schema does
+// (issue paths, order and messages, trimming, stripping), each golden-tested against zod: the contract
+// leaves their bodies to them and checks only their responses. A port that does not hand-port its
+// body schema stays off this list and gets the contract's validation.
+var selfChecked = []string{
+	"PATCH /api/v2/settings",
+	"POST /api/v2/setup/presets/{id}/repos",
+	"POST /api/v2/agents",
+	"PATCH /api/v2/agents/{id}",
+	"POST /api/v2/launchers",
+	"PATCH /api/v2/launchers/{name}",
+	"POST /api/v2/auth/tokens",
+	"POST /api/v2/auth/requests",
+	"POST /api/v2/auth/requests/{id}",
+	"POST /api/v2/host/restart",
+}
+
+// New returns the host's handler: the token gate in front of everything, then the ported routes
+// (validated against the wire contract), then the strangler proxy. Every on-disk location comes from
+// internal/paths, so the STACKBOARD_* overrides isolate it.
+func New(cfg Config) (http.Handler, error) {
 	var fwd http.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		api.WriteError(w, api.NotFound(r.URL.Path))
 	})
@@ -38,34 +94,43 @@ func New(cfg Config) (http.Handler, error) {
 		fwd = p              // WebSocket upgrades (the terminals) pass through ReverseProxy as-is
 	}
 
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// ponytail: loopback-only until the token gate (host_auth) is ported. The TypeScript gate trusts
-		// loopback, and every request forwarded from here reaches it FROM loopback — so passing a remote
-		// request through would let it skip the token. Port the gate, then let it decide here instead.
-		if !isLoopback(r.RemoteAddr) {
-			api.WriteError(w, api.Unauthorized("this host accepts only local requests until its token gate is ported"))
-			return
+	// ponytail: no db.ColdStartSweep — it would kill the runs of whichever host owns sessions (TS).
+	// Call it once Go owns PTY/session lifecycle.
+	sqlDB, err := db.Open(paths.DB())
+	if err != nil {
+		return nil, fmt.Errorf("db: %w", err)
+	}
+	store, err := settings.Open(paths.Settings(), settings.Options{Hooks: agentHooks()})
+	if err != nil {
+		return nil, err
+	}
+	if cfg.Upstream == "" { // pruneLegacySettingsFromDisk is a write: only the one settings writer runs it
+		if err := store.PruneLegacy(); err != nil {
+			log.Printf("[settings] prune legacy: %v", err)
 		}
-		if _, pattern := mux.Handler(r); pattern != "" {
-			mux.ServeHTTP(w, r)
-			return
-		}
-		fwd.ServeHTTP(w, r)
-	}), nil
-}
+	}
+	tokens := auth.NewTokens(paths.AuthTokens())
 
-// routes registers every route served by Go. A subsystem's port adds its registrations here.
-func routes(mux *http.ServeMux) {
+	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v2/healthz", api.Handle(func(*http.Request) (any, error) {
 		return map[string]any{"ok": true, "server": "go"}, nil
 	}))
-}
+	settings.Register(mux, store, settings.RouteOptions{})
+	presets.Register(mux, &presets.Service{Store: store})
+	columns.Register(mux)
+	agents.Register(mux, agentDeps(store))
+	realtime.Register(mux, realtime.Config{Bus: bus.Default, Tasks: realtime.SQLTasks(sqlDB)})
+	auth.Register(mux, tokens)
+	auth.RegisterSignIn(mux, auth.NewSignIns(tokens, bus.Default))
+	ledger.Register(mux, ledger.Deps{})
+	supervisor.Register(mux, cfg.Port)
 
-func isLoopback(remoteAddr string) bool {
-	host, _, err := net.SplitHostPort(remoteAddr)
-	if err != nil {
-		host = remoteAddr
-	}
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback()
+	served := contract.Handler(mux, selfChecked...)
+	return auth.Gate(tokens, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, pattern := mux.Handler(r); pattern != "" && !(cfg.Upstream != "" && upstreamOwned[pattern]) {
+			served.ServeHTTP(w, r)
+			return
+		}
+		fwd.ServeHTTP(w, r)
+	})), nil
 }

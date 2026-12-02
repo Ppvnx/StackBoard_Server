@@ -6,39 +6,47 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/server"
+	"github.com/Ppvnx/StackBoard_Server/internal/supervisor"
 )
 
 func main() {
 	cmd := "serve"
-	if len(os.Args) > 1 && os.Args[1][0] != '-' {
+	if len(os.Args) > 1 && os.Args[1] != "" && os.Args[1][0] != '-' {
 		cmd = os.Args[1]
 		os.Args = append(os.Args[:1], os.Args[2:]...)
 	}
 	switch cmd {
 	case "serve":
-		serve()
+		os.Exit(serve())
 	default:
 		fmt.Fprintf(os.Stderr, "stackboard: unknown command %q\nusage: stackboard serve [--addr :8442] [--upstream URL]\n", cmd)
 		os.Exit(2)
 	}
 }
 
-func serve() {
+// serve supervises: this process re-executes itself as the worker that serves the handler, and
+// recycles it on POST /api/restart (see internal/supervisor).
+func serve() int {
 	addr := flag.String("addr", envOr("STACKBOARD_ADDR", ":8442"), "listen address")
 	upstream := flag.String("upstream", os.Getenv("STACKBOARD_UPSTREAM"),
 		"the TypeScript host every route not yet ported is forwarded to (empty: unported routes 404)")
 	flag.Parse()
-
-	h, err := server.New(server.Config{Upstream: *upstream})
+	_, port, err := net.SplitHostPort(*addr)
 	if err != nil {
-		log.Fatal(err)
+		log.Printf("--addr %q: %v", *addr, err)
+		return 2
 	}
-	log.Printf("stackboard serving on %s (upstream %q)", *addr, *upstream)
-	log.Fatal(http.ListenAndServe(*addr, h))
+	cfg := supervisor.Config{Addr: *addr, Mode: "prod", Root: paths.Root()}
+	return supervisor.Main(cfg, func() (http.Handler, error) {
+		log.Printf("stackboard serving on %s (upstream %q)", *addr, *upstream)
+		return server.New(server.Config{Upstream: *upstream, Port: port})
+	})
 }
 
 func envOr(k, def string) string {

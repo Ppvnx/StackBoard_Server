@@ -11,8 +11,9 @@ native client talks to, and — as the port lands — the CLI, the agent hooks, 
 
 The port is a strangler. `stackboard serve` answers the routes already ported and forwards every other request
 to the TypeScript host (`--upstream`), so the board stays fully usable while the port lands. Cutover happens when
-the conformance suite passes with no upstream at all. Until the token gate is ported, the Go front accepts only
-requests from this machine.
+the conformance suite passes with no upstream at all. The token gate runs in front of everything, the proxy
+included: this machine needs nothing, any other must send a token minted here. While an upstream is set, the
+TypeScript host stays the one settings writer and the owner of the event streams; standalone, Go serves all it has.
 
 ```sh
 go build ./cmd/stackboard
