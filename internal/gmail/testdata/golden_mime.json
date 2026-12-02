@@ -1,0 +1,885 @@
+{
+ "thread": {
+  "input": {
+   "id": "19a1b2c3d4e5f6a7",
+   "historyId": "4242",
+   "snippet": "Grace Hopper mentioned you in a comment",
+   "messages": [
+    {
+     "id": "m1",
+     "labelIds": [
+      "UNREAD",
+      "INBOX"
+     ],
+     "internalDate": "1760000000000",
+     "snippet": "Grace Hopper mentioned you in a comment in &quot;Q4 Ingestion Plan&quot;",
+     "payload": {
+      "mimeType": "multipart/alternative",
+      "headers": [
+       {
+        "name": "From",
+        "value": "Grace Hopper (Google Docs) <comments-noreply@docs.google.com>"
+       },
+       {
+        "name": "Message-Id",
+        "value": "<abc123@docs.google.com>"
+       },
+       {
+        "name": "Reply-To",
+        "value": "Grace Hopper <grace@example.com>"
+       },
+       {
+        "name": "To",
+        "value": "Robin Vale <robin@example.com>"
+       },
+       {
+        "name": "cc",
+        "value": "\"Hopper, Grace\" <grace@example.com>, ops@example.com, not-an-address, <Bracket@Example.com>"
+       },
+       {
+        "name": "Subject",
+        "value": "Q4 Ingestion Plan - Grace Hopper mentioned you in a comment"
+       }
+      ],
+      "parts": [
+       {
+        "mimeType": "TEXT/HTML",
+        "body": {
+         "data": "PGh0bWw-PGhlYWQ-PHN0eWxlPmJvZHl7Zm9udDoxMnB4fTwvc3R5bGU-PC9oZWFkPjxib2R5Pgo8dGFibGU-PHRyPjx0ZD48cD5HcmFjZSBIb3BwZXIgbWVudGlvbmVkIHlvdSBpbiBhIGNvbW1lbnQgaW4gPGI-UTQgSW5nZXN0aW9uIFBsYW48L2I-PC9wPgo8YmxvY2txdW90ZT4mcXVvdDtAcm9iaW4gY2FuIHlvdSBjb25maXJtIHRoZSByZXRyeSBidWRnZXQgZm9yIHRoZSBDRFAgcGF0aD8mcXVvdDs8L2Jsb2NrcXVvdGU-CjxhIGhyZWY9Imh0dHBzOi8vZG9jcy5nb29nbGUuY29tL2RvY3VtZW50L2QvYWJjMTIzL2VkaXQ_ZGlzY289QUFBQSI-T3BlbjwvYT4KPGEgaHJlZj0iaHR0cHM6Ly9kb2NzLmdvb2dsZS5jb20vZG9jdW1lbnQvZC9hYmMxMjMvZWRpdD9kaXNjbz1BQUFBIj5odHRwczovL2RvY3MuZ29vZ2xlLmNvbS9kb2N1bWVudC9kL2FiYzEyMy9lZGl0P2Rpc2NvPUFBQUE8L2E-CjxhIGhyZWY9Im1haWx0bzp4QGV4YW1wbGUuY29tIj5NYWlsPC9hPjxhIGhyZWY9Imh0dHBzOi8vZS5leGFtcGxlL2E_eD0xJmFtcDt5PTIiPjxpbWcgc3JjPSJpLnBuZyI-PC9hPgo8dWw-PGxpPm9uZTwvbGk-PGxpIGNsYXNzPSJ4Ij50d288L2xpPjwvdWw-SCZlYWN1dGU7bGxvJiN4MUY2MDA7ICYjMTY5OyBjYWYmIzIzMzs8YnIvPngmbmJzcDsmbmJzcDt5CjwhLS0gYSBjb21tZW50IDxiPmdvbmU8L2I-IC0tPjxTQ1JJUFQ-YmFkKCk8L1NDUklQVD48U3R5bGU-Lnh7fTwvc3R5bGU-PGhlYWRlcj5rZXB0IGhlYWRlcjwvaGVhZGVyPgo8L3RkPjwvdHI-PC90YWJsZT48c2NyaXB0PnRyYWNrKCk8L3NjcmlwdD48L2JvZHk-PC9odG1sPg"
+        }
+       },
+       {
+        "mimeType": "image/png",
+        "filename": "logo.png",
+        "body": {
+         "attachmentId": "att1",
+         "size": 100
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "m2",
+     "labelIds": [
+      "SENT"
+     ],
+     "internalDate": "1760003600000",
+     "snippet": "Yes, 3 retries.",
+     "payload": {
+      "mimeType": "multipart/mixed",
+      "headers": [
+       {
+        "name": "From",
+        "value": "robin@example.com"
+       },
+       {
+        "name": "To",
+        "value": "comments-noreply@docs.google.com"
+       },
+       {
+        "name": "Subject",
+        "value": "Re: Q4 Ingestion Plan"
+       }
+      ],
+      "parts": [
+       {
+        "mimeType": "multipart/alternative",
+        "parts": [
+         {
+          "mimeType": "text/plain",
+          "body": {
+           "data": "WWVzLCAzIHJldHJpZXMuDQo"
+          }
+         },
+         {
+          "mimeType": "text/html",
+          "body": {
+           "data": "PHA-WWVzLCAzIHJldHJpZXMuPC9wPg"
+          }
+         }
+        ]
+       },
+       {
+        "mimeType": "text/plain",
+        "filename": "notes.txt",
+        "body": {
+         "data": "QVRUQUNIRUQ"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "m3",
+     "labelIds": [
+      "UNREAD"
+     ],
+     "internalDate": "1760007200000",
+     "snippet": "",
+     "payload": {
+      "mimeType": "text/plain",
+      "headers": [
+       {
+        "name": "FROM",
+        "value": "\"Zoë Ünicode\" <zoe@example.com>"
+       },
+       {
+        "name": "Subject",
+        "value": ""
+       }
+      ],
+      "body": {
+       "data": "eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHgg8J-YgCB0YWls"
+      }
+     }
+    },
+    {
+     "id": "m4",
+     "payload": {
+      "mimeType": "text/html",
+      "headers": [],
+      "body": {
+       "data": ""
+      }
+     }
+    }
+   ]
+  },
+  "self": "Robin@Example.com",
+  "output": {
+   "thread_id": "19a1b2c3d4e5f6a7",
+   "history_id": "4242",
+   "subject": "Q4 Ingestion Plan - Grace Hopper mentioned you in a comment",
+   "snippet": "",
+   "link": "https://mail.google.com/mail/u/0/#all/19a1b2c3d4e5f6a7",
+   "messages": [
+    {
+     "id": "m1",
+     "message_id": "<abc123@docs.google.com>",
+     "from": {
+      "name": "Grace Hopper (Google Docs)",
+      "email": "comments-noreply@docs.google.com"
+     },
+     "reply_to": {
+      "name": "Grace Hopper",
+      "email": "grace@example.com"
+     },
+     "to": [
+      {
+       "name": "Robin Vale",
+       "email": "robin@example.com"
+      }
+     ],
+     "cc": [
+      {
+       "name": "Hopper, Grace",
+       "email": "grace@example.com"
+      },
+      {
+       "name": null,
+       "email": "ops@example.com"
+      },
+      {
+       "name": null,
+       "email": "bracket@example.com"
+      }
+     ],
+     "subject": "Q4 Ingestion Plan - Grace Hopper mentioned you in a comment",
+     "date": 1760000000000,
+     "snippet": "Grace Hopper mentioned you in a comment in \"Q4 Ingestion Plan\"",
+     "text": "Grace Hopper mentioned you in a comment in Q4 Ingestion Plan\n\n\"@robin can you confirm the retry budget for the CDP path?\"\n\nOpen (https://docs.google.com/document/d/abc123/edit?disco=AAAA)\nhttps://docs.google.com/document/d/abc123/edit?disco=AAAA\nMail\n• one\n• two\nH&eacute;llo😀 © café\nx y\nkept header",
+     "html": "<html><head><style>body{font:12px}</style></head><body>\n<table><tr><td><p>Grace Hopper mentioned you in a comment in <b>Q4 Ingestion Plan</b></p>\n<blockquote>&quot;@robin can you confirm the retry budget for the CDP path?&quot;</blockquote>\n<a href=\"https://docs.google.com/document/d/abc123/edit?disco=AAAA\">Open</a>\n<a href=\"https://docs.google.com/document/d/abc123/edit?disco=AAAA\">https://docs.google.com/document/d/abc123/edit?disco=AAAA</a>\n<a href=\"mailto:x@example.com\">Mail</a><a href=\"https://e.example/a?x=1&amp;y=2\"><img src=\"i.png\"></a>\n<ul><li>one</li><li class=\"x\">two</li></ul>H&eacute;llo&#x1F600; &#169; caf&#233;<br/>x&nbsp;&nbsp;y\n<!-- a comment <b>gone</b> --><SCRIPT>bad()</SCRIPT><Style>.x{}</style><header>kept header</header>\n</td></tr></table><script>track()</script></body></html>",
+     "unread": true,
+     "mine": false
+    },
+    {
+     "id": "m2",
+     "message_id": null,
+     "from": {
+      "name": null,
+      "email": "robin@example.com"
+     },
+     "reply_to": null,
+     "to": [
+      {
+       "name": null,
+       "email": "comments-noreply@docs.google.com"
+      }
+     ],
+     "cc": [],
+     "subject": "Re: Q4 Ingestion Plan",
+     "date": 1760003600000,
+     "snippet": "Yes, 3 retries.",
+     "text": "Yes, 3 retries.\r\n",
+     "html": "<p>Yes, 3 retries.</p>",
+     "unread": false,
+     "mine": true
+    },
+    {
+     "id": "m3",
+     "message_id": null,
+     "from": {
+      "name": "Zoë Ünicode",
+      "email": "zoe@example.com"
+     },
+     "reply_to": null,
+     "to": [],
+     "cc": [],
+     "subject": "",
+     "date": 1760007200000,
+     "snippet": "",
+     "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 😀 tail",
+     "html": null,
+     "unread": true,
+     "mine": false
+    },
+    {
+     "id": "m4",
+     "message_id": null,
+     "from": null,
+     "reply_to": null,
+     "to": [],
+     "cc": [],
+     "subject": "",
+     "date": 0,
+     "snippet": "",
+     "text": "",
+     "html": "",
+     "unread": false,
+     "mine": false
+    }
+   ]
+  }
+ },
+ "thread_no_self": {
+  "input": {
+   "id": "19a1b2c3d4e5f6a7",
+   "historyId": "4242",
+   "snippet": "Grace Hopper mentioned you in a comment",
+   "messages": [
+    {
+     "id": "m1",
+     "labelIds": [
+      "UNREAD",
+      "INBOX"
+     ],
+     "internalDate": "1760000000000",
+     "snippet": "Grace Hopper mentioned you in a comment in &quot;Q4 Ingestion Plan&quot;",
+     "payload": {
+      "mimeType": "multipart/alternative",
+      "headers": [
+       {
+        "name": "From",
+        "value": "Grace Hopper (Google Docs) <comments-noreply@docs.google.com>"
+       },
+       {
+        "name": "Message-Id",
+        "value": "<abc123@docs.google.com>"
+       },
+       {
+        "name": "Reply-To",
+        "value": "Grace Hopper <grace@example.com>"
+       },
+       {
+        "name": "To",
+        "value": "Robin Vale <robin@example.com>"
+       },
+       {
+        "name": "cc",
+        "value": "\"Hopper, Grace\" <grace@example.com>, ops@example.com, not-an-address, <Bracket@Example.com>"
+       },
+       {
+        "name": "Subject",
+        "value": "Q4 Ingestion Plan - Grace Hopper mentioned you in a comment"
+       }
+      ],
+      "parts": [
+       {
+        "mimeType": "TEXT/HTML",
+        "body": {
+         "data": "PGh0bWw-PGhlYWQ-PHN0eWxlPmJvZHl7Zm9udDoxMnB4fTwvc3R5bGU-PC9oZWFkPjxib2R5Pgo8dGFibGU-PHRyPjx0ZD48cD5HcmFjZSBIb3BwZXIgbWVudGlvbmVkIHlvdSBpbiBhIGNvbW1lbnQgaW4gPGI-UTQgSW5nZXN0aW9uIFBsYW48L2I-PC9wPgo8YmxvY2txdW90ZT4mcXVvdDtAcm9iaW4gY2FuIHlvdSBjb25maXJtIHRoZSByZXRyeSBidWRnZXQgZm9yIHRoZSBDRFAgcGF0aD8mcXVvdDs8L2Jsb2NrcXVvdGU-CjxhIGhyZWY9Imh0dHBzOi8vZG9jcy5nb29nbGUuY29tL2RvY3VtZW50L2QvYWJjMTIzL2VkaXQ_ZGlzY289QUFBQSI-T3BlbjwvYT4KPGEgaHJlZj0iaHR0cHM6Ly9kb2NzLmdvb2dsZS5jb20vZG9jdW1lbnQvZC9hYmMxMjMvZWRpdD9kaXNjbz1BQUFBIj5odHRwczovL2RvY3MuZ29vZ2xlLmNvbS9kb2N1bWVudC9kL2FiYzEyMy9lZGl0P2Rpc2NvPUFBQUE8L2E-CjxhIGhyZWY9Im1haWx0bzp4QGV4YW1wbGUuY29tIj5NYWlsPC9hPjxhIGhyZWY9Imh0dHBzOi8vZS5leGFtcGxlL2E_eD0xJmFtcDt5PTIiPjxpbWcgc3JjPSJpLnBuZyI-PC9hPgo8dWw-PGxpPm9uZTwvbGk-PGxpIGNsYXNzPSJ4Ij50d288L2xpPjwvdWw-SCZlYWN1dGU7bGxvJiN4MUY2MDA7ICYjMTY5OyBjYWYmIzIzMzs8YnIvPngmbmJzcDsmbmJzcDt5CjwhLS0gYSBjb21tZW50IDxiPmdvbmU8L2I-IC0tPjxTQ1JJUFQ-YmFkKCk8L1NDUklQVD48U3R5bGU-Lnh7fTwvc3R5bGU-PGhlYWRlcj5rZXB0IGhlYWRlcjwvaGVhZGVyPgo8L3RkPjwvdHI-PC90YWJsZT48c2NyaXB0PnRyYWNrKCk8L3NjcmlwdD48L2JvZHk-PC9odG1sPg"
+        }
+       },
+       {
+        "mimeType": "image/png",
+        "filename": "logo.png",
+        "body": {
+         "attachmentId": "att1",
+         "size": 100
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "m2",
+     "labelIds": [
+      "SENT"
+     ],
+     "internalDate": "1760003600000",
+     "snippet": "Yes, 3 retries.",
+     "payload": {
+      "mimeType": "multipart/mixed",
+      "headers": [
+       {
+        "name": "From",
+        "value": "robin@example.com"
+       },
+       {
+        "name": "To",
+        "value": "comments-noreply@docs.google.com"
+       },
+       {
+        "name": "Subject",
+        "value": "Re: Q4 Ingestion Plan"
+       }
+      ],
+      "parts": [
+       {
+        "mimeType": "multipart/alternative",
+        "parts": [
+         {
+          "mimeType": "text/plain",
+          "body": {
+           "data": "WWVzLCAzIHJldHJpZXMuDQo"
+          }
+         },
+         {
+          "mimeType": "text/html",
+          "body": {
+           "data": "PHA-WWVzLCAzIHJldHJpZXMuPC9wPg"
+          }
+         }
+        ]
+       },
+       {
+        "mimeType": "text/plain",
+        "filename": "notes.txt",
+        "body": {
+         "data": "QVRUQUNIRUQ"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "m3",
+     "labelIds": [
+      "UNREAD"
+     ],
+     "internalDate": "1760007200000",
+     "snippet": "",
+     "payload": {
+      "mimeType": "text/plain",
+      "headers": [
+       {
+        "name": "FROM",
+        "value": "\"Zoë Ünicode\" <zoe@example.com>"
+       },
+       {
+        "name": "Subject",
+        "value": ""
+       }
+      ],
+      "body": {
+       "data": "eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHgg8J-YgCB0YWls"
+      }
+     }
+    },
+    {
+     "id": "m4",
+     "payload": {
+      "mimeType": "text/html",
+      "headers": [],
+      "body": {
+       "data": ""
+      }
+     }
+    }
+   ]
+  },
+  "output": {
+   "thread_id": "19a1b2c3d4e5f6a7",
+   "history_id": "4242",
+   "subject": "Q4 Ingestion Plan - Grace Hopper mentioned you in a comment",
+   "snippet": "",
+   "link": "https://mail.google.com/mail/u/0/#all/19a1b2c3d4e5f6a7",
+   "messages": [
+    {
+     "id": "m1",
+     "message_id": "<abc123@docs.google.com>",
+     "from": {
+      "name": "Grace Hopper (Google Docs)",
+      "email": "comments-noreply@docs.google.com"
+     },
+     "reply_to": {
+      "name": "Grace Hopper",
+      "email": "grace@example.com"
+     },
+     "to": [
+      {
+       "name": "Robin Vale",
+       "email": "robin@example.com"
+      }
+     ],
+     "cc": [
+      {
+       "name": "Hopper, Grace",
+       "email": "grace@example.com"
+      },
+      {
+       "name": null,
+       "email": "ops@example.com"
+      },
+      {
+       "name": null,
+       "email": "bracket@example.com"
+      }
+     ],
+     "subject": "Q4 Ingestion Plan - Grace Hopper mentioned you in a comment",
+     "date": 1760000000000,
+     "snippet": "Grace Hopper mentioned you in a comment in \"Q4 Ingestion Plan\"",
+     "text": "Grace Hopper mentioned you in a comment in Q4 Ingestion Plan\n\n\"@robin can you confirm the retry budget for the CDP path?\"\n\nOpen (https://docs.google.com/document/d/abc123/edit?disco=AAAA)\nhttps://docs.google.com/document/d/abc123/edit?disco=AAAA\nMail\n• one\n• two\nH&eacute;llo😀 © café\nx y\nkept header",
+     "html": "<html><head><style>body{font:12px}</style></head><body>\n<table><tr><td><p>Grace Hopper mentioned you in a comment in <b>Q4 Ingestion Plan</b></p>\n<blockquote>&quot;@robin can you confirm the retry budget for the CDP path?&quot;</blockquote>\n<a href=\"https://docs.google.com/document/d/abc123/edit?disco=AAAA\">Open</a>\n<a href=\"https://docs.google.com/document/d/abc123/edit?disco=AAAA\">https://docs.google.com/document/d/abc123/edit?disco=AAAA</a>\n<a href=\"mailto:x@example.com\">Mail</a><a href=\"https://e.example/a?x=1&amp;y=2\"><img src=\"i.png\"></a>\n<ul><li>one</li><li class=\"x\">two</li></ul>H&eacute;llo&#x1F600; &#169; caf&#233;<br/>x&nbsp;&nbsp;y\n<!-- a comment <b>gone</b> --><SCRIPT>bad()</SCRIPT><Style>.x{}</style><header>kept header</header>\n</td></tr></table><script>track()</script></body></html>",
+     "unread": true,
+     "mine": false
+    },
+    {
+     "id": "m2",
+     "message_id": null,
+     "from": {
+      "name": null,
+      "email": "robin@example.com"
+     },
+     "reply_to": null,
+     "to": [
+      {
+       "name": null,
+       "email": "comments-noreply@docs.google.com"
+      }
+     ],
+     "cc": [],
+     "subject": "Re: Q4 Ingestion Plan",
+     "date": 1760003600000,
+     "snippet": "Yes, 3 retries.",
+     "text": "Yes, 3 retries.\r\n",
+     "html": "<p>Yes, 3 retries.</p>",
+     "unread": false,
+     "mine": false
+    },
+    {
+     "id": "m3",
+     "message_id": null,
+     "from": {
+      "name": "Zoë Ünicode",
+      "email": "zoe@example.com"
+     },
+     "reply_to": null,
+     "to": [],
+     "cc": [],
+     "subject": "",
+     "date": 1760007200000,
+     "snippet": "",
+     "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 😀 tail",
+     "html": null,
+     "unread": true,
+     "mine": false
+    },
+    {
+     "id": "m4",
+     "message_id": null,
+     "from": null,
+     "reply_to": null,
+     "to": [],
+     "cc": [],
+     "subject": "",
+     "date": 0,
+     "snippet": "",
+     "text": "",
+     "html": "",
+     "unread": false,
+     "mine": false
+    }
+   ]
+  }
+ },
+ "thread_empty": {
+  "input": {
+   "id": "t-empty",
+   "snippet": "only &amp; snippet",
+   "messages": []
+  },
+  "output": {
+   "thread_id": "t-empty",
+   "history_id": null,
+   "subject": "",
+   "snippet": "only & snippet",
+   "link": "https://mail.google.com/mail/u/0/#all/t-empty",
+   "messages": []
+  }
+ },
+ "addresses": [
+  [
+   "\"Ada Lovelace\" <Ada@Example.com>",
+   {
+    "name": "Ada Lovelace",
+    "email": "ada@example.com"
+   }
+  ],
+  [
+   "ops@example.com",
+   {
+    "name": null,
+    "email": "ops@example.com"
+   }
+  ],
+  [
+   "not an address",
+   null
+  ],
+  [
+   "",
+   null
+  ],
+  [
+   "  <x@y.z>  ",
+   {
+    "name": null,
+    "email": "x@y.z"
+   }
+  ],
+  [
+   "Bare Name <bare@example.com>",
+   {
+    "name": "Bare Name",
+    "email": "bare@example.com"
+   }
+  ],
+  [
+   "\"\"  <q@example.com>",
+   {
+    "name": null,
+    "email": "q@example.com"
+   }
+  ],
+  [
+   "Ünï Cödé <u@example.com>",
+   {
+    "name": "Ünï Cödé",
+    "email": "u@example.com"
+   }
+  ]
+ ],
+ "lists": [
+  [
+   "\"Hopper, Grace\" <grace@example.com>, ops@example.com",
+   [
+    {
+     "name": "Hopper, Grace",
+     "email": "grace@example.com"
+    },
+    {
+     "name": null,
+     "email": "ops@example.com"
+    }
+   ]
+  ],
+  [
+   "a@x.com,,b@x.com",
+   [
+    {
+     "name": null,
+     "email": "a@x.com"
+    },
+    {
+     "name": null,
+     "email": "b@x.com"
+    }
+   ]
+  ],
+  [
+   "",
+   []
+  ],
+  [
+   "Name <n@x.com>, junk",
+   [
+    {
+     "name": "Name",
+     "email": "n@x.com"
+    }
+   ]
+  ]
+ ],
+ "html": [
+  [
+   "<html><head><style>body{font:12px}</style></head><body>\n<table><tr><td><p>Grace Hopper mentioned you in a comment in <b>Q4 Ingestion Plan</b></p>\n<blockquote>&quot;@robin can you confirm the retry budget for the CDP path?&quot;</blockquote>\n<a href=\"https://docs.google.com/document/d/abc123/edit?disco=AAAA\">Open</a>\n<a href=\"https://docs.google.com/document/d/abc123/edit?disco=AAAA\">https://docs.google.com/document/d/abc123/edit?disco=AAAA</a>\n<a href=\"mailto:x@example.com\">Mail</a><a href=\"https://e.example/a?x=1&amp;y=2\"><img src=\"i.png\"></a>\n<ul><li>one</li><li class=\"x\">two</li></ul>H&eacute;llo&#x1F600; &#169; caf&#233;<br/>x&nbsp;&nbsp;y\n<!-- a comment <b>gone</b> --><SCRIPT>bad()</SCRIPT><Style>.x{}</style><header>kept header</header>\n</td></tr></table><script>track()</script></body></html>",
+   "Grace Hopper mentioned you in a comment in Q4 Ingestion Plan\n\n\"@robin can you confirm the retry budget for the CDP path?\"\n\nOpen (https://docs.google.com/document/d/abc123/edit?disco=AAAA)\nhttps://docs.google.com/document/d/abc123/edit?disco=AAAA\nMail\n• one\n• two\nH&eacute;llo😀 © café\nx y\nkept header"
+  ],
+  [
+   "",
+   ""
+  ],
+  [
+   "<p>a</p><p>b</p>\n\n\n\n<div>c</div>",
+   "a\nb\n\nc"
+  ],
+  [
+   "<a href=\"https://x.example\">https://x.example</a>",
+   "https://x.example"
+  ],
+  [
+   "<a href=\"https://x.example\"> </a>",
+   ""
+  ]
+ ],
+ "entities": [
+  [
+   "a &amp; b &#39;c&#x27; &nbsp;d",
+   "a & b 'c'  d"
+  ],
+  [
+   "&bogus; &AMP; &#X41; &#1114111;",
+   "&bogus; & A 􏿿"
+  ],
+  [
+   "&lt;tag&gt;",
+   "<tag>"
+  ]
+ ],
+ "subjects": [
+  [
+   "Q4 plan",
+   "Re: Q4 plan"
+  ],
+  [
+   "Re: Q4 plan",
+   "Re: Q4 plan"
+  ],
+  [
+   "RE : x",
+   "RE : x"
+  ],
+  [
+   "  ",
+   "Re:"
+  ],
+  [
+   "re:x",
+   "re:x"
+  ],
+  [
+   "Q4 — plan",
+   "Re: Q4 — plan"
+  ],
+  [
+   "Fwd: re: x",
+   "Re: Fwd: re: x"
+  ]
+ ],
+ "words": [
+  [
+   "plain ascii",
+   "plain ascii"
+  ],
+  [
+   "line\r\nbreak",
+   "line break"
+  ],
+  [
+   "Grâce",
+   "=?UTF-8?B?R3LDomNl?="
+  ],
+  [
+   "  padded  ",
+   "padded"
+  ],
+  [
+   "",
+   ""
+  ]
+ ],
+ "format": [
+  [
+   {
+    "name": "Hopper, Grace",
+    "email": "g@x.com"
+   },
+   "\"Hopper, Grace\" <g@x.com>"
+  ],
+  [
+   {
+    "name": null,
+    "email": "n@x.com"
+   },
+   "n@x.com"
+  ],
+  [
+   {
+    "name": "Say \"hi\"",
+    "email": "s@x.com"
+   },
+   "\"Say \\\"hi\\\"\" <s@x.com>"
+  ],
+  [
+   {
+    "name": "Grâce",
+    "email": "g@x.com"
+   },
+   "=?UTF-8?B?R3LDomNl?= <g@x.com>"
+  ],
+  [
+   {
+    "name": "",
+    "email": "e@x.com"
+   },
+   "e@x.com"
+  ]
+ ],
+ "mime": [
+  [
+   {
+    "from": {
+     "name": "Robin Vale",
+     "email": "robin@example.com"
+    },
+    "to": [
+     {
+      "name": "Grace Hopper",
+      "email": "grace@example.com"
+     }
+    ],
+    "subject": "Re: Q4 — plan",
+    "text": "3 retries, 30s apart — confirmed.",
+    "inReplyTo": "<abc123@docs.google.com>"
+   },
+   "From: Robin Vale <robin@example.com>\r\nTo: Grace Hopper <grace@example.com>\r\nSubject: =?UTF-8?B?UmU6IFE0IOKAlCBwbGFu?=\r\nIn-Reply-To: <abc123@docs.google.com>\r\nReferences: <abc123@docs.google.com>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\nMyByZXRyaWVzLCAzMHMgYXBhcnQg4oCUIGNvbmZpcm1lZC4="
+  ],
+  [
+   {
+    "from": {
+     "name": null,
+     "email": "robin@example.com"
+    },
+    "to": [
+     {
+      "name": "Hopper, Grace",
+      "email": "grace@example.com"
+     }
+    ],
+    "subject": "Re: Q4 plan, revisited",
+    "text": "ok",
+    "inReplyTo": null
+   },
+   "From: robin@example.com\r\nTo: \"Hopper, Grace\" <grace@example.com>\r\nSubject: Re: Q4 plan, revisited\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\nb2s="
+  ],
+  [
+   {
+    "from": {
+     "name": null,
+     "email": "robin@example.com"
+    },
+    "to": [
+     {
+      "name": "Grâce, Hopper",
+      "email": "grace@example.com"
+     },
+     {
+      "name": "Say \"hi\"",
+      "email": "s@example.com"
+     }
+    ],
+    "subject": "x",
+    "text": "line one\nline two\r\nlong long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long "
+   },
+   "From: robin@example.com\r\nTo: =?UTF-8?B?R3LDomNlLCBIb3BwZXI=?= <grace@example.com>, \"Say \\\"hi\\\"\" <s@example.com>\r\nSubject: x\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\nbGluZSBvbmUNCmxpbmUgdHdvDQpsb25nIGxvbmcgbG9uZyBsb25nIGxvbmcgbG9uZyBsb25nIGxv\r\nbmcgbG9uZyBsb25nIGxvbmcgbG9uZyBsb25nIGxvbmcgbG9uZyBsb25nIGxvbmcgbG9uZyBsb25n\r\nIGxvbmcgbG9uZyBsb25nIGxvbmcgbG9uZyBsb25nIGxvbmcgbG9uZyBsb25nIGxvbmcgbG9uZyBs\r\nb25nIGxvbmcgbG9uZyBsb25nIGxvbmcgbG9uZyBsb25nIGxvbmcgbG9uZyBsb25nIA=="
+  ],
+  [
+   {
+    "from": {
+     "name": null,
+     "email": "r@example.com"
+    },
+    "to": [
+     {
+      "name": null,
+      "email": "g@example.com"
+     }
+    ],
+    "subject": "Re: x",
+    "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "inReplyTo": ""
+   },
+   "From: r@example.com\r\nTo: g@example.com\r\nSubject: Re: x\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\neXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5\r\n"
+  ]
+ ],
+ "recipients": [
+  [
+   {
+    "name": "Grace Hopper",
+    "email": "grace@example.com"
+   }
+  ],
+  [
+   {
+    "name": null,
+    "email": "robin@example.com"
+   }
+  ],
+  [
+   {
+    "name": "Zoë Ünicode",
+    "email": "zoe@example.com"
+   }
+  ],
+  []
+ ],
+ "context": [
+  "Subject: Q4 Ingestion Plan - Grace Hopper mentioned you in a comment\n\n[1] Grace Hopper (Google Docs) · 2025-10-09T08:53:20.000Z:\nGrace Hopper mentioned you in a comment in Q4 Ingestion Plan\n\n\"@robin can you confirm the retry budget for the CDP path?\"\n\nOpen (https://docs.google.com/document/d/abc123/edit?disco=AAAA)\nhttps://docs.google.com/document/d/abc123/edit?disco=AAAA\nMail\n• one\n• two\nH&eacute;llo😀 © café\nx y\nkept header\n\n[2] robin@example.com (you) · 2025-10-09T09:53:20.000Z:\nYes, 3 retries.\n\n[3] Zoë Ünicode · 2025-10-09T10:53:20.000Z:\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n\n[4] unknown:\n",
+  "Subject: Q4 Ingestion Plan - Grace Hopper mentioned you in a comment\n\nGrace Hopper (Google Docs) · 2025-10-09T08:53:20.000Z:\nGrace Hopper mentioned you in a comment in Q4 Ingestion Plan\n\n\"@robin can you confirm the retry budget for the CDP path?\"\n\nOpen (https://docs.google.com/document/d/abc123/edit?disco=AAAA)\nhttps://docs.google.com/document/d/abc123/edit?disco=AAAA\nMail\n• one\n• two\nH&eacute;llo😀 © café\nx y\nkept header\n\nrobin@example.com (you) · 2025-10-09T09:53:20.000Z:\nYes, 3 retries.\n\nZoë Ünicode · 2025-10-09T10:53:20.000Z:\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n\nunknown:\n",
+  "Subject: (no subject)"
+ ],
+ "filters": [
+  [
+   "docs.google.com",
+   true,
+   false
+  ],
+  [
+   "DOCS.GOOGLE.COM",
+   true,
+   false
+  ],
+  [
+   "github.com",
+   false,
+   false
+  ],
+  [
+   "github.com, docs.google.com",
+   true,
+   false
+  ],
+  [
+   "",
+   true,
+   true
+  ],
+  [
+   "   ",
+   true,
+   true
+  ],
+  [
+   "robin@example.com",
+   false,
+   false
+  ],
+  [
+   "example.com",
+   true,
+   false
+  ]
+ ]
+}
