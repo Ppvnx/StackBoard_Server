@@ -26,18 +26,6 @@ func queueTimeoutSet(t *testing.T, value string) {
 	})
 }
 
-// queueTimeoutRunCron runs one builtin cron job now and waits for it to leave `running`.
-func queueTimeoutRunCron(t *testing.T, key string) {
-	t.Helper()
-	job := Get(t, "/api/v2/cron-jobs").Get("items").Find(func(j V) bool { return j.Get("key").Str() == key })
-	True(t, !job.Null(), "no cron job "+key)
-	id := job.Get("id").Int()
-	Status(t, Do(t, "POST", fmt.Sprintf("/api/v2/cron-jobs/%d/run", id), nil), 200, "could not start "+key)
-	Until(t, key+" to finish", 10*time.Second, func() bool {
-		return Get(t, "/api/v2/cron-jobs").Get("items").ByID(id).Get("last_status").Str() != "running"
-	})
-}
-
 func TestQueueTimeout(t *testing.T) {
 	sweeps := []string{"builtin:slack-queue-sweep", "builtin:pr-comment-queue-sweep", "builtin:jira-update-queue-sweep", "builtin:gmail-queue-sweep"}
 
@@ -68,7 +56,7 @@ func TestQueueTimeout(t *testing.T) {
 
 		t.Run("holds the due row in each queue when on_timeout is hold", func(t *testing.T) {
 			for _, key := range sweeps {
-				queueTimeoutRunCron(t, key)
+				RunCron(t, key)
 			}
 			Eq(t, statuses(), J{"slack": "pending", "pr": "pending", "jira": "pending", "gmail": "pending"})
 		})
@@ -78,7 +66,7 @@ func TestQueueTimeout(t *testing.T) {
 			// reach these rows is this test's own.
 			queueTimeoutSet(t, "reject")
 			for _, key := range sweeps {
-				queueTimeoutRunCron(t, key)
+				RunCron(t, key)
 			}
 			Eq(t, statuses(), J{"slack": "cancelled", "pr": "cancelled", "jira": "cancelled", "gmail": "cancelled"})
 		})

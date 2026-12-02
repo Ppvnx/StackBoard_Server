@@ -10,24 +10,9 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	. "github.com/Ppvnx/StackBoard_Server/conformance"
 )
-
-// filesRunCron runs a cron job now and waits it out (409 = its own schedule beat us to it).
-func filesRunCron(t *testing.T, key string) {
-	t.Helper()
-	job := Get(t, "/api/v2/cron-jobs").Get("items").Find(func(j V) bool { return j.Get("key").Str() == key })
-	r := Do(t, "POST", fmt.Sprintf("/api/v2/cron-jobs/%d/run", job.Get("id").Int()), nil)
-	True(t, r.Status == 200 || r.Status == 409, fmt.Sprintf("could not start %s: %d", key, r.Status))
-	for i := 0; i < 100; i++ {
-		if Get(t, "/api/v2/cron-jobs").Get("items").ByID(job.Get("id")).Get("last_status").Str() != "running" {
-			return
-		}
-		time.Sleep(100 * time.Millisecond)
-	}
-}
 
 func filesWrite(t *testing.T, path, contents string) {
 	t.Helper()
@@ -111,11 +96,11 @@ func TestFiles(t *testing.T) {
 			item := func() V {
 				return Get(t, "/api/v2/action-items").Get("items").Find(func(i V) bool { return i.Get("source_link").Str() == link })
 			}
-			filesRunCron(t, "builtin:session-sweep")
+			RunCron(t, "builtin:session-sweep")
 			Eq(t, item().Get("status"), "pending", "a file still on disk stays asked about")
 
 			_ = os.Remove(at("draft-2.jpg"))
-			filesRunCron(t, "builtin:session-sweep")
+			RunCron(t, "builtin:session-sweep")
 			Eq(t, item().Get("status"), "dismissed")
 			Eq(t, Get(t, "/api/v2/files").Get("items").ByID(file.Get("id")).Get("size"), nil, "the row stays")
 		})

@@ -171,7 +171,34 @@ func SeedFixture(t testing.TB, title, column string) Fixture {
 	return Fixture{Repo: repo, Task: task, Column: column, RunID: runID, Pid: pid}
 }
 
-// ── fixtures.mjs: the full board state the client's screens and the CLI goldens need ──
+// RunCron runs a cron job (by key) to completion and returns once a run started AFTER the call has
+// ended, so it saw every write made before it. RunNow is fire-and-forget, and a run already in flight
+// (the job's own schedule) began before those writes: wait that one out, then start ours.
+func RunCron(t testing.TB, key string) {
+	t.Helper()
+	job := Get(t, "/api/v2/cron-jobs").Get("items").Find(func(j V) bool { return j.Get("key").Str() == key })
+	if job.Null() {
+		t.Fatalf("no cron job %s", key)
+	}
+	path := fmt.Sprintf("/api/v2/cron-jobs/%d", job.Get("id").Int())
+	newest := func() V { return Get(t, path).Get("runs", 0) }
+	for {
+		Until(t, key+" to be idle", 30*time.Second, func() bool { return newest().Get("status").Str() != "running" })
+		before := newest().Get("id").Int()
+		r := Do(t, "POST", fmt.Sprintf("/api/v2/cron-jobs/%d/run", job.Get("id").Int()), nil)
+		if r.Status == 409 { // the schedule fired in between: wait it out, then go again
+			continue
+		}
+		Status(t, r, 200, "run "+key)
+		Until(t, key+" to run", 30*time.Second, func() bool {
+			n := newest()
+			return n.Get("id").Int() > before && n.Get("status").Str() != "running"
+		})
+		return
+	}
+}
+
+// ── the full board state the client's screens and the CLI goldens need ──
 
 // Git runs git in dir as a fixed identity, failing t loudly — a silent fixture is a useless one.
 func Git(t testing.TB, dir string, args ...string) string {

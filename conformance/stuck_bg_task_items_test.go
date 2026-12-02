@@ -20,19 +20,6 @@ import (
 	. "github.com/Ppvnx/StackBoard_Server/conformance"
 )
 
-// stuckBgRunCron runs one builtin cron job now and waits for it to leave `running`.
-func stuckBgRunCron(t *testing.T, key string) {
-	t.Helper()
-	job := Get(t, "/api/v2/cron-jobs").Get("items").Find(func(j V) bool { return j.Get("key").Str() == key })
-	True(t, !job.Null(), "no cron job "+key)
-	r := Do(t, "POST", fmt.Sprintf("/api/v2/cron-jobs/%d/run", job.Get("id").Int()), nil)
-	// 409 = the 30s schedule beat us to it; waiting below covers that run too.
-	True(t, r.Status == 200 || r.Status == 409, "could not start %s: %d", key, r.Status)
-	Until(t, key+" to finish", 10*time.Second, func() bool {
-		return Get(t, "/api/v2/cron-jobs").Get("items").ByID(job.Get("id")).Get("last_status").Str() != "running"
-	})
-}
-
 func TestStuckBgTaskItems(t *testing.T) {
 	taskID := SeedTask(t, "Stuck background task fixture").Get("id").Int()
 	setColumn := func(column string) { Exec(t, "UPDATE task SET column_id = ? WHERE id = ?", column, taskID) }
@@ -41,7 +28,7 @@ func TestStuckBgTaskItems(t *testing.T) {
 
 	sweep := func(t *testing.T) {
 		setColumn("in_progress") // whatever a Stop did to the lane, the sweep reads a working card
-		stuckBgRunCron(t, "builtin:session-sweep")
+		RunCron(t, "builtin:session-sweep")
 	}
 	items := func(t *testing.T) V {
 		return Query(t, "SELECT * FROM action_item WHERE source = 'session' AND source_ref LIKE ? ORDER BY id", fmt.Sprintf("%d:bg:%%", taskID))
@@ -148,7 +135,7 @@ func TestStuckBgTaskItems(t *testing.T) {
 
 	t.Run("closes itself when the card leaves the working columns, and stays closed", func(t *testing.T) {
 		setColumn("pending_done")
-		stuckBgRunCron(t, "builtin:session-sweep")
+		RunCron(t, "builtin:session-sweep")
 		Eq(t, statuses(t), []string{"dismissed", "dismissed"})
 
 		sweep(t) // back in a working column, same wait
