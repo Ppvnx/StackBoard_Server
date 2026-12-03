@@ -3,14 +3,25 @@
 #
 #   curl -fsSL https://github.com/Ppvnx/StackBoard_Server/releases/latest/download/install.sh | sh
 #
-# Downloads the latest DMG and copies the app into /Applications. curl sets no
+# Downloads the latest DMG and copies the app into /Applications, or into ~/Applications when
+# the user may not write /Applications (a managed Mac grants no admin). curl sets no
 # quarantine flag, so a build that is signed but not notarized opens straight
 # away instead of sending the user to System Settings → Privacy & Security → Open
 # Anyway. Re-running it is the update.
 set -eu
 # ponytail: the release repo is fixed; STACKBOARD_REPO only exists to test a fork.
 REPO="${STACKBOARD_REPO:-Ppvnx/StackBoard_Server}"
+# Where the app goes. /Applications needs admin and a managed Mac grants the user none, so fall back
+# to ~/Applications — macOS treats it as a real app folder (Launchpad, Spotlight, `open`), and the
+# CLI already looks there (clientAppCandidates, internal/cli/show.go). An existing install is
+# updated where it stands; replacing one needs write on its PARENT, not on the bundle itself.
 APP=/Applications/StackBoard.app
+if [ -d "$APP" ]; then
+  [ -w /Applications ] || { echo "$APP needs admin to replace. Drag it to the Trash in Finder, then re-run this." >&2; exit 1; }
+elif [ -d "$HOME/Applications/StackBoard.app" ] || [ ! -w /Applications ]; then
+  APP="$HOME/Applications/StackBoard.app"
+fi
+mkdir -p "$(dirname "$APP")"
 
 [ "$(uname -s)" = Darwin ] || { echo "StackBoard's installer is for macOS." >&2; exit 1; }
 [ "$(uname -m)" = arm64 ] || { echo "This StackBoard build needs an Apple Silicon Mac." >&2; exit 1; }

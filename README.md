@@ -18,7 +18,8 @@ this repository's releases with this host inside it.
 curl -fsSL https://github.com/Ppvnx/StackBoard_Server/releases/latest/download/install.sh | sh
 ```
 
-It copies the latest `StackBoard.dmg` into `/Applications`; re-running it is the update
+It copies the latest `StackBoard.dmg` into `/Applications` — or into `~/Applications`, when the
+account may not write `/Applications` (a managed Mac grants no admin); re-running it is the update
 ([`packaging/macos/install.sh`](packaging/macos/install.sh)). On a clean Mac it also installs what
 the host runs, with no Homebrew, `sudo` or Go: Apple's Command Line Tools for `git` (the system
 dialog), the GitHub CLI and Claude Code, into `~/.local/bin`. Then sign in once, in a new terminal:
