@@ -76,6 +76,13 @@ if [ "$(id -u)" = 0 ]; then
   install -m 755 -o "$OWNER" -g admin "$TMP" "$DEST/stackboard"
 elif [ -w "$DEST" ]; then
   install -m 755 "$TMP" "$DEST/stackboard"
+elif [ -w "$DEST/stackboard" ]; then
+  # The launcher itself is writable while its DIRECTORY is not: an earlier elevated install handed
+  # it to this user (the `install -o "$OWNER"` above). Rewriting it in place is then the only way to
+  # update the CLI on a managed Mac, which grants the user no admin to re-elevate with. `cp`, not
+  # `install` — install stages a temp file in the directory first, the one permission that is
+  # missing here.
+  cp "$TMP" "$DEST/stackboard" && chmod 755 "$DEST/stackboard"
 else
   echo "$DEST needs administrator access — re-running under sudo" >&2
   rm -f "$TMP"  # `exec` replaces this shell, so the EXIT trap never fires
