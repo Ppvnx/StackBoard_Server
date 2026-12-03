@@ -90,6 +90,9 @@ hands them to that checkout's own `cli/stackboard`, and `test`/`install` too fro
 2. Release it here, from this checkout, with the installer beside it:
    `gh release create <tag> <client>/dist/StackBoard.dmg packaging/macos/install.sh -R Ppvnx/StackBoard_Server`.
    `install.sh` downloads `releases/latest/download/StackBoard.dmg`, so every release carries both.
+   **Tag the host commit the DMG was built from** (`--target` the `commit` in its `bundle.json`): an
+   installed app's Help ▸ Check for Updates counts the commits from its own build to the latest
+   release's tag. A client-only release still needs a new commit here to tag.
 
 ## License
 
