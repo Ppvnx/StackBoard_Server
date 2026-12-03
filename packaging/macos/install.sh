@@ -36,6 +36,46 @@ if [ -n "$EXEC" ] && [ -x "$HOST/$EXEC" ]; then
 fi
 rm -rf "$APP"
 ditto "$TMP/mnt/StackBoard.app" "$APP"
-
 echo "Installed $APP"
+
+# What the bundled host runs, on a Mac that has none of it — no Homebrew, no sudo, no Go (only a
+# third-party extension builds with Go). ~/.local/bin is where Claude Code installs itself, and the
+# app puts it on the host's PATH.
+BIN="$HOME/.local/bin"
+mkdir -p "$BIN"
+PATH="$BIN:$PATH"
+has() { command -v "$1" >/dev/null 2>&1; }
+
+# git: /usr/bin/git is only a stub until Apple's Command Line Tools are installed.
+if ! xcode-select -p >/dev/null 2>&1; then
+  echo "Installing Apple's Command Line Tools (git) — finish it in the dialog that opens."
+  xcode-select --install 2>/dev/null || true
+fi
+
+if ! has gh; then
+  echo "Installing the GitHub CLI (gh)…"
+  V=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/cli/cli/releases/latest)
+  V=${V##*/v}
+  curl -fsSL -o "$TMP/gh.zip" "https://github.com/cli/cli/releases/download/v$V/gh_${V}_macOS_arm64.zip"
+  ditto -x -k "$TMP/gh.zip" "$TMP/gh"
+  cp "$TMP/gh/gh_${V}_macOS_arm64/bin/gh" "$BIN/gh"
+fi
+
+# jq draws each agent's statusline; macOS 15+ ships it.
+if ! has jq; then
+  curl -fsSL -o "$BIN/jq" https://github.com/jqlang/jq/releases/latest/download/jq-macos-arm64
+  chmod +x "$BIN/jq"
+fi
+
+if ! has claude; then
+  echo "Installing Claude Code (claude)…"
+  curl -fsSL https://claude.ai/install.sh | bash
+fi
+
+# So a terminal finds them too (`gh auth login`, `claude`). ponytail: zsh is macOS's default shell.
+if ! grep -qs '\.local/bin' "$HOME/.zprofile" "$HOME/.zshrc"; then
+  echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.zprofile"
+fi
+
 open "$APP"
+echo "StackBoard is open. Sign in once, in a NEW terminal window: gh auth login, then claude."

@@ -19,7 +19,10 @@ curl -fsSL https://github.com/Ppvnx/StackBoard_Server/releases/latest/download/i
 ```
 
 It copies the latest `StackBoard.dmg` into `/Applications`; re-running it is the update
-([`packaging/macos/install.sh`](packaging/macos/install.sh)).
+([`packaging/macos/install.sh`](packaging/macos/install.sh)). On a clean Mac it also installs what
+the host runs, with no Homebrew, `sudo` or Go: Apple's Command Line Tools for `git` (the system
+dialog), the GitHub CLI and Claude Code, into `~/.local/bin`. Then sign in once, in a new terminal:
+`gh auth login` and `claude`.
 
 **From source** — the host alone, for any client on this machine or another (Go only):
 
