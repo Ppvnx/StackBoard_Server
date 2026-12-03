@@ -130,8 +130,10 @@ func (c *cli) offExtensions() map[string]bool {
 	return c.offMemo
 }
 
-// serverUp: a plain v2 status read never probes — the cheapest liveness check the host offers.
-func (c *cli) serverUp() bool { return c.statusOK(0) }
+// serverUp: a plain v2 status read never probes — the cheapest liveness check the host offers. Bounded,
+// because a listener that takes the connection and never answers is no host (and hung `start` forever),
+// and the body must be the host's: a 2xx from something else on the port is no host either.
+func (c *cli) serverUp() bool { return c.statusOK(10 * time.Second) }
 
 func (c *cli) statusOK(timeout time.Duration) bool {
 	cx := ctx()
@@ -140,8 +142,12 @@ func (c *cli) statusOK(timeout time.Duration) bool {
 		cx, cancel = context.WithTimeout(cx, timeout)
 		defer cancel()
 	}
-	res, _, err := c.request(cx, "GET", "/api/v2/status", nil, false)
-	return err == nil && res.StatusCode >= 200 && res.StatusCode <= 299
+	res, b, err := c.request(cx, "GET", "/api/v2/status", nil, false)
+	if err != nil || res.StatusCode < 200 || res.StatusCode > 299 {
+		return false
+	}
+	j, _ := decodeJSON(b)
+	return get(j, "items") != nil
 }
 
 func itoa(n int) string { return jsNumberString(float64(n)) }

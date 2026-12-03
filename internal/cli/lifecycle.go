@@ -188,6 +188,19 @@ func (c *cli) waitPortFree(grace, kill time.Duration) bool {
 	return len(platform.ListenerPids(runtime.GOOS, c.portNum())) == 0
 }
 
+// portHolders names what listens on port, for a message: "pid 123 (node)".
+func portHolders(port int) string {
+	var out []string
+	for _, p := range platform.ListenerPids(runtime.GOOS, port) {
+		name, _ := exec.Command("ps", "-o", "comm=", "-p", strconv.Itoa(p)).Output()
+		out = append(out, strings.TrimSpace("pid "+strconv.Itoa(p)+" "+strings.TrimSpace(string(name))))
+	}
+	if len(out) == 0 {
+		return "another program"
+	}
+	return strings.Join(out, ", ")
+}
+
 // signalHost SIGTERMs a host through its supervisor alone while that lives — it forwards and
 // escalates itself, and signalling the worker too races its quit flag and reads as a crash to
 // respawn. Only an orphaned worker is signalled directly.
@@ -254,8 +267,11 @@ func (c *cli) cmdStart() {
 		mode = "dev server"
 	}
 	c.log(c.dim("starting " + mode + " in " + root + " …"))
-	// Nothing answers, but a dying worker can still hold the socket for a beat.
-	c.waitPortFree(6*time.Second, 4*time.Second)
+	// Nothing answers, but a dying worker can still hold the socket for a beat — and whatever else holds
+	// it is stopped too. What this user cannot stop is said now, not after 90s of a crash-looping worker.
+	if !c.waitPortFree(6*time.Second, 4*time.Second) {
+		c.fail("port " + itoa(c.portNum()) + " is held by " + portHolders(c.portNum()) + ", which StackBoard cannot stop — quit it, then start again")
+	}
 
 	exe, err := executable()
 	if err != nil {
@@ -278,10 +294,18 @@ func (c *cli) cmdStart() {
 		c.fail("could not start the server: " + err.Error())
 	}
 	pid := cmd.Process.Pid
-	_ = cmd.Process.Release()
+	exited := make(chan struct{})
+	go func() { _ = cmd.Wait(); close(exited) }() // detached: it outlives this CLI either way
 
 	c.write(c.dim("waiting for " + c.base + " "))
 	for i := 0; i < 90; i++ {
+		select {
+		case <-exited: // the supervisor gave up (a worker that cannot bind or boot): say why now
+			c.write("\n")
+			c.log(lastLines(latestServerLog(paths.Logs(root)), 20))
+			c.fail("the server exited while starting — the log above, or `stackboard logs`")
+		default:
+		}
 		if c.serverUp() {
 			c.write("\n")
 			c.log(c.green("StackBoard is up at " + c.base + " (pid " + itoa(pid) + ")"))

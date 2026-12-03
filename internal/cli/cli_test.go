@@ -5,6 +5,8 @@ import (
 	"errors"
 	"math"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -639,5 +641,18 @@ func TestSetupOnDefaults(t *testing.T) {
 	want := `{"parent_dir":"/tmp","branch_prefix":"dev","jira":{"email":"DEV@example.com","enabled":false,"sync_interval_min":5,"host":"","api_token":"","project_key":""}}`
 	if len(patches) != 1 || patches[0] != want {
 		t.Errorf("settings writes = %v\nwant [%s]", patches, want)
+	}
+}
+
+// serverUp is StackBoard answering, not "something on the port answered 2xx": a catch-all dev server
+// is not a host, so `start` frees the port instead of reporting it already running.
+func TestServerUpIsAStackBoard(t *testing.T) {
+	for body, want := range map[string]bool{`{"items":[]}`: true, `<!doctype html><title>dev</title>`: false, `{}`: false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(body)) }))
+		c := newCLI([]string{"--url", srv.URL}, nil, &bytes.Buffer{}, &bytes.Buffer{}, func(string) string { return "" })
+		if got := c.serverUp(); got != want {
+			t.Errorf("status answering %q: serverUp = %v, want %v", body, got, want)
+		}
+		srv.Close()
 	}
 }
