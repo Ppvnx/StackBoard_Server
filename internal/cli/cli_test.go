@@ -13,6 +13,7 @@ import (
 	"reflect"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -654,5 +655,24 @@ func TestServerUpIsAStackBoard(t *testing.T) {
 			t.Errorf("status answering %q: serverUp = %v, want %v", body, got, want)
 		}
 		srv.Close()
+	}
+}
+
+// Start never kills the user's program on its port — it names it.
+func TestPortTakenByTheUsersProgram(t *testing.T) {
+	t.Setenv("STACKBOARD_PROCESSES", t.TempDir())
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	port := ln.Addr().(*net.TCPAddr).Port
+	c := newCLI([]string{"--url", "http://127.0.0.1:" + strconv.Itoa(port)}, nil, &bytes.Buffer{}, &bytes.Buffer{}, func(string) string { return "" })
+	held := c.waitPortFree(0, 0) // this test binary is the listener: killing it would end the test
+	if len(held) != 1 || held[0] != os.Getpid() {
+		t.Fatalf("held = %v, want [%d]", held, os.Getpid())
+	}
+	if msg := portTaken(port, held); !strings.Contains(msg, "port "+strconv.Itoa(port)+" is in use by pid "+strconv.Itoa(os.Getpid())) {
+		t.Errorf("message = %q", msg)
 	}
 }

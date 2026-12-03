@@ -197,3 +197,17 @@ func TestRoutes(t *testing.T) {
 		t.Error("the second read has a window")
 	}
 }
+
+// Ours is a row standing on the pid, or a StackBoard binary — a test binary with neither is the user's
+// program, which StackBoard names and never signals.
+func TestOurs(t *testing.T) {
+	t.Setenv("STACKBOARD_PROCESSES", t.TempDir())
+	if Ours(os.Getpid()) {
+		t.Fatal("no row, not a StackBoard binary: the user's program")
+	}
+	h := RegisterProcess("host", Host{Port: 1})
+	defer h.Unregister()
+	if !Ours(os.Getpid()) {
+		t.Fatal("a row stands on it")
+	}
+}

@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -167,38 +168,50 @@ func waitPidsGone(pids []int, grace, kill time.Duration) []int {
 	return left
 }
 
-// waitPortFree waits until nothing listens on our port, SIGKILLing a straggler after the grace, so a
-// following start neither sees a dying worker as "already up" nor collides with it.
-func (c *cli) waitPortFree(grace, kill time.Duration) bool {
+// waitPortFree waits until nothing listens on our port, SIGKILLing a straggler of ours after the grace,
+// so a following start neither sees a dying worker as "already up" nor collides with it. The user's
+// program on the port is never signalled; it is returned, still listening, for start to name.
+func (c *cli) waitPortFree(grace, kill time.Duration) (held []int) {
 	const step = 250 * time.Millisecond
 	escalated := false
 	for elapsed := time.Duration(0); elapsed <= grace+kill; elapsed += step {
-		ls := platform.ListenerPids(runtime.GOOS, c.portNum())
-		if len(ls) == 0 {
-			return true
+		held = platform.ListenerPids(runtime.GOOS, c.portNum())
+		if len(held) == 0 {
+			return nil
 		}
 		if !escalated && elapsed >= grace {
 			escalated = true
-			for _, p := range ls {
-				_ = platform.KillPid(p)
+			mine := 0
+			for _, p := range held {
+				if ledger.Ours(p) {
+					_ = platform.KillPid(p)
+					mine++
+				}
+			}
+			if mine == 0 {
+				return held // waiting longer frees nothing
 			}
 		}
 		sleep(step)
 	}
-	return len(platform.ListenerPids(runtime.GOOS, c.portNum())) == 0
+	return platform.ListenerPids(runtime.GOOS, c.portNum())
 }
 
-// portHolders names what listens on port, for a message: "pid 123 (node)".
-func portHolders(port int) string {
-	var out []string
-	for _, p := range platform.ListenerPids(runtime.GOOS, port) {
+// portTaken says port is held by the user's program, naming it when it can: "pid 123 (python3)".
+func portTaken(port int, pids []int) string {
+	var who []string
+	for _, p := range pids {
 		name, _ := exec.Command("ps", "-o", "comm=", "-p", strconv.Itoa(p)).Output()
-		out = append(out, strings.TrimSpace("pid "+strconv.Itoa(p)+" "+strings.TrimSpace(string(name))))
+		w := "pid " + strconv.Itoa(p)
+		if n := strings.TrimSpace(string(name)); n != "" {
+			w += " (" + filepath.Base(n) + ")"
+		}
+		who = append(who, w)
 	}
-	if len(out) == 0 {
-		return "another program"
+	if len(who) == 0 {
+		who = []string{"another program"}
 	}
-	return strings.Join(out, ", ")
+	return "port " + itoa(port) + " is in use by " + strings.Join(who, ", ")
 }
 
 // signalHost SIGTERMs a host through its supervisor alone while that lives — it forwards and
@@ -267,10 +280,10 @@ func (c *cli) cmdStart() {
 		mode = "dev server"
 	}
 	c.log(c.dim("starting " + mode + " in " + root + " …"))
-	// Nothing answers, but a dying worker can still hold the socket for a beat — and whatever else holds
-	// it is stopped too. What this user cannot stop is said now, not after 90s of a crash-looping worker.
-	if !c.waitPortFree(6*time.Second, 4*time.Second) {
-		c.fail("port " + itoa(c.portNum()) + " is held by " + portHolders(c.portNum()) + ", which StackBoard cannot stop — quit it, then start again")
+	// Nothing answers, but a dying worker can still hold the socket for a beat. Anything else on the port
+	// is the user's program: said now, by name — never killed, never 90s of a crash-looping worker.
+	if held := c.waitPortFree(6*time.Second, 4*time.Second); len(held) > 0 {
+		c.fail(portTaken(c.portNum(), held) + " — quit it, then start StackBoard again")
 	}
 
 	exe, err := executable()
@@ -302,6 +315,9 @@ func (c *cli) cmdStart() {
 		select {
 		case <-exited: // the supervisor gave up (a worker that cannot bind or boot): say why now
 			c.write("\n")
+			if portOpen(c.portNum()) { // taken by a program lsof cannot see (another user's)
+				c.fail(portTaken(c.portNum(), nil) + " — quit it, then start StackBoard again")
+			}
 			c.log(lastLines(latestServerLog(paths.Logs(root)), 20))
 			c.fail("the server exited while starting — the log above, or `stackboard logs`")
 		default:
@@ -409,6 +425,12 @@ func (c *cli) startHTTPSProxy(root string) {
 	if p, err := strconv.Atoi(c.env("HTTPS_PORT")); err == nil && p > 0 {
 		httpsPort = p
 	}
+	// Our own proxy already there is fine (the new one exits); the user's program is named, not
+	// mistaken for the proxy by the port poll below.
+	if held := platform.ListenerPids(runtime.GOOS, httpsPort); len(held) > 0 && !slices.ContainsFunc(held, ledger.Ours) {
+		c.log(c.yellow(portTaken(httpsPort, held) + " — the HTTPS proxy (phones, other machines, Slack Connect) is off until it is free"))
+		return
+	}
 	logs := paths.Logs(root)
 	exe, err := executable()
 	if err != nil {
@@ -452,10 +474,10 @@ func (c *cli) cmdStop() {
 		}
 	}
 	if len(rows) == 0 {
-		// No supervisor (started some other way): free the port directly — listeners only, never a
-		// client connected to it.
+		// No supervisor (started some other way): free the port directly — our listeners only, never a
+		// client connected to it, never the user's program.
 		for _, p := range platform.ListenerPids(runtime.GOOS, c.portNum()) {
-			if terminate(p) == nil {
+			if ledger.Ours(p) && terminate(p) == nil {
 				killed++
 				trees = append(trees, p)
 			}

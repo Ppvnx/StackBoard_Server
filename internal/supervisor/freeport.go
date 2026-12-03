@@ -5,6 +5,8 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+
+	"github.com/Ppvnx/StackBoard_Server/internal/ledger"
 )
 
 // listenerProbe is the command listing the pids LISTENING on port — LISTEN only: a bare
@@ -30,7 +32,8 @@ func parsePids(out string) []int {
 	return pids
 }
 
-// freePort SIGKILLs whatever still listens on port, right before a respawn binds it. A missing probe
+// freePort SIGKILLs a process of ours still listening on port (a dying worker), right before a respawn
+// binds it — never the user's program (ledger.Ours). A missing probe
 // or no match frees nothing; a sweep is never fatal. ponytail: lib/platform/binaries.mjs's freePort,
 // local to the supervisor until internal/platform exists to own it.
 func freePort(goos, port string) []int {
@@ -38,7 +41,7 @@ func freePort(goos, port string) []int {
 	out, _ := exec.Command(argv[0], argv[1:]...).Output()
 	pids := parsePids(string(out))
 	for _, pid := range pids {
-		if pid == os.Getpid() {
+		if pid == os.Getpid() || !ledger.Ours(pid) {
 			continue
 		}
 		if p, err := os.FindProcess(pid); err == nil {

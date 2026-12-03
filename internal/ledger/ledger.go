@@ -15,12 +15,17 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
+	"github.com/Ppvnx/StackBoard_Server/internal/procname"
 )
 
 // The record bodies, field order = the TS writers' key order (the files are byte-compatible).
@@ -227,4 +232,21 @@ func AnnounceBounce(verb string) (done func()) {
 	}()
 	var once sync.Once
 	return func() { once.Do(func() { close(stop); h.Unregister() }) }
+}
+
+// Ours: pid is StackBoard's — a live row stands on it, or it runs a StackBoard binary (a dying worker
+// whose row is already gone). Whatever else listens on our port is the user's program: StackBoard says
+// so and never signals it.
+func Ours(pid int) bool {
+	for _, r := range Read(paths.Processes()) {
+		if slices.Contains(r.Pids(), pid) {
+			return true
+		}
+	}
+	if runtime.GOOS == "windows" {
+		return false // ponytail: no ps there — a row is the only proof
+	}
+	out, _ := exec.Command("ps", "-o", "args=", "-p", strconv.Itoa(pid)).Output()
+	args := strings.TrimSpace(string(out))
+	return strings.Contains(args, procname.HostProcessName) || filepath.Base(strings.SplitN(args, " ", 2)[0]) == "stackboard"
 }
