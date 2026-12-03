@@ -2006,14 +2006,14 @@
    "slack": false,
    "gmail": false,
    "jira": false,
-   "github": true,
+   "github": false,
    "self": false,
    "deny": {
-    "all": "github",
-    "none": "github",
-    "slack": "github",
-    "gmail": "github",
-    "jira": "github"
+    "all": "",
+    "none": "",
+    "slack": "",
+    "gmail": "",
+    "jira": ""
    }
   },
   {
@@ -3385,7 +3385,7 @@
   "slack": "StackBoard blocks reaching Slack directly from agent sessions — any Web API method a teammate would SEE (posting, reactions, files, canvases, pins, invites) and any incoming webhook. Reads are fine: conversations.history/replies/list/info, search.messages, users.info and the rest of the read methods all run. To say something, use the `slack_post` MCP tool — it queues the message for the user to approve on the Slack page.",
   "gmail": "StackBoard blocks sending mail directly (the Gmail API's messages.send) from agent sessions. Use the `email_post` MCP tool instead — it queues the reply for the user to approve on the Email page.",
   "jira": "StackBoard blocks writing to Jira directly from agent sessions — the REST API from a shell or a script, or any Jira MCP tool — even when the user asked for the change in this conversation: approving the queued change IS their go-ahead. Use the `jira_propose` MCP tool instead — it queues a title, description, comment, epic, status or whole new ticket for the user to approve (a split is a `create` plus a `title`/`description`). A ticket StackBoard is working changes status by a column move on the board, not an API call. Reading stays open.",
-  "github": "StackBoard blocks creating or editing GitHub issues, releases, gists and repos from an agent session — they are published the moment they exist and no one has reviewed them. There is no queue for these: file it with `propose_action_items` so the user can act on it, or ask the user directly. (Pull requests are different — the `pr` MCP tool is their door.)",
+  "github": "StackBoard blocks creating or editing GitHub issues, gists and repos from an agent session — they are published the moment they exist and no one has reviewed them. There is no queue for these: file it with `propose_action_items` so the user can act on it, or ask the user directly. (Pull requests are different — the `pr` MCP tool is their door.)",
   "self_all": "StackBoard blocks calling its own approval and send routes from an agent session. Those endpoints are the USER's click — approving your own queued message is the one shape that cannot be right. Queue it with the MCP tool (`slack_post`, `queue_pr_comment`, `email_post`, `jira_propose`, `pr`), say what you queued, and finish your turn; `check_outbound_status` tells you what the user decided.",
   "self_none": "StackBoard blocks calling its own approval and send routes from an agent session. Those endpoints are the USER's click — approving your own queued message is the one shape that cannot be right. Queue it with the MCP tool (`queue_pr_comment`, `pr`), say what you queued, and finish your turn; `check_outbound_status` tells you what the user decided.",
   "self_slack": "StackBoard blocks calling its own approval and send routes from an agent session. Those endpoints are the USER's click — approving your own queued message is the one shape that cannot be right. Queue it with the MCP tool (`slack_post`, `queue_pr_comment`, `pr`), say what you queued, and finish your turn; `check_outbound_status` tells you what the user decided.",

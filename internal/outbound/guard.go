@@ -35,7 +35,7 @@ const (
 		"status or whole new ticket for the user to approve (a split is a `create` plus a `title`/`description`). " +
 		"A ticket StackBoard is working changes status by a column move on the board, not an API call. Reading stays open."
 
-	GithubDenyReason = "StackBoard blocks creating or editing GitHub issues, releases, gists and repos from an " +
+	GithubDenyReason = "StackBoard blocks creating or editing GitHub issues, gists and repos from an " +
 		"agent session — they are published the moment they exist and no one has reviewed them. " +
 		"There is no queue for these: file it with `propose_action_items` so the user can act on it, " +
 		"or ask the user directly. (Pull requests are different — the `pr` MCP tool is their door.)"
@@ -120,13 +120,13 @@ var (
 	}
 
 	reIssueWrite   = regexp.MustCompile(`\bgh\s+issue\s+(create|edit|close|reopen|delete|transfer|pin|unpin|lock|unlock)\b`)
-	reReleaseGist  = regexp.MustCompile(`\bgh\s+(release|gist)\s+(create|edit|delete|upload)\b`)
+	reGistWrite    = regexp.MustCompile(`\bgh\s+gist\s+(create|edit|delete)\b`) // releases are allowed: the user cuts them from agent sessions
 	reRepoWrite    = regexp.MustCompile(`\bgh\s+repo\s+(create|edit|delete|rename|archive)\b`)
 	reGraphQL      = regexp.MustCompile(`\bgh\s+api\s+graphql\b`)
 	reMutation     = regexp.MustCompile(`\bmutation\b`)
 	reIsAPI        = regexp.MustCompile(`\bgh\s+api\b|api\.github\.com/`)
 	reFieldFlag    = regexp.MustCompile(`(^|\s)-(f|F)([\s=@"']|$)|--(field|raw-field|input)\b`)
-	rePublishPaths = regexp.MustCompile(`/(issues|releases|gists|discussions)(?:[^/\w]|$)|/issues/\d+(?:[^/\w]|$)`)
+	rePublishPaths = regexp.MustCompile(`/(issues|gists|discussions)(?:[^/\w]|$)|/issues/\d+(?:[^/\w]|$)`)
 )
 
 // IsDirectPRCommand reports whether a Bash command acts on a PR at all — prclassify.BashAction and
@@ -336,7 +336,7 @@ func IsSelfApproveCommand(cmd string) bool {
 // IsDirectGithubPublishCommand: an issue, release, gist or repo published on GitHub (pull requests are
 // prclassify's). `gh issue comment` is absent on purpose — BashAction claims it.
 func IsDirectGithubPublishCommand(cmd string) bool {
-	if reIssueWrite.MatchString(cmd) || reReleaseGist.MatchString(cmd) || reRepoWrite.MatchString(cmd) {
+	if reIssueWrite.MatchString(cmd) || reGistWrite.MatchString(cmd) || reRepoWrite.MatchString(cmd) {
 		return true
 	}
 	if reGraphQL.MatchString(cmd) && reMutation.MatchString(cmd) {
