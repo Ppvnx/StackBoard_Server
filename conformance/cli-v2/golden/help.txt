@@ -96,7 +96,9 @@ SERVER
                                      and the pinned Flutter SDK in ~/flutter
   update [--no-show]                 git pull --ff-only, go build + restart the
                                      server, then (macOS/Windows, not --dev or
-                                     --no-show) open the desktop client
+                                     --no-show) open the desktop client; an
+                                     installed app (macOS) re-runs the latest
+                                     release's installer
   setup                              guided onboarding: a preset, your API key,
                                      the agent harnesses, identity + repo, then
                                      each token (how to get it + live verify)

@@ -20,6 +20,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/ledger"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/platform"
+	"github.com/Ppvnx/StackBoard_Server/internal/version"
 )
 
 // The server lifecycle — start / stop / restart / rebuild / update / install / logs.
@@ -864,6 +865,10 @@ func gitRev(root string) string {
 // desktop client so the upgrade lands in a usable app.
 func (c *cli) cmdUpdate() {
 	root := c.root()
+	if paths.IsBundle(root) {
+		c.updateBundle(root)
+		return
+	}
 	before := gitRev(root)
 	c.log(c.dim("pulling latest …"))
 	pull := exec.Command("git", "-C", root, "pull", "--ff-only")
@@ -893,6 +898,31 @@ func (c *cli) cmdUpdate() {
 	if !c.on("dev") && !c.on("no-show") && (runtime.GOOS == "darwin" || runtime.GOOS == "windows") {
 		c.cmdShow()
 	}
+}
+
+// updateBundle: an installed bundle has no source to pull. On macOS it re-runs the latest release's
+// installer (packaging/macos/install.sh) — quit the app, stop this host, replace the app, reopen it —
+// detached, because the app or host that ran this CLI is what it replaces.
+func (c *cli) updateBundle(root string) {
+	latest := "https://github.com/" + version.Repo + "/releases/latest"
+	if runtime.GOOS != "darwin" {
+		c.fail("this host came from a release — install the latest one: " + latest)
+	}
+	cmd := exec.Command("/bin/sh", "-c", "curl -fsSL "+latest+"/download/install.sh | sh")
+	logs := paths.Logs(root)
+	log := filepath.Join(logs, "update.log")
+	if os.MkdirAll(logs, 0o755) == nil {
+		if f, err := os.Create(log); err == nil {
+			defer f.Close()
+			cmd.Stdout, cmd.Stderr = f, f
+		}
+	}
+	detach(cmd)
+	if err := cmd.Start(); err != nil {
+		c.fail("the installer did not start: " + err.Error())
+	}
+	_ = cmd.Process.Release()
+	c.log(c.green("updating") + c.dim(" — StackBoard quits, installs the latest release and reopens (log: "+log+")"))
 }
 
 // splitterPackages are pip NAMES (PIL ships as pillow) for what scripts/split_icons.py imports.
