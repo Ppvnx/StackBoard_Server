@@ -48,4 +48,16 @@ func TestResolveLocalResume(t *testing.T) {
 	if ResolveLocalResume(cwd, "sb-1") != "resume" {
 		t.Fatal("healed: one holder")
 	}
+	// A newer stub with no reply (a failed resume's fresh start) never takes the title from a conversation.
+	talk := write("u-talk", `{"type":"custom-title","customTitle":"sb-2"}`+"\n"+`{"type":"assistant"}`+"\n", time.Hour)
+	stub := write("u-stub", `{"type":"custom-title","customTitle":"sb-2"}`+"\n", 0)
+	if ResolveLocalResume(cwd, "sb-2") != "resume" {
+		t.Fatal("duplicates heal to a resume")
+	}
+	if got, _ := CurrentTitleOf(talk); got != "sb-2" {
+		t.Fatalf("the conversation keeps the title, got %q", got)
+	}
+	if got, _ := CurrentTitleOf(stub); !strings.HasPrefix(got, "sb-2-cleared-") {
+		t.Fatalf("the stub is archived, got %q", got)
+	}
 }

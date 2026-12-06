@@ -1,6 +1,7 @@
 package pty
 
 import (
+	"bytes"
 	"encoding/json"
 	"io"
 	"os"
@@ -72,7 +73,8 @@ func ClearedTitleFor(title string, at time.Time) string {
 // ResolveLocalResume decides how to honour `claude --resume <title>` for a LOCAL session, healing the
 // pool first: a title that IS a transcript filename (a per-run uuid) → "resume"; no holder → "fresh"
 // (the caller re-runs the first-launch /rename so the new session re-owns it); one → "resume"; more →
-// keep the newest by mtime, re-title the rest `<title>-cleared-<stamp>`, then "resume".
+// keep the newest by mtime that holds a conversation (else the newest), re-title the rest
+// `<title>-cleared-<stamp>`, then "resume".
 func ResolveLocalResume(cwd, title string) string {
 	dir := PoolDirForCwd(cwd)
 	entries, err := os.ReadDir(dir)
@@ -82,6 +84,7 @@ func ResolveLocalResume(cwd, title string) string {
 	type holder struct {
 		path, uuid string
 		mtime      time.Time
+		talked     bool
 	}
 	var holders []holder
 	for _, e := range entries {
@@ -102,7 +105,7 @@ func ResolveLocalResume(cwd, title string) string {
 		if t, ok := CurrentTitleOf(p); !ok || t != title {
 			continue
 		}
-		holders = append(holders, holder{p, strings.TrimSuffix(name, ".jsonl"), st.ModTime()})
+		holders = append(holders, holder{path: p, uuid: strings.TrimSuffix(name, ".jsonl"), mtime: st.ModTime()})
 	}
 	switch len(holders) {
 	case 0:
@@ -110,7 +113,20 @@ func ResolveLocalResume(cwd, title string) string {
 	case 1:
 		return "resume"
 	}
-	slices.SortStableFunc(holders, func(a, b holder) int { return b.mtime.Compare(a.mtime) })
+	// A stub a failed resume started fresh (no reply yet) is newer than the conversation it failed to
+	// find; newest-wins alone would archive the conversation and resume the empty stub.
+	for i := range holders {
+		holders[i].talked = hasTurn(holders[i].path)
+	}
+	slices.SortStableFunc(holders, func(a, b holder) int {
+		if a.talked != b.talked {
+			if a.talked {
+				return -1
+			}
+			return 1
+		}
+		return b.mtime.Compare(a.mtime)
+	})
 	archived := ClearedTitleFor(title, time.Now())
 	for _, h := range holders[1:] {
 		row, _ := json.Marshal(map[string]string{"type": "custom-title", "customTitle": archived, "sessionId": h.uuid})
@@ -120,4 +136,11 @@ func ResolveLocalResume(cwd, title string) string {
 		}
 	}
 	return "resume"
+}
+
+// hasTurn: the transcript holds an assistant reply — a conversation, not a bare stub.
+// ponytail: reads the whole file; only the few holders of one title are read.
+func hasTurn(path string) bool {
+	b, err := os.ReadFile(path)
+	return err == nil && bytes.Contains(b, []byte(`"type":"assistant"`))
 }
