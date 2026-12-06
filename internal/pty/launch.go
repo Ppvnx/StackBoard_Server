@@ -502,8 +502,16 @@ func EnsureClaudeFolderTrust(dirs []string, diffPanel bool) {
 	}
 }
 
-// PoolDirForCwd is Claude's transcript pool for a cwd: ~/.claude/projects/<git.EncodeCwd(cwd)>.
+// PoolDirForCwd is Claude's transcript pool for a cwd: the dir Claude itself reported for it when that
+// is not the guess (LearnPoolDir), else ~/.claude/projects/<git.EncodeCwd(cwd)>.
 func PoolDirForCwd(cwd string) string {
+	if d := learnedPoolDir(cwd); d != "" {
+		return d
+	}
+	return guessPoolDir(cwd)
+}
+
+func guessPoolDir(cwd string) string {
 	return filepath.Join(paths.Home(), ".claude", "projects", git.EncodeCwd(cwd))
 }
 

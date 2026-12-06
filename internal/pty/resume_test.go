@@ -61,3 +61,29 @@ func TestResolveLocalResume(t *testing.T) {
 		t.Fatalf("the stub is archived, got %q", got)
 	}
 }
+
+// Claude's reported pool dir wins over a guess that misses it, and survives a host bounce.
+func TestLearnPoolDir(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	cwd := "/work/drifted"
+	real := filepath.Join(home, ".claude", "projects", "claude-named-it-this")
+	_ = os.MkdirAll(real, 0o755)
+	_ = os.WriteFile(filepath.Join(real, "u-1.jsonl"), []byte(`{"type":"custom-title","customTitle":"sb-9"}`+"\n"), 0o600)
+	if ResolveLocalResume(cwd, "sb-9") != "fresh" {
+		t.Fatal("the guess alone misses Claude's dir")
+	}
+	LearnPoolDir(cwd, real)
+	if PoolDirForCwd(cwd) != real || ResolveLocalResume(cwd, "sb-9") != "resume" {
+		t.Fatalf("resume follows Claude: pool %s", PoolDirForCwd(cwd))
+	}
+	learned.file = "" // a host bounce: re-read from disk
+	if PoolDirForCwd(cwd) != real {
+		t.Fatal("the learned dir is kept across a bounce")
+	}
+	LearnPoolDir(cwd, guessPoolDir(cwd)) // the guess agrees again: nothing to keep
+	learned.file = ""
+	if PoolDirForCwd(cwd) != guessPoolDir(cwd) || len(learned.m) != 0 {
+		t.Fatalf("an agreeing report drops the entry: %v", learned.m)
+	}
+}

@@ -1176,6 +1176,12 @@ func (x *hook) lifecycleTail(s settings.Settings, codexCleared bool) {
 	if event == "SessionStart" && (source == "startup" || source == "resume") && runID != 0 {
 		x.d.PTY.Rerender(runID)
 	}
+	// Claude says where it keeps this cwd's transcripts (launched there, so cwd is still the launch
+	// dir): the next resume looks there, whatever git.EncodeCwd guesses. A remote one's are not ours.
+	if event == "SessionStart" && x.backend == "claude" && (source == "startup" || source == "resume") &&
+		(len(task.Workspaces) == 0 || task.Workspaces[0].RepoSSHHost == nil) {
+		pty.LearnPoolDir(p.str("cwd"), dirOf(p.str("transcript_path")))
+	}
 
 	// A Claude /clear drops the customTitle: re-/rename once the new TUI settles (Codex is anchored on
 	// its banner instead), and archive any OTHER transcript still holding the title.

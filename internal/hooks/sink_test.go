@@ -432,3 +432,16 @@ func TestCodexSessionMemory(t *testing.T) {
 		t.Errorf("capped at 1000, oldest first (%d)", len(s.codexIDs))
 	}
 }
+
+// A Claude SessionStart teaches resume where Claude keeps the cwd's transcripts, whatever the guess.
+func TestSessionStartTeachesThePoolDir(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	f := newFixture(t, `{}`)
+	_, run := f.card("in_progress")
+	real := filepath.Join(home, ".claude", "projects", "claude-named-it-this")
+	f.hook("SessionStart", run, fmt.Sprintf(`{"source":"startup","cwd":"/work/drifted","transcript_path":%q}`, filepath.Join(real, "u-1.jsonl")))
+	if got := pty.PoolDirForCwd("/work/drifted"); got != real {
+		t.Fatalf("resume looks in %s, Claude writes to %s", got, real)
+	}
+}

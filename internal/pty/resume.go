@@ -4,11 +4,15 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"log"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
+
+	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 )
 
 // lib/sessionResume.ts: keeping `claude --resume <title>` unambiguous. A transcript's human title is
@@ -143,4 +147,61 @@ func ResolveLocalResume(cwd, title string) string {
 func hasTurn(path string) bool {
 	b, err := os.ReadFile(path)
 	return err == nil && bytes.Contains(b, []byte(`"type":"assistant"`))
+}
+
+// Claude Code names a cwd's transcript pool itself; git.EncodeCwd only re-implements its rule. When
+// the two disagreed (12-02: `_` kept), every resume looked in a dir that never existed and started
+// fresh, silently, for days. So the host also takes Claude's word: each Claude SessionStart reports
+// its transcript_path, and a pool dir other than the guess is remembered and answered by
+// PoolDirForCwd from then on, kept in ~/.stackboard/claude-pool-dirs.json across host bounces. Only
+// disagreements are kept, so the file is normally empty.
+var learned struct {
+	sync.Mutex
+	file string            // where m was read from ("" = not yet; a test's HOME is its own)
+	m    map[string]string // cwd → the pool dir Claude reported for it
+}
+
+// loadLearned reads the file once per location; call it under the lock.
+func loadLearned() {
+	if f := filepath.Join(paths.Dir(), "claude-pool-dirs.json"); learned.file != f {
+		learned.file, learned.m = f, map[string]string{}
+		if b, err := os.ReadFile(f); err == nil {
+			_ = json.Unmarshal(b, &learned.m)
+		}
+	}
+}
+
+func learnedPoolDir(cwd string) string {
+	learned.Lock()
+	defer learned.Unlock()
+	loadLearned()
+	return learned.m[cwd]
+}
+
+// LearnPoolDir records the pool dir Claude reported for a session it launched in cwd (its
+// SessionStart transcript_path's dir). One that is not the guess means git.EncodeCwd has drifted from
+// Claude Code: logged, and resume follows Claude.
+// ponytail: keyed by Claude's cwd string; a repo configured through a symlinked path would not match.
+func LearnPoolDir(cwd, dir string) {
+	if cwd == "" || dir == "" || dir == "." {
+		return
+	}
+	guess := guessPoolDir(cwd)
+	learned.Lock()
+	defer learned.Unlock()
+	loadLearned()
+	switch old, had := learned.m[cwd]; {
+	case dir == old, dir == guess && !had:
+		return
+	case dir == guess:
+		delete(learned.m, cwd)
+	default:
+		log.Printf("[pty] Claude keeps %s's transcripts in %s, not %s — git.EncodeCwd has drifted from Claude Code; resume follows Claude", cwd, dir, guess)
+		learned.m[cwd] = dir
+	}
+	b, _ := json.Marshal(learned.m)
+	_ = os.MkdirAll(filepath.Dir(learned.file), 0o755)
+	if tmp := learned.file + ".tmp"; os.WriteFile(tmp, b, 0o644) == nil {
+		_ = os.Rename(tmp, learned.file)
+	}
 }
