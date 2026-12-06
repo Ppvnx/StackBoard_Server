@@ -24,7 +24,7 @@ func TestPureLeaves(t *testing.T) {
 	if got := git.BranchNameFor("Oct.O", "ABC-1549"); got != "oct-o/abc-1549" {
 		t.Errorf("BranchNameFor = %q", got)
 	}
-	if got := git.EncodeCwd("/Users/a.b/dev/foo"); got != "-Users-a-b-dev-foo" {
+	if got := git.EncodeCwd("/Users/a.b/dev/StackBoard_Client"); got != "-Users-a-b-dev-StackBoard-Client" {
 		t.Errorf("EncodeCwd = %q", got)
 	}
 }

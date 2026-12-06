@@ -19,11 +19,8 @@ import (
 	. "github.com/Ppvnx/StackBoard_Server/conformance"
 )
 
-// prReviewWorktreeMemoryDir is ~/.claude/projects/<encoded>: '/' and '.' → '-'.
-func prReviewWorktreeMemoryDir(p string) string {
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".claude", "projects", strings.NewReplacer("/", "-", ".", "-").Replace(p))
-}
+// prReviewWorktreeMemoryDir is ~/.claude/projects/<encoded>.
+func prReviewWorktreeMemoryDir(p string) string { return ClaudeProjectDir(p) }
 
 func prReviewWorktreeGit(t *testing.T, dir string, args ...string) string {
 	t.Helper()

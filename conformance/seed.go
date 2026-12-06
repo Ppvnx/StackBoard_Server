@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -462,13 +463,17 @@ func SeedFullFixture(t testing.TB) FullFixture {
 	return f
 }
 
+// ClaudeProjectDir is the real ~/.claude/projects/<encoded> entry Claude Code keeps for abs: every
+// char outside [a-zA-Z0-9] → '-' (its sanitizePath) — the temp dir's `_` included.
+func ClaudeProjectDir(abs string) string {
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".claude", "projects", regexp.MustCompile(`[^a-zA-Z0-9]`).ReplaceAllString(abs, "-"))
+}
+
 // CleanupFixture removes what the fixtures left OUTSIDE the run dir: the fixture repos (in the temp
 // dir) and the ~/.claude/projects/<encoded> entry provisioning writes per checkout in the real home.
 func CleanupFixture(repoDir string, live *Live) {
-	home, _ := os.UserHomeDir()
-	memory := func(abs string) string {
-		return filepath.Join(home, ".claude", "projects", strings.NewReplacer("/", "-", ".", "-").Replace(abs))
-	}
+	memory := ClaudeProjectDir
 	var dirs []string
 	if live != nil {
 		if live.WorktreePath != "" {

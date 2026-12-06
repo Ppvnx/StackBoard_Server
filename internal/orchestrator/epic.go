@@ -21,6 +21,7 @@ import (
 
 	"github.com/Ppvnx/StackBoard_Server/internal/agents"
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
+	"github.com/Ppvnx/StackBoard_Server/internal/git"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/tasks"
 )
@@ -566,7 +567,7 @@ func jsonlBelongsToCwd(path, cwd string) bool {
 }
 
 func findTranscript(cwd string) string {
-	dir := filepath.Join(paths.ClaudeProjects(), strings.NewReplacer("/", "-", ".", "-").Replace(cwd))
+	dir := filepath.Join(paths.ClaudeProjects(), git.EncodeCwd(cwd))
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return ""

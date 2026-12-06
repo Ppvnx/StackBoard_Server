@@ -62,11 +62,7 @@ func runsUUID() string {
 // looks for a titled transcript to resume.
 func runsTranscriptPool(t *testing.T, cwd string) string {
 	t.Helper()
-	home, err := os.UserHomeDir()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return filepath.Join(home, ".claude", "projects", strings.NewReplacer("/", "-", ".", "-").Replace(cwd))
+	return ClaudeProjectDir(cwd)
 }
 
 // runsWriteTitledStub writes a transcript stub titled title into pool and returns its path.

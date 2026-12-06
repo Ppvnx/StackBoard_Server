@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/agents"
+	"github.com/Ppvnx/StackBoard_Server/internal/git"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/platform"
 	"github.com/Ppvnx/StackBoard_Server/internal/procname"
@@ -501,9 +502,9 @@ func EnsureClaudeFolderTrust(dirs []string, diffPanel bool) {
 	}
 }
 
-// PoolDirForCwd is Claude's transcript pool for a cwd: ~/.claude/projects/<cwd, / and . → ->.
+// PoolDirForCwd is Claude's transcript pool for a cwd: ~/.claude/projects/<git.EncodeCwd(cwd)>.
 func PoolDirForCwd(cwd string) string {
-	return filepath.Join(paths.Home(), ".claude", "projects", strings.NewReplacer("/", "-", ".", "-").Replace(cwd))
+	return filepath.Join(paths.Home(), ".claude", "projects", git.EncodeCwd(cwd))
 }
 
 // TranscriptExists: `--resume <uuid>` on an unknown id pops a picker, so resume only what exists.

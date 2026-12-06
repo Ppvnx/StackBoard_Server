@@ -15,6 +15,7 @@ import (
 
 	"github.com/Ppvnx/StackBoard_Server/internal/contract"
 	"github.com/Ppvnx/StackBoard_Server/internal/db"
+	"github.com/Ppvnx/StackBoard_Server/internal/git"
 	"github.com/Ppvnx/StackBoard_Server/internal/git/gittest"
 	"github.com/Ppvnx/StackBoard_Server/internal/repos"
 )
@@ -158,7 +159,7 @@ func TestSyncFollowsTheRemoteName(t *testing.T) {
 	gittest.Git(t, src, "push", "-q", "origin", "fixture-base")
 	clone := filepath.Join(root, "old-name")
 	gittest.Git(t, root, "clone", "-q", bare, clone)
-	canonOld := filepath.Join(home, ".claude", "projects", strings.NewReplacer("/", "-", ".", "-").Replace(clone))
+	canonOld := filepath.Join(home, ".claude", "projects", git.EncodeCwd(clone))
 	if err := os.MkdirAll(canonOld, 0o777); err != nil {
 		t.Fatal(err)
 	}

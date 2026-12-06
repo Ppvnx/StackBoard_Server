@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"unicode/utf16"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/platform"
@@ -19,8 +20,21 @@ import (
 // CANONICAL one. Always under $HOME/.claude/projects — not STACKBOARD_CLAUDE_PROJECTS, which only
 // redirects the costs reader.
 
-// EncodeCwd is Claude's project-dir name for a cwd: '/' and '.' become '-'.
-func EncodeCwd(abs string) string { return strings.NewReplacer("/", "-", ".", "-").Replace(abs) }
+// EncodeCwd is Claude Code's project-dir name for a cwd (its sanitizePath): every UTF-16 unit outside
+// [a-zA-Z0-9] becomes '-' — `_` too, so ~/dev/StackBoard_Client is `-Users-…-StackBoard-Client`.
+// Mirroring only '/' and '.' looked in a dir that never exists, and every resume there started fresh.
+// ponytail: Claude also cuts a name past 200 chars and appends a hash; no StackBoard cwd is that long.
+func EncodeCwd(abs string) string {
+	var b strings.Builder
+	for _, r := range abs {
+		if 'a' <= r && r <= 'z' || 'A' <= r && r <= 'Z' || '0' <= r && r <= '9' {
+			b.WriteRune(r)
+		} else {
+			b.WriteString(strings.Repeat("-", utf16.RuneLen(r)))
+		}
+	}
+	return b.String()
+}
 
 func projectsRoot() string { return filepath.Join(paths.Home(), ".claude", "projects") }
 
