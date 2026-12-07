@@ -191,6 +191,9 @@ func TestFetchActivityPass(t *testing.T) {
 			matches = []any{
 				map[string]any{"channel": map[string]any{"id": "C2", "name": "ops"}, "user": "U4", "ts": ts(10), "text": "<!subteam^S1> help"},
 				map[string]any{"channel": map[string]any{"id": "C2", "name": "ops"}, "user": "U4", "ts": ts(11), "text": "S1 is the group"},
+				// An alert bot (Rootly) pings from a section block; its `text` is empty.
+				map[string]any{"channel": map[string]any{"id": "C2", "name": "ops"}, "user": "U7", "ts": ts(12), "text": "",
+					"blocks": []any{map[string]any{"type": "section", "text": map[string]any{"type": "mrkdwn", "text": "<!subteam^S1> lag alert"}}}},
 			}
 		case strings.HasPrefix(q["query"], "from:me"):
 			matches = []any{map[string]any{"channel": map[string]any{"id": "C1", "name": "general"}, "user": "UME", "ts": ts(3),
@@ -232,6 +235,9 @@ func TestFetchActivityPass(t *testing.T) {
 	if g := h.row(t, "C2:"+ts(10)); g == nil || g.Kind != "mention" || h.row(t, "C2:"+ts(11)) != nil {
 		t.Fatal("a group ping is a mention; a stray use of the id is not")
 	}
+	if g := h.row(t, "C2:"+ts(12)); g == nil || g.Kind != "mention" {
+		t.Fatal("a group ping in a bot's blocks is a mention")
+	}
 	if w := h.row(t, "C3:"+ts(20)); w == nil || w.Kind != "channel" {
 		t.Fatal("a watched channel's thread is kind channel")
 	}
@@ -239,7 +245,7 @@ func TestFetchActivityPass(t *testing.T) {
 	if dm == nil || dm.Kind != "dm" || deref(dm.ChannelName) != "Name U6" || dm.ThreadTS != nil || dm.CreatedAt != base+30 {
 		t.Fatalf("dm: %+v", dm)
 	}
-	if !contains(logs, "upserted: 4 new, 0 existing") {
+	if !contains(logs, "upserted: 5 new, 0 existing") {
 		t.Fatalf("logs: %q", logs)
 	}
 
@@ -252,7 +258,7 @@ func TestFetchActivityPass(t *testing.T) {
 	if h.stand.count("conversations.history") != histories {
 		t.Fatal("dmSeen: a DM whose newest message did not move is not re-read")
 	}
-	if !contains(logs, "discovered (last 7d): 2 mentions + 0 replied + 1 watched → 3 threads (3 unchanged, not re-read)") {
+	if !contains(logs, "discovered (last 7d): 3 mentions + 0 replied + 1 watched → 4 threads (4 unchanged, not re-read)") {
 		t.Fatalf("logs: %q", logs)
 	}
 	if h.stand.count("conversations.replies") == replies {

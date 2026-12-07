@@ -600,12 +600,13 @@ type Match struct {
 		IsIM   bool   `json:"is_im"`
 		IsMPIM bool   `json:"is_mpim"`
 	} `json:"channel"`
-	User      string `json:"user"`
-	Username  string `json:"username"`
-	TS        string `json:"ts"`
-	ThreadTS  string `json:"thread_ts"`
-	Text      string `json:"text"`
-	Permalink string `json:"permalink"`
+	User      string  `json:"user"`
+	Username  string  `json:"username"`
+	TS        string  `json:"ts"`
+	ThreadTS  string  `json:"thread_ts"`
+	Text      string  `json:"text"`
+	Blocks    []Block `json:"blocks"` // an alert bot's (Rootly's) group ping lives here, its `text` empty
+	Permalink string  `json:"permalink"`
 }
 
 func (m Match) channelID() string {

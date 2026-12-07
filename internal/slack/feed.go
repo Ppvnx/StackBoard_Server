@@ -319,7 +319,7 @@ func (s *Service) FetchActivity(ctx context.Context, logf func(string)) error {
 			continue
 		}
 		for _, m := range ms {
-			if (m.User != "" && m.User == uid) || !idRe.MatchString(m.Text) {
+			if (m.User != "" && m.User == uid) || !idRe.MatchString(m.Text+"\n"+messageBlocksText(m.Blocks)+"\n"+richTextBlocks(m.Blocks)) {
 				continue
 			}
 			add(m, "mention")
