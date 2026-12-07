@@ -38,6 +38,10 @@ var lastPromptNotification = strings.Join([]string{
 // lastPromptAgentMessage is a subagent's message back to its parent, as the harness submits it.
 const lastPromptAgentMessage = "<agent-message from=\"a9ddb10fd53b52243\">\nShared UI is committed.\n</agent-message>"
 
+// lastPromptCrossSession is another session's SendMessage, as the harness submits it — the filter
+// takes ANY leading <tag>…</tag> block, so the next wrapper the harness invents is covered too.
+const lastPromptCrossSession = "<cross-session-message from=\"uds:/tmp/cc-socks/98482.sock\" from-name=\"spare-deploy-7\">\nDeployed.\n</cross-session-message>"
+
 func TestLastPrompt(t *testing.T) {
 	fixture := SeedFixture(t, "Last prompt fixture", "")
 	task := fixture.Task.Get("id").Int()
@@ -70,6 +74,10 @@ func TestLastPrompt(t *testing.T) {
 			runHook("UserPromptSubmit", fixture.RunID, J{"prompt": lastPromptAgentMessage})
 			Eq(t, taskPrompt(), "fix the paste wrap")
 		})
+		t.Run("ignores another session's <cross-session-message>", func(t *testing.T) {
+			runHook("UserPromptSubmit", fixture.RunID, J{"prompt": lastPromptCrossSession})
+			Eq(t, taskPrompt(), "fix the paste wrap")
+		})
 		t.Run("keeps the prompt through /compact — the conversation is summarized, not gone", func(t *testing.T) {
 			runHook("SessionStart", fixture.RunID, J{"source": "compact"})
 			Eq(t, taskPrompt(), "fix the paste wrap")
@@ -93,6 +101,10 @@ func TestLastPrompt(t *testing.T) {
 			auxHook("UserPromptSubmit", J{"prompt": lastPromptAgentMessage})
 			Eq(t, auxPrompt(), "refactor the parser")
 		})
+		t.Run("ignores another session's <cross-session-message>", func(t *testing.T) {
+			auxHook("UserPromptSubmit", J{"prompt": lastPromptCrossSession})
+			Eq(t, auxPrompt(), "refactor the parser")
+		})
 		t.Run("survives a SessionStart that is not a clear", func(t *testing.T) {
 			auxHook("SessionStart", J{"source": "resume"})
 			Eq(t, auxPrompt(), "refactor the parser")
@@ -108,7 +120,7 @@ func TestLastPrompt(t *testing.T) {
 			other := SeedFixture(t, "Last prompt history neighbour", "")
 			runHook("UserPromptSubmit", other.RunID, J{"prompt": "not mine"})
 			// The /clear above dropped this task's log, so its history starts here.
-			for _, p := range []string{"fix the paste wrap", lastPromptNotification, lastPromptAgentMessage, "then ship it"} {
+			for _, p := range []string{"fix the paste wrap", lastPromptNotification, lastPromptAgentMessage, lastPromptCrossSession, "then ship it"} {
 				runHook("UserPromptSubmit", fixture.RunID, J{"prompt": p})
 			}
 			page := Get(t, fmt.Sprintf("/api/v2/user-prompts?task_id=%d", task))

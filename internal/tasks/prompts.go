@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -15,10 +16,16 @@ const injectedMatchWindow = 5 * 60
 // promptCap caps stored prompt text (JS length).
 const promptCap = 2000
 
-// IsHarnessNotification: a `<task-notification>` (a background task finished) or an
-// `<agent-message …>` (a subagent's SendMessage) — submitted by the harness, never the user.
+// leadingTag matches the opening tag a harness-submitted block starts with.
+var leadingTag = regexp.MustCompile(`^<([A-Za-z][\w-]*)[\s>]`)
+
+// IsHarnessNotification: a prompt that opens with a `<tag …>` block and closes it — a
+// `<task-notification>` (a background task finished), an `<agent-message …>` (a subagent's
+// SendMessage), a `<cross-session-message …>` (another session's SendMessage) and whatever the
+// harness wraps next — submitted by the harness, never typed by the user.
 func IsHarnessNotification(text string) bool {
-	return strings.HasPrefix(text, "<task-notification>") || strings.HasPrefix(text, "<agent-message ")
+	m := leadingTag.FindStringSubmatch(text)
+	return m != nil && strings.Contains(text, "</"+m[1]+">")
 }
 
 // RecordUserPrompt is recordUserPrompt: harness notifications are dropped entirely; everything else

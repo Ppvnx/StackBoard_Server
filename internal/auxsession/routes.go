@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
+	"github.com/Ppvnx/StackBoard_Server/internal/tasks"
 	"github.com/Ppvnx/StackBoard_Server/internal/terminal"
 )
 
@@ -216,7 +217,7 @@ func (m *Manager) hook(r *http.Request, chats HookTargets) {
 	sessionID := field("session_id")
 	prompt := func() string {
 		p := field("prompt")
-		if t := strings.TrimSpace(p); IsHarnessNotification(t) {
+		if t := strings.TrimSpace(p); tasks.IsHarnessNotification(t) {
 			return ""
 		}
 		return p
@@ -262,10 +263,4 @@ func (m *Manager) hook(r *http.Request, chats HookTargets) {
 func parseID(s string) int64 {
 	n, _ := strconv.ParseInt(s, 10, 64)
 	return n
-}
-
-// IsHarnessNotification: a <task-notification> or <agent-message> block the harness submitted is
-// not a prompt anyone typed (lib/tasks.ts).
-func IsHarnessNotification(text string) bool {
-	return strings.HasPrefix(text, "<task-notification>") || strings.HasPrefix(text, "<agent-message ")
 }
