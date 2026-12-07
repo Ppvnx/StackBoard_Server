@@ -277,7 +277,7 @@ func (s *Service) ConfluenceTitle(ctx context.Context, contentID string) (string
 	return "", nil
 }
 
-// CopyConfluencePage is copyConfluencePage: a DRAFT copy of the page, answering its editor url ("" =
+// CopyConfluencePage is copyConfluencePage: a DRAFT copy of the page, answering its SHORT link ("" =
 // refused). A draft because an unreviewed copy must not appear in the space's page tree.
 func (s *Service) CopyConfluencePage(ctx context.Context, contentID string) (string, error) {
 	var src struct {
@@ -299,7 +299,7 @@ func (s *Service) CopyConfluencePage(ctx context.Context, contentID string) (str
 	var made struct {
 		ID    string `json:"id"`
 		Links struct {
-			Base, Editui, Webui string
+			Base, Tinyui, Editui, Webui string
 		} `json:"_links"`
 	}
 	err := s.fetchJSON(ctx, http.MethodPost, "/wiki/api/v2/pages", map[string]any{
@@ -309,7 +309,14 @@ func (s *Service) CopyConfluencePage(ctx context.Context, contentID string) (str
 	if err != nil {
 		return "", nil
 	}
-	path := made.Links.Editui
+	// The short link FIRST: a draft's editui and webui are both `/pages/resumedraft.action?draftId=<id>`,
+	// and a document url is stored without its query (CanonicalDocURL) — which leaves
+	// `/wiki/pages/resumedraft.action`, a link to Confluence's own draft list rather than to the copy.
+	// `tinyui` names the page in the path, the same link the recording side stores for a draft.
+	path := made.Links.Tinyui
+	if path == "" {
+		path = made.Links.Editui
+	}
 	if path == "" {
 		path = made.Links.Webui
 	}

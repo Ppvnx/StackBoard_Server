@@ -425,3 +425,34 @@ func TestSyncCronCadence(t *testing.T) {
 		t.Error(lines)
 	}
 }
+
+// ── the Confluence copy ───────────────────────────────────────────────────
+
+func TestCopyConfluencePageLinksToTheCopy(t *testing.T) {
+	// #4919: the copy was made and then attached as `/wiki/pages/resumedraft.action` — Confluence's own
+	// draft LIST — so clicking it read as "the document was not duplicated". A draft's editui and webui
+	// name the page only in a `?draftId=` query, and a document url is stored without its query.
+	r := newRig(t, configured)
+	r.jira.routes["GET /wiki/api/v2/pages/5609324546"] = map[string]any{
+		"title": "Segment List Details TDD", "spaceId": "98",
+		"body": map[string]any{"storage": map[string]any{"value": "<p>hi</p>"}},
+	}
+	r.jira.routes["POST /wiki/api/v2/pages"] = `{"id":"5639569410","_links":{"base":"https://acme.atlassian.net/wiki",
+      "editui":"/pages/resumedraft.action?draftId=5639569410","webui":"/pages/resumedraft.action?draftId=5639569410",
+      "tinyui":"/x/AgAlUAE"}}`
+	got, err := r.s.CopyConfluencePage(context.Background(), "5609324546")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != "https://acme.atlassian.net/wiki/x/AgAlUAE" {
+		t.Fatalf("copy url = %q", got)
+	}
+	// The url the client is handed is the url that gets STORED, and it still names the new page.
+	if c := tasks.CanonicalDocURL(got); c != got || tasks.ConfluenceContentID(c) != "5639569410" {
+		t.Errorf("canonical %q names %q", c, tasks.ConfluenceContentID(c))
+	}
+	if b := r.jira.bodies["POST /wiki/api/v2/pages"]; !strings.Contains(b, `"status":"draft"`) ||
+		!strings.Contains(b, `"title":"Copy of Segment List Details TDD"`) {
+		t.Error(b)
+	}
+}
