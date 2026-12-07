@@ -572,11 +572,16 @@ func New(cfg Config) (http.Handler, error) {
 	people.Register(mux, peopleSvc)
 	people.RegisterJobs(peopleSvc)
 	cronEng := &cron.Engine{DB: sqlDB, Settings: store.Get, JobEnabled: ext.JobEnabled, ExtensionsLoaded: extHost.Loaded}
-	reviewReq := &reviewrequest.Service{Tasks: ts, Slack: slackSvc}
+	prSvc := &pract.Service{Tasks: ts, Runs: runStore, Repos: rs, Queue: prq, Settings: store.Get,
+		Hooks: pract.Hooks{SettleApproved: reviews.Settle, NoteMergedHere: hub.NoteMergedHere, LaunchReviewer: orch.LaunchReviewer}}
+	reviewReq := &reviewrequest.Service{Tasks: ts, Slack: slackSvc,
+		Ready: func(ctx context.Context, t *tasks.Task, url string) {
+			_, _ = prSvc.Perform(ctx, t, "user", pract.Input{Action: "ready", URL: url})
+			poller.Tick(ctx) // as the pr-act route does: the board drops the `draft` chip in the same click
+		}}
 	pract.Register(mux, pract.Routes{
-		CCReview: reviewReq.CCPosted,
-		Service: &pract.Service{Tasks: ts, Runs: runStore, Repos: rs, Queue: prq, Settings: store.Get,
-			Hooks: pract.Hooks{SettleApproved: reviews.Settle, NoteMergedHere: hub.NoteMergedHere, LaunchReviewer: orch.LaunchReviewer}},
+		CCReview:  reviewReq.CCPosted,
+		Service:   prSvc,
 		Reviewers: &pract.Reviewers{DB: sqlDB, Repos: rs, Settings: store.Get, Teammates: slackSvc.Teammates},
 		Refresh: func(ctx context.Context) {
 			if standalone {

@@ -57,9 +57,10 @@ func TestAskThenReaskThenCC(t *testing.T) {
 	ts := &tasks.Service{DB: d, Bus: bus.New(), Settings: st}
 	sl := slack.New(d, st.Get, bus.New(), ts, &runs.Store{DB: d}, nil)
 	sl.Client.API = srv.URL + "/api/"
-	var comments []string
+	var comments, readied []string
 	rr := &Service{Tasks: ts, Slack: sl, PRTitle: func(context.Context, string) string { return "Fix :bug:" },
-		Comment: func(_ context.Context, _, body string) error { comments = append(comments, body); return nil }}
+		Comment: func(_ context.Context, _, body string) error { comments = append(comments, body); return nil },
+		Ready:   func(_ context.Context, _ *tasks.Task, url string) { readied = append(readied, url) }}
 	task, _ := ts.Create(ctx, tasks.CreateInput{Title: "t"})
 	pr := "https://github.com/acme/app/pull/9"
 
@@ -76,6 +77,11 @@ func TestAskThenReaskThenCC(t *testing.T) {
 		t.Fatalf("no thread yet: %v", err)
 	}
 
+	// The PR the first ask goes out about is a DRAFT, which is offered to nobody.
+	if _, err := d.Exec(`INSERT INTO pr_snapshot (url, is_draft) VALUES (?, 1)`, pr); err != nil {
+		t.Fatal(err)
+	}
+
 	a, err := rr.Ask(ctx, task.ID, pr, "")
 	if err != nil {
 		t.Fatal(err)
@@ -90,8 +96,19 @@ func TestAskThenReaskThenCC(t *testing.T) {
 		t.Fatalf("the first ask comments on the PR: %q", comments)
 	}
 
+	if len(readied) != 1 || readied[0] != pr {
+		t.Fatalf("asking for review takes the draft out of draft: %v", readied)
+	}
+
+	// Out of draft now: the re-ask has nothing to flip.
+	if _, err := d.Exec(`UPDATE pr_snapshot SET is_draft = 0 WHERE url = ?`, pr); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := rr.Ask(ctx, task.ID, pr, ""); err != nil {
 		t.Fatal(err)
+	}
+	if len(readied) != 1 {
+		t.Fatalf("a PR already open is never readied again: %v", readied)
 	}
 	if posts[1]["channel"] != "CREV" || posts[1]["thread_ts"] != "100.000200" || posts[1]["reply_broadcast"] != true || posts[1]["text"] != "bump "+pr {
 		t.Fatalf("a re-ask replies in the thread, broadcast: %v", posts[1])

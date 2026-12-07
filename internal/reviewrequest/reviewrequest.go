@@ -32,6 +32,9 @@ type Service struct {
 	// --body <body>`. nil: the gh CLI.
 	PRTitle func(ctx context.Context, url string) string
 	Comment func(ctx context.Context, url, body string) error
+	// Ready is pract's `ready` as the user — what takes an OWNED draft out of draft once the ask has
+	// gone out. nil skips the flip.
+	Ready func(ctx context.Context, t *tasks.Task, url string)
 }
 
 // Answer is what a post answers with (slackPostSchema).
@@ -161,6 +164,19 @@ func (s *Service) commentOnPr(ctx context.Context, url, prTitle, repo, jiraKey, 
 	_ = s.comment(ctx, url, body)
 }
 
+// readyForReview takes an OWNED draft out of draft: a draft is offered to nobody, so asking for review
+// is the moment it stops being one (pract's readyAfterLGTM, the same rule). Best-effort, and only once
+// the ask is posted — a PR nothing was said about stays a draft.
+func (s *Service) readyForReview(ctx context.Context, t *tasks.Task, url string) {
+	if s.Ready == nil {
+		return
+	}
+	if draft, err := s.Tasks.OwnsDraftPR(ctx, t.ID, url); err != nil || !draft {
+		return
+	}
+	s.Ready(ctx, t, url)
+}
+
 // Ask is askReview.
 func (s *Service) Ask(ctx context.Context, taskID int64, rawURL, channelOverride string) (Answer, error) {
 	url := api.JSTrim(rawURL)
@@ -224,6 +240,7 @@ func (s *Service) Ask(ctx context.Context, taskID int64, rawURL, channelOverride
 		if err := s.Tasks.RecordAskReview(ctx, url, keep); err != nil {
 			return Answer{}, err
 		}
+		s.readyForReview(ctx, t, url)
 		if !asked {
 			s.commentOnPr(ctx, url, title, repo, t.JiraKey, display, nil)
 		}
@@ -260,6 +277,7 @@ func (s *Service) Ask(ctx context.Context, taskID int64, rawURL, channelOverride
 	if err := s.Tasks.RecordAskReview(ctx, url, rec); err != nil {
 		return Answer{}, err
 	}
+	s.readyForReview(ctx, t, url)
 	var name *string
 	if strings.HasPrefix(display, "#") {
 		name = strPtr(display[1:])
