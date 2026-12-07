@@ -86,6 +86,11 @@ hands them to that checkout's own `cli/stackboard`, and `test`/`install` too fro
 
 ### Cutting a release
 
+**Automatic:** every push to `main`, here or in the client, is a release. `.github/workflows/release.yml`
+(both repos) cuts the next `v1.0.N` tag and, on the tag's push, the Mac's `appstore` runner packages,
+notarizes and releases it, with the commits since the last release as the notes. The client's
+`scripts/macos-release.sh` holds the steps. `[skip ci]` in a commit skips it. By hand:
+
 1. In a client checkout: `stackboard package` → `dist/StackBoard.dmg`, signed and notarized, with this
    repository's host inside (it runs `stackboard bundle` here).
 2. Release it here, from this checkout, with the installer beside it:

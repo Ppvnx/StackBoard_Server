@@ -1,0 +1,41 @@
+# Every push to main, here or in Ppvnx/StackBoard_Client, is a macOS release (StackBoard.dmg + install.sh),
+# built on the Mac's `appstore` runner (Ppvnx/AppStoreManagement starts one per queued job). A push to main
+# cuts the next v1.0.N tag; the tag's push builds, notarizes and releases it. The steps are the client's
+# scripts/macos-release.sh, which says why the tag goes over the Mac's SSH key. `[skip ci]` skips it.
+name: Release
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+jobs:
+  cut:
+    if: github.ref_type == 'branch'
+    runs-on: appstore
+    timeout-minutes: 10
+    steps:
+      - run: |
+          git clone -q --depth=1 git@github.com:Ppvnx/StackBoard_Client.git "$RUNNER_TEMP/client"
+          "$RUNNER_TEMP/client/scripts/macos-release.sh" cut
+
+  release:
+    if: github.ref_type == 'tag'
+    runs-on: appstore
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # The runner starts over SSH with no locale; CocoaPods and Ruby need UTF-8.
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+    steps:
+      # Every tag and its history: the notes are the commits since the last release.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # The client commit the tag was cut for ("client <sha>"); a tag cut by hand builds client main.
+      - run: |
+          c=$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME" | sed -n 's/^client //p')
+          git clone -q --filter=blob:none git@github.com:Ppvnx/StackBoard_Client.git "$RUNNER_TEMP/client"
+          git -C "$RUNNER_TEMP/client" checkout -q "${c:-HEAD}"
+          "$RUNNER_TEMP/client/scripts/macos-release.sh" publish "$GITHUB_REF_NAME"
