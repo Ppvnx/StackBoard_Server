@@ -147,3 +147,50 @@ func TestPRSeams(t *testing.T) {
 		t.Fatal("reviewed by hand: done")
 	}
 }
+
+// Every firing of one alert is ONE item while it is open; settling it lets the next firing in; a
+// reply is never folded; a legacy backlog collapses into its newest row.
+func TestAlertFold(t *testing.T) {
+	ctx := context.Background()
+	s := newService(t, "")
+	in := func(ref string, ps ...Proposal) []*Item {
+		rows, err := s.Propose(ctx, ProposeInput{Source: "slack", SourceRef: ref, AlertKey: "cpu", Items: ps})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rows
+	}
+	first := in("1:1.0", Proposal{Kind: "task", Title: "Investigate CPU"}, Proposal{Kind: "other", Title: "Capture a profile"})
+	if len(first) != 1 {
+		t.Fatalf("one firing's asks are one item: %+v", first)
+	}
+	if rows := in("2:2.0", Proposal{Kind: "other", Title: "Verify checkpoint"}, Proposal{Kind: "reply", Title: "Ack it"}); len(rows) != 1 || rows[0].Kind != "reply" {
+		t.Fatalf("a re-fire folds, a reply does not: %+v", rows)
+	}
+	if it := s.Get(ctx, first[0].ID); len(it.Links) != 1 || it.Links[0].SourceRef != "2:2.0" {
+		t.Fatalf("links %+v", it.Links)
+	}
+	s.Resolve(ctx, first[0].ID, "done")
+	_, _ = s.DB.Exec(`UPDATE action_item SET resolved_at = resolved_at - 60 WHERE id = ?`, first[0].ID)
+	if rows := in("3:3.0", Proposal{Kind: "task", Title: "Investigate CPU again"}); len(rows) != 1 {
+		t.Fatal("a firing after the item was settled is new work")
+	}
+
+	// Legacy rows (alert_key NULL), keyed newest first: the older pending one folds into the newer.
+	for _, ref := range []string{"10:1", "11:1"} {
+		_, _ = s.DB.Exec(`INSERT INTO action_item (kind, title, source, source_ref) VALUES ('other', ?, 'slack', ?)`, "SQS "+ref, ref)
+	}
+	ids, refs := s.LegacyPending(ctx, "slack")
+	if len(ids) != 2 || refs[0] != "11:1" {
+		t.Fatalf("legacy %v %v", ids, refs)
+	}
+	for _, id := range ids {
+		s.KeyAlert(ctx, id, "sqs")
+	}
+	if s.Get(ctx, ids[1]).Status != "dismissed" || s.Get(ctx, ids[0]).Status != "pending" || len(s.Get(ctx, ids[0]).Links) != 1 {
+		t.Fatal("the backlog collapses into its newest item")
+	}
+	if ids, _ := s.LegacyPending(ctx, "slack"); len(ids) != 0 {
+		t.Fatal("keyed rows are not legacy")
+	}
+}

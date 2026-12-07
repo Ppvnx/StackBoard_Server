@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -79,11 +80,48 @@ func repliedSince(msgs []ThreadMessage, self string, ts float64) bool {
 	return false
 }
 
+// slackToken is one <…> token: <url>, <url|label>, <@U…>, <!subteam^S…|@handle>.
+var slackToken = regexp.MustCompile(`<[^>|]*(?:\|([^>]*))?>`)
+
+// AlertKey names the ALERT a conversation is one firing of: the root post of a thread a BOT started,
+// minus every unlabelled token — Rootly posts each firing as the same text around a fresh
+// `<https://rootly.com/account/alerts/XXXX>`. A labelled link keeps its label, so two PRs one bot
+// announces stay two alerts. "" = not an alert: a person's post, or a DM (one row, many asks).
+func AlertKey(channel, kind string, root ThreadMessage, bot bool) string {
+	if !bot || kind == "dm" || root.Author == nil {
+		return ""
+	}
+	text := strings.Join(strings.Fields(slackToken.ReplaceAllString(root.Text, "$1")), " ")
+	if text == "" {
+		return ""
+	}
+	return "slack:" + channel + ":" + *root.Author + ":" + text
+}
+
+func (s *Service) alertKey(ctx context.Context, it *Activity) string {
+	msgs := ParseMessages(it.Messages)
+	if len(msgs) == 0 || msgs[0].Author == nil {
+		return ""
+	}
+	bot := s.Client.UserInfo(ctx, *msgs[0].Author).IsBot
+	return AlertKey(it.Channel, it.Kind, msgs[0], bot != nil && *bot)
+}
+
 // ProposeFromActivity is proposeFromSlackActivity(ids, insertedIDs, log): best-effort, off when the
 // slack_actions agent is.
 func (s *Service) ProposeFromActivity(ctx context.Context, ids, inserted []int64, logf func(string)) {
 	if len(ids) == 0 || s.Items == nil {
 		return
+	}
+	// Rows from before alert_key: key them (folding a backlog of one alert's firings). Every row
+	// written since carries a key, so after one pass this reads nothing.
+	legacy, refs := s.Items.LegacyPending(ctx, "slack")
+	for i, id := range legacy {
+		key := ""
+		if it, _ := s.Store.Get(ctx, actionitems.ConvID(refs[i])); it != nil {
+			key = s.alertKey(ctx, it)
+		}
+		s.Items.KeyAlert(ctx, id, key)
 	}
 	isNew := map[int64]bool{}
 	for _, id := range inserted {
@@ -198,6 +236,7 @@ func (s *Service) ProposeFromActivity(ctx context.Context, ids, inserted []int64
 			}
 			byMessage[ts] = append(byMessage[ts], p)
 		}
+		alert := s.alertKey(ctx, it)
 		for _, ts := range order {
 			ref := fmt.Sprintf("%d:%s", id, ts)
 			if s.Items.HasProposalsFor(ctx, "slack", ref) { // the ask belongs to its message: settled
@@ -213,7 +252,7 @@ func (s *Service) ProposeFromActivity(ctx context.Context, ids, inserted []int64
 				continue
 			}
 			rows, err := s.Items.Propose(ctx, actionitems.ProposeInput{Source: "slack", SourceRef: ref, SourceLink: it.Permalink,
-				Items: live, DedupeRefLike: fmt.Sprintf("%d:%%", id), AskedAt: int64(tsFloat(ts))})
+				Items: live, DedupeRefLike: fmt.Sprintf("%d:%%", id), AskedAt: int64(tsFloat(ts)), AlertKey: alert})
 			if err == nil {
 				proposed += len(rows)
 			}

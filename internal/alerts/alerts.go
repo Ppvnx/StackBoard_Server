@@ -381,7 +381,8 @@ func (s *Service) List(ctx context.Context) (List, error) {
 
 // Watch is builtin:alerts-watch: one action item + one notification per alert that STARTED firing.
 // The item's ref is the firing EPISODE, and proposeActionItems never files a second item under a ref,
-// so a still-firing alert files nothing on the next pass and a re-fire is a new ref.
+// so a still-firing alert files nothing on the next pass and a re-fire is a new ref — which folds into
+// the alert's open item (AlertKey), filing anew only once the user has settled that one.
 func (s *Service) Watch(ctx context.Context, logf func(string)) error {
 	l, err := s.List(ctx)
 	if err != nil {
@@ -404,6 +405,7 @@ func (s *Service) Watch(ctx context.Context, logf func(string)) error {
 		rows, err := s.Items.Propose(ctx, actionitems.ProposeInput{Source: "extension",
 			SourceRef:  fmt.Sprintf("%s:alert:%s:%d", a.Source, a.ID, started),
 			SourceLink: a.URL,
+			AlertKey:   fmt.Sprintf("%s:alert:%s", a.Source, a.ID), // a re-fire joins the open item
 			Items:      []actionitems.Proposal{{Kind: "task", Title: "Investigate: " + a.Title, Detail: "Please investigate the following alert:\n\n" + a.Brief}}})
 		if err != nil {
 			return err

@@ -7,7 +7,9 @@
 // (source, source_ref) is proposed over once (title dedup, case-insensitive); a `pr_url` is
 // proposed over once ACROSS sources — except a `dismissed` row never suppresses, and a re-ask after
 // a settled row's resolved_at is a NEW row carrying the old task; a folded proposal becomes an
-// action_item_link. Accept DOES the thing by kind: `task` ⇒ a board task (and, with a repo, its
+// action_item_link. An ALERT (`alert_key`: every firing of one alert rule) is proposed over once the
+// same way, task/other only — so a rule that fires daily is ONE item until the user settles it.
+// Accept DOES the thing by kind: `task` ⇒ a board task (and, with a repo, its
 // agent); `review_pr` ⇒ the open reviewer sent back, else a new one; `reply` ⇒ a SESSION on the
 // thread — the item's `detail` is the ASK, never a message to send; `other` ⇒ a tick. `accepted`
 // has no undo. Every status change routes through notify's EmitActionItemsChanged, which reads the
@@ -25,8 +27,10 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/db"
 	"github.com/Ppvnx/StackBoard_Server/internal/notify"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 	"github.com/Ppvnx/StackBoard_Server/internal/tasks"
@@ -120,6 +124,16 @@ type Service struct {
 	Notify   *notify.Service
 	Tasks    *tasks.Service
 	Deps     Deps
+
+	alertKeyCol sync.Once // db.EnsureActionItemAlertKey, on first use
+}
+
+func (s *Service) ensureAlertKey(ctx context.Context) {
+	s.alertKeyCol.Do(func() {
+		if err := db.EnsureActionItemAlertKey(ctx, s.DB); err != nil {
+			log.Printf("[action-items] alert_key: %v", err)
+		}
+	})
 }
 
 // RecentLimit is how many resolved rows the list keeps beneath the pending ones.
@@ -239,6 +253,9 @@ type ProposeInput struct {
 	AskedAt int64
 	// TaskID is the card the items are about, for a producer that knows it.
 	TaskID int64
+	// AlertKey names the alert this source is one firing of ("" = not an alert). Its task/other
+	// proposals fold into the alert's open item exactly as a known pr_url folds.
+	AlertKey string
 }
 
 type seen struct {
@@ -246,11 +263,35 @@ type seen struct {
 	status     string
 	resolvedAt *int64
 	taskID     *int64
+	source     string // the row's own (source, source_ref): a fold never links a row to itself
+	ref        string
+}
+
+// alertFoldable: a reply is owed per thread and a PR per PR, so only investigation-shaped asks fold.
+func alertFoldable(kind string, prURL *string) bool {
+	return (kind == "task" || kind == "other") && prURL == nil
+}
+
+// openAlert is the newest non-dismissed row for an alert key, if any.
+func (s *Service) openAlert(ctx context.Context, key string, except int64) (seen, bool) {
+	var sn seen
+	err := s.DB.QueryRowContext(ctx, `SELECT id, status, resolved_at, source, source_ref FROM action_item
+       WHERE alert_key = ? AND status != 'dismissed' AND id != ? ORDER BY id DESC LIMIT 1`, key, except).
+		Scan(&sn.id, &sn.status, &sn.resolvedAt, &sn.source, &sn.ref)
+	return sn, err == nil
+}
+
+// link folds (source, ref) into item sn — unless that IS the row's own source.
+func (s *Service) link(ctx context.Context, sn seen, source, ref string) {
+	if sn.source != source || sn.ref != ref {
+		s.exec(ctx, `INSERT OR IGNORE INTO action_item_link (item_id, source, source_ref) VALUES (?, ?, ?)`, sn.id, source, ref)
+	}
 }
 
 // Propose is proposeActionItems. Returns the rows written, in order (auto-resolved ones already
 // stamped).
 func (s *Service) Propose(ctx context.Context, in ProposeInput) ([]*Item, error) {
+	s.ensureAlertKey(ctx)
 	askedAt := in.AskedAt
 	if askedAt == 0 {
 		askedAt = time.Now().Unix()
@@ -299,6 +340,11 @@ func (s *Service) Propose(ctx context.Context, in ProposeInput) ([]*Item, error)
 		}
 		rr.Close()
 	}
+	var alert seen
+	alertHit := false
+	if in.AlertKey != "" {
+		alert, alertHit = s.openAlert(ctx, in.AlertKey, 0)
+	}
 
 	out := []*Item{}
 	for _, p := range in.Items {
@@ -325,6 +371,15 @@ func (s *Service) Propose(ctx context.Context, in ProposeInput) ([]*Item, error)
 		kind := p.Kind
 		if kind == "review_pr" && prURL == nil {
 			kind = "other"
+		}
+		alertKey := "" // stored for every new row: NULL is left to rows from before the column
+		if in.AlertKey != "" && alertFoldable(kind, prURL) {
+			alertKey = in.AlertKey
+			// The pr_url rule: an open item, or a settled one this ask predates, takes the firing.
+			if alertHit && (alert.status == "pending" || alert.resolvedAt == nil || askedAt <= *alert.resolvedAt) {
+				s.link(ctx, alert, in.Source, in.SourceRef)
+				continue
+			}
 		}
 		var prior *int64
 		if kind == "review_pr" && prURL != nil && s.Deps.OpenPrReviewTask != nil {
@@ -353,13 +408,16 @@ func (s *Service) Propose(ctx context.Context, in ProposeInput) ([]*Item, error)
 		}
 		var id int64
 		if err := s.DB.QueryRowContext(ctx, `INSERT INTO action_item
-           (kind, title, detail, source, source_ref, source_link, pr_url, pr_title, pr_author, repo_id, task_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-			kind, title, strings.TrimSpace(p.Detail), in.Source, in.SourceRef, in.SourceLink, prURL, meta.Title, meta.Author, repo, task).Scan(&id); err != nil {
+           (kind, title, detail, source, source_ref, source_link, pr_url, pr_title, pr_author, repo_id, task_id, alert_key)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+			kind, title, strings.TrimSpace(p.Detail), in.Source, in.SourceRef, in.SourceLink, prURL, meta.Title, meta.Author, repo, task, alertKey).Scan(&id); err != nil {
 			return nil, err
 		}
 		if prURL != nil {
 			prSeen[strings.ToLower(*prURL)] = seen{id: id, status: "pending", taskID: prior}
+		}
+		if alertKey != "" { // the firing's other asks fold into the row it just opened
+			alert, alertHit = seen{id: id, status: "pending", source: in.Source, ref: in.SourceRef}, true
 		}
 		if it := s.Get(ctx, id); it != nil {
 			out = append(out, it)
@@ -412,6 +470,52 @@ func (s *Service) HasProposalsFor(ctx context.Context, source, ref string) bool 
 		return true
 	}
 	return s.DB.QueryRowContext(ctx, `SELECT 1 FROM action_item_link WHERE source = ? AND source_ref = ? LIMIT 1`, source, ref).Scan(&one) == nil
+}
+
+// LegacyPending is every pending row of a source written before alert_key existed, newest first:
+// (id, source_ref) pairs for the producer that can tell which alert each is, to hand to KeyAlert.
+func (s *Service) LegacyPending(ctx context.Context, source string) (ids []int64, refs []string) {
+	s.ensureAlertKey(ctx)
+	rows, err := s.DB.QueryContext(ctx, `SELECT id, source_ref FROM action_item
+       WHERE source = ? AND status = 'pending' AND alert_key IS NULL ORDER BY id DESC`, source)
+	if err != nil {
+		return nil, nil
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var ref string
+		if rows.Scan(&id, &ref) == nil {
+			ids, refs = append(ids, id), append(refs, ref)
+		}
+	}
+	return ids, refs
+}
+
+// KeyAlert stamps a legacy row's alert key — and when a newer pending item already holds that alert,
+// folds the row into it as Propose would have: its sources linked there, the row dismissed (Reopen
+// undoes it). Fed newest first, a backlog of one alert's firings collapses into its newest item.
+func (s *Service) KeyAlert(ctx context.Context, id int64, key string) {
+	var kind, source, ref string
+	var prURL *string
+	if s.DB.QueryRowContext(ctx, `SELECT kind, source, source_ref, pr_url FROM action_item WHERE id = ?`, id).
+		Scan(&kind, &source, &ref, &prURL) != nil {
+		return
+	}
+	if !alertFoldable(kind, prURL) {
+		key = ""
+	}
+	s.exec(ctx, `UPDATE action_item SET alert_key = ? WHERE id = ?`, key, id)
+	if key == "" {
+		return
+	}
+	into, ok := s.openAlert(ctx, key, id)
+	if !ok || into.status != "pending" {
+		return
+	}
+	s.link(ctx, into, source, ref)
+	s.exec(ctx, `UPDATE OR IGNORE action_item_link SET item_id = ? WHERE item_id = ?`, into.id, id)
+	s.Resolve(ctx, id, "dismissed")
 }
 
 // ConvID is slackConvId / gmailRowId: the conversation (or thread row) a `<id>:<message>` ref names.

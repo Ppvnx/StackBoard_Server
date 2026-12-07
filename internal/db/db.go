@@ -98,3 +98,17 @@ func EnsureConcurrencySample(ctx context.Context, db *sql.DB) error {
 	m.add(m.cols("concurrency_sample"), "working_count", `ALTER TABLE concurrency_sample ADD COLUMN working_count INTEGER`)
 	return m.err
 }
+
+// EnsureActionItemAlertKey adds action_item.alert_key (actionitems.ProposeInput.AlertKey: the alert a
+// row is one firing of; NULL = written before the column, empty = not an alert). Go-only, so it lives
+// with its owner and not in Open, whose schema the TS goldens pin. Idempotent.
+func EnsureActionItemAlertKey(ctx context.Context, db *sql.DB) error {
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return fmt.Errorf("db: %w", err)
+	}
+	defer conn.Close()
+	m := &migrator{ctx: ctx, conn: conn}
+	m.add(m.cols("action_item"), "alert_key", `ALTER TABLE action_item ADD COLUMN alert_key TEXT`)
+	return m.err
+}

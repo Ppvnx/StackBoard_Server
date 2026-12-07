@@ -90,3 +90,26 @@ func TestSweepRepliedItems(t *testing.T) {
 		t.Fatal(status(answered), status(reacted), status(waiting), status(earlier))
 	}
 }
+
+// Two Rootly firings of one rule are one alert; a person's post, a DM and a labelled link are not.
+func TestAlertKey(t *testing.T) {
+	bot := "U09SM7PKCSK"
+	msg := func(text string) ThreadMessage { return ThreadMessage{Author: &bot, Text: text} }
+	fire := func(id string) ThreadMessage {
+		return msg("<!subteam^S07|@ire-cdp> CDP service CPU usage &gt; 70% (<https://rootly.com/account/alerts/" + id + ">)")
+	}
+	a, b := AlertKey("C1", "mention", fire("FoyxwO"), true), AlertKey("C1", "mention", fire("3PkLR9"), true)
+	if a == "" || a != b {
+		t.Fatalf("one rule, two firings: %q %q", a, b)
+	}
+	if AlertKey("C2", "mention", fire("FoyxwO"), true) == a {
+		t.Fatal("another channel is another alert")
+	}
+	if AlertKey("C1", "mention", fire("x"), false) != "" || AlertKey("C1", "dm", fire("x"), true) != "" {
+		t.Fatal("a person's post / a DM is no alert")
+	}
+	if AlertKey("C1", "channel", msg("<https://g.com/pull/1|#1 Fix> opened"), true) ==
+		AlertKey("C1", "channel", msg("<https://g.com/pull/2|#2 Add> opened"), true) {
+		t.Fatal("a labelled link keeps its label")
+	}
+}
