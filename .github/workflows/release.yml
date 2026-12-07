@@ -2,6 +2,7 @@
 # built on the Mac's `appstore` runner (Ppvnx/AppStoreManagement starts one per queued job). A push to main
 # cuts the next v1.0.N tag; the tag's push builds, notarizes and releases it. The steps are the client's
 # scripts/macos-release.sh, which says why the tag goes over the Mac's SSH key. `[skip ci]` skips it.
+# Only the owner's pushes release (the cut's tag push is the owner's too: it goes over the Mac's key).
 name: Release
 on:
   push:
@@ -9,7 +10,7 @@ on:
     tags: ['v*']
 jobs:
   cut:
-    if: github.ref_type == 'branch'
+    if: github.ref_type == 'branch' && github.actor == github.repository_owner
     runs-on: appstore
     timeout-minutes: 10
     steps:
@@ -18,7 +19,7 @@ jobs:
           "$RUNNER_TEMP/client/scripts/macos-release.sh" cut
 
   release:
-    if: github.ref_type == 'tag'
+    if: github.ref_type == 'tag' && github.actor == github.repository_owner
     runs-on: appstore
     timeout-minutes: 60
     permissions:
