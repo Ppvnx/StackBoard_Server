@@ -12,7 +12,13 @@ import (
 // startTestServer runs the daemon's serve loop in-process on a temp socket.
 func startTestServer(t *testing.T) string {
 	t.Helper()
-	sock := filepath.Join(t.TempDir(), "d.sock")
+	// Not t.TempDir(): it embeds the test's name, and a unix socket path caps at 104 bytes on macOS.
+	dir, err := os.MkdirTemp("", "sbd")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	sock := filepath.Join(dir, "d.sock")
 	stop, err := ServeInProcess(sock)
 	if err != nil {
 		t.Fatal(err)
@@ -114,5 +120,55 @@ func TestSpawnEdges(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("a failed spawn must answer an exit frame")
+	}
+}
+
+// A handle the daemon does not hold (its old daemon was killed without exit frames) exits on connect
+// and is handed to OnRetired; a held one stays.
+func TestReconnectExitsSessionsTheDaemonLost(t *testing.T) {
+	sock := startTestServer(t)
+	c := NewClient(sock)
+	c.spawnDaemon = func() { t.Error("the daemon is up; nothing should spawn one") }
+	retired := make(chan []int64, 1)
+	c.OnRetired(func(keys []int64) { retired <- keys })
+	exited := make(chan Exit, 1)
+	c.Attach(7, 4242, func(string, int64) {}, func(e Exit) { exited <- e })
+	c.Attach(-3, 4243, func(string, int64) {}, func(Exit) {})
+	c.List() // connects
+	select {
+	case <-exited:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the lost session never exited")
+	}
+	select {
+	case keys := <-retired:
+		if len(keys) != 1 || keys[0] != 7 {
+			t.Fatalf("retired %v, want [7] (aux panes are not resumed)", keys)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("OnRetired not called")
+	}
+}
+
+// A spawn that is a fresh client's first frame races the reconcile its connect starts: the handle
+// is registered before the daemon holds the session, and must not be exited as lost.
+func TestReconcileSparesASpawnInFlight(t *testing.T) {
+	sock := startTestServer(t)
+	for i := range 40 {
+		c := NewClient(sock)
+		c.spawnDaemon = func() {}
+		var mu sync.Mutex
+		ready := false
+		exited := make(chan Exit, 1)
+		c.Spawn(int64(i+1), SpawnSpec{File: "/bin/sh", Args: []string{"-c", "printf READY; exec cat"}, Cwd: os.TempDir(), Env: map[string]string{}},
+			func(d string, _ int64) { mu.Lock(); ready = ready || strings.Contains(d, "READY"); mu.Unlock() },
+			func(e Exit) { exited <- e })
+		waitFor(t, "READY or an exit", func() bool { mu.Lock(); defer mu.Unlock(); return ready || len(exited) > 0 })
+		c.List() // reconcile's list went out before this one, so its answer is in by now
+		select {
+		case e := <-exited:
+			t.Fatalf("spawn %d was exited as lost: %+v", i+1, e)
+		case <-time.After(50 * time.Millisecond):
+		}
 	}
 }

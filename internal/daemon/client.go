@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"maps"
 	"net"
 	"os"
 	"os/exec"
@@ -127,6 +128,7 @@ func (c *Client) loop() {
 		if fn != nil {
 			go fn(retired)
 		}
+		go c.reconcile()
 		r := bufio.NewReaderSize(conn, 256*1024)
 		for {
 			line, err := r.ReadBytes('\n')
@@ -205,11 +207,65 @@ func (c *Client) dispatch(m *msg) {
 	}
 }
 
+// reconcile exits every handle the daemon just connected to does not hold. A daemon that dies
+// without sending exit frames (killed, crashed) leaves its sessions' handles registered here, so the
+// host would show them running forever against a replacement daemon that never had them; they are
+// handed to OnRetired, like a retire's, to be resumed.
+func (c *Client) reconcile() {
+	// Judge only the handles registered when the list request is queued, under the same lock: a
+	// spawn's frame is queued with its handle (Spawn), so each of them is ahead of the list.
+	c.mu.Lock()
+	if len(c.handlers) == 0 {
+		c.mu.Unlock()
+		return
+	}
+	before := maps.Clone(c.handlers)
+	ch, id := c.requestLocked(map[string]any{"t": "list"})
+	c.mu.Unlock()
+	m, err := c.await(ch, id, "list", 5*time.Second)
+	if err != nil {
+		return // ponytail: unanswered = unknown, not gone; the next reconnect checks again
+	}
+	held := map[int64]bool{}
+	for _, s := range m.Sessions {
+		held[s.Key] = true
+	}
+	c.mu.Lock()
+	var gone []*Remote
+	var keys []int64
+	for key, h := range before {
+		if !held[key] && c.handlers[key] == h {
+			gone = append(gone, h)
+			delete(c.handlers, key)
+			if key > 0 {
+				keys = append(keys, key)
+			}
+		}
+	}
+	fn := c.onRetired
+	c.mu.Unlock()
+	if len(gone) == 0 {
+		return
+	}
+	log.Printf("[pty-daemon-client] daemon holds none of %d session(s) it was attached to — exiting them", len(gone))
+	for _, h := range gone {
+		h.exit(Exit{ExitCode: -1, Signal: 9})
+	}
+	if fn != nil && len(keys) > 0 {
+		fn(keys)
+	}
+}
+
 func (c *Client) send(v any) {
 	c.ensure()
 	b := frame(v)
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.sendLocked(b)
+}
+
+// sendLocked queues a frame in order; c.mu is held.
+func (c *Client) sendLocked(b []byte) {
 	if c.out != nil {
 		c.out.send(b)
 	} else {
@@ -218,14 +274,25 @@ func (c *Client) send(v any) {
 }
 
 func (c *Client) request(v map[string]any, timeout time.Duration) (*msg, error) {
+	c.ensure()
 	c.mu.Lock()
+	ch, id := c.requestLocked(v)
+	c.mu.Unlock()
+	return c.await(ch, id, v["t"], timeout)
+}
+
+// requestLocked queues a request and the channel its reply lands on; c.mu is held.
+func (c *Client) requestLocked(v map[string]any) (chan *msg, int64) {
 	c.reqSeq++
 	id := c.reqSeq
 	ch := make(chan *msg, 1)
 	c.pending[id] = ch
-	c.mu.Unlock()
 	v["reqId"] = id
-	c.send(v)
+	c.sendLocked(frame(v))
+	return ch, id
+}
+
+func (c *Client) await(ch chan *msg, id int64, what any, timeout time.Duration) (*msg, error) {
 	select {
 	case m := <-ch:
 		return m, nil
@@ -233,7 +300,7 @@ func (c *Client) request(v map[string]any, timeout time.Duration) (*msg, error) 
 		c.mu.Lock()
 		delete(c.pending, id)
 		c.mu.Unlock()
-		return nil, fmt.Errorf("pty-daemon request timed out: %v", v["t"])
+		return nil, fmt.Errorf("pty-daemon request timed out: %v", what)
 	}
 }
 
@@ -314,15 +381,21 @@ type SpawnSpec struct {
 }
 
 // Spawn asks the daemon for a fresh session under key and returns its handle. The handlers are
-// registered before the request goes out, so not even an instant exit frame can be missed.
+// registered before the request goes out, so not even an instant exit frame can be missed — and in
+// the same lock as it is queued, so reconcile never sees the handle without the frame ahead of it.
 func (c *Client) Spawn(key int64, s SpawnSpec, onData func(data string, offset int64), onExit func(Exit)) *Remote {
-	h := c.handle(key, onData, onExit)
 	args := s.Args
 	if args == nil {
 		args = []string{}
 	}
-	c.send(map[string]any{"t": "spawn", "key": key, "file": s.File, "args": args, "cwd": s.Cwd,
+	b := frame(map[string]any{"t": "spawn", "key": key, "file": s.File, "args": args, "cwd": s.Cwd,
 		"env": s.Env, "cols": s.Cols, "rows": s.Rows, "meta": s.Meta})
+	c.ensure()
+	h := &Remote{c: c, Key: key, onData: onData, onExit: onExit}
+	c.mu.Lock()
+	c.handlers[key] = h
+	c.sendLocked(b)
+	c.mu.Unlock()
 	return h
 }
 
