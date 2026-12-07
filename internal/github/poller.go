@@ -787,6 +787,20 @@ func (p *Poller) planTracked(ctx context.Context, cutoff float64, logf func(stri
 		return nil, nil
 	}
 	plan.snaps = p.snapshots(urls)
+	// A reviewer started AFTER its PR's settle was snapshotted never sees the transition (a MERGED PR is
+	// never re-fetched), so it is closed on STATE. Merged/closed is final, unlike approved.
+	if p.Reviews != nil {
+		late := map[string][]int64{}
+		for _, r := range plan.tracked {
+			s := plan.snaps[r.URL]
+			if s != nil && (deref(s.State) == "MERGED" || deref(s.State) == "CLOSED") && r.TaskColumn != "done" && r.TaskColumn != "obsolete" {
+				late[r.URL] = append(late[r.URL], r.TaskID)
+			}
+		}
+		for u, ids := range late {
+			p.Reviews.Finish(u, ids, strings.ToLower(deref(plan.snaps[u].State)))
+		}
+	}
 	for _, u := range urls {
 		if needsPoll(plan.snaps[u], cutoff) {
 			plan.candidates = append(plan.candidates, u)

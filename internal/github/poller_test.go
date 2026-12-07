@@ -340,6 +340,14 @@ func TestTrackedSettleClosesOnlyAReviewer(t *testing.T) {
 	if has(ev, "ci.snapshot_changed") != 2 {
 		t.Errorf("a state move fans out to every tracker: %v", ev)
 	}
+	// A reviewer started on the already-merged PR: no transition will ever come, so close it on state.
+	f.d.Exec(`INSERT INTO task (id, title, jira_key, column_id) VALUES (4, 'Late review', 'SB-4', 'in_progress')`)
+	f.d.Exec(`INSERT INTO agent_run (task_id, role, status) VALUES (4, 'pr_review', 'exited')`)
+	f.d.Exec(`INSERT INTO task_tracking_pr (task_id, url) VALUES (4, ?)`, tracked)
+	f.tick(t)
+	if col(4) != "done" || col(3) != "in_progress" {
+		t.Errorf("late reviewer on a merged PR: reviewer %s watcher %s", col(4), col(3))
+	}
 }
 
 func TestTickRuns(t *testing.T) {
