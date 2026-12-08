@@ -115,7 +115,7 @@ func (r *rig) col(t *testing.T, q string, args ...any) any {
 // ── the mirror's pure rules (test/jira-sync-candidates.test.mjs) ──────────
 
 func TestProjectIssuesJQL(t *testing.T) {
-	const scope = "((sprint in openSprints() AND sprint not in futureSprints()) OR assignee = currentUser())"
+	const scope = "((sprint in openSprints() AND sprint not in futureSprints()) OR assignee = currentUser() OR (issuetype = Epic AND statusCategory != Done))"
 	if got := ProjectIssuesJQL("ING", 0); got != `project = "ING" AND `+scope+` ORDER BY updated DESC` {
 		t.Error(got)
 	}
@@ -136,16 +136,20 @@ func TestShouldFile(t *testing.T) {
 		assignee *string
 		me       *Self
 		want     bool
+		typ      string
+		cat      string
 	}{
-		{15, true, &other, me, true},
-		{15, false, &mine, me, true},
-		{15, false, &other, me, false},
-		{15, false, nil, me, false},
-		{15, false, nil, nil, false},
-		{15, true, nil, nil, true},
-		{0, false, &other, nil, true}, // the full pass files whatever its scoped JQL returned
+		{15, true, &other, me, true, "", ""},
+		{15, false, &mine, me, true, "", ""},
+		{15, false, &other, me, false, "", ""},
+		{15, false, nil, me, false, "", ""},
+		{15, false, nil, nil, false, "", ""},
+		{15, true, nil, nil, true, "", ""},
+		{15, false, nil, nil, true, "Epic", ""},
+		{15, false, nil, nil, false, "Epic", "done"}, // a closed epic is not filed
+		{0, false, &other, nil, true, "", ""},        // the full pass files whatever its scoped JQL returned
 	} {
-		if got := shouldFile(c.since, Issue{InSprint: c.inSprint, AssigneeAccountID: c.assignee}, c.me); got != c.want {
+		if got := shouldFile(c.since, Issue{InSprint: c.inSprint, AssigneeAccountID: c.assignee, IssueType: c.typ, StatusCategory: c.cat}, c.me); got != c.want {
 			t.Errorf("%+v: got %v", c, got)
 		}
 	}

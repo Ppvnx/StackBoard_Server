@@ -505,10 +505,10 @@ func (s *Service) FetchIssue(ctx context.Context, key string) (*Issue, error) {
 }
 
 // ProjectIssuesJQL is projectIssuesJql. A full pass (since 0) mirrors what the board is FOR — the
-// ACTIVE sprint and the user's own tickets; an incremental one stays project-wide on purpose (it is the
-// only pass that sees a ticket LEAVE that scope). The ORDER BY keeps search/jql's paging stable.
+// ACTIVE sprint, the user's own tickets and every active (not done) epic; an incremental one stays
+// project-wide on purpose (it is the only pass that sees a ticket LEAVE that scope). The ORDER BY keeps search/jql's paging stable.
 func ProjectIssuesJQL(projectKey string, sinceMinutes float64) string {
-	scope := ` AND ((sprint in openSprints() AND sprint not in futureSprints()) OR assignee = currentUser())`
+	scope := ` AND ((sprint in openSprints() AND sprint not in futureSprints()) OR assignee = currentUser() OR (issuetype = Epic AND statusCategory != Done))`
 	if sinceMinutes > 0 {
 		scope = fmt.Sprintf(` AND updated >= "-%dm"`, int64(math.Ceil(sinceMinutes)))
 	}

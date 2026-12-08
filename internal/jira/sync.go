@@ -152,10 +152,10 @@ func (s *Service) SyncPass(ctx context.Context, sinceMinutes float64) (SyncResul
 }
 
 // shouldFile is whether a pass files a NEW card for is. The full pass's JQL is already scoped; the
-// incremental one is project-wide, so it files only sprint tickets and the user's own (identity
-// unknown: sprint tickets only, until the next full pass).
+// incremental one is project-wide, so it files only sprint tickets, active epics and the user's own
+// (identity unknown: sprint tickets and active epics only, until the next full pass).
 func shouldFile(sinceMinutes float64, is Issue, me *Self) bool {
-	return sinceMinutes <= 0 || is.InSprint ||
+	return sinceMinutes <= 0 || is.InSprint || (is.IssueType == "Epic" && is.StatusCategory != "done") ||
 		(me != nil && is.AssigneeAccountID != nil && *is.AssigneeAccountID == me.AccountID)
 }
 
