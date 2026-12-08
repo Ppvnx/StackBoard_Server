@@ -702,6 +702,12 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 		if x.d.RecoverFromStopFailure != nil {
 			x.d.RecoverFromStopFailure(task.ID, x.runID, errClass)
 		}
+		// Anyone else's dead turn is the user's move, as an idle Stop is — and nothing else says so:
+		// StopFailure carries no background_tasks list, so a long-lived background shell (a dev server, a
+		// headless Chrome) reads to the queue as a wait and to the stuck-bg sweep as nothing, for good.
+		if r, _ := x.d.Runs.Get(x.runID); !isChild && (r == nil || r.Role == nil) {
+			x.notify("session_crashed", "Session "+x.sessionName()+" Stopped — API error ("+errClass+")", true)
+		}
 	}
 
 	// A /goal (or the meeting copilot) keeps the session working across turns: its Stops are not

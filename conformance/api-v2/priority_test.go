@@ -343,6 +343,20 @@ func TestPriority(t *testing.T) {
 			Eq(t, priorityFind(priorityQueue(t).Get("items"), "task", id).Get("signal"), "session_idle")
 		})
 
+		// SB-325 sat dead on a server_error for hours behind its headless Chrome: a turn that ended on an
+		// API error is the user's move even while a background job is up.
+		t.Run("lists a card whose turn died on an API error, background job or not", func(t *testing.T) {
+			card := SeedTask(t, "Priority: died on an API error")
+			id := card.Get("id").Int()
+			MoveTask(t, id, "in_progress")
+			runID, _ := SeedRun(t, id, "")
+			Exec(t, `INSERT INTO background_task (task_id, bg_id, type, status) VALUES (?, 'bg-chrome', 'shell', 'running')`, id)
+			priorityHook(t, "StopFailure", runID, J{"error": "server_error", "session_title": Uniq("api-error-")})
+			row := priorityFind(priorityQueue(t).Get("items"), "task", id)
+			True(t, !row.Null(), "the dead turn must reach the queue")
+			Eq(t, row.Get("unread"), 1)
+		})
+
 		// SB-392: the agent called mark_awaiting_user_action and kept working; the card sat in Action
 		// Items for the whole turn.
 		t.Run("keeps a parked card off the list while its agent is mid-turn, lists it once the turn ends", func(t *testing.T) {
