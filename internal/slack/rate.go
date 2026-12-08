@@ -26,6 +26,7 @@ var RatePerMin = map[string]float64{
 	"search.messages":       20,  // Tier 2
 	"usergroups.list":       20,  // Tier 2
 	"users.info":            100, // Tier 4
+	"users.list":            20,  // Tier 2
 }
 
 // DefaultRatePerMin paces a method the table does not list.

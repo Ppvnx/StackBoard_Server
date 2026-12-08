@@ -34,6 +34,8 @@ type Slack interface {
 	UserID(ctx context.Context) (string, error)
 	UserInfo(ctx context.Context, id string) SlackUser
 	GroupTeammateIDs(ctx context.Context) ([]string, error)
+	// Statuses is every member's set Slack status by user id (nil = unknown).
+	Statuses(ctx context.Context) map[string]Status
 }
 
 // Service is the People view and its summary pass. One per process.
@@ -62,6 +64,14 @@ const (
 	activeDays = 30 // tickets older than this are backlog, not load
 	viewTTL    = 5 * time.Minute
 )
+
+// Status is a person's Slack status — "Out of office", :palm_tree: — as they set it. Until is epoch
+// seconds; nil = until they clear it.
+type Status struct {
+	Text  string `json:"text"`
+	Emoji string `json:"emoji"`
+	Until *int64 `json:"until"`
+}
 
 // Channels are a person's counts per channel.
 type Channels struct {
@@ -94,6 +104,7 @@ type Person struct {
 	Why           []string       `json:"why"`
 	WorkingOn     []WorkItem     `json:"working_on"`
 	InSprint      bool           `json:"in_sprint"`
+	Status        *Status        `json:"status"`
 	Tier          string         `json:"tier"`
 	Summary       *PersonSummary `json:"summary"`
 	Load          Load           `json:"load"`
@@ -232,6 +243,11 @@ func (s *Service) build(ctx context.Context) *Index {
 	if s.enabled("jira") {
 		sprint = s.sprintAccounts(ctx)
 	}
+	var statuses map[string]Status
+	if s.enabled("slack") && s.Slack != nil {
+		statuses = s.Slack.Statuses(ctx)
+	}
+	now := time.Now().Unix()
 	ScoreCloseness(real)
 	keysOf := map[string][]string{}
 	var scored []Person
@@ -260,6 +276,12 @@ func (s *Service) build(ctx context.Context) *Index {
 			WorkingOn: []WorkItem{}, InSprint: p.JiraAccountID != nil && sprint[*p.JiraAccountID],
 			Channels: Channels{p.Channels["slack"], p.Channels["github"], p.Channels["meetings"], p.Channels["jira"]},
 			LastSeen: p.LastSeen}
+		if p.SlackID != nil {
+			// An expired status can outlive Slack clearing it by the sweep's TTL.
+			if st, ok := statuses[*p.SlackID]; ok && (st.Until == nil || *st.Until > now) {
+				person.Status = &st
+			}
+		}
 		active := 0
 		if w != nil {
 			person.WorkingOn, active = w.work, w.active

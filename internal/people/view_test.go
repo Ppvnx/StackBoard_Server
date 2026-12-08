@@ -18,6 +18,8 @@ type fakeSlack struct {
 	asked []string
 	users map[string]SlackUser
 	team  []string
+
+	status map[string]Status
 }
 
 func (f *fakeSlack) UserID(context.Context) (string, error) { return "UME", nil }
@@ -28,6 +30,7 @@ func (f *fakeSlack) UserInfo(_ context.Context, id string) SlackUser {
 	return f.users[id]
 }
 func (f *fakeSlack) GroupTeammateIDs(context.Context) ([]string, error) { return f.team, nil }
+func (f *fakeSlack) Statuses(context.Context) map[string]Status         { return f.status }
 
 func str(s string) *string { return &s }
 
@@ -57,6 +60,8 @@ func TestMachinesGoBeforeScoring(t *testing.T) {
 	_, _ = d.Exec(`INSERT INTO pr_snapshot (url, state, author, reviews_json, comments_json, checked_at)
 	               VALUES ('https://github.com/acme/app/pull/1', 'OPEN', 'ci-runner', '[]', '[]', ?)`, now)
 	sl := &fakeSlack{users: map[string]SlackUser{"UME": {Name: str("Sol Vega")}, "UBOT": {IsBot: true}, "UTEAM": {Name: str("Lee Mori")}}, team: []string{"UTEAM"}}
+	gone := now - 60
+	sl.status = map[string]Status{"UTEAM": {Text: "Vacationing", Emoji: ":palm_tree:"}, "UHUMAN": {Text: "Lunch", Until: &gone}}
 	s := &Service{DB: d, Bus: bus.New(), Settings: st.Get, Slack: sl}
 	idx := s.index(context.Background(), true)
 
@@ -74,6 +79,12 @@ func TestMachinesGoBeforeScoring(t *testing.T) {
 		}
 		if p.Name == "Lee Mori" && !p.Team {
 			t.Error("a teammate is flagged")
+		}
+		if p.Name == "Lee Mori" && (p.Status == nil || p.Status.Text != "Vacationing") {
+			t.Errorf("a set Slack status is shown: %+v", p.Status)
+		}
+		if p.Name == "Ana Ruiz" && p.Status != nil {
+			t.Errorf("an expired status is not: %+v", p.Status)
 		}
 	}
 	slices.Sort(sl.asked)

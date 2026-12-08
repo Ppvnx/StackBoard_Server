@@ -48,6 +48,7 @@ type Client struct {
 	subteams  *tokenVal[map[string]string]
 	emoji     *tokenVal[[]Emoji]
 	users     map[string]UserInfo
+	statuses  *statusSweep
 	unpaced   bool // tests only: a stand-in Slack has no rate limit to respect
 }
 
@@ -59,6 +60,12 @@ type tokenVal[T any] struct {
 type selfID struct {
 	token          string
 	userID, handle *string
+}
+
+type statusSweep struct {
+	token string
+	at    time.Time
+	by    map[string]Status
 }
 
 type teammates struct {
@@ -907,6 +914,70 @@ func (c *Client) remember(id string, u UserInfo) {
 		c.users = map[string]UserInfo{}
 	}
 	c.users[id] = u
+}
+
+// Status is a member's Slack status (profile.status_*). Until is epoch seconds, 0 = no expiry.
+type Status struct {
+	Text, Emoji string
+	Until       int64
+}
+
+const statusTTL = 15 * time.Minute
+
+// Statuses is every member's set status (id → status), from ONE paged users.list sweep held
+// statusTTL — a status is "who is out today", so users.info's 7-day cache would pin it, and asking
+// users.info per person is ~80 paced calls where users.list is a page per 1000 members. A failed
+// sweep keeps the last good one; nil with no token.
+func (c *Client) Statuses(ctx context.Context) map[string]Status {
+	token := c.Token()
+	if token == "" {
+		return nil
+	}
+	c.mu.Lock()
+	prev := c.statuses
+	c.mu.Unlock()
+	if prev != nil && prev.token == token && time.Since(prev.at) < statusTTL {
+		return prev.by
+	}
+	by := map[string]Status{}
+	cursor := ""
+	for {
+		var j struct {
+			Members []struct {
+				ID      string `json:"id"`
+				Profile struct {
+					Text  string `json:"status_text"`
+					Emoji string `json:"status_emoji"`
+					Until int64  `json:"status_expiration"`
+				} `json:"profile"`
+			} `json:"members"`
+			Meta struct {
+				Next string `json:"next_cursor"`
+			} `json:"response_metadata"`
+		}
+		q := url.Values{"limit": {"1000"}}
+		if cursor != "" {
+			q.Set("cursor", cursor)
+		}
+		if c.get(ctx, token, "users.list", q, &j) != nil {
+			if prev != nil && prev.token == token {
+				return prev.by
+			}
+			return nil
+		}
+		for _, m := range j.Members {
+			if p := m.Profile; p.Text != "" || p.Emoji != "" {
+				by[m.ID] = Status{p.Text, p.Emoji, p.Until}
+			}
+		}
+		if cursor = j.Meta.Next; cursor == "" {
+			break
+		}
+	}
+	c.mu.Lock()
+	c.statuses = &statusSweep{token, time.Now(), by}
+	c.mu.Unlock()
+	return by
 }
 
 // UserName is userName: just the display name ("" when unresolved).

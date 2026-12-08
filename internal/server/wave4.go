@@ -64,6 +64,22 @@ func (p peopleSlack) UserInfo(ctx context.Context, id string) people.SlackUser {
 	return people.SlackUser{Name: u.Name, Avatar: u.Avatar, Email: u.Email, IsBot: u.IsBot != nil && *u.IsBot}
 }
 
+func (p peopleSlack) Statuses(ctx context.Context) map[string]people.Status {
+	all := p.c.Statuses(ctx)
+	if all == nil {
+		return nil
+	}
+	out := make(map[string]people.Status, len(all))
+	for id, s := range all {
+		st := people.Status{Text: s.Text, Emoji: s.Emoji}
+		if s.Until > 0 {
+			st.Until = &s.Until
+		}
+		out[id] = st
+	}
+	return out
+}
+
 func (p peopleSlack) GroupTeammateIDs(ctx context.Context) ([]string, error) {
 	return p.c.GroupTeammateIDs(ctx)
 }

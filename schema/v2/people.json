@@ -180,6 +180,42 @@
                 "in_sprint": {
                   "type": "boolean"
                 },
+                "status": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "emoji": {
+                          "type": "string"
+                        },
+                        "until": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "emoji",
+                        "until"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "tier": {
                   "type": "string",
                   "enum": [
@@ -403,6 +439,7 @@
                 "why",
                 "working_on",
                 "in_sprint",
+                "status",
                 "tier",
                 "summary",
                 "load",
@@ -528,6 +565,42 @@
               },
               "in_sprint": {
                 "type": "boolean"
+              },
+              "status": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "emoji": {
+                        "type": "string"
+                      },
+                      "until": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "text",
+                      "emoji",
+                      "until"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "tier": {
                 "type": "string",
@@ -752,6 +825,7 @@
               "why",
               "working_on",
               "in_sprint",
+              "status",
               "tier",
               "summary",
               "load",
@@ -911,6 +985,41 @@
                 },
                 "in_sprint": {
                   "type": "boolean"
+                },
+                "status": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "emoji": {
+                          "type": "string"
+                        },
+                        "until": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "emoji",
+                        "until"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "tier": {
                   "type": "string",
@@ -1130,6 +1239,7 @@
                 "why",
                 "working_on",
                 "in_sprint",
+                "status",
                 "tier",
                 "summary",
                 "load",
@@ -1253,6 +1363,41 @@
               },
               "in_sprint": {
                 "type": "boolean"
+              },
+              "status": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "emoji": {
+                        "type": "string"
+                      },
+                      "until": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "text",
+                      "emoji",
+                      "until"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "tier": {
                 "type": "string",
@@ -1472,6 +1617,7 @@
               "why",
               "working_on",
               "in_sprint",
+              "status",
               "tier",
               "summary",
               "load",
@@ -1573,6 +1719,63 @@
         "active",
         "open_prs",
         "label"
+      ]
+    },
+    "personStatus": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "emoji": {
+          "type": "string"
+        },
+        "until": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "text",
+        "emoji",
+        "until"
+      ],
+      "additionalProperties": false
+    },
+    "personStatus.input": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "emoji": {
+          "type": "string"
+        },
+        "until": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "text",
+        "emoji",
+        "until"
       ]
     },
     "personSchema": {
@@ -1685,6 +1888,42 @@
         },
         "in_sprint": {
           "type": "boolean"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "emoji": {
+                  "type": "string"
+                },
+                "until": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "text",
+                "emoji",
+                "until"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "tier": {
           "type": "string",
@@ -1909,6 +2148,7 @@
         "why",
         "working_on",
         "in_sprint",
+        "status",
         "tier",
         "summary",
         "load",
@@ -2026,6 +2266,41 @@
         },
         "in_sprint": {
           "type": "boolean"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "emoji": {
+                  "type": "string"
+                },
+                "until": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "text",
+                "emoji",
+                "until"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "tier": {
           "type": "string",
@@ -2245,6 +2520,7 @@
         "why",
         "working_on",
         "in_sprint",
+        "status",
         "tier",
         "summary",
         "load",
