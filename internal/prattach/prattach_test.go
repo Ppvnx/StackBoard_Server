@@ -106,4 +106,15 @@ func TestAttachOwnsTracksAndPromotes(t *testing.T) {
 	if ok, _ := s.AbsorbableMirror(3, `{"kind":"project"}`); ok {
 		t.Fatal("an orchestrator project is not")
 	}
+
+	// The task page's Track / untrack fan out too (the PR chips repaint on it) — on a real change only.
+	emitted = nil
+	const other = "https://github.com/Acme/widgets/pull/10"
+	_ = s.Track(3, other)
+	_ = s.Track(3, other)
+	_ = s.Untrack(3, other)
+	_ = s.Untrack(3, other)
+	if len(emitted) != 2 {
+		t.Fatalf("Track/Untrack fired %d times, want 2: %+v", len(emitted), emitted)
+	}
 }

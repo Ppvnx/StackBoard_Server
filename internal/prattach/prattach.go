@@ -126,19 +126,28 @@ func (s *Store) Track(taskID int64, rawURL string) error {
 	if url == "" {
 		url = rawURL
 	}
-	if _, err := s.DB.Exec("INSERT OR IGNORE INTO task_tracking_pr (task_id, url) VALUES (?, ?)", taskID, url); err != nil {
+	res, err := s.DB.Exec("INSERT OR IGNORE INTO task_tracking_pr (task_id, url) VALUES (?, ?)", taskID, url)
+	if err != nil {
 		return err
 	}
 	s.invalidate()
+	if n, _ := res.RowsAffected(); n > 0 {
+		// A pr frame, like Attach/Record/Remove — the board and session PR chips repaint on it.
+		bus.Default.Emit(bus.CISnapshotChanged, bus.CISnapshotChangedPayload{TaskID: taskID, Kind: "pr", URL: url})
+	}
 	return nil
 }
 
 // Untrack stops a task tracking a PR.
 func (s *Store) Untrack(taskID int64, url string) error {
-	if _, err := s.DB.Exec("DELETE FROM task_tracking_pr WHERE task_id = ? AND url = ?", taskID, url); err != nil {
+	res, err := s.DB.Exec("DELETE FROM task_tracking_pr WHERE task_id = ? AND url = ?", taskID, url)
+	if err != nil {
 		return err
 	}
 	s.invalidate()
+	if n, _ := res.RowsAffected(); n > 0 {
+		bus.Default.Emit(bus.CISnapshotChanged, bus.CISnapshotChangedPayload{TaskID: taskID, Kind: "pr", URL: url})
+	}
 	return nil
 }
 
