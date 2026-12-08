@@ -86,6 +86,11 @@ hands them to that checkout's own `cli/stackboard`, and `test`/`install` too fro
 
 ### Cutting a release
 
+**Deployment is ONE pipeline (from 2026-12-08): commit → push to `main` → `release.yml` cuts the
+release → the installed app picks it up through Help ▸ Check for Updates.** No hand-run
+`stackboard package`, `restart --build` or local reinstall as a deploy step — those are dev-loop
+tools. The by-hand steps below are a fallback for when the workflow itself is broken.
+
 **Automatic:** every push to `main`, here or in the client, is a release. `.github/workflows/release.yml`
 (both repos) cuts the next `v1.0.N` tag and, on the tag's push, the Mac's `appstore` runner packages,
 notarizes and releases it, with the commits since the last release as the notes. The client's
