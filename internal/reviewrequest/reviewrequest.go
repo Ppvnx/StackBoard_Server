@@ -132,7 +132,7 @@ func prRepo(raw string) string {
 	return parts[1]
 }
 
-// tracked loads the task and refuses a PR it does not track.
+// tracked loads the task and refuses a PR it neither owns nor tracks.
 func (s *Service) tracked(ctx context.Context, taskID int64, url string) (*tasks.Task, error) {
 	t, err := s.Tasks.Get(ctx, taskID)
 	if err != nil {
@@ -141,11 +141,16 @@ func (s *Service) tracked(ctx context.Context, taskID int64, url string) (*tasks
 	if t == nil {
 		return nil, &failure{http.StatusNotFound, "task not found"}
 	}
+	// Owned (task_pr) or tracked (task_tracking_pr — a review task's PR): both are the task's.
 	prs, err := s.Tasks.TaskPRs(ctx, taskID)
 	if err != nil {
 		return nil, err
 	}
-	for _, p := range prs {
+	watched, err := s.Tasks.TrackedPRs(ctx, taskID)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range append(prs, watched...) {
 		if p.URL == url {
 			return t, nil
 		}

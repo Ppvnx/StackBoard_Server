@@ -128,4 +128,19 @@ func TestAskThenReaskThenCC(t *testing.T) {
 	if n != 3 {
 		t.Fatalf("every post is in the sent log: %d", n)
 	}
+
+	// A TRACKED PR (task_tracking_pr) is the task's too: asked about, never readied (not owned).
+	other := "https://github.com/acme/app/pull/10"
+	if err := ts.TrackPR(ctx, task.ID, other); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Exec(`INSERT INTO pr_snapshot (url, is_draft) VALUES (?, 1)`, other); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rr.Ask(ctx, task.ID, other, ""); err != nil {
+		t.Fatalf("a tracked PR can be asked about: %v", err)
+	}
+	if len(readied) != 1 {
+		t.Fatalf("a tracked draft is not ours to un-draft: %v", readied)
+	}
 }
