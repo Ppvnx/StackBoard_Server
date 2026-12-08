@@ -54,7 +54,7 @@ func (s *Service) JudgeEnabledFor(ctx context.Context, t *Task) bool {
 	return agentEnabled(as, "judge") && s.flowOnFor(ctx, resolvedFlow(as, "session_stop"), t.ID)
 }
 
-// ManagerHandlesSessionStop is managerHandlesSessionStop (not Away-gated).
+// ManagerHandlesSessionStop is managerHandlesSessionStop.
 func (s *Service) ManagerHandlesSessionStop(ctx context.Context, t *Task) bool {
 	switch DecodeMode(t.ManagerEnabled) {
 	case "on":

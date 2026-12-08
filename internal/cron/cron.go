@@ -584,7 +584,7 @@ type writerFunc func([]byte) (int, error)
 
 func (f writerFunc) Write(p []byte) (int, error) { return f(p) }
 
-// RunNow is runJobNow: fire-and-forget, bypassing the schedule (and the Away switch). False when
+// RunNow is runJobNow: fire-and-forget, bypassing the schedule. False when
 // the job is missing or already running.
 func (e *Engine) RunNow(ctx context.Context, id int64) bool {
 	j, err := e.Get(ctx, id)
