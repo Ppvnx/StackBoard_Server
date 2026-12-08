@@ -838,6 +838,29 @@ func TestPriority(t *testing.T) {
 			defer_(t, "task", second, false)
 		})
 
+		// "Later" is for an hour, and so is a dismissal's window once it is past: then the row is
+		// back where its signal puts it, not parked at the bottom for good.
+		t.Run("lets a row go after an hour, and a dismissal once its window is past", func(t *testing.T) {
+			later := SeedTask(t, "Defer: later, an hour ago").Get("id")
+			dismissed := SeedTask(t, "Defer: dismissed, window past").Get("id")
+			quiet := SeedTask(t, "Defer: still sitting there").Get("id")
+			MoveTask(t, later.Int(), "awaiting_feedback")
+			MoveTask(t, dismissed.Int(), "awaiting_feedback")
+
+			defer_(t, "task", later, true)
+			API(t, "POST", "/api/v2/priority/defer", J{"kind": "task", "ref_id": dismissed, "deferred": true, "dismiss_hours": 24})
+			Exec(t, `UPDATE priority_defer SET at = unixepoch() - 3601 WHERE ref = ?`, fmt.Sprintf("task:%d", later.Int()))
+			Exec(t, `UPDATE priority_defer SET until = unixepoch() - 1 WHERE ref = ?`, fmt.Sprintf("task:%d", dismissed.Int()))
+
+			items := priorityQueue(t).Get("items")
+			for _, id := range []V{later, dismissed} {
+				Eq(t, priorityFind(items, "task", id).Get("deferred"), false)
+				True(t, priorityIndex(items, "task", id) < priorityIndex(items, "task", quiet), "and leads again")
+			}
+			defer_(t, "task", later, false)
+			defer_(t, "task", dismissed, false)
+		})
+
 		// Dismiss is the same call with a window: OFF the list rather than under it, and back on its
 		// own when the window is up. It cannot be a "never" — the signal behind the row is a checked
 		// fact and the next read would put it straight back — so what is pinned here is that the row

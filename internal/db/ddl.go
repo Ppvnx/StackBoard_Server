@@ -458,6 +458,7 @@ const initSQL = `
     -- listPriority joins FROM the live candidates, so a stale deferral never
     -- renders. Its own table because the groomer REWRITES priority_rank whole
     -- every pass, and the user's "later" has to outlive that.
+    -- until NULL = "later", for an hour from at (lib/priority laterFor).
     -- until set = DISMISSED rather than deferred: off the list entirely
     -- until that moment, then back on its own. The two are one table because
     -- they are one move with two strengths, and a ref is only ever in one of

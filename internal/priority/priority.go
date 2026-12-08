@@ -616,13 +616,16 @@ func (s *Service) List(ctx context.Context) ([]Row, error) {
 	deferOrder := map[string]int{}
 	hidden := map[string]bool{}
 	now := time.Now().Unix()
-	s.each(ctx, `SELECT ref, until FROM priority_defer ORDER BY at, rowid`, func(sc func(...any) error) {
+	// Only what is still in force: a dismissal until its window ends, a "later" for laterFor. Past
+	// either, the row is back where its signal puts it.
+	s.each(ctx, fmt.Sprintf(`SELECT ref, until FROM priority_defer WHERE until > %d OR (until IS NULL AND at > %d)
+       ORDER BY at, rowid`, now, now-int64(laterFor/time.Second)), func(sc func(...any) error) {
 		var ref string
 		var until *int64
 		if sc(&ref, &until) != nil {
 			return
 		}
-		if until != nil && *until > now {
+		if until != nil {
 			hidden[ref] = true
 			return
 		}
@@ -762,8 +765,12 @@ func (s *Service) ranked(ctx context.Context) int64 {
 	return n
 }
 
-// Defer is setPriorityDeferred: send a row to the bottom ("later"; re-deferring walks it under the
-// others) or, with dismissHours > 0, off the list until the window passes; false brings it back.
+// laterFor is how long a "later" holds a row at the bottom before it comes back on its own.
+const laterFor = time.Hour
+
+// Defer is setPriorityDeferred: send a row to the bottom ("later" for laterFor; re-deferring walks it
+// under the others and restarts its hour) or, with dismissHours > 0, off the list until the window
+// passes; false brings it back.
 func (s *Service) Defer(ctx context.Context, kind string, refID int64, deferred bool, dismissHours int64) error {
 	ref := RefOf(kind, nil, refID)
 	var err error

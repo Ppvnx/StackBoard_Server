@@ -214,7 +214,7 @@ project epic, or for any session started with `orchestratorTools: true`).
 | `action_item` | `id`, `kind`, `title`, `detail` DEFAULT '', `source`, `source_ref`, `source_link`, `pr_url`, `repo_id` FK SET NULL, `status` DEFAULT 'pending', `task_id` FK SET NULL, `created_at`, `resolved_at`, `pr_title`, `pr_author` (late `ALTER`s); index `(source, source_ref)` | `kind ∈ task\|review_pr\|reply\|other`; `source ∈ meet\|slack\|session\|gmail\|extension\|notification`. |
 | `action_item_link` | `item_id` FK CASCADE, `source`, `source_ref`; PK(item_id, source, source_ref); index `(source, source_ref)` | Sources folded into an existing item. |
 | `priority_rank` | `ref` PK (`<kind>:<id>` or `extension:<ext>:<id>`), `rank`, `reason`, `ranked_at` seconds | Rewritten whole each groom pass. |
-| `priority_defer` | `ref` PK, `at` seconds, `until` seconds\|NULL | `until` set = dismissed window; NULL = "later". |
+| `priority_defer` | `ref` PK, `at` seconds, `until` seconds\|NULL | `until` set = dismissed window; NULL = "later" (for an hour from `at`). |
 | `priority_seen` | `ref` PK, `row` JSON, `gone_at` **ms**\|NULL | "Recently processed"; only newest 3 gone rows kept. |
 
 `ProjectMeta` JSON (key spelling is the contract — the TS host reads the same rows during the strangler):
@@ -522,7 +522,7 @@ notes § cron.ts/flows.ts; code file names where the rule lives only in code.
 
 - The static score is the FLOOR, never decoration: unranked rows sort by score desc, then `since` asc; `rank: null` until a pass lands. [P]
 - Groom calls the model only when the PLATE changed (`[ref, reason, score, unread]` per row — never ages; in-memory `lastPlate`). Disabled groomer ⇒ clear ranks. <2 candidates ⇒ clear. No/unparseable answer ⇒ KEEP the last ranking. `parseOrder` accepts only known refs, deduped. Candidate lines carry `ask:` (detail, ≤400 chars) which never ships on the wire. [P], [priority.ts]
-- Defer: deferred rows sort under everything, in send-down order (`ORDER BY at, rowid`) so repeated "later" walks the queue; dismiss = hidden until `until`; nothing sweeps expired windows; one row per ref. [P]
+- Defer: deferred rows sort under everything, in send-down order (`ORDER BY at, rowid`) so repeated "later" walks the queue; dismiss = hidden until `until`; a "later" lapses an hour after `at`, and a lapsed later or past dismissal is simply not read (the row is back on its signal, not deferred); nothing sweeps expired rows; one row per ref. [P]
 - `reason` never contains a number or duration. `signal` is the rule id a client binds to; unknown signals must not break clients. [P]
 - Only the user's own tickets: `jira.email` match, `SB-` keys count as mine, unassigned excluded, no identity configured ⇒ no filter. Cards of `stopped` or `done` projects excluded (a filter, not a column move). [P]
 - Notification fold is a GUARANTEE: unread on a card folds into (and forces) that card's row (`unread` signal, never the lane's sentence); one announcing an action item folds into that item (+5); one with neither is its own `notification` row. [P]
