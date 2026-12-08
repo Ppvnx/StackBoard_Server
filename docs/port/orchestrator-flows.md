@@ -528,7 +528,7 @@ notes § cron.ts/flows.ts; code file names where the rule lives only in code.
 - Notification fold is a GUARANTEE: unread on a card folds into (and forces) that card's row (`unread` signal, never the lane's sentence); one announcing an action item folds into that item (+5); one with neither is its own `notification` row. [P]
 - An approval is not permission to merge (`pr_approved` needs `mergeStateStatus ∉ {DIRTY, BEHIND, BLOCKED, UNSTABLE}`); `merge_checks` (78) = approved, nothing failed, something pending; `REVIEW_REQUIRED` = undecided; unknown gh login ⇒ neither LGTM rule fires; UNKNOWN/null merge state is not blocked. [P]
 - The lane is never the signal: `prs_merged` reads PRs (none open, ≥1 merged). `actionablePr` picks the PR the row is about. [P]
-- `review_pr` items score 30 unless the ask matches `priority.urgent_words` ⇒ 100 with its own sentence. `peer_review` 15 (under backlog would be unreachable). [P]
+- `review_pr` items score 30 unless the ask matches `priority.urgent_words` ⇒ 100 with its own sentence. `peer_review` 15 (under backlog would be unreachable) — and a card it wins is dropped from the queue (waiting on a teammate, not you) until `review_stale` fires. [P]
 - `noteProcessed` keeps the newest 3 gone rows; `gone_at` is **ms** (unlike every other column); a returning row leaves `recent`. [priority.ts]
 
 ### Action items

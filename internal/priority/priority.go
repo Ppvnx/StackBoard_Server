@@ -414,6 +414,11 @@ func (s *Service) Candidates(ctx context.Context) ([]Candidate, error) {
 				}
 			}
 		}
+		// Asked and waiting on a teammate is not waiting on you: off the queue until review_stale
+		// brings it back (or anything above it — CI, an approval — fires).
+		if rule.ID == "peer_review" && unreadN == 0 {
+			continue
+		}
 		score := scoreOf(scores, rule)
 		if unreadN > 0 {
 			score += scoreOf(scores, unreadBonusRule)
