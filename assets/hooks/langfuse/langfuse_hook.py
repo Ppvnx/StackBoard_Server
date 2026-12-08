@@ -153,8 +153,9 @@ def _resolve_state_dir() -> Tuple[Path, str]:
 
 STATE_DIR, _STATE_DIR_WARNING = _resolve_state_dir()
 LOG_FILE = STATE_DIR / "langfuse_hook.log"
-STATE_FILE = STATE_DIR / "langfuse_state.json"
+STATE_FILE = STATE_DIR / "langfuse_state.json"  # StackBoard patch: legacy, split into SESSIONS_DIR once
 LOCK_FILE = STATE_DIR / "langfuse_state.lock"
+SESSIONS_DIR = STATE_DIR / "langfuse_sessions"  # StackBoard patch: one state file per session
 
 
 @dataclass
@@ -542,8 +543,7 @@ class SessionState:
     # deferred transitions; entries are dropped once the turn is finalized.
     turn_progress: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
-def get_session_state(global_state: Dict[str, Any], key: str) -> SessionState:
-    s = global_state.get(key, {})
+def get_session_state(s: Dict[str, Any]) -> SessionState:
     pending_agent_turns = s.get("pending_agent_turns")
     if not isinstance(pending_agent_turns, list):
         pending_agent_turns = []
@@ -570,8 +570,8 @@ def get_session_state(global_state: Dict[str, Any], key: str) -> SessionState:
         turn_progress=turn_progress,
     )
 
-def update_session_state(global_state: Dict[str, Any], key: str, session_state: SessionState) -> None:
-    global_state[key] = {
+def session_state_dict(session_state: SessionState) -> Dict[str, Any]:
+    return {
         "offset": session_state.offset,
         "buffer": session_state.buffer,
         "turn_count": session_state.turn_count,
@@ -583,51 +583,82 @@ def update_session_state(global_state: Dict[str, Any], key: str, session_state: 
         "updated": datetime.now(timezone.utc).isoformat(),
     }
 
-def sweep_stale_session_locks(state: Dict[str, Any], cutoff: datetime) -> None:
-    live = {k[:16] for k in state if isinstance(k, str)}
+# StackBoard patch: one state file per session, read and written under that
+# session's lock. Upstream kept every session in one JSON file, read twice and
+# rewritten whole under a global lock on every Stop/SessionEnd; dead sessions'
+# held open turns grew it to ~200 MB, so every Stop of every session paid ~3 s.
+STATE_TTL = timedelta(days=30)
+
+def session_state_path(key: str) -> Path:
+    return SESSIONS_DIR / f"{key}.json"
+
+def write_json_atomic(path: Path, data: Dict[str, Any]) -> None:
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+    os.replace(tmp, path)
+
+def migrate_legacy_state() -> None:
+    """Split the upstream single state file into per-session files, once."""
+    if not STATE_FILE.exists():
+        return
+    with FileLock(LOCK_FILE, timeout_s=60.0):
+        if not STATE_FILE.exists():  # another hook split it while this one waited
+            return
+        legacy = load_hook_state()
+        SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
+        for key, entry in legacy.items():
+            path = session_state_path(key)
+            if not isinstance(entry, dict) or path.exists():
+                continue
+            write_json_atomic(path, entry)
+            # mtime is the file's age for the TTL sweep, so it keeps the entry's own.
+            with contextlib.suppress(Exception):
+                ts = datetime.fromisoformat(str(entry["updated"]).replace("Z", "+00:00")).timestamp()
+                os.utime(path, (ts, ts))
+        STATE_FILE.unlink()
+        info(f"split {len(legacy)} session(s) out of {STATE_FILE.name} into {SESSIONS_DIR.name}/")
+
+def load_session_state(key: str) -> SessionState:
+    migrate_legacy_state()
     try:
+        s = json.loads(session_state_path(key).read_text(encoding="utf-8"))
+    except Exception:
+        s = {}
+    return get_session_state(s if isinstance(s, dict) else {})
+
+def sweep_stale_state(cutoff: float) -> None:
+    """Drop session files untouched past the TTL, then locks no session file owns."""
+    try:
+        files = list(SESSIONS_DIR.glob("*.json"))
         locks = list(STATE_DIR.glob("langfuse_state.*.lock"))
     except OSError:
         return
+    live = set()
+    for f in files:
+        try:
+            if f.stat().st_mtime < cutoff:
+                f.unlink()
+                continue
+        except OSError:
+            pass
+        live.add(f.stem[:16])
     for lock in locks:
         stem = lock.name[len("langfuse_state."):-len(".lock")]
         if len(stem) != 16 or stem in live:
             continue
         try:
-            if lock.stat().st_mtime < cutoff.timestamp():
+            if lock.stat().st_mtime < cutoff:
                 lock.unlink()
         except OSError:
             pass
 
-
-def save_hook_state(state: Dict[str, Any]) -> None:
+def save_session_state(key: str, session_state: SessionState) -> None:
     try:
-        # Drop session entries older than 30 days to keep the file bounded.
-        cutoff = datetime.now(timezone.utc) - timedelta(days=30)
-        for k in list(state.keys()):
-            entry = state.get(k)
-            if not isinstance(entry, dict):
-                continue
-            updated = entry.get("updated")
-            if not isinstance(updated, str):
-                continue
-            try:
-                ts = datetime.fromisoformat(updated.replace("Z", "+00:00"))
-            except Exception:
-                continue
-            if ts < cutoff:
-                del state[k]
-        sweep_stale_session_locks(state, cutoff)
-        STATE_DIR.mkdir(parents=True, exist_ok=True)
-        tmp = STATE_FILE.with_suffix(".tmp")
-        tmp.write_text(json.dumps(state, indent=2, sort_keys=True), encoding="utf-8")
-        os.replace(tmp, STATE_FILE)
+        SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
+        write_json_atomic(session_state_path(key), session_state_dict(session_state))
+        sweep_stale_state((datetime.now(timezone.utc) - STATE_TTL).timestamp())
     except Exception as e:
-        debug(f"save_hook_state failed: {e}")
-
-def save_session_state(global_state: Dict[str, Any], key: str, session_state: SessionState) -> None:
-    update_session_state(global_state, key, session_state)
-    save_hook_state(global_state)
+        debug(f"save_session_state failed: {e}")
 
 
 # ----------------- Transcript row parsing -----------------
@@ -3455,9 +3486,7 @@ def emit_new_turns_from_transcript(
     key = get_session_state_key(session_id, str(transcript_path))
 
     with FileLock(get_session_lock_path(key)):
-        with FileLock(LOCK_FILE):
-            state = load_hook_state()
-        session_state = get_session_state(state, key)
+        session_state = load_session_state(key)
 
         subagent_transcripts_by_tool_use_id = get_subagent_transcripts_by_tool_use_id(transcript_path)
         if subagent_transcripts_by_tool_use_id:
@@ -3525,9 +3554,7 @@ def emit_new_turns_from_transcript(
         # duplicate window): progress is persisted before the SDK flush in
         # main(); a dropped flush leaves emitted_keys pointing at spans that
         # never reached the server.
-        with FileLock(LOCK_FILE):
-            state = load_hook_state()
-            save_session_state(state, key, session_state)
+        save_session_state(key, session_state)
 
     return emitted
 

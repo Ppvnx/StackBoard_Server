@@ -78,7 +78,7 @@
     "padding_x_px": 5,
     "scroll_sensitivity": 1,
     "voice_hotkey": "cmd+`",
-    "voice_wake_enabled": true,
+    "voice_wake_enabled": false,
     "voice_wake_phrase": "hello board",
     "voice_command_verbs": [
       "navigate to",

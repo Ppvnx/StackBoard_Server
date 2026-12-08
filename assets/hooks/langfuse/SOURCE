@@ -15,3 +15,7 @@ python3 fallback without it keeps originals), and the upload runs in a detached
 `--upload-media` child (spool_media_uploads / spawn_media_uploader / upload_spooled_media)
 — the SDK's atexit flush joined its media queue with no timeout, so one slow PUT held a
 Stop hook for minutes.
+And state: one file per session under langfuse_sessions/ (load_session_state /
+save_session_state, under the session's own lock), the upstream single
+langfuse_state.json split into it once by migrate_legacy_state — every Stop of every
+session re-read and rewrote that whole file under one global lock (~200 MB, ~3 s a Stop).

@@ -170,15 +170,20 @@ func (s *Service) RemoveDevice(ctx context.Context, id int64, token string) bool
 
 // ── delivery ──────────────────────────────────────────────────────────────
 
-// schedulePush holds the push for push_delay_seconds and sends it only if the row is STILL unread —
-// a notification picked up at the desk never buzzes the phone. Best-effort: a restart inside the
-// window drops it.
+// schedulePush holds the push for push_delay_seconds and sends it only if the owner is Away and the
+// row is STILL unread — at the desk the phone never buzzes. Away is read when the window ends, so
+// coming back inside it cancels the buzz. Best-effort: a restart inside the window drops it.
 func (s *Service) schedulePush(row *Notification, delaySec float64) {
 	if delaySec <= 0 {
-		go s.DeliverPush(context.Background(), row)
+		if s.view().Away {
+			go s.DeliverPush(context.Background(), row)
+		}
 		return
 	}
 	time.AfterFunc(time.Duration(delaySec*float64(time.Second)), func() {
+		if !s.view().Away {
+			return
+		}
 		var readAt sql.NullInt64
 		err := s.DB.QueryRow(`SELECT read_at FROM notification WHERE id = ?`, row.ID).Scan(&readAt)
 		if err != nil || readAt.Valid { // gone, or picked up: no buzz

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
 	"github.com/Ppvnx/StackBoard_Server/internal/db"
@@ -216,5 +217,29 @@ func TestSharedFixKey(t *testing.T) {
 		FixTitle: "Sign in to StackAdapt Portal", FixKey: "stackadapt:okta"})
 	if again.ActionItemID == nil || *again.ActionItemID == item || status(*again.ActionItemID) != "pending" {
 		t.Fatalf("next outage: %+v", again)
+	}
+}
+
+// The phone buzzes only while the owner is Away, on both the immediate and the held path. A push
+// attempted with no service account trips the fcm warn-once flag, which is what this reads.
+func TestPushOnlyWhileAway(t *testing.T) {
+	tried := func(s *Service) bool { s.push.mu.Lock(); defer s.push.mu.Unlock(); return s.push.warned }
+	for _, delay := range []float64{0, 0.05} {
+		for _, away := range []string{"false", "true"} {
+			s, _ := newHub(t, `{"away":`+away+`,"notifications":{"fcm_service_account":"/nonexistent/sa.json"}}`)
+			row := s.Create(context.Background(), Opts{Category: "test", Title: "x", DeliverNow: true})
+			if row == nil {
+				t.Fatal("no row written")
+			}
+			s.schedulePush(row, delay)
+			// DeliverPush runs on a goroutine or a timer: give either case time to reach it.
+			deadline := time.Now().Add(500 * time.Millisecond)
+			for !tried(s) && time.Now().Before(deadline) {
+				time.Sleep(10 * time.Millisecond)
+			}
+			if got := tried(s); got != (away == "true") {
+				t.Errorf("delay=%v away=%s: push attempted = %v", delay, away, got)
+			}
+		}
 	}
 }
