@@ -16,14 +16,17 @@ func TestGeminiCreditSeat(t *testing.T) {
 		t.Fatalf("%+v", s)
 	}
 	b := s[0].Buckets[0]
-	if b.Label != "CA$4.32 left of CA$14.05" || *b.Detail != "Expires Nov 7, 2027" || b.Utilization < 69.2 || b.Utilization > 69.3 {
+	if b.Label != "CA$4.32 left of CA$14.05" || *b.Detail != "CA$4.32 expires Nov 7, 2027" || b.Utilization < 69.2 || b.Utilization > 69.3 {
 		t.Fatalf("%+v %s", b, *b.Detail)
 	}
 
-	// A second credit with no expiry and a grouped total keeps its own bar, and its label is the money alone.
-	two := GeminiCreditSeat(dialog+"\nTrial credit\n$0.00\nof $1,000\navailable", nil)[0].Buckets
-	if len(two) != 2 || two[1].Label != "$0.00 left of $1,000" || two[1].Utilization != 100 || two[1].Detail != nil {
-		t.Fatalf("%+v", two)
+	// Several credits are ONE bar; the detail is the soonest expiry with money left, never a spent or
+	// undated one.
+	more := "\nLater\nExpires: Dec 7, 2027\nCA$14.25\nof CA$14.25\navailable" +
+		"\nSpent\nExpires: Jan 1, 2027\nCA$0.00\nof CA$5.00\navailable\nUndated\nCA$1,000.00\nof CA$1,000.00\navailable"
+	one := GeminiCreditSeat(dialog+more, nil)[0].Buckets
+	if len(one) != 1 || one[0].Label != "CA$1018.57 left of CA$1033.30" || *one[0].Detail != "CA$4.32 expires Nov 7, 2027" {
+		t.Fatalf("%+v", one)
 	}
 
 	if n := len(GeminiCreditSeat("", nil)); n != 0 {
