@@ -513,14 +513,19 @@ func ListAllBranches(dir, host string) []string {
 }
 
 // DiffText is the unified diff for a scope, optionally one file. An untracked file in working scope
-// diffs against /dev/null (local only). "" on any failure.
-func DiffText(dir, scope, base, file, host string) string {
+// diffs against /dev/null (local only). context > 0 is git's -U<n> (0 = git's default of 3).
+// "" on any failure.
+func DiffText(dir, scope, base, file, host string, context int) string {
+	diff := []string{"diff"}
+	if context > 0 {
+		diff = append(diff, "-U"+strconv.Itoa(context))
+	}
 	if scope == "branch" {
 		ref := resolveBaseRef(dir, base, host)
 		if ref == "" {
 			return ""
 		}
-		args := []string{"diff", ref + "...HEAD"}
+		args := append(diff, ref+"...HEAD")
 		if file != "" {
 			args = append(args, "--", file)
 		}
@@ -530,7 +535,7 @@ func DiffText(dir, scope, base, file, host string) string {
 		}
 		return out
 	}
-	args := []string{"diff", "HEAD"}
+	args := append(diff, "HEAD")
 	if file != "" {
 		args = append(args, "--", file)
 	}
@@ -542,6 +547,6 @@ func DiffText(dir, scope, base, file, host string) string {
 		return out
 	}
 	// --no-index exits non-zero when the files differ; the diff is on stdout either way.
-	text, _ := runLocal(0, nil, "git", "-C", dir, "diff", "--no-index", "--", "/dev/null", file)
+	text, _ := runLocal(0, nil, "git", append(append([]string{"-C", dir}, diff...), "--no-index", "--", "/dev/null", file)...)
 	return text
 }

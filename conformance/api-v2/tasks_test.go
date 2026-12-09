@@ -568,6 +568,12 @@ func TestTasks(t *testing.T) {
 					"…and it is git's own single-file diff, byte for byte")
 			})
 
+			t.Run("widens every hunk with ?context= (git's -U)", func(t *testing.T) {
+				body := Do(t, "GET", fmt.Sprintf("/api/v2/tasks/%d/diff?base=%s&path=%s&context=100000", id, tasksDefaultBranch, tasksWorktreeFile), nil).JSON
+				Eq(t, body.Get("diff").Str(), Git(t, worktree, "diff", "-U100000", tasksDefaultBranch+"...HEAD", "--", tasksWorktreeFile))
+				Eq(t, Do(t, "GET", fmt.Sprintf("/api/v2/tasks/%d/diff?context=-1", id), nil).Status, 400)
+			})
+
 			t.Run("sees an untracked file in the working scope", func(t *testing.T) {
 				scratch := filepath.Join(worktree, "scratch.txt")
 				if err := os.WriteFile(scratch, []byte("uncommitted\n"), 0o644); err != nil {

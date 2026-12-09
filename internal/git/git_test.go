@@ -153,7 +153,7 @@ func TestDiffAndBranches(t *testing.T) {
 	if len(working) != 2 || working[0].Path != "README.md" || working[0].Status != "modified" || working[1].Status != "untracked" {
 		t.Fatalf("working scope = %+v", working)
 	}
-	if d := git.DiffText(repo, "working", "main", "new.txt", ""); !strings.Contains(d, "+n") {
+	if d := git.DiffText(repo, "working", "main", "new.txt", "", 0); !strings.Contains(d, "+n") {
 		t.Fatalf("untracked file diff = %q", d)
 	}
 	if got := git.ListBranches(repo, ""); !reflect.DeepEqual(got, []string{"feat", "main"}) {

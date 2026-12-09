@@ -247,9 +247,19 @@ func (g taskGit) diff(r *http.Request) (any, error) {
 	if q.path != nil {
 		file = *q.path
 	}
+	// ?context=N widens every hunk to N lines (git's -U). The client's "expand" asks for one file
+	// with a context larger than the file, i.e. the whole file, and folds the gaps itself.
+	context := 0
+	if raw := r.URL.Query().Get("context"); raw != "" {
+		n, isInt := repos.JSInt(raw)
+		if !isInt || n < 0 {
+			return nil, badQuery("context", "expected a non-negative integer")
+		}
+		context = int(n)
+	}
 	return map[string]any{
 		"repo_id": q.ctx.repoID, "base": q.base, "scope": q.scope, "path": q.path,
-		"diff": git.DiffText(q.ctx.dir, q.scope, q.base, file, q.ctx.host),
+		"diff": git.DiffText(q.ctx.dir, q.scope, q.base, file, q.ctx.host, context),
 	}, nil
 }
 
