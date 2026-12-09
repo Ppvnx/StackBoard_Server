@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/api"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
 	"github.com/Ppvnx/StackBoard_Server/internal/db"
 	"github.com/Ppvnx/StackBoard_Server/internal/github"
@@ -371,5 +372,29 @@ func TestCodeowners(t *testing.T) {
 	tally := CodeownerTally(rules, []string{"main.go", "docs/a.md", "x.go"})
 	if len(tally) != 2 || tally[0] != (CodeownerOwner{"gopher", "user", 2}) || tally[1].Login != "dana" {
 		t.Errorf("tally: %+v", tally)
+	}
+}
+
+// A workflow-posted ask stores no link; the PR list finds its thread in the feed, and keeps a stored one.
+func TestListPRsWorkflowAskFallsBackToFeed(t *testing.T) {
+	f := setup(t, "")
+	f.exec(t, `INSERT INTO task (id, title, jira_key) VALUES (1, 't', 'SB-1')`)
+	f.exec(t, `INSERT INTO task_pr (task_id, url) VALUES (1, 'https://github.com/a/b/pull/1'), (1, 'https://github.com/a/b/pull/2')`)
+	f.exec(t, `INSERT INTO pr_ask_review (url, slack_url, channel, asked_at) VALUES
+      ('https://github.com/a/b/pull/1', NULL, NULL, 1), ('https://github.com/a/b/pull/2', 'https://stored', '#c', 1)`)
+	f.s.ReviewThread = func(_ context.Context, u string) (string, string, bool) {
+		return "https://feed/" + u[len(u)-1:], "reviews", true
+	}
+	got, err := f.s.listPRs(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	links := map[string]string{}
+	for _, p := range got.(api.Collection[tasks.WirePR]).Items {
+		links[p.URL] = *p.AskReview.SlackURL + " " + *p.AskReview.Channel
+	}
+	want := map[string]string{"https://github.com/a/b/pull/1": "https://feed/1 #reviews", "https://github.com/a/b/pull/2": "https://stored #c"}
+	if !reflect.DeepEqual(links, want) {
+		t.Fatalf("got %v", links)
 	}
 }

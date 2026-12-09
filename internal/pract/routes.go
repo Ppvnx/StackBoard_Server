@@ -320,6 +320,22 @@ func (s *Service) listPRs(ctx context.Context) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	// A workflow-posted ask stores no link: find its thread in the feed, as the task's CI panel does.
+	for i := range a {
+		ask := &a[i].AskReview
+		if !ask.Posted || ask.SlackURL != nil || s.ReviewThread == nil {
+			continue
+		}
+		if href, channel, ok := s.ReviewThread(ctx, a[i].URL); ok {
+			if href != "" {
+				ask.SlackURL = &href
+			}
+			if ask.Channel == nil && channel != "" {
+				ch := "#" + channel
+				ask.Channel = &ch
+			}
+		}
+	}
 	b, err := s.Tasks.PresentPRs(ctx, tracked, true)
 	if err != nil {
 		return nil, err

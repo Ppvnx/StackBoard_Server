@@ -101,6 +101,8 @@ type Service struct {
 	Queue    *prcomments.Queue
 	Settings func() settings.Settings
 	Hooks    Hooks
+	// ReviewThread finds a workflow-posted ask in the Slack feed (github.CI.ReviewThread). nil: none.
+	ReviewThread func(ctx context.Context, prURL string) (href, channel string, ok bool)
 }
 
 func strp(s string) *string { return &s }

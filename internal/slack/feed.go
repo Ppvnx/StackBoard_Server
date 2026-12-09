@@ -906,14 +906,15 @@ func (s *Service) ListLinked(ctx context.Context) ([]*Activity, error) {
 	return s.Store.Linked(ctx)
 }
 
-// ReviewThread is prReviewThread: the watched-channel thread a PR's review was asked in, found by
+// ReviewThread is prReviewThread: the channel thread a PR's review was asked in, found by
 // the url inside its messages (newest first). The url must be followed by a non-digit: …/pull/75 is a
-// prefix of …/pull/751.
+// prefix of …/pull/751. Any thread kind but a DM: a workflow-posted ask that @-mentions the user is
+// stored as a `mention` (the feed keeps the stronger kind), not `channel`.
 func (s *Service) ReviewThread(ctx context.Context, prURL string) *Activity {
 	if prURL == "" {
 		return nil
 	}
-	rows, err := s.Store.activities(ctx, `WHERE kind = 'channel' AND messages LIKE '%' || ? || '%' ORDER BY created_at DESC LIMIT 10`, prURL)
+	rows, err := s.Store.activities(ctx, `WHERE kind <> 'dm' AND messages LIKE '%' || ? || '%' ORDER BY created_at DESC LIMIT 10`, prURL)
 	if err != nil {
 		return nil
 	}

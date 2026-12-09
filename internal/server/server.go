@@ -572,7 +572,7 @@ func New(cfg Config) (http.Handler, error) {
 	people.Register(mux, peopleSvc)
 	people.RegisterJobs(peopleSvc)
 	cronEng := &cron.Engine{DB: sqlDB, Settings: store.Get, JobEnabled: ext.JobEnabled, ExtensionsLoaded: extHost.Loaded}
-	prSvc := &pract.Service{Tasks: ts, Runs: runStore, Repos: rs, Queue: prq, Settings: store.Get,
+	prSvc := &pract.Service{Tasks: ts, Runs: runStore, Repos: rs, Queue: prq, Settings: store.Get, ReviewThread: slackSvc.CIReviewThread,
 		Hooks: pract.Hooks{SettleApproved: reviews.Settle, NoteMergedHere: hub.NoteMergedHere, LaunchReviewer: orch.LaunchReviewer}}
 	reviewReq := &reviewrequest.Service{Tasks: ts, Slack: slackSvc,
 		Ready: func(ctx context.Context, t *tasks.Task, url string) {

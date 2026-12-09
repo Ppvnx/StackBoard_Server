@@ -402,6 +402,20 @@ func TestReviewThreadURLBoundary(t *testing.T) {
 	}
 }
 
+// A workflow-posted ask names the user, so the feed stores its thread as a `mention`, not `channel`.
+func TestReviewThreadFindsMentionKind(t *testing.T) {
+	h := newHarness(t, "")
+	pr := "https://github.com/acme/w/pull/7"
+	m := MessagesJSON([]ThreadMessage{{Text: "review request from <@U1> <" + pr + "|" + pr + ">", TS: "1.0"}})
+	if _, err := h.db.Exec(`INSERT INTO slack_activity (dedup_key, kind, channel, channel_name, text, permalink, ts, thread_ts, messages, created_at)
+      VALUES ('C9:m', 'mention', 'C9', 'reviews', '', 'https://p/m', '1.0', '1.0', ?, 1000)`, m); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.svc.ReviewThread(context.Background(), pr); got == nil || deref(got.Permalink) != "https://p/m" {
+		t.Fatalf("a mention-kind thread must answer: %+v", got)
+	}
+}
+
 func TestMessagesJSONIsJSONStringify(t *testing.T) {
 	// The golden is JSON.stringify's own output (node), not a guess.
 	u1, ada, av := "U1", "Ada <a&b>", "https://x/a.png"
