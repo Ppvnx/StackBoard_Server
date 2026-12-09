@@ -13,12 +13,12 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"os/exec"
 	"regexp"
 	"strings"
 	"time"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
+	"github.com/Ppvnx/StackBoard_Server/internal/github"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 	"github.com/Ppvnx/StackBoard_Server/internal/slack"
 	"github.com/Ppvnx/StackBoard_Server/internal/tasks"
@@ -92,16 +92,14 @@ func (s *Service) prTitle(ctx context.Context, url string) string {
 	if s.PRTitle != nil {
 		return s.PRTitle(ctx, url)
 	}
-	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
-	defer cancel()
-	out, err := exec.CommandContext(ctx, "gh", "pr", "view", url, "--json", "title").Output()
+	out, err := github.Run(ctx, ghOpts(url, 8*time.Second), "pr", "view", url, "--json", "title")
 	if err != nil {
 		return ""
 	}
 	var j struct {
 		Title string `json:"title"`
 	}
-	_ = json.Unmarshal(out, &j)
+	_ = json.Unmarshal([]byte(out), &j)
 	return j.Title
 }
 
@@ -109,9 +107,14 @@ func (s *Service) comment(ctx context.Context, url, body string) error {
 	if s.Comment != nil {
 		return s.Comment(ctx, url, body)
 	}
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	return exec.CommandContext(ctx, "gh", "pr", "comment", url, "--body", body).Run()
+	_, err := github.Run(ctx, ghOpts(url, 10*time.Second), "pr", "comment", url, "--body", body)
+	return err
+}
+
+// ghOpts runs gh as the account that owns the PR's org, like every other gh call in the host — bare
+// `gh` is whichever account is active, which may not see the repo (title "", no comment).
+func ghOpts(url string, timeout time.Duration) github.Opts {
+	return github.Opts{Token: github.TokenForOwner(github.OwnerFromURL(url)), Timeout: timeout}
 }
 
 // prRepo is the repo segment of a github.com PR url (`…/acme/infra/pull/123` → "infra"); "" otherwise.
