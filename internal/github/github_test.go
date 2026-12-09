@@ -2,6 +2,7 @@ package github
 
 import (
 	"reflect"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -78,6 +79,28 @@ func TestMergeInvolving(t *testing.T) {
 	}
 	if got := MergeInvolving(nil); len(got) != 0 {
 		t.Error("empty in, empty out")
+	}
+}
+
+// Every logged-in account is you: a PR authored by the NON-active account is still "mine".
+func TestFetchInvolvingSearchesEveryAccount(t *testing.T) {
+	setAccountsForTest(&accountCache{at: time.Now(), byOwner: map[string]account{},
+		logins: []string{"home", "work"}, tokens: []string{"tok-home", "tok-work"}})
+	t.Cleanup(func() { setAccountsForTest(nil) })
+	fakeGH(t, `case "$*" in
+  *--author=@me*) echo "[{\"url\":\"https://github.com/o/r/pull/$GH_TOKEN\"}]" ;;
+  *) echo "[]" ;;
+esac`)
+	var urls []string
+	for _, p := range FetchInvolving(true) {
+		if !p.Relations.Mine {
+			t.Errorf("%s: not tagged mine", p.URL)
+		}
+		urls = append(urls, p.URL)
+	}
+	sort.Strings(urls)
+	if want := []string{"https://github.com/o/r/pull/tok-home", "https://github.com/o/r/pull/tok-work"}; !reflect.DeepEqual(urls, want) {
+		t.Fatalf("urls: %v", urls)
 	}
 }
 

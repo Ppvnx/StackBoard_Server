@@ -12,7 +12,8 @@ import (
 // PRs that INVOLVE you, live from `gh search prs` (lib/pr_search.mjs): you authored it
 // (--author=@me), YOU were requested by name (user-review-requested:@me — not --review-requested,
 // which also matches every team ask), or a team you're on was requested (one search per team).
-// Active account only. Cached 60 s per process; force bypasses it. Any gh failure is a shorter list.
+// Run once per logged-in account, under its own token — every account is you. Cached 60 s per
+// process; force bypasses it. Any gh failure is a shorter list.
 
 const searchFields = "url,number,title,author,repository,isDraft,state,createdAt,updatedAt,labels"
 
@@ -156,8 +157,8 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-func ghSearch(args ...string) []SearchRow {
-	out, err := Run(context.Background(), Opts{Timeout: 20 * time.Second, MaxOut: 8 << 20},
+func ghSearch(token string, args ...string) []SearchRow {
+	out, err := Run(context.Background(), Opts{Token: token, Timeout: 20 * time.Second, MaxOut: 8 << 20},
 		append(append([]string{"search", "prs"}, args...), "--state=open", "--json", searchFields, "--limit", "100")...)
 	if err != nil {
 		return nil
@@ -169,8 +170,8 @@ func ghSearch(args ...string) []SearchRow {
 	return rows
 }
 
-func viewerTeams() []string {
-	out, err := Run(context.Background(), Opts{Timeout: 20 * time.Second, MaxOut: 4 << 20},
+func viewerTeams(token string) []string {
+	out, err := Run(context.Background(), Opts{Token: token, Timeout: 20 * time.Second, MaxOut: 4 << 20},
 		"api", "user/teams", "--paginate", "--jq", `.[] | "\(.organization.login)/\(.slug)"`)
 	if err != nil {
 		return nil
@@ -201,12 +202,36 @@ func FetchInvolving(force bool) []InvolvingPR {
 	}
 	searchMu.Unlock()
 
-	teams := viewerTeams()
+	tokens := accounts().tokens
+	if len(tokens) == 0 {
+		tokens = []string{""} // no account resolved: plain gh, its active login
+	}
+	per := make([][]Search, len(tokens))
+	var wg sync.WaitGroup
+	for i, tok := range tokens {
+		wg.Add(1)
+		go func() { defer wg.Done(); per[i] = searchAs(tok) }()
+	}
+	wg.Wait()
+	var searches []Search
+	for _, s := range per {
+		searches = append(searches, s...)
+	}
+	data := MergeInvolving(searches)
+	searchMu.Lock()
+	searchAt, searchCache = time.Now(), data
+	searchMu.Unlock()
+	return data
+}
+
+// searchAs is one account's tagged searches: authored, requested by name, then one per team.
+func searchAs(token string) []Search {
+	teams := viewerTeams(token)
 	results := make([][]SearchRow, 2+len(teams))
 	var wg sync.WaitGroup
 	run := func(i int, args ...string) {
 		wg.Add(1)
-		go func() { defer wg.Done(); results[i] = ghSearch(args...) }()
+		go func() { defer wg.Done(); results[i] = ghSearch(token, args...) }()
 	}
 	run(0, "--author=@me")
 	run(1, "user-review-requested:@me")
@@ -218,9 +243,5 @@ func FetchInvolving(force bool) []InvolvingPR {
 	for i, t := range teams {
 		searches = append(searches, Search{Relation: "team_review_requested", Team: t, Rows: results[2+i]})
 	}
-	data := MergeInvolving(searches)
-	searchMu.Lock()
-	searchAt, searchCache = time.Now(), data
-	searchMu.Unlock()
-	return data
+	return searches
 }

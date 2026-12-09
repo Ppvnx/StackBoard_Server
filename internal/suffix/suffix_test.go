@@ -35,6 +35,7 @@ func TestWithCases(t *testing.T) {
 		{"ship it", ":claude: Reviewed by {me} :stackboard:", "", "ship it\n\n:claude: Reviewed :stackboard:"},
 		{"ship it", "{me}", "", "ship it"},
 		{"ship it\n\n🤖 Reviewed by @octo", "🤖 Reviewed by {me}", "@octo", "ship it\n\n🤖 Reviewed by @octo"},
+		{"ship it\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n", "🤖 Reviewed by {me}", "@octo", "ship it\n\n🤖 Reviewed by @octo"},
 	} {
 		if got := With(c.body, c.suffix, c.me); got != c.want {
 			t.Errorf("With(%q, %q, %q) = %q, want %q", c.body, c.suffix, c.me, got, c.want)

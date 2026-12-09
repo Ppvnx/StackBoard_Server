@@ -24,6 +24,7 @@ type accountCache struct {
 	at      time.Time
 	byOwner map[string]account
 	logins  []string // active first
+	tokens  []string // parallel to logins
 }
 
 const accountsTTL = time.Hour
@@ -73,6 +74,7 @@ func discover() *accountCache {
 			continue // keyring miss — the account can't be used non-interactively
 		}
 		c.logins = append(c.logins, login)
+		c.tokens = append(c.tokens, tok)
 		owners := []string{login}
 		if orgs, err := ghOut(tok, "api", "user/orgs", "--paginate", "--jq", ".[].login"); err == nil {
 			owners = append(owners, strings.Split(orgs, "\n")...)

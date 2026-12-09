@@ -14,6 +14,10 @@ import (
 // meRe is /(\s*\bby)?\s*\{me\}/g with JavaScript's \s (wider than RE2's: \v, NBSP, the Unicode spaces).
 var meRe = regexp.MustCompile(`([` + jsSpace + `]*\bby)?[` + jsSpace + `]*\{me\}`)
 
+// claudeCodeRe is the attribution Claude Code signs its own PR text with; the badge replaces it, so a
+// body never carries two robots.
+var claudeCodeRe = regexp.MustCompile(`[` + jsSpace + `]*🤖 Generated with \[Claude Code\]\([^)]*\)[` + jsSpace + `]*$`)
+
 const jsSpace = `\t\n\v\f\r \x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}`
 
 // With appends the badge (suffix with `{me}` filled from me — the account the send goes out as) to
@@ -39,7 +43,7 @@ func With(body, suffix, me string) string {
 	if badge == "" {
 		return body
 	}
-	text := strings.TrimRightFunc(body, api.JSSpace)
+	text := strings.TrimRightFunc(claudeCodeRe.ReplaceAllString(body, ""), api.JSSpace)
 	if text == "" {
 		return badge
 	}

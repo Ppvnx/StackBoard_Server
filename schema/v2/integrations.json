@@ -562,10 +562,18 @@
               "type": "null"
             }
           ]
+        },
+        "logins": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
-        "login"
+        "login",
+        "logins"
       ],
       "additionalProperties": false
     },
@@ -581,6 +589,13 @@
               "type": "null"
             }
           ]
+        },
+        "logins": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [

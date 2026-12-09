@@ -24,6 +24,9 @@ type Routes struct {
 	Refresh func(ctx context.Context)
 	// TickPRs re-polls after the user's own pr-act, so Focus signals are current in the same click.
 	TickPRs func(ctx context.Context)
+	// NoteComment folds the comment pr-act just posted into the PR's snapshot when the re-poll did
+	// not list it yet, so an LGTM clears Focus's needs_lgtm row in the same click.
+	NoteComment func(ctx context.Context, taskID int64, url, body string)
 	// StartReview is startPrReview (a refusal is a plain error → 400 with its message).
 	StartReview func(ctx context.Context, url string) (*tasks.Task, error)
 	// RecheckReview is recheckPrReview: the reviewer task it nudged, ok false when none is open.
@@ -197,6 +200,9 @@ func Register(mux *http.ServeMux, rt Routes) {
 		s.readyAfterLGTM(r.Context(), t, in, res.URL)
 		if rt.TickPRs != nil {
 			rt.TickPRs(r.Context())
+		}
+		if rt.NoteComment != nil && in.Action == "comment" && res.Mode == "done" && in.Body != nil {
+			rt.NoteComment(r.Context(), t.ID, res.URL, *in.Body)
 		}
 		return res, nil
 	}))

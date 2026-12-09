@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"log"
 	"math"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -39,6 +40,10 @@ func IsAction(a string) bool { return slices.Contains(Actions, a) }
 // prose are the rows whose body is review prose — the only ones the badge belongs on. close/merge
 // bodies ride into the repo's history, resolve carries a thread id, edit carries JSON.
 var prose = map[string]bool{"comment": true, "reply": true, "approve": true, "request_changes": true}
+
+// botCommand is a comment that is an order to a bot (Conftest's `accept terraform.destroy`,
+// `terrateam plan`, `/ai-review`): it goes out exactly as written, never badged — a bot may want the bare line.
+var botCommand = regexp.MustCompile(`^\s*(accept\s+\S+|terrateam\s+\w+|/[\w-]+)\s*$`)
 
 // groupOrder is the order a PR's rows go out in when the whole PR is approved at once: the PR's own
 // state first (an edit against a merged PR fails), then the words, then the two that END it.
@@ -287,7 +292,7 @@ func EditArgs(url string, f *EditFields) []string {
 // badged is the row's body as it reaches GitHub: the badge on prose rows only; `{me}` is the gh
 // account the post goes out as (asked only when the suffix names it — on GitHub @login is a mention).
 func (q *Queue) badged(r Row) string {
-	if !prose[r.Action] {
+	if !prose[r.Action] || botCommand.MatchString(r.Body) {
 		return r.Body
 	}
 	sfx := lookupString(q.settings(), "slack", "pr_comment_suffix")

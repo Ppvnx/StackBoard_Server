@@ -591,6 +591,7 @@ func New(cfg Config) (http.Handler, error) {
 			poller.Refresh(ctx)
 		},
 		TickPRs:       poller.Tick,
+		NoteComment:   poller.NoteComment,
 		StartReview:   func(ctx context.Context, url string) (*tasks.Task, error) { return reviews.Start(ctx, url, "") },
 		RecheckReview: func(ctx context.Context, url string) (int64, bool) { return reviews.Recheck(ctx, url, "") },
 	})

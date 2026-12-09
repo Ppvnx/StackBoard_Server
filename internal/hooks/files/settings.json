@@ -51,6 +51,15 @@
             "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/PostToolUse?run=$STACKBOARD_RUN_ID\" >/dev/null 2>&1 || true"
           }
         ]
+      },
+      {
+        "matcher": "mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat | curl -sS --max-time 10 -X POST -H 'content-type: application/json' --data-binary @- \"$HOOK_BASE_URL/api/agent-hooks/PostToolUse?run=$STACKBOARD_RUN_ID\" >/dev/null 2>&1 || true"
+          }
+        ]
       }
     ],
     "Stop": [

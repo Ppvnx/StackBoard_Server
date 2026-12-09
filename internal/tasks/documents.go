@@ -148,6 +148,9 @@ var (
 	docToolRe = regexp.MustCompile(`(?i)atlassian|confluence|notion|google.?(?:docs|sheets|slides)`)
 	docRead   = map[string]bool{"get": true, "read": true, "list": true, "search": true, "find": true, "fetch": true,
 		"describe": true, "export": true, "download": true, "query": true, "view": true, "info": true}
+	// docWrite outranks docRead: `findAndReplace` names a read verb but is a write.
+	docWrite = map[string]bool{"replace": true, "update": true, "delete": true, "insert": true, "create": true,
+		"append": true, "write": true, "edit": true, "set": true}
 	curlWrite = jsRe(`(?:^|\s)(?:-X|--request)[=\s]*['"]?(?:POST|PUT|PATCH|DELETE)|(?:^|\s)(?:-d|--data(?:-raw|-binary|-urlencode)?)[=\s]`)
 )
 
@@ -181,16 +184,19 @@ func toolWords(name string) []string {
 }
 
 // IsDocWrite is isDocWrite: a doc-surface tool that is not one of its surface's READS (matched per
-// word of the tool's own name, never as a substring), or a curl with a mutating method or a body.
-// toolInput is the hook's raw tool_input.
+// word of the tool's own name, never as a substring; a write word wins), or a curl with a mutating
+// method or a body. toolInput is the hook's raw tool_input.
 func IsDocWrite(toolName string, toolInput json.RawMessage) bool {
 	if docToolRe.MatchString(toolName) {
+		read := false
 		for _, w := range toolWords(toolName) {
-			if docRead[strings.ToLower(w)] {
-				return false
+			w = strings.ToLower(w)
+			if docWrite[w] {
+				return true
 			}
+			read = read || docRead[w]
 		}
-		return true
+		return !read
 	}
 	var in struct {
 		Command any `json:"command"`

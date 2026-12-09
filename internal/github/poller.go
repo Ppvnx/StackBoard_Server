@@ -554,6 +554,44 @@ func (p *Poller) writeSnapshot(url string, pr ghPR, before *snapshot) {
 	}
 }
 
+// NoteComment folds a comment the user just posted through StackBoard into url's stored snapshot when
+// the re-poll after it did not bring it back — GitHub can list a new comment a beat late — so what reads
+// the snapshot (Focus's self-LGTM signal) is current in the same click. The next poll that changes
+// anything rewrites the list from GitHub's own.
+func (p *Poller) NoteComment(ctx context.Context, taskID int64, url, body string) {
+	ref, ok := ParsePR(url)
+	login := LoginForOwner(ref.Owner)
+	if !ok || login == "" || strings.TrimSpace(body) == "" {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	var raw *string
+	if p.DB.QueryRowContext(ctx, `SELECT comments_json FROM pr_snapshot WHERE url = ?`, url).Scan(&raw) != nil {
+		return // no snapshot yet: the first poll writes one with the comment in it
+	}
+	var list []Comment
+	if raw != nil && json.Unmarshal([]byte(*raw), &list) != nil {
+		return
+	}
+	now := p.clock()
+	for _, c := range list {
+		// The re-poll already has it (an identical comment from before does not count).
+		if c.Author != nil && c.Author.Login == login && strings.TrimSpace(deref(c.Body)) == strings.TrimSpace(body) {
+			if t, ok := jsDateParse(deref(c.CreatedAt)); ok && float64(now.UnixMilli())-t < 2*60*1000 {
+				return
+			}
+		}
+	}
+	user, at := "User", now.UTC().Format(time.RFC3339)
+	list = append(list, Comment{Author: &Author{Login: login, Typename: &user}, Body: &body, CreatedAt: &at})
+	if _, err := p.DB.ExecContext(ctx, `UPDATE pr_snapshot SET comments_json = ? WHERE url = ?`, commentsJSON(list), url); err != nil {
+		log.Printf("[poller] note comment %s: %v", url, err)
+		return
+	}
+	p.bus().Emit(bus.CISnapshotChanged, bus.CISnapshotChangedPayload{TaskID: taskID, Kind: "pr", URL: url})
+}
+
 func sameSnapshot(a, b snapshot) bool {
 	return eqS(a.State, b.State) && eqS(a.ReviewDecision, b.ReviewDecision) && eqS(a.MergedAt, b.MergedAt) &&
 		eqI(a.ChecksPassed, b.ChecksPassed) && eqI(a.ChecksFailed, b.ChecksFailed) && eqI(a.ChecksPending, b.ChecksPending) &&
@@ -687,16 +725,21 @@ func (p *Poller) TickPRs(ctx context.Context, logf func(string)) error {
 		}
 		snap := snaps[row.URL]
 		var bp, bf, bpe int64
-		var bState, bDecision, bMerged, bMergeState *string
+		var bState, bDecision, bMerged, bMergeState, bReviews, bComments, bLastCommit *string
 		if snap != nil {
 			bp, bf, bpe = derefI(snap.ChecksPassed), derefI(snap.ChecksFailed), derefI(snap.ChecksPending)
 			bState, bDecision, bMerged, bMergeState = snap.State, snap.ReviewDecision, snap.MergedAt, snap.MergeStateStatus
+			bReviews, bComments, bLastCommit = snap.ReviewsJSON, snap.CommentsJSON, snap.LastCommitAt
 		}
 		p.writeSnapshot(row.URL, pr, snap)
 		p.diffMerged(row, snap, pr)
 		ap, af, ape := rollup(pr.Checks)
+		// Reviews, comments and the last commit are what Focus's self-LGTM signal reads: an LGTM typed on
+		// GitHub must reach an open queue, not wait for some other field to move.
 		if !eqS(bState, pr.State) || !eqS(bDecision, pr.ReviewDecision) || !eqS(bMerged, pr.MergedAt) ||
-			bp != ap || bf != af || bpe != ape || !eqS(bMergeState, pr.MergeStateStatus) {
+			bp != ap || bf != af || bpe != ape || !eqS(bMergeState, pr.MergeStateStatus) ||
+			!eqS(bReviews, strp(reviewsJSON(pr.Reviews))) || !eqS(bComments, strp(commentsJSON(pr.Comments))) ||
+			!eqS(bLastCommit, pr.LastCommitAt) {
 			changed++
 			p.bus().Emit(bus.CISnapshotChanged, bus.CISnapshotChangedPayload{TaskID: row.TaskID, Kind: "pr", URL: row.URL})
 		}

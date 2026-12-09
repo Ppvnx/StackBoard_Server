@@ -124,7 +124,7 @@ created_at(ms)`. `group_key` = `outboundGroupKey` (§6).
 
 | Route | Response | Behaviour |
 |---|---|---|
-| `GET /api/v2/github/viewer` | `{login: string\|null}` | `ghAccountLogins()[0] ?? null` — the ACTIVE account only (deliberately not the roster). Subprocess only on a cold cache. |
+| `GET /api/v2/github/viewer` | `{login: string\|null, logins: string[]}` | `login` = `ghAccountLogins()[0] ?? null` (the ACTIVE account); `logins` = the whole roster, active first — the PRs page treats every logged-in account as you (2026-12-09). Subprocess only on a cold cache. |
 
 ### Adjacent routes (owned elsewhere, but they are thin shells over this subsystem)
 

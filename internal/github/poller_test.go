@@ -191,6 +191,42 @@ func TestTickWritesOnlyOnChangeAndArmsCIFailure(t *testing.T) {
 // ABC-1588: a session `edit`ed a scanner bot's PR titles, `edit` owns, and the bot's drafts then drove
 // the task. An owned PR a bot opened is demoted to tracked BEFORE anything reads it: no snapshot, no
 // diff, no Auto Start arm. The typename is the only bot signal GraphQL gives, so the full fragment asks.
+// An LGTM typed on GitHub moves nothing but comments_json; it must still reach an open Focus queue.
+func TestTickEmitsWhenOnlyCommentsChange(t *testing.T) {
+	f := newPoller(t, "{}")
+	f.d.Exec(`INSERT INTO task_pr (task_id, url) VALUES (1, ?)`, owned)
+	f.answer(t, pr("OPEN", "CLEAN", green, ""))
+	f.tick(t)
+	f.answer(t, pr("OPEN", "CLEAN", green, `"comments":{"nodes":[{"author":{"__typename":"User","login":"me"},"body":"LGTM","createdAt":"2026-10-02T00:00:00Z"}]},`))
+	if ev := f.tick(t); has(ev, "ci.snapshot_changed") != 1 {
+		t.Errorf("a new comment emitted %v", ev)
+	}
+}
+
+// Quick Post ▸ LGTM: GitHub can list the comment a beat after it posted, so the re-poll misses it and
+// Focus kept the LGTM row. NoteComment folds it in once; the snapshot then reads as self-reviewed.
+func TestNoteCommentFoldsAMissedCommentInOnce(t *testing.T) {
+	f := newPoller(t, "{}")
+	f.d.Exec(`INSERT INTO task_pr (task_id, url) VALUES (1, ?)`, owned)
+	f.answer(t, pr("OPEN", "CLEAN", green, ""))
+	f.tick(t)
+	f.p.NoteComment(context.Background(), 1, owned, "LGTM")
+	if ev := f.take(); has(ev, `ci.snapshot_changed {"taskId":1,"kind":"pr","url":"`+owned+`"}`) != 1 {
+		t.Errorf("fold-in emitted %v", ev)
+	}
+	f.p.NoteComment(context.Background(), 1, owned, "LGTM") // the re-poll's copy, or a double click
+	var comments, last string
+	f.d.QueryRow(`SELECT comments_json, last_commit_at FROM pr_snapshot WHERE url = ?`, owned).Scan(&comments, &last)
+	if n := strings.Count(comments, `"body":"LGTM"`); n != 1 {
+		t.Fatalf("LGTM folded in %d times: %s", n, comments)
+	}
+	var cs []Comment
+	json.Unmarshal([]byte(comments), &cs)
+	if !IsSelfReviewed(SelfReviewable{Comments: cs, LastCommitAt: &last}, "me", SelfReviewRegex([]string{"lgtm"})) {
+		t.Errorf("not self-reviewed after the fold-in: %s", comments)
+	}
+}
+
 func TestBotAuthoredOwnedPRIsDemotedToTracked(t *testing.T) {
 	if !strings.Contains(PRFieldsFull, "author { __typename login }") {
 		t.Fatal("PRFieldsFull no longer asks the author's __typename")

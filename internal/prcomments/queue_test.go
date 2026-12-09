@@ -89,6 +89,7 @@ esac`)
 	edit := `{"title":" T ","body":"","add_reviewer":["a",""," b"],"junk":1}`
 	cases := []want{
 		{EnqueueInput{Action: "comment", Body: "nit"}, [][]string{{"pr", "comment", pr, "--body", "nit\n\n🤖 Reviewed"}}, "nit\n\n🤖 Reviewed"},
+		{EnqueueInput{Action: "comment", Body: "accept terraform.destroy"}, [][]string{{"pr", "comment", pr, "--body", "accept terraform.destroy"}}, "accept terraform.destroy"},
 		{EnqueueInput{Action: "approve", Body: ""}, [][]string{{"api", "repos/acme/app/pulls/7/reviews", "-f", "event=APPROVE", "-f", "body=🤖 Reviewed", "--jq", ".html_url"}}, "🤖 Reviewed"},
 		{EnqueueInput{Action: "request_changes", Body: "fix"}, [][]string{{"api", "repos/acme/app/pulls/7/reviews", "-f", "event=REQUEST_CHANGES", "-f", "body=fix\n\n🤖 Reviewed", "--jq", ".html_url"}}, "fix\n\n🤖 Reviewed"},
 		{EnqueueInput{Action: "reply", Body: "done", ThreadID: str("PRRT_1")}, [][]string{{"api", "graphql", "-f", "query=mutation($id:ID!,$body:String!){ addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$id,body:$body}){ comment{ url } } }", "-f", "id=PRRT_1", "-f", "body=done\n\n🤖 Reviewed", "--jq", ".data.addPullRequestReviewThreadReply.comment.url"}}, "done\n\n🤖 Reviewed"},

@@ -23,7 +23,7 @@ func TestPageOrphanRoutes(t *testing.T) {
 	t.Run("routes re-homed from the deleted page tests", func(t *testing.T) {
 		t.Run("GET /api/v2/github/viewer answers who gh says you are", func(t *testing.T) {
 			viewer := Get(t, "/api/v2/github/viewer")
-			Eq(t, viewer.Keys(), A{"login"})
+			Eq(t, viewer.Keys(), A{"login", "logins"})
 			login := viewer.Get("login")
 			True(t, login.Null() || (login.Type() == "string" && login.Str() != ""), "expected a login or null, got "+login.String())
 		})
