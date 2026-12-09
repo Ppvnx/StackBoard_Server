@@ -395,6 +395,11 @@ func (s *Service) Propose(ctx context.Context, in ProposeInput) ([]*Item, error)
 		if meta.Mine {
 			continue
 		}
+		// Already reviewed by you, or merged/closed: nothing to ask. The sweep would settle it, but only
+		// on the next PR cron — after an auto_resolve accept has already spawned a reviewer.
+		if kind == "review_pr" && prURL != nil && s.prItemVerdict(ctx, *prURL) != "" {
+			continue
+		}
 		var repo *int64
 		if p.Repo != nil {
 			if id, ok := repoIDs[strings.ToLower(strings.TrimSpace(*p.Repo))]; ok && strings.TrimSpace(*p.Repo) != "" {

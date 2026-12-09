@@ -146,6 +146,25 @@ func TestPRSeams(t *testing.T) {
 	if s.SweepReviewedPrItems(ctx) != 1 || s.Get(ctx, rows[0].ID).Status != "done" {
 		t.Fatal("reviewed by hand: done")
 	}
+
+	// A PR you already approved (or one already merged/closed) is never proposed at all: an
+	// auto-accept would otherwise spawn a reviewer before the sweep runs.
+	approved, merged, open := "https://github.com/acme/app/pull/3", "https://github.com/acme/app/pull/4", "https://github.com/acme/app/pull/5"
+	s.Deps.PrVerdict = func(_ context.Context, url string) (string, []string, bool) {
+		switch url {
+		case approved:
+			return "OPEN", []string{"me"}, true
+		case merged:
+			return "MERGED", []string{}, true
+		}
+		return "OPEN", []string{"someone"}, true
+	}
+	rows, _ = s.Propose(ctx, ProposeInput{Source: "slack", SourceRef: "2", Items: []Proposal{
+		{Kind: "review_pr", Title: "Approved", PRURL: &approved}, {Kind: "review_pr", Title: "Merged", PRURL: &merged},
+		{Kind: "review_pr", Title: "Still open", PRURL: &open}}})
+	if len(rows) != 1 || *rows[0].PRURL != open {
+		t.Fatalf("only the PR still wanting your review: %+v", rows)
+	}
 }
 
 // Every firing of one alert is ONE item while it is open; settling it lets the next firing in; a

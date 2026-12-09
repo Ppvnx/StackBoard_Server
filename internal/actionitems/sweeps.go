@@ -27,6 +27,24 @@ func PrItemVerdict(state string, approvers []string, logins map[string]bool) str
 	return ""
 }
 
+// prItemVerdict is PrItemVerdict for one PR: "" while it still wants your review, or when GitHub
+// cannot say (which keeps the item).
+// ponytail: a re-request after your review (new commits) is skipped too, as the sweep already settles it.
+func (s *Service) prItemVerdict(ctx context.Context, url string) string {
+	if s.Deps.GhLogins == nil || s.Deps.PrVerdict == nil {
+		return ""
+	}
+	state, approvers, ok := s.Deps.PrVerdict(ctx, url)
+	if !ok {
+		return ""
+	}
+	logins := map[string]bool{}
+	for _, l := range s.Deps.GhLogins(ctx) {
+		logins[strings.ToLower(l)] = true
+	}
+	return PrItemVerdict(state, approvers, logins)
+}
+
 func canonical(url string) string {
 	if c := tasks.CanonicalPRURL(url); c != "" {
 		return c
