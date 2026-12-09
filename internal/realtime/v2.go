@@ -128,6 +128,7 @@ var v2Map = map[string]mapper{
 	bus.StatusChanged:          func(p *fields, _ resolver) []target { return one("status", p.ID) },
 	bus.MeetChanged:            whole("meet"),
 	bus.AuthRequestsChanged:    whole("sign_in_request"),
+	bus.RepoChanged:            whole("repo"),
 
 	// Terminal transport — the terminal WebSocket, never duplicated here.
 	bus.PtyData:       nil,
@@ -141,7 +142,7 @@ var eventResources = map[string]bool{
 	"manager_session": true, "notification": true, "pr": true, "folder": true, "scheduled": true,
 	"slack_queue": true, "pr_comment_queue": true, "jira_update": true, "action_item": true,
 	"priority": true, "people": true, "stats": true, "usage": true, "status": true, "nag": true,
-	"meet": true, "gmail": true, "gmail_queue": true, "extension": true, "sign_in_request": true,
+	"meet": true, "gmail": true, "gmail_queue": true, "extension": true, "sign_in_request": true, "repo": true,
 }
 
 // frame is v2EventSchema, field order included.

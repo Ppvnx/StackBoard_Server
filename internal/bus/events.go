@@ -63,6 +63,7 @@ const (
 	StatsDirty                 = "stats.dirty"
 	MeetChanged                = "meet.changed"
 	AuthRequestsChanged        = "auth.requests_changed"
+	RepoChanged                = "repo.changed"
 	PtyData                    = "pty.data"
 	SizeChallenge              = "size.challenge"
 )
@@ -126,6 +127,7 @@ var Events = []struct {
 	{StatsDirty, Empty{}},
 	{MeetChanged, Empty{}},
 	{AuthRequestsChanged, Empty{}},
+	{RepoChanged, Empty{}},
 	{PtyData, PtyDataPayload{}},
 	{SizeChallenge, SizeChallengePayload{}},
 }

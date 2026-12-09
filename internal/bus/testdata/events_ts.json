@@ -708,6 +708,10 @@
   "payload": "Record<string, never>"
  },
  {
+  "name": "repo.changed",
+  "payload": "Record<string, never>"
+ },
+ {
   "name": "pty.data",
   "payload": {
    "runId": {

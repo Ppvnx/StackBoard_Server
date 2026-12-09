@@ -216,7 +216,7 @@ func (s *Store) AddTinted(path, color string) (any, error) {
 // SetColor sets (nil clears) the tint.
 func (s *Store) SetColor(id int64, color *string) error {
 	_, err := s.DB.Exec("UPDATE repo SET color = ? WHERE id = ?", color, id)
-	return err
+	return s.changed(err)
 }
 
 // SetCIIgnoreChecks stores the trimmed non-empty names (NULL when none).
@@ -233,7 +233,7 @@ func (s *Store) SetCIIgnoreChecks(id int64, checks []string) error {
 		v = string(b)
 	}
 	_, err := s.DB.Exec("UPDATE repo SET ci_ignore_checks = ? WHERE id = ?", v, id)
-	return err
+	return s.changed(err)
 }
 
 // CIIgnoreChecksBySlug maps lowercased owner/repo → lowercased ignored check names, for every repo with
@@ -321,6 +321,7 @@ func (s *Store) Add(absPath, sshHost string) (*Repo, error) {
 		if id, err = res.LastInsertId(); err != nil {
 			return nil, err
 		}
+		s.changed(nil)
 	case err != nil:
 		return nil, err
 	}
@@ -336,7 +337,7 @@ func (s *Store) Add(absPath, sshHost string) (*Repo, error) {
 func (s *Store) SetIdentity(id int64, name, path string, remoteURL *string, defaultBase string) error {
 	_, err := s.DB.Exec("UPDATE repo SET name = ?, path = ?, remote_url = ?, default_base = ? WHERE id = ?",
 		name, path, remoteURL, defaultBase, id)
-	return err
+	return s.changed(err)
 }
 
 // ErrInUse is a delete the workspace FK (ON DELETE RESTRICT) refused.
@@ -352,6 +353,9 @@ func (s *Store) Delete(id int64) (bool, error) {
 		return false, err
 	}
 	n, _ := res.RowsAffected()
+	if n > 0 {
+		s.changed(nil)
+	}
 	return n > 0, nil
 }
 
@@ -394,6 +398,9 @@ func (s *Store) PruneMissing() ([]string, error) {
 			return removed, err
 		}
 		removed = append(removed, r.name)
+	}
+	if len(removed) > 0 {
+		s.changed(nil)
 	}
 	return removed, nil
 }
@@ -491,6 +498,16 @@ func (s *Store) Scan(parent, host string) (added []Repo, skipped []string, err e
 		added = append(added, *r)
 	}
 	return added, skipped, nil
+}
+
+// changed tells every client the registry moved (repo.changed → a `repo` frame), so a repo added by
+// the CLI, a scan or another client reaches every picker without a restart. Passes err through, and
+// stays silent when the write failed.
+func (s *Store) changed(err error) error {
+	if err == nil {
+		bus.Default.Emit(bus.RepoChanged, bus.Empty{})
+	}
+	return err
 }
 
 func (s *Store) invalidate() {

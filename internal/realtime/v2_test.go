@@ -262,3 +262,12 @@ func toStrings(bs [][]byte) []string {
 func ls(s string) string {
 	return strings.NewReplacer(`\u2028`, "\u2028", `\u2029`, "\u2029").Replace(s)
 }
+
+// repo.changed postdates the TS host (no golden row): a repo registered by the CLI or a scan must
+// reach every client's picker, so it rides as a whole-collection `repo` frame.
+func TestV2RepoChanged(t *testing.T) {
+	frames := toV2Frames(bus.RepoChanged, bus.Empty{}, fakeTasks(fakeRows))
+	if len(frames) != 1 || !strings.Contains(string(frames[0]), `"resource":"repo","id":null,"change":"updated"`) {
+		t.Fatalf("repo.changed frames = %q", frames)
+	}
+}

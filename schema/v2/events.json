@@ -29,7 +29,8 @@
         "gmail",
         "gmail_queue",
         "extension",
-        "sign_in_request"
+        "sign_in_request",
+        "repo"
       ]
     },
     "v2EventSchema": {
@@ -63,7 +64,8 @@
             "gmail",
             "gmail_queue",
             "extension",
-            "sign_in_request"
+            "sign_in_request",
+            "repo"
           ]
         },
         "id": {
@@ -159,7 +161,8 @@
             "gmail",
             "gmail_queue",
             "extension",
-            "sign_in_request"
+            "sign_in_request",
+            "repo"
           ]
         },
         "id": {
