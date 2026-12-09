@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
+	"github.com/Ppvnx/StackBoard_Server/internal/tasks"
 )
 
 // claudeIdleCompactMinIdle splits Claude's idle compaction from a context-full one. ponytail: Claude
@@ -32,14 +33,7 @@ func IsClaudeIdleCompaction(lastActivityAt *int64, trigger string) bool {
 // master switch (the builtin:auto-compact cron job, seeded from the setting until its row exists), an
 // orchestrator stage session, and a task set to Off.
 func IdleCompactBlockReason(db *sql.DB, s settings.Settings, role string, taskEnabled bool) string {
-	var enabled int64
-	var on bool
-	if err := db.QueryRow(`SELECT enabled FROM cron_job WHERE key = 'builtin:auto-compact'`).Scan(&enabled); err == nil {
-		on = enabled == 1
-	} else { // no row until the scheduler seeds it — seeded from this same setting
-		on, _ = s.Lookup("token_saving", "auto_compact", "enabled").(bool)
-	}
-	if !on {
+	if !tasks.AutoCompactJobOn(db, s) {
 		return "StackBoard's Auto-compact job is off"
 	}
 	if role != "" {

@@ -2,10 +2,12 @@ package tasks
 
 import (
 	"context"
+	"database/sql"
 	"math"
 	"slices"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/agents"
+	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
 // The per-task Judge / Manager / Auto-compact gating (lib/tasks.ts): a per-task On/Off wins; Default
@@ -35,11 +37,25 @@ func (s *Service) repoIDsAdmit(ctx context.Context, c *agents.Conditions, taskID
 		return true
 	}
 	repo, err := s.PrimaryRepoID(ctx, taskID)
-	return err == nil && repo != nil && slices.Contains(c.RepoIDs, float64(*repo))
+	return err == nil && repoAdmits(c, repo)
 }
 
-func (s *Service) flowOnFor(ctx context.Context, f *agents.Flow, taskID int64) bool {
-	return f != nil && f.Enabled && s.repoIDsAdmit(ctx, f.Conditions, taskID)
+func repoAdmits(c *agents.Conditions, repo *int64) bool {
+	return c == nil || len(c.RepoIDs) == 0 || (repo != nil && slices.Contains(c.RepoIDs, float64(*repo)))
+}
+
+// defaultOn is what a task's Default mode resolves to for agent (judge|manager) whose session flow is
+// flow, given the task's primary repo: the agent's master switch AND the flow on and admitting it.
+func defaultOn(as *agents.Settings, agent, flow string, repo *int64) bool {
+	f := resolvedFlow(as, flow)
+	return agentEnabled(as, agent) && f != nil && f.Enabled && repoAdmits(f.Conditions, repo)
+}
+
+// primaryRepo is the task's primary repo for defaultOn, nil when it has none (or the read fails, which
+// a repo-filtered flow then refuses, as before).
+func (s *Service) primaryRepo(ctx context.Context, taskID int64) *int64 {
+	repo, _ := s.PrimaryRepoID(ctx, taskID)
+	return repo
 }
 
 // JudgeEnabledFor is judgeEnabledFor.
@@ -50,8 +66,7 @@ func (s *Service) JudgeEnabledFor(ctx context.Context, t *Task) bool {
 	case "off":
 		return false
 	}
-	as := s.agentSettings()
-	return agentEnabled(as, "judge") && s.flowOnFor(ctx, resolvedFlow(as, "session_stop"), t.ID)
+	return defaultOn(s.agentSettings(), "judge", "session_stop", s.primaryRepo(ctx, t.ID))
 }
 
 // ManagerHandlesSessionStop is managerHandlesSessionStop.
@@ -62,8 +77,7 @@ func (s *Service) ManagerHandlesSessionStop(ctx context.Context, t *Task) bool {
 	case "off":
 		return false
 	}
-	as := s.agentSettings()
-	return agentEnabled(as, "manager") && s.flowOnFor(ctx, resolvedFlow(as, "manager_session_handoff"), t.ID)
+	return defaultOn(s.agentSettings(), "manager", "manager_session_handoff", s.primaryRepo(ctx, t.ID))
 }
 
 // ManagerHandlesNotification is managerHandlesNotification: auto_start never; per-task On/Off win;
@@ -94,6 +108,17 @@ func (s *Service) ManagerHandlesNotification(ctx context.Context, t *Task, typ s
 		admits = s.repoIDsAdmit(ctx, f.Conditions, t.ID)
 	}
 	return admits && f.Conditions != nil && slices.Contains(f.Conditions.NotificationTypes, typ)
+}
+
+// AutoCompactJobOn is the Auto-compact master switch: the builtin:auto-compact cron job, seeded from
+// token_saving.auto_compact.enabled until its row exists — what a task's Default resolves to.
+func AutoCompactJobOn(db *sql.DB, st settings.Settings) bool {
+	var enabled int64
+	if err := db.QueryRow(`SELECT enabled FROM cron_job WHERE key = 'builtin:auto-compact'`).Scan(&enabled); err == nil {
+		return enabled == 1
+	}
+	on, _ := st.Lookup("token_saving", "auto_compact", "enabled").(bool)
+	return on
 }
 
 // AutoCompactEnabledFor: only an explicit Off excludes a task (the cron job is the master switch).

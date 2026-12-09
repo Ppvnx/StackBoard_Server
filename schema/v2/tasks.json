@@ -5404,6 +5404,15 @@
             "off"
           ]
         },
+        "judge_default": {
+          "type": "boolean"
+        },
+        "manager_default": {
+          "type": "boolean"
+        },
+        "auto_compact_default": {
+          "type": "boolean"
+        },
         "judge_last_column": {
           "anyOf": [
             {
@@ -5715,6 +5724,9 @@
         "judge_mode",
         "manager_mode",
         "auto_compact_mode",
+        "judge_default",
+        "manager_default",
+        "auto_compact_default",
         "judge_last_column",
         "judge_last_reason",
         "judge_last_source",
@@ -5943,6 +5955,15 @@
             "on",
             "off"
           ]
+        },
+        "judge_default": {
+          "type": "boolean"
+        },
+        "manager_default": {
+          "type": "boolean"
+        },
+        "auto_compact_default": {
+          "type": "boolean"
         },
         "judge_last_column": {
           "anyOf": [
@@ -6713,6 +6734,15 @@
                   "off"
                 ]
               },
+              "judge_default": {
+                "type": "boolean"
+              },
+              "manager_default": {
+                "type": "boolean"
+              },
+              "auto_compact_default": {
+                "type": "boolean"
+              },
               "judge_last_column": {
                 "anyOf": [
                   {
@@ -7024,6 +7054,9 @@
               "judge_mode",
               "manager_mode",
               "auto_compact_mode",
+              "judge_default",
+              "manager_default",
+              "auto_compact_default",
               "judge_last_column",
               "judge_last_reason",
               "judge_last_source",
@@ -7264,6 +7297,15 @@
                   "on",
                   "off"
                 ]
+              },
+              "judge_default": {
+                "type": "boolean"
+              },
+              "manager_default": {
+                "type": "boolean"
+              },
+              "auto_compact_default": {
+                "type": "boolean"
               },
               "judge_last_column": {
                 "anyOf": [

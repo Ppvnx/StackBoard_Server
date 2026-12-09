@@ -35,6 +35,9 @@ type WireTask struct {
 	JudgeMode             string            `json:"judge_mode"`
 	ManagerMode           string            `json:"manager_mode"`
 	AutoCompactMode       string            `json:"auto_compact_mode"`
+	JudgeDefault          bool              `json:"judge_default"`
+	ManagerDefault        bool              `json:"manager_default"`
+	AutoCompactDefault    bool              `json:"auto_compact_default"`
 	JudgeLastColumn       *string           `json:"judge_last_column"`
 	JudgeLastReason       *string           `json:"judge_last_reason"`
 	JudgeLastSource       *string           `json:"judge_last_source"`
@@ -96,14 +99,18 @@ func msOrNil(sec *int64) *int64 {
 
 // presenter carries what one response resolves once for every task it presents.
 type presenter struct {
-	launchers *agents.Settings
-	jiraOn    bool
-	slackOn   bool
+	launchers     *agents.Settings
+	jiraOn        bool
+	slackOn       bool
+	autoCompactOn bool
 }
 
 func (s *Service) presenter() presenter {
 	as := s.agentSettings()
-	return presenter{launchers: as, jiraOn: as.ExtensionEnabled("jira"), slackOn: as.ExtensionEnabled("slack")}
+	return presenter{
+		launchers: as, jiraOn: as.ExtensionEnabled("jira"), slackOn: as.ExtensionEnabled("slack"),
+		autoCompactOn: AutoCompactJobOn(s.DB, s.Settings.Get()),
+	}
 }
 
 // toTask is present.ts toTask.
@@ -126,7 +133,11 @@ func (p presenter) toTask(t *Task, dependsOn []int64, agent *string) WireTask {
 		LastUserPrompt: t.LastUserPrompt,
 		JudgeMode:      DecodeMode(t.JudgeEnabled), ManagerMode: DecodeMode(t.ManagerEnabled),
 		AutoCompactMode: DecodeMode(t.AutoCompactEnabled),
-		JudgeLastColumn: t.JudgeLastColumn, JudgeLastReason: t.JudgeLastReason,
+		// What Default resolves to, so the mode dropdown can say "Default (On)" — as launcher_resolved.
+		JudgeDefault:       defaultOn(p.launchers, "judge", "session_stop", primaryRepoOf(t)),
+		ManagerDefault:     defaultOn(p.launchers, "manager", "manager_session_handoff", primaryRepoOf(t)),
+		AutoCompactDefault: p.autoCompactOn,
+		JudgeLastColumn:    t.JudgeLastColumn, JudgeLastReason: t.JudgeLastReason,
 		JudgeLastSource: t.JudgeLastSource, JudgeLastAt: msOrNil(t.JudgeLastAt),
 		AutoResumeSuppressed: t.AutoResumeSuppressed == 1, IdleClosed: t.IdleClosed == 1,
 		Archived: t.Archived == 1, FolderID: t.FolderID, GithubLabel: t.GithubLabel,
@@ -148,6 +159,14 @@ func (p presenter) toTask(t *Task, dependsOn []int64, agent *string) WireTask {
 		})
 	}
 	return w
+}
+
+// primaryRepoOf is PrimaryRepoID over the loaded workspaces (already ordered is_primary DESC, id ASC).
+func primaryRepoOf(t *Task) *int64 {
+	if len(t.Workspaces) == 0 {
+		return nil
+	}
+	return &t.Workspaces[0].RepoID
 }
 
 // resolvedLauncher is resolveInteractiveLauncher(pin).name, or null when no harness is on.
