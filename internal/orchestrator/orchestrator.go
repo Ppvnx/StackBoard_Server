@@ -70,6 +70,9 @@ type Deps struct {
 	// RunText is a run's live terminal rendered to text ("" when it holds nothing): the IRE summary's
 	// fallback when a worktree has no transcript on disk.
 	RunText func(runID int64) string
+	// PRBody is a PR's description ("" when unreadable): an alert's root cause is usually written
+	// there, and the title alone left the alert's first-triage "UNDETERMINED" standing.
+	PRBody func(ctx context.Context, url string) string
 	// PostJiraComment posts markdown on an issue as ADF (lib/jira); false = Jira not configured.
 	PostJiraComment func(ctx context.Context, key, markdown string) (bool, error)
 }

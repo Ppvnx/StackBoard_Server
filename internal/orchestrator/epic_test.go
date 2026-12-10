@@ -39,6 +39,7 @@ func TestGenerateIRE(t *testing.T) {
 		}
 		return "", errors.New("model down")
 	}
+	e.o.d.PRBody = func(_ context.Context, url string) string { return "Root cause: logrotate was off on " + url }
 	if err := e.o.generateIRE(t.Context(), epic); err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +54,7 @@ func TestGenerateIRE(t *testing.T) {
 		t.Errorf("a grouped task is repeated on its own:\n%s", md)
 	}
 	joined := strings.Join(users, "\n---\n")
-	if !strings.Contains(joined, "Description:\ndisk filled") || !strings.Contains(joined, "SB-91 [Done] disk alert: root cause: logs; fixed by rotation") {
+	if !strings.Contains(joined, "Description:\ndisk filled") || !strings.Contains(joined, "Root cause: logrotate was off on https://github.com/o/r/pull/7") || !strings.Contains(joined, "SB-91 [Done] disk alert: root cause: logs; fixed by rotation") {
 		t.Errorf("stage inputs:\n%s", joined)
 	}
 }

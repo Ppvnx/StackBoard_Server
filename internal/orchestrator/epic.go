@@ -545,6 +545,11 @@ func (o *Orchestrator) buildTaskContext(t *tasks.Task, status, template, slack s
 				title = *p.Title
 			}
 			lines = append(lines, "- #"+num+" ["+st+"] "+title)
+			if o.d.PRBody != nil {
+				if body := jsTrim(o.d.PRBody(bg, p.URL)); body != "" {
+					lines = append(lines, clipHead(body, 2000))
+				}
+			}
 		}
 		sec["prs"] = "Linked PRs:\n" + strings.Join(lines, "\n")
 	}

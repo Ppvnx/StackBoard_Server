@@ -20,6 +20,7 @@ import (
 	"runtime"
 	"slices"
 	"strconv"
+	"time"
 
 	soundassets "github.com/Ppvnx/StackBoard_Server/assets/sounds"
 	"github.com/Ppvnx/StackBoard_Server/internal/actionitems"
@@ -499,6 +500,11 @@ func New(cfg Config) (http.Handler, error) {
 		FetchJiraIssue: jiraSvc.FetchJiraIssue, CreateJiraIssue: jiraSvc.CreateChildIssue, PostJiraComment: jiraSvc.PostMarkdownComment,
 		SlackThreads: slackSvc.IRESlackThreads,
 		GHToken:      github.TokenForOwner,
+		PRBody: func(ctx context.Context, url string) string {
+			out, _ := github.Run(ctx, github.Opts{Token: github.TokenForRemote(url), Timeout: 15 * time.Second},
+				"pr", "view", url, "--json", "body", "-q", ".body")
+			return out
+		},
 		Notify: func(n orchestrator.Notification) {
 			notify.Create(context.Background(), notify.Opts{Category: n.Type, TaskID: n.TaskID, Title: n.Title})
 		},
