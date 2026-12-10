@@ -20,7 +20,7 @@ func TestParseSynthesis(t *testing.T) {
 func TestGenerateIRE(t *testing.T) {
 	e := setup(t)
 	epic := e.exec(`INSERT INTO task (title, jira_key, jira_issue_type) VALUES ('rotation', 'SB-90', 'Epic')`)
-	a := e.exec(`INSERT INTO task (title, jira_key, jira_parent_key, column_id, description) VALUES ('disk alert', 'SB-91', 'SB-90', 'done', 'disk filled')`)
+	a := e.exec(`INSERT INTO task (title, jira_key, jira_parent_key, column_id, description, archived) VALUES ('disk alert', 'SB-91', 'SB-90', 'done', 'disk filled', 1)`)
 	e.exec(`INSERT INTO task (title, jira_key, jira_parent_key) VALUES ('cpu alert', 'SB-92', 'SB-90')`)
 	if _, err := e.ts.RecordTaskPR(t.Context(), a, "https://github.com/o/r/pull/7"); err != nil {
 		t.Fatal(err)

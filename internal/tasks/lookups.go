@@ -30,6 +30,15 @@ func (s *Service) ListByParentKey(ctx context.Context, parentKey string) ([]*Tas
 	return s.queryTasks(ctx, `WHERE t.archived = 0 AND t.jira_parent_key = ? ORDER BY t.id ASC`, parentKey)
 }
 
+// ListByParentKeyWithArchived is ListByParentKey plus the archived children: the Jira sweep archives an
+// alert once its issue is done, and an epic's IRE summary is mostly those.
+func (s *Service) ListByParentKeyWithArchived(ctx context.Context, parentKey string) ([]*Task, error) {
+	if parentKey == "" {
+		return []*Task{}, nil
+	}
+	return s.queryTasks(ctx, `WHERE t.jira_parent_key = ? ORDER BY t.id ASC`, parentKey)
+}
+
 func (s *Service) keyed(ctx context.Context, query string, args ...any) (map[string]int64, error) {
 	rows, err := s.DB.QueryContext(ctx, query, args...)
 	if err != nil {

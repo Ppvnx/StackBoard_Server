@@ -203,6 +203,11 @@ func (h handlers) updateAgent(r *http.Request) (any, error) {
 	for k, v := range body {
 		next[k] = v
 	}
+	// A builtin's prompt still equal to the code's is stored EMPTY, so it keeps tracking the code — else
+	// pinning a launcher froze that day's prompt over every later change to it.
+	if a.Builtin != "" && next["system_prompt"] == agentByID(a.Builtin).SystemPrompt {
+		next["system_prompt"] = ""
+	}
 	if err := h.patch(map[string]any{"agents": NormalizeAgents(upsertByID(listOf(generic(s.Agents)), next))}); err != nil {
 		return nil, err
 	}

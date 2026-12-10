@@ -274,7 +274,10 @@ func (o *Orchestrator) generateIRE(ctx context.Context, epicID int64) error {
 	if epic == nil {
 		return errors.New("epic not found")
 	}
-	kids := o.children(epic.JiraKey)
+	kids, err := o.d.Tasks.ListByParentKeyWithArchived(ctx, epic.JiraKey)
+	if err != nil {
+		return err
+	}
 	sort.SliceStable(kids, func(i, j int) bool { return kids[i].ID < kids[j].ID })
 	if len(kids) == 0 {
 		_, err := o.d.Tasks.SetPastebin(bg, epicID, "# Trends\n\nNo tasks are filed under this epic yet.\n\n# Discussion points\n\nNone.\n\n# Action items\n\nNone.\n")
@@ -410,7 +413,7 @@ func (o *Orchestrator) generateIRE(ctx context.Context, epicID int64) error {
 	md = append(md, "", "# Action items", "")
 	md = append(md, bullets(actions)...)
 	md = append(md, "")
-	_, err := o.d.Tasks.SetPastebin(bg, epicID, strings.Join(md, "\n"))
+	_, err = o.d.Tasks.SetPastebin(bg, epicID, strings.Join(md, "\n"))
 	return err
 }
 
