@@ -819,6 +819,9 @@ func New(cfg Config) (http.Handler, error) {
 		LogPath: filepath.Join(filepath.Dir(paths.DB()), "logs", "hooks.jsonl"),
 		Seams: hooks.Seams{
 			OutboundDeny: func(cmd, cwd string) string {
+				if reason := outbound.KillDenyReasonFor(cmd); reason != "" {
+					return reason
+				}
 				return outbound.DirectPostDenyReason(cmd, seams.Guarded(extHost), cwd)
 			},
 			JiraMCPDeny: func(tool string) string { return outbound.JiraMCPDenyReason(tool, seams.Guarded(extHost)) },

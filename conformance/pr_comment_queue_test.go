@@ -480,6 +480,8 @@ func TestPrCommentQueue(t *testing.T) {
 				r := hook(runID, `curl -s -X POST -H "Authorization: Bearer $TOK" https://gmail.googleapis.com/gmail/v1/users/me/messages/send -d @mail.json`)
 				Eq(t, r.JSON.Get("hookSpecificOutput", "permissionDecision"), "deny")
 				Match(t, r.JSON.Get("hookSpecificOutput", "permissionDecisionReason").Str(), `email_post`)
+				// A task session's kill by name meets the same kill guard as the guard route below.
+				Eq(t, hook(runID, `pkill -f "next dev"`).JSON.Get("hookSpecificOutput", "permissionDecision"), "deny")
 				for _, cmd := range []string{
 					"gh api repos/acme/app/pulls/7/comments --jq '.[] | .body'",
 					`curl -s -H "Authorization: Bearer $TOK" https://api.github.com/repos/acme/app/pulls/7/comments`,
@@ -499,6 +501,11 @@ func TestPrCommentQueue(t *testing.T) {
 				Eq(t, bash("gh pr comment 5 --body 'ship it'").Get("hookSpecificOutput", "permissionDecision"), "deny")
 				Eq(t, bash("curl https://slack.com/api/chat.postMessage -d text=x").Get("hookSpecificOutput", "permissionDecision"), "deny")
 				Eq(t, bash("gh pr view 5"), J{"ok": true})
+				// Killing by search or name is denied whoever asks (outbound/kill.go); a recorded pid is not.
+				killLoop := bash(`for p in $(lsof -t -d cwd +D /tmp/x); do kill $p; done`)
+				Eq(t, killLoop.Get("hookSpecificOutput", "permissionDecision"), "deny")
+				Match(t, killLoop.Get("hookSpecificOutput", "permissionDecisionReason").Str(), `pidfile`)
+				Eq(t, bash("kill $(cat /tmp/harness.pid)"), J{"ok": true})
 				// Not a Bash call at all → nothing to judge.
 				Eq(t, guard(J{"tool_name": "Read", "tool_input": J{"file_path": "x"}}), J{"ok": true})
 				// A Jira MCP write is the same door as curl (#4820); a read is not.

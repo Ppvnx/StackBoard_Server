@@ -417,6 +417,10 @@ and `team-review-requested:<org/team>` per team. Each failure → `[]`.
   naming a missing tool is worse). PR/GitHub is always guarded. Self-approve paths are always denied.
 - **Role-independent**: Bash is never the door for anyone; which actions the tool then allows is the tool's
   decision.
+- **The kill guard runs first** (Go only, `internal/outbound/kill.go`, wired into the `OutboundDeny` seam): it
+  denies `kill` in the same command as `lsof`/`pgrep`/`ps`/`pidof`/`fuser`, any `pkill` or `killall`, and
+  `kill … -1`. A kill by the agent's own recorded pid passes. On 2026-12-09 a `$(lsof -t -d cwd +D dir)` loop
+  sent SIGTERM to nearly every process on the user's Mac: lsof ORs its filters without `-a`.
 - **Reads always pass**: `gh pr view/list/diff/checks`, `gh api … --jq` GETs, curl GETs. Reads surface urls from
   other repos; classifying them would mis-attribute PRs.
 - **Slack is DEFAULT-DENY**: any `slack.com/api/<method>` not in the read allowlist, and any
