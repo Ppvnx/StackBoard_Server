@@ -908,12 +908,16 @@ func gitRev(root string) string {
 }
 
 // cmdUpdate pulls, rebuilds and restarts, then (macOS/Windows, not --dev, not --no-show) opens the
-// desktop client so the upgrade lands in a usable app.
-func (c *cli) cmdUpdate() {
+// desktop client so the upgrade lands in a usable app. tag (`stackboard update v1.0.40`) installs that
+// release instead of the latest — how an installed app rolls back; a checkout rolls back with git.
+func (c *cli) cmdUpdate(tag string) {
 	root := c.root()
 	if paths.IsBundle(root) {
-		c.updateBundle(root)
+		c.updateBundle(root, tag)
 		return
+	}
+	if tag != "" {
+		c.fail("a checkout runs its own source — `git checkout " + tag + "`, then `stackboard rebuild`")
 	}
 	before := gitRev(root)
 	c.log(c.dim("pulling latest …"))
@@ -948,13 +952,15 @@ func (c *cli) cmdUpdate() {
 
 // updateBundle: an installed bundle has no source to pull. On macOS it re-runs the latest release's
 // installer (packaging/macos/install.sh) — quit the app, stop this host, replace the app, reopen it —
-// detached, because the app or host that ran this CLI is what it replaces.
-func (c *cli) updateBundle(root string) {
+// detached, because the app or host that ran this CLI is what it replaces. A tag reaches the installer
+// as STACKBOARD_VERSION, which downloads that release's DMG instead of the latest.
+func (c *cli) updateBundle(root, tag string) {
 	latest := "https://github.com/" + version.Repo + "/releases/latest"
 	if runtime.GOOS != "darwin" {
 		c.fail("this host came from a release — install the latest one: " + latest)
 	}
 	cmd := exec.Command("/bin/sh", "-c", "curl -fsSL "+latest+"/download/install.sh | sh")
+	cmd.Env = append(os.Environ(), "STACKBOARD_VERSION="+tag) // an env var, never spliced into the shell line
 	logs := paths.Logs(root)
 	log := filepath.Join(logs, "update.log")
 	if os.MkdirAll(logs, 0o755) == nil {
@@ -968,7 +974,11 @@ func (c *cli) updateBundle(root string) {
 		c.fail("the installer did not start: " + err.Error())
 	}
 	_ = cmd.Process.Release()
-	c.log(c.green("updating") + c.dim(" — StackBoard quits, installs the latest release and reopens (log: "+log+")"))
+	release := "the latest release"
+	if tag != "" {
+		release = tag
+	}
+	c.log(c.green("updating") + c.dim(" — StackBoard quits, installs "+release+" and reopens (log: "+log+")"))
 }
 
 // splitterPackages are pip NAMES (PIL ships as pillow) for what scripts/split_icons.py imports.

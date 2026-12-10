@@ -11,6 +11,10 @@
 set -eu
 # ponytail: the release repo is fixed; STACKBOARD_REPO only exists to test a fork.
 REPO="${STACKBOARD_REPO:-Ppvnx/StackBoard_Server}"
+# STACKBOARD_VERSION=v1.0.40 installs that release instead of the latest — a rollback
+# (`stackboard update <tag>`, the app's Check for Updates ▸ Install).
+DMG_URL="https://github.com/$REPO/releases/latest/download/StackBoard.dmg"
+[ -z "${STACKBOARD_VERSION:-}" ] || DMG_URL="https://github.com/$REPO/releases/download/$STACKBOARD_VERSION/StackBoard.dmg"
 # Where the app goes. /Applications needs admin and a managed Mac grants the user none, so fall back
 # to ~/Applications — macOS treats it as a real app folder (Launchpad, Spotlight, `open`), and the
 # CLI already looks there (clientAppCandidates, internal/cli/show.go). An existing install is
@@ -29,8 +33,8 @@ mkdir -p "$(dirname "$APP")"
 TMP=$(mktemp -d)
 trap 'hdiutil detach -quiet "$TMP/mnt" 2>/dev/null || true; rm -rf "$TMP"' EXIT
 
-echo "Downloading StackBoard…"
-curl -fL --progress-bar -o "$TMP/StackBoard.dmg" "https://github.com/$REPO/releases/latest/download/StackBoard.dmg"
+echo "Downloading StackBoard ${STACKBOARD_VERSION:-}…"
+curl -fL --progress-bar -o "$TMP/StackBoard.dmg" "$DMG_URL"
 hdiutil attach -quiet -nobrowse -readonly -mountpoint "$TMP/mnt" "$TMP/StackBoard.dmg"
 
 # An update: quit the app, then stop the host it bundles before its files are replaced —

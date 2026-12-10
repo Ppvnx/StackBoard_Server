@@ -63,7 +63,7 @@ var helpSections = []helpSection{
 		{cmd: "restart [--dev] [--https] [--build]", desc: "bounce the running server (or start it if down), go-building first when git HEAD moved while the old one serves; --dev stops and restarts in dev mode; --https also starts the TLS proxy; --build = force rebuild"},
 		{cmd: "rebuild [--https]", desc: "rebuild the host from the checkout it was staged from (bundle.json `source`) and restart it — the menu bar's Rebuild host; a checkout host = `restart --build`"},
 		{cmd: "install", desc: "go build the host (in a checkout), then the icon splitter's Python deps; inside a client checkout, that repo's toolchain instead: an installed Xcode selected (sudo) and the pinned Flutter SDK in ~/flutter"},
-		{cmd: "update [--no-show]", desc: "git pull --ff-only, go build + restart the server, then (macOS/Windows, not --dev or --no-show) open the desktop client; an installed app (macOS) re-runs the latest release's installer"},
+		{cmd: "update [tag] [--no-show]", desc: "git pull --ff-only, go build + restart the server, then (macOS/Windows, not --dev or --no-show) open the desktop client; an installed app (macOS) re-runs the latest release's installer, or installs release <tag> (a rollback)"},
 		{cmd: "setup", desc: "guided onboarding: a preset, your API key, the agent harnesses, identity + repo, then each token (how to get it + live verify)"},
 	}},
 	{"DEV", []helpEntry{

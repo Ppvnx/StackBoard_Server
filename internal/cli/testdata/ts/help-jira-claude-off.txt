@@ -86,11 +86,12 @@ SERVER
                                      client checkout, that repo's toolchain
                                      instead: an installed Xcode selected (sudo)
                                      and the pinned Flutter SDK in ~/flutter
-  update [--no-show]                 git pull --ff-only, go build + restart the
+  update [tag] [--no-show]           git pull --ff-only, go build + restart the
                                      server, then (macOS/Windows, not --dev or
                                      --no-show) open the desktop client; an
                                      installed app (macOS) re-runs the latest
-                                     release's installer
+                                     release's installer, or installs release
+                                     <tag> (a rollback)
   setup                              guided onboarding: a preset, your API key,
                                      the agent harnesses, identity + repo, then
                                      each token (how to get it + live verify)

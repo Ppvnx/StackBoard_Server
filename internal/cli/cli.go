@@ -303,7 +303,7 @@ func (c *cli) main() {
 	case "install", "i":
 		c.cmdInstall()
 	case "update", "upgrade":
-		c.bouncing("update", c.cmdUpdate)
+		c.bouncing("update", func() { c.cmdUpdate(sub) })
 	case "logs", "log":
 		c.cmdLogs()
 	case "setup", "config":
