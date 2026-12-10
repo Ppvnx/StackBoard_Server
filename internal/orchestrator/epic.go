@@ -335,16 +335,14 @@ func (o *Orchestrator) generateIRE(ctx context.Context, epicID int64) error {
 		}()
 	}
 	wg.Wait()
-	var blocks, synthLines []string
+	byKey := map[string]summary{}
+	var synthLines []string
 	for _, s := range results {
-		t := s.task
-		blocks = append(blocks, "## "+t.Title)
-		if l := links[t.JiraKey]; l != "" {
-			blocks = append(blocks, "[Slack thread]("+l+")")
-		}
-		for _, p := range s.points {
-			blocks = append(blocks, "- "+p)
-		}
+		byKey[s.task.JiraKey] = s
+		synthLines = append(synthLines, s.task.JiraKey+" ["+s.status+"] "+s.task.Title+": "+strings.Join(s.points, "; "))
+	}
+	// taskLinks is one task's Jira, PR and Slack links — from our own data, never the model.
+	taskLinks := func(t *tasks.Task) []string {
 		parts := []string{t.JiraKey}
 		if !strings.HasPrefix(t.JiraKey, "SB-") && jiraHost != "" {
 			parts[0] = "[" + t.JiraKey + "](" + jiraHost + "/browse/" + t.JiraKey + ")"
@@ -356,16 +354,29 @@ func (o *Orchestrator) generateIRE(ctx context.Context, epicID int64) error {
 			}
 			parts = append(parts, "["+label+"]("+pr.URL+")")
 		}
-		blocks = append(blocks, "- Links: "+strings.Join(parts, " · "), "")
-		synthLines = append(synthLines, t.JiraKey+" ["+s.status+"] "+t.Title+": "+strings.Join(s.points, "; "))
+		if l := links[t.JiraKey]; l != "" {
+			parts = append(parts, "[Slack]("+l+")")
+		}
+		return parts
+	}
+	issueBlock := func(name string, ts []*tasks.Task, lines []string) []string {
+		out := []string{"## " + name}
+		var ls []string
+		for _, t := range ts {
+			ls = append(ls, taskLinks(t)...)
+		}
+		if len(ls) > 0 {
+			out = append(out, "- Links: "+strings.Join(ls, " · "))
+		}
+		for _, l := range lines {
+			out = append(out, "- "+l)
+		}
+		return append(out, "")
 	}
 	synthText := o.oneShot(ctx, OneShotRequest{AgentID: synth.ID, TaskID: epicID, System: synth.SystemPrompt,
 		User: strings.ReplaceAll(synth.UserTemplate, "{summaries}", strings.Join(synthLines, "\n")), Launcher: launcher(synth),
 		MaxTokens: orInt(synth.MaxTokens, 1500), Timeout: time.Duration(orInt(synth.TimeoutSec, 240)) * time.Second})
-	trends, discussion, actions := ParseSynthesis(synthText)
-	if trends == "" {
-		trends = "Trend synthesis was unavailable; per-task summaries follow."
-	}
+	issues, discussion, actions := ParseSynthesis(synthText)
 	bullets := func(xs []string) []string {
 		if len(xs) == 0 {
 			return []string{"None."}
@@ -376,8 +387,24 @@ func (o *Orchestrator) generateIRE(ctx context.Context, epicID int64) error {
 		}
 		return out
 	}
-	md := []string{"# Trends", "", trends, ""}
-	md = append(md, blocks...)
+	md := []string{"# Trends", ""}
+	covered := map[string]bool{}
+	for _, is := range issues {
+		var ts []*tasks.Task
+		for _, k := range is.Keys {
+			if s, ok := byKey[k]; ok && !covered[k] {
+				covered[k] = true
+				ts = append(ts, s.task)
+			}
+		}
+		md = append(md, issueBlock(is.Name, ts, is.Lines)...)
+	}
+	// A task the synthesis left out (or every task, when it failed) stands as its own issue.
+	for _, s := range results {
+		if !covered[s.task.JiraKey] {
+			md = append(md, issueBlock(s.task.Title, []*tasks.Task{s.task}, s.points)...)
+		}
+	}
 	md = append(md, "# Discussion points", "")
 	md = append(md, bullets(discussion)...)
 	md = append(md, "", "# Action items", "")
@@ -395,16 +422,24 @@ func orInt(v, def int) int {
 }
 
 var (
-	bulletRe       = regexp.MustCompile(`^\s*[-*]\s*`)
-	leadBullet     = regexp.MustCompile(`^[-*]\s*`)
-	spaceRun       = regexp.MustCompile(`\s+`)
-	pullNum        = regexp.MustCompile(`/pull/(\d+)`)
-	trendsNewlines = regexp.MustCompile(`\s*\n\s*`)
-	ctxSection     = regexp.MustCompile(`\{(title|status|repos|description|prs|slack|transcript)\}`)
+	bulletRe   = regexp.MustCompile(`^\s*[-*]\s*`)
+	leadBullet = regexp.MustCompile(`^[-*]\s*`)
+	spaceRun   = regexp.MustCompile(`\s+`)
+	pullNum    = regexp.MustCompile(`/pull/(\d+)`)
+	keySplit   = regexp.MustCompile(`[\s,]+`)
+	ctxSection = regexp.MustCompile(`\{(title|status|repos|description|prs|slack|transcript)\}`)
 )
 
-// ParseSynthesis splits the synthesis answer on its delimiters (the contract with ire_synth's prompt).
-func ParseSynthesis(text string) (trends string, discussion, actions []string) {
+// IreIssue is one grouped issue of the synthesis' TRENDS section.
+type IreIssue struct {
+	Name  string
+	Keys  []string
+	Lines []string // Impact / Root cause / Resolution
+}
+
+// ParseSynthesis splits the synthesis answer on its delimiters (the contract with ire_synth's prompt);
+// TRENDS is a run of "### name" blocks, each with a "Keys:" line and its Impact/Root cause/Resolution.
+func ParseSynthesis(text string) (issues []IreIssue, discussion, actions []string) {
 	t := strings.ReplaceAll(text, "\r\n", "\n")
 	grab := func(start, end string) string {
 		s := strings.Index(t, start)
@@ -429,8 +464,23 @@ func ParseSynthesis(text string) (trends string, discussion, actions []string) {
 		}
 		return out
 	}
-	trends = jsTrim(trendsNewlines.ReplaceAllString(grab("===TRENDS===", "===DISCUSSION==="), " "))
-	return trends, toBullets(grab("===DISCUSSION===", "===ACTIONS===")), toBullets(grab("===ACTIONS===", ""))
+	for _, l := range toBullets(grab("===TRENDS===", "===DISCUSSION===")) {
+		switch {
+		case strings.HasPrefix(l, "#"):
+			issues = append(issues, IreIssue{Name: jsTrim(strings.TrimLeft(l, "#"))})
+		case len(issues) == 0:
+			// ponytail: text before the first "### " heading is dropped; the prompt forbids it
+		case strings.HasPrefix(strings.ToLower(l), "keys:"):
+			for _, k := range keySplit.Split(l[len("keys:"):], -1) {
+				if k != "" {
+					issues[len(issues)-1].Keys = append(issues[len(issues)-1].Keys, k)
+				}
+			}
+		default:
+			issues[len(issues)-1].Lines = append(issues[len(issues)-1].Lines, l)
+		}
+	}
+	return issues, toBullets(grab("===DISCUSSION===", "===ACTIONS===")), toBullets(grab("===ACTIONS===", ""))
 }
 
 func utf16Len(s string) int { return len(utf16.Encode([]rune(s))) }

@@ -10,9 +10,10 @@ import (
 )
 
 func TestParseSynthesis(t *testing.T) {
-	trends, disc, acts := ParseSynthesis("x\r\n===TRENDS===\n a\n b \n===DISCUSSION===\n- one\n* two\n\n===ACTIONS===\n- do it\n")
-	if trends != "a b" || !reflect.DeepEqual(disc, []string{"one", "two"}) || !reflect.DeepEqual(acts, []string{"do it"}) {
-		t.Errorf("got %q %v %v", trends, disc, acts)
+	issues, disc, acts := ParseSynthesis("x\r\n===TRENDS===\nstray\n### Disk fills\nKeys: A-1, A-2\nImpact: down\n\n### CPU\nKeys: A-3\n- Resolution: Resolved by PR\n===DISCUSSION===\n- one\n* two\n\n===ACTIONS===\n- do it\n")
+	want := []IreIssue{{"Disk fills", []string{"A-1", "A-2"}, []string{"Impact: down"}}, {"CPU", []string{"A-3"}, []string{"Resolution: Resolved by PR"}}}
+	if !reflect.DeepEqual(issues, want) || !reflect.DeepEqual(disc, []string{"one", "two"}) || !reflect.DeepEqual(acts, []string{"do it"}) {
+		t.Errorf("got %+v %v %v", issues, disc, acts)
 	}
 }
 
@@ -31,7 +32,7 @@ func TestGenerateIRE(t *testing.T) {
 		users = append(users, r.User)
 		mu.Unlock()
 		if r.AgentID == "ire_synth" {
-			return "===TRENDS===\nDisks fill up.\n===DISCUSSION===\n- why no alert\n===ACTIONS===\n- add a cleaner", nil
+			return "===TRENDS===\n### Disks fill up\nKeys: SB-91, SB-404\nImpact: host down\nRoot cause: logs\nResolution: Resolved by PR\n===DISCUSSION===\n- why no alert\n===ACTIONS===\n- add a cleaner", nil
 		}
 		if r.TaskID == a {
 			return "- root cause: logs\n- fixed by rotation", nil
@@ -42,11 +43,14 @@ func TestGenerateIRE(t *testing.T) {
 		t.Fatal(err)
 	}
 	md, _ := e.ts.Pastebin(t.Context(), epic)
-	for _, want := range []string{"# Trends\n\nDisks fill up.\n", "## disk alert\n- root cause: logs\n- fixed by rotation\n- Links: SB-91 · [PR #7](https://github.com/o/r/pull/7)",
-		"## cpu alert\n- cpu alert\n- Links: SB-92", "# Discussion points\n\n- why no alert", "# Action items\n\n- add a cleaner\n"} {
+	for _, want := range []string{"# Trends\n\n## Disks fill up\n- Links: SB-91 · [PR #7](https://github.com/o/r/pull/7)\n- Impact: host down\n- Root cause: logs\n- Resolution: Resolved by PR\n",
+		"## cpu alert\n- Links: SB-92\n- cpu alert", "# Discussion points\n\n- why no alert", "# Action items\n\n- add a cleaner\n"} {
 		if !strings.Contains(md, want) {
 			t.Errorf("summary lacks %q:\n%s", want, md)
 		}
+	}
+	if strings.Contains(md, "## disk alert") {
+		t.Errorf("a grouped task is repeated on its own:\n%s", md)
 	}
 	joined := strings.Join(users, "\n---\n")
 	if !strings.Contains(joined, "Description:\ndisk filled") || !strings.Contains(joined, "SB-91 [Done] disk alert: root cause: logs; fixed by rotation") {
