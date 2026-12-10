@@ -438,6 +438,9 @@ func goBuild(ctx context.Context, dir, main, bin string) error {
 		platform.ShellQuote("./"+filepath.ToSlash(main)), platform.EnvMap())
 	cmd := exec.CommandContext(ctx, sh, args...)
 	cmd.Dir = dir
+	// A GOROOT inherited from whatever ran this host (a switched toolchain sets it for `go test` and
+	// `go run`) is THAT go's: the login shell's go compiling against it fails "version does not match".
+	cmd.Env = slices.DeleteFunc(os.Environ(), func(kv string) bool { return strings.HasPrefix(kv, "GOROOT=") })
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {

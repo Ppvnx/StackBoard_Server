@@ -42,11 +42,13 @@ var tasksPresentation = regexp.MustCompile(`(?i)display|formatted|_html|_text`)
 // tasksKeys is the full declared surface of a task — pinned so a field cannot appear on the wire
 // without this test being updated to say why.
 var tasksKeys = A{
-	"agent", "archived", "auto_compact_mode", "auto_resume_suppressed", "claude_session_id", "column_id",
+	// auto_compact_default / judge_default / manager_default: what each mode's "default" resolves to,
+	// so the client's mode dropdown reads "Default (On)".
+	"agent", "archived", "auto_compact_default", "auto_compact_mode", "auto_resume_suppressed", "claude_session_id", "column_id",
 	"created_at", "depends_on", "description", "done_at", "first_in_progress_at", "folder_id",
 	"github_label", "id", "idle_closed", "integration_branch", "jira_assignee_account_id",
 	"jira_assignee_email", "jira_assignee_name", "jira_in_sprint", "jira_issue_type", "jira_key",
-	"jira_parent_key", "judge_last_at", "judge_last_column", "judge_last_reason", "judge_last_source",
+	"jira_parent_key", "judge_default", "judge_last_at", "judge_last_column", "judge_last_reason", "judge_last_source",
 	"judge_mode",
 	// M1-F4: the tool signature the task last SPAWNED with — what the per-task Tools picker compares
 	// against to warn that a resume re-primes the cache.
@@ -57,7 +59,7 @@ var tasksKeys = A{
 	// The launcher this task would ACTUALLY spawn: `launcher_name` with the default-launcher fallback
 	// AND its waterfall resolved. Derived per read, so a waterfall alias fails over without a write.
 	"launcher_resolved",
-	"manager_mode",
+	"manager_default", "manager_mode",
 	// M1-F3: the task's Orchestrator role, null for an ordinary task.
 	"orchestrator",
 	// When the user last opened the task; null = never, which the board badges NEW. Only

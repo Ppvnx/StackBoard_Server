@@ -487,8 +487,9 @@ func TestPriority(t *testing.T) {
 	//
 	// A PR nobody has been told about is not "in review", it is parked — and the only person who can
 	// un-park it is its author, so that row carries a move (`ask_review`) rather than sitting at the
-	// bottom with the ones that are genuinely only waiting. Once asked it goes quiet (`peer_review`,
-	// 5) until `priority.review_stale_hours` runs out, and then it comes back up as `review_stale` —
+	// bottom with the ones that are genuinely only waiting. Once asked it leaves the queue
+	// (`peer_review` — the move is a teammate's) until `priority.review_stale_hours` runs out, and
+	// then it comes back up as `review_stale` —
 	// a nudge, which `review-request` posts as a threaded re-ask rather than a second top-level
 	// message.
 	t.Run("GET /api/v2/priority — asking for a review", func(t *testing.T) {
@@ -549,14 +550,9 @@ func TestPriority(t *testing.T) {
 			True(t, priorityFind(priorityQueue(t).Get("items"), "task", waiting.Get("id")).Null())
 		})
 
-		t.Run("goes quiet once the ask is out", func(t *testing.T) {
-			q := priorityQueue(t)
-			row := priorityFind(q.Get("items"), "task", fresh.Get("id"))
-			True(t, !row.Null())
-			Eq(t, row.Get("signal"), "peer_review")
-			backlog := priorityRule(q.Get("rules"), "backlog").Get("score").Num()
-			True(t, row.Get("score").Num() > backlog, "but it still says what the row IS")
-			True(t, row.Get("score").Num() < 40, "waiting on someone else is not your move")
+		t.Run("leaves the queue once the ask is out", func(t *testing.T) {
+			True(t, priorityFind(priorityQueue(t).Get("items"), "task", fresh.Get("id")).Null(),
+				"waiting on someone else is not your move")
 		})
 
 		t.Run("comes back up when the ask has gone unanswered past the window", func(t *testing.T) {
@@ -564,13 +560,12 @@ func TestPriority(t *testing.T) {
 			row := priorityFind(items, "task", stale.Get("id"))
 			True(t, !row.Null())
 			Eq(t, row.Get("signal"), "review_stale")
-			True(t, row.Get("score").Num() > priorityFind(items, "task", fresh.Get("id")).Get("score").Num())
 		})
 
 		t.Run("measures the wait against the user's own window", func(t *testing.T) {
 			// A week-long window: two days is no longer stale.
 			prioritySetPriority(t, savedPriority, J{"review_stale_hours": 168})
-			Eq(t, priorityFind(priorityQueue(t).Get("items"), "task", stale.Get("id")).Get("signal"), "peer_review")
+			True(t, priorityFind(priorityQueue(t).Get("items"), "task", stale.Get("id")).Null())
 			if viewer != "" {
 				True(t, priorityFind(priorityQueue(t).Get("items"), "task", unasked.Get("id")).Null(),
 					"the same window holds a two-day-old sign-off back from asking")
@@ -578,7 +573,7 @@ func TestPriority(t *testing.T) {
 
 			// …and zero turns the nudge off entirely rather than making everything stale.
 			prioritySetPriority(t, savedPriority, J{"review_stale_hours": 0})
-			Eq(t, priorityFind(priorityQueue(t).Get("items"), "task", stale.Get("id")).Get("signal"), "peer_review")
+			True(t, priorityFind(priorityQueue(t).Get("items"), "task", stale.Get("id")).Null())
 			if viewer != "" {
 				True(t, priorityFind(priorityQueue(t).Get("items"), "task", unasked.Get("id")).Null(),
 					"0 never nudges: a signed-off PR stays quiet until you ask")
