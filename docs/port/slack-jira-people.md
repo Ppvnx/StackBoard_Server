@@ -388,7 +388,7 @@ Slack — pacing and the feed (`docs/claude-notes.md` § Integrations, notificat
 Slack send queue and badge (§ Integrations; `agent_suffix` notes):
 - **"Nothing AI-generated leaves on a timer by default"**: `send_on_timeout=hold` ⇒ `fire_at = NULL`, sweep returns immediately. `post|reject` ⇒ `fire_at = now + max(0, round(delay×60))` (non-finite delay ⇒ 10; a legit 0 is kept). [slack_queue.ts]
 - Atomic claim `UPDATE … SET status='sent' WHERE id=? AND status='pending'` BEFORE posting (approve racing the sweep cannot double-post); failure flips to `failed` + `error`. [slack_queue.ts]
-- The agent badge is appended **at SEND time, never at queue time**; `{me}` = `@<auth.test user handle>` as plain text (never `<@U…>`); asked of Slack only when the suffix contains `{me}`; with no handle the placeholder and its "by" are dropped (`withAgentSuffix`). A `slack_reply` task's message stays bare. On success the stored `text` becomes the badged text. [slack_queue.ts, notes § agent_suffix]
+- The agent badge is appended **at SEND time, never at queue time**; `{me}` = `@<auth.test user handle>`, stored as typed — `PostMessage` links it (and every other `@handle`: member, usergroup, @here/@channel/@everyone) to Slack's `<@U…>`/`<!…>` form on the way out (`Client.Mentions`); asked of Slack only when the suffix contains `{me}`; with no handle the placeholder and its "by" are dropped (`withAgentSuffix`). A `slack_reply` task's message stays bare. On success the stored `text` becomes the badged text. [slack_queue.ts, notes § agent_suffix]
 - Every state change emits `slack.queue_changed {pending}` (badge + Send page ride it). Manual sends skip the queue but are `recordSent` (also emits). [notes]
 
 Connect Slack (§ The React deletion; `lib/slack_oauth_nonce.mjs`):

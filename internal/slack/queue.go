@@ -239,7 +239,7 @@ func (s *Service) RecordSent(ctx context.Context, r Record) {
 }
 
 // sendQueued is sendQueuedRow: claim the row (pending → sent) BEFORE posting, so an approve racing
-// the sweep cannot double-send; badge it on the way OUT (never at queue time) — `{me}` the plain-text
+// the sweep cannot double-send; badge it on the way OUT (never at queue time) — `{me}` the
 // `@handle` this token posts as, asked of Slack only when the badge names it; a slack_reply task's
 // message stays bare. Success rewrites the stored text to what Slack has; failure flips to `failed`.
 func (s *Service) sendQueued(ctx context.Context, row *Sent) bool {

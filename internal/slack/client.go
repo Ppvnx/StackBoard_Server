@@ -66,6 +66,7 @@ type statusSweep struct {
 	token string
 	at    time.Time
 	by    map[string]Status
+	ids   map[string]string // lowercased mention key (username, or display/real name sans spaces) → user id
 }
 
 type teammates struct {
@@ -399,7 +400,7 @@ func (c *Client) PostMessage(ctx context.Context, channel, text, threadTS string
 	if channel == "" {
 		return SendResult{Error: "no channel configured"}
 	}
-	body := map[string]any{"channel": channel, "text": text, "unfurl_links": true}
+	body := map[string]any{"channel": channel, "text": c.Mentions(ctx, text), "unfurl_links": true}
 	if threadTS != "" {
 		body["thread_ts"] = threadTS
 		if replyBroadcast {
@@ -924,11 +925,66 @@ type Status struct {
 
 const statusTTL = 15 * time.Minute
 
-// Statuses is every member's set status (id → status), from ONE paged users.list sweep held
-// statusTTL — a status is "who is out today", so users.info's 7-day cache would pin it, and asking
-// users.info per person is ~80 paced calls where users.list is a page per 1000 members. A failed
-// sweep keeps the last good one; nil with no token.
+// Statuses is every member's set status (id → status), from the members sweep — a status is "who is
+// out today", so users.info's 7-day cache would pin it. Nil with no token.
 func (c *Client) Statuses(ctx context.Context) map[string]Status {
+	if sw := c.members(ctx); sw != nil {
+		return sw.by
+	}
+	return nil
+}
+
+// mentionRe finds a `@handle` outside a code span/block and a `<…>` token (those alternatives match
+// first and are left alone). The handle needs a non-word, non-`/` before it, so an email address or
+// a medium.com/@x URL is not one.
+var mentionRe = regexp.MustCompile("(?s)```.*?```|`[^`\n]*`|<[^>]*>|(^|[^\\w/])@([A-Za-z0-9][\\w.-]*)")
+
+// Mentions rewrites each `@handle` to the token Slack pings — the only form chat.postMessage links,
+// since Slack dropped link_names for users: @here/@channel/@everyone → `<!here>`…; a member — their
+// username (@ninad.sakhardande) or display/real name with its spaces dropped (@LeoZhu, only when one
+// member has it) → `<@U…>`; a usergroup handle (@oncall) → `<!subteam^S…>`. A trailing `.`, `-` or
+// `_` that is not part of the handle stays as text; an unknown handle stays as typed.
+func (c *Client) Mentions(ctx context.Context, text string) string {
+	if !strings.Contains(text, "@") {
+		return text
+	}
+	var users map[string]string
+	if sw := c.members(ctx); sw != nil {
+		users = sw.ids
+	}
+	var groups map[string]string // handle → id, built on the first handle no member has
+	return mentionRe.ReplaceAllStringFunc(text, func(m string) string {
+		sub := mentionRe.FindStringSubmatch(m)
+		pre, h := sub[1], sub[2]
+		for _, k := range []string{h, strings.TrimRight(h, ".-_")} {
+			key, rest := strings.ToLower(k), h[len(k):]
+			if key == "" {
+				continue
+			}
+			if key == "here" || key == "channel" || key == "everyone" {
+				return pre + "<!" + key + ">" + rest
+			}
+			if id := users[key]; id != "" {
+				return pre + "<@" + id + ">" + rest
+			}
+			if groups == nil {
+				groups = map[string]string{}
+				for id, handle := range c.subteamHandles(ctx) {
+					groups[strings.ToLower(handle)] = id
+				}
+			}
+			if id := groups[key]; id != "" {
+				return pre + "<!subteam^" + id + ">" + rest
+			}
+		}
+		return m
+	})
+}
+
+// members is ONE paged users.list sweep held statusTTL — statuses and mention handles both come from
+// it; asking users.info per person is ~80 paced calls where users.list is a page per 1000 members. A
+// failed sweep keeps the last good one; nil with no token.
+func (c *Client) members(ctx context.Context) *statusSweep {
 	token := c.Token()
 	if token == "" {
 		return nil
@@ -937,18 +993,24 @@ func (c *Client) Statuses(ctx context.Context) map[string]Status {
 	prev := c.statuses
 	c.mu.Unlock()
 	if prev != nil && prev.token == token && time.Since(prev.at) < statusTTL {
-		return prev.by
+		return prev
 	}
 	by := map[string]Status{}
+	ids := map[string]string{}
+	named := map[string][]string{} // squashed display/real name → the ids that carry it
 	cursor := ""
 	for {
 		var j struct {
 			Members []struct {
 				ID      string `json:"id"`
+				Name    string `json:"name"`
+				Deleted bool   `json:"deleted"`
 				Profile struct {
-					Text  string `json:"status_text"`
-					Emoji string `json:"status_emoji"`
-					Until int64  `json:"status_expiration"`
+					Text        string `json:"status_text"`
+					Emoji       string `json:"status_emoji"`
+					Until       int64  `json:"status_expiration"`
+					DisplayName string `json:"display_name"`
+					RealName    string `json:"real_name"`
 				} `json:"profile"`
 			} `json:"members"`
 			Meta struct {
@@ -961,23 +1023,42 @@ func (c *Client) Statuses(ctx context.Context) map[string]Status {
 		}
 		if c.get(ctx, token, "users.list", q, &j) != nil {
 			if prev != nil && prev.token == token {
-				return prev.by
+				return prev
 			}
 			return nil
 		}
 		for _, m := range j.Members {
-			if p := m.Profile; p.Text != "" || p.Emoji != "" {
+			p := m.Profile
+			if p.Text != "" || p.Emoji != "" {
 				by[m.ID] = Status{p.Text, p.Emoji, p.Until}
+			}
+			if m.Deleted {
+				continue
+			}
+			if m.Name != "" {
+				ids[strings.ToLower(m.Name)] = m.ID
+			}
+			for _, n := range []string{p.DisplayName, p.RealName} {
+				k := strings.ToLower(strings.Join(strings.Fields(n), ""))
+				if l := named[k]; k != "" && (len(l) == 0 || l[len(l)-1] != m.ID) {
+					named[k] = append(l, m.ID)
+				}
 			}
 		}
 		if cursor = j.Meta.Next; cursor == "" {
 			break
 		}
 	}
+	for k, l := range named {
+		if _, taken := ids[k]; !taken && len(l) == 1 { // a username wins; a shared name pings nobody
+			ids[k] = l[0]
+		}
+	}
+	sw := &statusSweep{token, time.Now(), by, ids}
 	c.mu.Lock()
-	c.statuses = &statusSweep{token, time.Now(), by}
+	c.statuses = sw
 	c.mu.Unlock()
-	return by
+	return sw
 }
 
 // UserName is userName: just the display name ("" when unresolved).
@@ -1093,14 +1174,19 @@ func (c *Client) SubteamHandle(ctx context.Context, id string) string {
 	if id == "" {
 		return ""
 	}
+	return c.subteamHandles(ctx)[id]
+}
+
+// subteamHandles is every usergroup id → handle; nil with no token.
+func (c *Client) subteamHandles(ctx context.Context) map[string]string {
 	token := c.Token()
 	if token == "" {
-		return ""
+		return nil
 	}
 	c.mu.Lock()
 	if s := c.subteams; s != nil && s.token == token {
 		c.mu.Unlock()
-		return s.val[id]
+		return s.val
 	}
 	c.mu.Unlock()
 	m := map[string]string{}
@@ -1114,7 +1200,7 @@ func (c *Client) SubteamHandle(ctx context.Context, id string) string {
 	c.mu.Lock()
 	c.subteams = &tokenVal[map[string]string]{token, m}
 	c.mu.Unlock()
-	return m[id]
+	return m
 }
 
 var httpURL = regexp.MustCompile(`^https?://`)

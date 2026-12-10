@@ -2,6 +2,7 @@ package slack
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -141,5 +142,34 @@ func TestFetchRetries429(t *testing.T) {
 	res, _ = c.fetch(context.Background(), http.MethodGet, c.base()+"auth.test", nil, nil)
 	if res.status != 429 || n.Load() != -100+Retry429+1 {
 		t.Fatalf("%d after %d calls", res.status, n.Load()+100)
+	}
+}
+
+func TestPostMessageLinksMentions(t *testing.T) {
+	ctx := context.Background()
+	h := newHarness(t, `{"slack":{"user_token":"xoxp-test"}}`)
+	member := func(id, name, display string) map[string]any {
+		return map[string]any{"id": id, "name": name, "profile": map[string]any{"display_name": display, "real_name": display}}
+	}
+	h.on("users.list", func(map[string]string) any {
+		return map[string]any{"ok": true, "members": []any{
+			member("U1", "ninad.sakhardande", "Ninad Sakhardande"),
+			member("U2", "leo.zhu", "Leo Zhu"),
+			member("U3", "j.smith", "John Smith"),
+			member("U4", "john.smith2", "John Smith"),
+		}}
+	})
+	h.on("chat.postMessage", func(map[string]string) any { return map[string]any{"ok": true, "channel": "C1", "ts": "1.0"} })
+	in := "@here @Channel. @oncall, hey @ninad.sakhardande. (@leo.zhu) :stackboard: Reviewed by @LeoZhu, @JohnSmith @nobody " +
+		"ninad.sakhardande@x.com `@leo.zhu` <https://m.com/@leo.zhu|@leo.zhu> <@U9>"
+	want := "<!here> <!channel>. <!subteam^S1>, hey <@U1>. (<@U2>) :stackboard: Reviewed by <@U2>, @JohnSmith @nobody " +
+		"ninad.sakhardande@x.com `@leo.zhu` <https://m.com/@leo.zhu|@leo.zhu> <@U9>"
+	if r := h.svc.Client.PostMessage(ctx, "C1", in, "", false); !r.OK {
+		t.Fatal(r.Error)
+	}
+	var body struct{ Text string }
+	_ = json.Unmarshal([]byte(h.stand.bodies["chat.postMessage"][0]), &body)
+	if body.Text != want {
+		t.Fatalf("\n got %q\nwant %q", body.Text, want)
 	}
 }
