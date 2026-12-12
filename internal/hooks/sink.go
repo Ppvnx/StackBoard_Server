@@ -1218,6 +1218,9 @@ func (x *hook) lifecycleTail(s settings.Settings, codexCleared bool) {
 func (x *hook) clearConversation() {
 	ctx, task, runID := x.ctx, x.task, x.runID
 	_ = x.d.Runs.MarkCleared(runID)
+	// A /clear typed mid-turn sends no Stop: the wiped turn is over, or the card reads mid-turn
+	// (off the priority queue) until the working heartbeat runs out.
+	x.d.Tasks.MarkRunWorking(ctx, runID, false)
 	_ = x.d.Tasks.ClearLastUserPrompt(ctx, task.ID)
 	_, _ = x.d.Tasks.ClearUserPromptsForTask(ctx, task.ID)
 	_, _ = x.d.Tasks.ClearQueued(ctx, task.ID)

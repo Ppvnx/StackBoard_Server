@@ -333,6 +333,33 @@ func TestClearBundle(t *testing.T) {
 	}
 }
 
+// liveRuns reports runs as having a PTY up; the rest of tasks.Sessions is unused here.
+type liveRuns struct {
+	tasks.Sessions
+	ids []int64
+}
+
+func (l liveRuns) LiveRunIDs() []int64 { return l.ids }
+
+// A /clear typed mid-turn fires SessionEnd + SessionStart and never Stop: the wiped turn must not keep
+// the run "working", or the priority queue reads the card as mid-turn and hides it until the heartbeat
+// runs out.
+func TestClearMidTurnEndsTheTurn(t *testing.T) {
+	f := newFixture(t, `{}`)
+	_, run := f.card("in_progress")
+	f.ts.Sessions = liveRuns{ids: []int64{run}}
+	f.hook("UserPromptSubmit", run, `{"prompt":"build it"}`)
+	f.hook("PreToolUse", run, `{"tool_name":"Bash","tool_input":{"command":"ls"}}`)
+	if !slices.Contains(f.ts.WorkingRunIDs(), run) {
+		t.Fatal("a turn in flight is working")
+	}
+	f.hook("SessionEnd", run, `{"reason":"clear"}`)
+	f.hook("SessionStart", run, `{"source":"clear"}`)
+	if slices.Contains(f.ts.WorkingRunIDs(), run) {
+		t.Error("a /clear left the run working")
+	}
+}
+
 func TestSessionEndClearArchivesTheDyingTranscript(t *testing.T) {
 	f := newFixture(t, `{}`)
 	task, run := f.card("in_progress")
