@@ -135,8 +135,6 @@ func hasActiveUnmetGoal(path string) bool {
 
 // ── /clear title archival ────────────────────────────────────────────────────
 
-type archived struct{ uuid, to string }
-
 func dirOf(p string) string { return filepath.Dir(p) }
 
 // titleRow is the custom-title row appended to a transcript.
@@ -161,41 +159,19 @@ func appendTo(path string, b []byte) error {
 	return err
 }
 
-// archiveStaleTitleHolders re-titles every OTHER recent transcript in poolDir still holding title to
-// `<title>-cleared-<stamp>`, so exactly one owns it and `--resume <title>` stays unambiguous — the
-// self-healing backstop for a dropped SessionEnd:clear. keep is never touched; only files modified
-// within 7 days are candidates.
-func archiveStaleTitleHolders(poolDir, title, keep string) []archived {
-	entries, err := os.ReadDir(poolDir)
-	if err != nil {
-		return nil
+// sweepTitles gives title to THIS session in its transcript pool and archives every other holder,
+// healing any other duplicate there too (pty.SweepTitles), so `--resume <title>` and Claude's
+// /resume picker each see one transcript per name. A remote session's pool is not on this machine.
+func (x *hook) sweepTitles(title string) {
+	tp, sid := x.p.str("transcript_path"), x.p.str("session_id")
+	if tp == "" || sid == "" || (len(x.task.Workspaces) > 0 && x.task.Workspaces[0].RepoSSHHost != nil) {
+		return
 	}
-	now := time.Now()
-	cutoff := now.Add(-7 * 24 * time.Hour)
-	var out []archived
-	for _, e := range entries {
-		name := e.Name()
-		if !strings.HasSuffix(name, ".jsonl") {
-			continue
-		}
-		uuid := strings.TrimSuffix(name, ".jsonl")
-		if uuid == keep {
-			continue
-		}
-		path := filepath.Join(poolDir, name)
-		st, err := os.Stat(path)
-		if err != nil || st.ModTime().Before(cutoff) {
-			continue
-		}
-		if cur, ok := pty.CurrentTitleOf(path); !ok || cur != title {
-			continue
-		}
-		to := pty.ClearedTitleFor(title, now)
-		if appendTo(path, titleRow(to, uuid)) == nil {
-			out = append(out, archived{uuid, to})
-		}
+	out, _ := pty.SweepTitles(dirOf(tp), title, sid)
+	for _, a := range out {
+		x.log.write("event", x.event, "taskId", x.task.ID, "note", "archived duplicate session title",
+			"from", a.From, "to", a.To, "uuid", a.UUID)
 	}
-	return out
 }
 
 // archiveClearedTranscript is SessionEnd:clear: append the archived title to the DYING transcript —

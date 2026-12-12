@@ -62,6 +62,54 @@ func TestResolveLocalResume(t *testing.T) {
 	}
 }
 
+// Every name in a pool ends up held once, whatever made the duplicates, and archiving never mints one.
+func TestSweepTitles(t *testing.T) {
+	dir := t.TempDir()
+	write := func(uuid, title string, age time.Duration, talked bool) string {
+		p := filepath.Join(dir, uuid+".jsonl")
+		body := `{"type":"custom-title","customTitle":"` + title + `"}` + "\n"
+		if talked {
+			body += `{"type":"assistant"}` + "\n"
+		}
+		_ = os.WriteFile(p, []byte(body), 0o600)
+		at := time.Now().Add(-age)
+		_ = os.Chtimes(p, at, at)
+		return p
+	}
+	newest := write("a", "crossmorph", time.Hour, true)
+	olds := []string{write("b", "CrossMorph", 9*24*time.Hour, true), write("c", "CrossMorph", 9*24*time.Hour, true),
+		write("d", "CrossMorph", 0, false)} // a newer stub never beats a conversation
+	arch := []string{write("e", "x-cleared-20261202:130420", 0, true), write("f", "x-cleared-20261202:130420", time.Hour, true)}
+	out, kept := SweepTitles(dir, "", "")
+	if kept != "" || len(out) != 4 {
+		t.Fatalf("archived %+v kept %q", out, kept)
+	}
+	seen := map[string]bool{}
+	for _, p := range append(append(olds, arch...), newest) {
+		cur, _ := CurrentTitleOf(p)
+		if seen[strings.ToLower(cur)] {
+			t.Errorf("%s still shares %q", filepath.Base(p), cur)
+		}
+		seen[strings.ToLower(cur)] = true
+	}
+	if cur, _ := CurrentTitleOf(newest); cur != "crossmorph" {
+		t.Errorf("the newest conversation keeps the name: %q", cur)
+	}
+	if cur, _ := CurrentTitleOf(arch[0]); cur != "x-cleared-20261202:130420" {
+		t.Errorf("the newer archived copy keeps its name: %q", cur)
+	}
+	if cur, _ := CurrentTitleOf(arch[1]); cur != "x-cleared-20261202:130420-2" {
+		t.Errorf("an archived duplicate gains a suffix: %q", cur)
+	}
+	// keep wins its title even from a newer holder, and before it holds it at all.
+	if _, kept := SweepTitles(dir, "Crossmorph", "new-session"); kept != "Crossmorph" {
+		t.Fatalf("kept %q", kept)
+	}
+	if cur, _ := CurrentTitleOf(newest); !strings.HasPrefix(cur, "crossmorph-cleared-") {
+		t.Errorf("keep took the name: %q", cur)
+	}
+}
+
 // Claude's reported pool dir wins over a guess that misses it, and survives a host bounce.
 func TestLearnPoolDir(t *testing.T) {
 	home := t.TempDir()

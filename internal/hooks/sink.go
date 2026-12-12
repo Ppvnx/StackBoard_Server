@@ -631,6 +631,10 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 	if resumeKey != "" && resumeKey != x.claudeSessionID() && !runs.IsTransientRole(role) {
 		key := resumeKey
 		_ = x.d.Tasks.SetClaudeSessionID(ctx, task.ID, &key)
+		// A /rename (or a first title): this session is the latest holder, so the name is its alone.
+		if backend == "claude" {
+			x.sweepTitles(resumeKey)
+		}
 	}
 
 	liveBg := hasLiveBackgroundTask(p)
@@ -1195,12 +1199,7 @@ func (x *hook) lifecycleTail(s settings.Settings, codexCleared bool) {
 		if runID != 0 && !restartOnClear {
 			x.d.PTY.RenameAfterSettle(runID, clearedTitle, 2500*time.Millisecond)
 		}
-		if tp, sid := p.str("transcript_path"), p.str("session_id"); tp != "" && sid != "" {
-			for _, a := range archiveStaleTitleHolders(dirOf(tp), clearedTitle, sid) {
-				x.log.write("event", event, "taskId", task.ID, "note", "swept stale duplicate title on SessionStart:clear",
-					"from", clearedTitle, "to", a.to, "uuid", a.uuid)
-			}
-		}
+		x.sweepTitles(clearedTitle)
 	}
 
 	// SessionEnd:clear engages the rename fence before the new TUI can take a keystroke.

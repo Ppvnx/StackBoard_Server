@@ -169,7 +169,8 @@ body `{cwd, state, reason}`.
      from the cleared stub's id: call `clearRunResetMarkers(run)`.
    - Stamp `agent_run.claude_session_id = session_id` when it differs. This applies to every role.
    - Stamp `task.claude_session_id = resumeKey` when it differs, **unless the run's role is
-     transient** (`isTransientRole`).
+     transient** (`isTransientRole`). A Claude stamp (a `/rename`, or a first title) then sweeps the
+     session's pool: `pty.SweepTitles(dirname(transcript_path), resumeKey, session_id)` (see 33).
 10. **Heartbeat.** This runs when `runId != null` and the event is not lifecycle (SessionStart,
     SessionEnd, PreCompact, PostCompact).
     - Compute `turnEnded = Stop|StopFailure` and `stillWorking = !turnEnded || liveBg`. `liveBg`
@@ -305,10 +306,12 @@ body `{cwd, state, reason}`.
     a resize swallowed during TUI boot.
 33. **Claude `/clear` with a title.**
     - Call `renameAfterSettle(run, title, 2500)`, unless restarting.
-    - Backstop: `archiveStaleTitleHolders(dirname(transcript_path), title, session_id)`. This appends
-      `{"type":"custom-title","customTitle":"<title>-cleared-<YYYYMMDD:HHMMSS>","sessionId":uuid}` to
-      every other `.jsonl` in that directory whose current title equals `title`. Only files with an
-      mtime within the last 7 days are considered.
+    - Backstop: `pty.SweepTitles(dirname(transcript_path), title, session_id)`, skipped for an SSH
+      workspace. It appends `{"type":"custom-title","customTitle":"<title>-cleared-<YYYYMMDD:HHMMSS>","sessionId":uuid}`
+      to every other `.jsonl` in that directory whose current title equals `title` without case, at any
+      age. The same pass leaves every OTHER title there with one holder (exact spelling of the resumed
+      title, then a conversation over a stub, then the newest), and never archives to a name the pool
+      holds (`-2`, `-3`…; an already archived duplicate just gains the suffix).
 34. **SessionEnd `reason=clear`**, Claude backend, task has a title, with a run: call
     `ptyManager.fenceForClearReinject(run)`.
 35. **SessionEnd `reason=clear`** with `transcript_path` and `session_id`: if the file's basename

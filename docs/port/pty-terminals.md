@@ -358,7 +358,7 @@ Spawned by the DAEMON as `bash -c "<line>"` where
 Claude argv (in order): `[--remote-control]` `--settings <hooks file>` `--mcp-config <json>`
 `[--append-system-prompt <STACKBOARD_SYSTEM_PROMPT if mcp.stackboard>\n\n<caller prompt>]`
 `[--strict-mcp-config]` `[--plugin-dir d]*` `[--plugin-url u]*` `[--add-dir d]*` `[--resume <title>]`.
-- `--resume` only if `resolveLocalResume(cwd, title) === "resume"` (heals duplicate titles); else fresh with the title queued for auto-rename.
+- `--resume` only if `resolveLocalResume(cwd, title) === "resume"` (heals the pool's duplicate titles, `pty.SweepTitles`); else fresh with the title queued for auto-rename.
 - `--mcp-config` JSON: `{"mcpServers":{id:{type:"http",url,headers?,oauth?} | {command,args,env?}}}`; resolved task servers + `extraMcpIds` + extension servers, deduped by id.
 - Folder trust seeded for cwd + add-dirs before spawn.
 

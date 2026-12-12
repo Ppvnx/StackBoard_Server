@@ -3,6 +3,7 @@ package pty
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log"
 	"os"
@@ -75,54 +76,119 @@ func ClearedTitleFor(title string, at time.Time) string {
 }
 
 // ResolveLocalResume decides how to honour `claude --resume <title>` for a LOCAL session, healing the
-// pool first: a title that IS a transcript filename (a per-run uuid) → "resume"; no holder → "fresh"
-// (the caller re-runs the first-launch /rename so the new session re-owns it); one → "resume"; more →
-// keep the newest by mtime that holds a conversation (else the newest), re-title the rest
-// `<title>-cleared-<stamp>`, then "resume".
+// pool first (SweepTitles): a title that IS a transcript filename (a per-run uuid) → "resume"; title
+// still held after the sweep → "resume"; else "fresh" (the caller re-runs the first-launch /rename so
+// the new session re-owns it).
 func ResolveLocalResume(cwd, title string) string {
 	dir := PoolDirForCwd(cwd)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return "fresh"
 	}
-	type holder struct {
-		path, uuid string
-		mtime      time.Time
-		talked     bool
-	}
-	var holders []holder
 	for _, e := range entries {
 		if e.Name() == title+".jsonl" {
 			return "resume"
 		}
 	}
+	if _, kept := SweepTitles(dir, title, ""); title != "" && kept == title {
+		return "resume"
+	}
+	return "fresh"
+}
+
+// Archived is a transcript SweepTitles re-titled.
+type Archived struct{ UUID, From, To string }
+
+type titled struct {
+	path, uuid, title string
+	mtime             time.Time
+	talked            bool
+}
+
+// SweepTitles leaves every title in poolDir held by ONE transcript, compared without case (Claude's
+// /resume picker matches that way, so `crossmorph` and `CrossMorph` read as one name). keep (a uuid)
+// wins title even if it does not hold it yet; otherwise a title's winner is its best holder: one
+// spelled exactly title, then one holding a conversation, then the newest. Every loser is re-titled
+// `<title>-cleared-<stamp>` (an archived title gains `-2`, `-3`…), never to a name the pool holds.
+// kept is the current title of title's winner ("" when none holds it).
+// ponytail: reads every transcript's tail on each call (~100 MB for a 500-file pool); index the pool
+// if that ever shows on a hook.
+func SweepTitles(poolDir, title, keep string) (out []Archived, kept string) {
+	entries, err := os.ReadDir(poolDir)
+	if err != nil {
+		return nil, ""
+	}
+	groups := map[string][]*titled{}
 	for _, e := range entries {
 		name := e.Name()
 		if !strings.HasSuffix(name, ".jsonl") {
 			continue
 		}
-		p := filepath.Join(dir, name)
+		p := filepath.Join(poolDir, name)
 		st, err := os.Stat(p)
 		if err != nil {
 			continue
 		}
-		if t, ok := CurrentTitleOf(p); !ok || t != title {
-			continue
+		if t, ok := CurrentTitleOf(p); ok && t != "" {
+			k := strings.ToLower(t)
+			groups[k] = append(groups[k], &titled{path: p, uuid: strings.TrimSuffix(name, ".jsonl"), title: t, mtime: st.ModTime()})
 		}
-		holders = append(holders, holder{path: p, uuid: strings.TrimSuffix(name, ".jsonl"), mtime: st.ModTime()})
 	}
-	switch len(holders) {
-	case 0:
-		return "fresh"
-	case 1:
-		return "resume"
+	taken := map[string]bool{}
+	for k := range groups {
+		taken[k] = true
 	}
-	// A stub a failed resume started fresh (no reply yet) is newer than the conversation it failed to
-	// find; newest-wins alone would archive the conversation and resume the empty stub.
-	for i := range holders {
-		holders[i].talked = hasTurn(holders[i].path)
+	now := time.Now()
+	for k, g := range groups {
+		mine := title != "" && k == strings.ToLower(title)
+		win := g[0]
+		switch {
+		case mine && keep != "":
+			win = &titled{uuid: keep, title: title}
+		case len(g) > 1:
+			win = best(g, title)
+		}
+		if mine {
+			kept = win.title
+		}
+		for _, h := range g {
+			if h.uuid == win.uuid {
+				continue
+			}
+			to := h.title
+			if !strings.Contains(to, "-cleared-") {
+				to = ClearedTitleFor(to, now)
+			}
+			for n, base := 2, to; taken[strings.ToLower(to)]; n++ {
+				to = fmt.Sprintf("%s-%d", base, n)
+			}
+			taken[strings.ToLower(to)] = true
+			row, _ := json.Marshal(map[string]string{"type": "custom-title", "customTitle": to, "sessionId": h.uuid})
+			if f, err := os.OpenFile(h.path, os.O_APPEND|os.O_WRONLY, 0); err == nil {
+				if _, err := f.Write(append(row, '\n')); err == nil {
+					out = append(out, Archived{h.uuid, h.title, to})
+				}
+				f.Close()
+			}
+		}
 	}
-	slices.SortStableFunc(holders, func(a, b holder) int {
+	return out, kept
+}
+
+// best is a duplicated title's rightful holder. A stub a failed resume started fresh (no reply yet)
+// is newer than the conversation it failed to find; newest-wins alone would archive the
+// conversation and keep the empty stub.
+func best(g []*titled, title string) *titled {
+	for _, h := range g {
+		h.talked = hasTurn(h.path)
+	}
+	slices.SortStableFunc(g, func(a, b *titled) int {
+		if ea, eb := a.title == title, b.title == title; ea != eb {
+			if ea {
+				return -1
+			}
+			return 1
+		}
 		if a.talked != b.talked {
 			if a.talked {
 				return -1
@@ -131,15 +197,7 @@ func ResolveLocalResume(cwd, title string) string {
 		}
 		return b.mtime.Compare(a.mtime)
 	})
-	archived := ClearedTitleFor(title, time.Now())
-	for _, h := range holders[1:] {
-		row, _ := json.Marshal(map[string]string{"type": "custom-title", "customTitle": archived, "sessionId": h.uuid})
-		if f, err := os.OpenFile(h.path, os.O_APPEND|os.O_WRONLY, 0); err == nil {
-			_, _ = f.Write(append(row, '\n'))
-			f.Close()
-		}
-	}
-	return "resume"
+	return g[0]
 }
 
 // hasTurn: the transcript holds an assistant reply — a conversation, not a bare stub.

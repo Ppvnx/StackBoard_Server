@@ -352,7 +352,10 @@ func TestSessionEndClearArchivesTheDyingTranscript(t *testing.T) {
 	}
 }
 
-func TestArchiveStaleTitleHolders(t *testing.T) {
+// A /rename to a name other transcripts hold (in any case, however old): the renamed session keeps it.
+func TestRenameArchivesOtherHoldersOfTheTitle(t *testing.T) {
+	f := newFixture(t, `{}`)
+	task, run := f.card("in_progress")
 	dir := t.TempDir()
 	write := func(uuid, title string, age time.Duration) string {
 		p := filepath.Join(dir, uuid+".jsonl")
@@ -361,18 +364,19 @@ func TestArchiveStaleTitleHolders(t *testing.T) {
 		_ = os.Chtimes(p, at, at)
 		return p
 	}
-	keep, stale, old, other := write("keep", "t", 0), write("stale", "t", time.Hour), write("old", "t", 8*24*time.Hour), write("other", "u", 0)
-	got := archiveStaleTitleHolders(dir, "t", "keep")
-	if len(got) != 1 || got[0].uuid != "stale" {
-		t.Fatalf("archived %+v", got)
+	old, other := write("old", "CrossMorph", 30*24*time.Hour), write("other", "u", 0)
+	me := write("me", "crossmorph", 0)
+	f.hook("UserPromptSubmit", run, fmt.Sprintf(`{"session_title":"crossmorph","transcript_path":%q,"session_id":"me","prompt":"hi"}`, me))
+	if tk := f.task(task); deref(tk.ClaudeSessionID) != "crossmorph" {
+		t.Fatalf("the rename is adopted: %v", tk.ClaudeSessionID)
 	}
-	for p, want := range map[string]string{keep: "t", old: "t", other: "u"} {
+	for p, want := range map[string]string{me: "crossmorph", other: "u"} {
 		if cur, _ := pty.CurrentTitleOf(p); cur != want {
 			t.Errorf("%s re-titled to %s", filepath.Base(p), cur)
 		}
 	}
-	if cur, _ := pty.CurrentTitleOf(stale); !strings.HasPrefix(cur, "t-cleared-") {
-		t.Errorf("stale holder: %s", cur)
+	if cur, _ := pty.CurrentTitleOf(old); !strings.HasPrefix(cur, "CrossMorph-cleared-") {
+		t.Errorf("the older holder keeps the name: %s", cur)
 	}
 }
 
