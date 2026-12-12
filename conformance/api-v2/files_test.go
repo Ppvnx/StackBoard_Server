@@ -89,6 +89,19 @@ func TestFiles(t *testing.T) {
 			Eq(t, statuses, A{"dismissed"})
 		})
 
+		t.Run("a share from a task's session names that task first, on the item and the notification", func(t *testing.T) {
+			task := SeedTask(t, "Deployment 6")
+			t.Cleanup(func() { Do(t, "DELETE", fmt.Sprintf("/api/v2/tasks/%d", task.Get("id").Int()), nil) })
+			run := Exec(t, "INSERT INTO agent_run (task_id, status, ended_at) VALUES (?, 'completed', unixepoch())", task.Get("id").Int())
+			filesWrite(t, at("music.mp3"), "ID3")
+			file := Do(t, "POST", fmt.Sprintf("/api/v2/files?run=%d", run), J{"path": at("music.mp3"), "title": "music"}).JSON
+			link := fmt.Sprintf("/tools?tab=files&file=%d", file.Get("id").Int())
+			item := Get(t, "/api/v2/action-items").Get("items").Find(func(i V) bool { return i.Get("source_link").Str() == link })
+			Eq(t, item.Get("title"), "Deployment 6: Review music")
+			notes := Get(t, "/api/v2/notifications").Get("items").Filter(func(n V) bool { return n.Get("title").Str() == "Deployment 6: Review music" })
+			Eq(t, len(notes), 1)
+		})
+
 		t.Run("closes the review item once the file is gone from disk, on the session sweep", func(t *testing.T) {
 			filesWrite(t, at("draft-2.jpg"), "x")
 			file := Do(t, "POST", "/api/v2/files", J{"path": at("draft-2.jpg")}).JSON

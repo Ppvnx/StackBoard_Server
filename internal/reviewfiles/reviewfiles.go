@@ -191,15 +191,17 @@ func (s *Store) askToReview(ctx context.Context, f *File) {
 	if label == "" {
 		label = f.Name
 	}
+	// The sharing task LEADS the title, item and notification alike: the item's row has no other
+	// place that says which task asked, and a trailing "— from …" is the first thing an ellipsis eats.
 	title := "Review " + label
 	if f.TaskTitle != nil && *f.TaskTitle != "" {
-		title += " — from " + *f.TaskTitle
+		title = *f.TaskTitle + ": " + title
 	}
 	detail := f.Path
 	if f.Note != "" {
 		detail = f.Note + "\n\n" + f.Path
 	}
-	notify.Create(ctx, notify.Opts{Category: "action_items", Title: title, FixTitle: "Review " + label, Body: detail, Link: Route(f.ID)})
+	notify.Create(ctx, notify.Opts{Category: "action_items", Title: title, Body: detail, Link: Route(f.ID)})
 }
 
 // SweepGone is sweepGoneReviewFiles (rides builtin:session-sweep): a pending review item whose file is
