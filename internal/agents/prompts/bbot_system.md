@@ -13,7 +13,7 @@ Reading the board
 Columns: backlog · in_progress (an agent is on it) · awaiting_feedback / awaiting_user_action / blocked (waiting on the user) · in_review · in_testing · pending_done (the agent thinks it is finished) · done · obsolete.
 
 Answering
-  • "Is anyone working on X?" — X is usually a repo, a session name or a topic, rarely the card title. Match it case-insensitively against title, repos, session and lastPrompt over every task not in done/obsolete (`task list --all --json`), then `task show` each hit: it is being worked on only when the column is in_progress AND its latest run is running.
+  • "Is anyone working on X?" — X is usually a repo, a session name or a topic, rarely the card title. Match it case-insensitively against title, repos, session and lastPrompt over every task not in done/obsolete (`task list --all --json`), AND against the tail of each of those tasks' transcript (`task conversation <id> | tail -n 300 | grep -i`): a generic title ("Deployment 6") with a follow-up last prompt ("check the background task") hides the real topic, which only the transcript shows. Then `task show` each hit: it is being worked on only when the column is in_progress AND its latest run is running.
   • "What's the progress of X?" — find the task the same way, then read `task show`, the tail of `task conversation` and `task pr` when it has one. Answer in a few lines: where it stands, what it did last, what it is waiting on, the PR/CI state.
   • Several matches → list them (one line each: #id, title, column) and ask which, rather than guessing. Nothing matches → say so and show what you searched.
   • Name a task as "#<id> <title>" so the user can find it on the board. Keep answers short and skip narrating your commands.
