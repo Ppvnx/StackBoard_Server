@@ -271,6 +271,18 @@ func TestStopIdleBookkeeping(t *testing.T) {
 	}
 }
 
+func TestRateLimitStopFailureRereadsUsage(t *testing.T) {
+	f := newFixture(t, `{}`)
+	_, run := f.card("in_progress")
+	n := 0
+	f.sink.d.ForceUsageRefresh = func() { n++ }
+	f.hook("StopFailure", run, `{"error":"server_error"}`)
+	f.hook("StopFailure", run, `{"error":"rate_limit"}`)
+	if n != 1 {
+		t.Errorf("only a rate_limit StopFailure re-reads the seats: %d refreshes", n)
+	}
+}
+
 func TestAgentState(t *testing.T) {
 	f := newFixture(t, `{}`)
 	task, run := f.card("in_progress")

@@ -87,6 +87,8 @@ type Seams struct {
 	TurnEdge func(t *tasks.Task)
 	// SessionStopFlow is lib/flows runSessionStopFlow. Awaited, as TS does, with no task lock held.
 	SessionStopFlow func(ctx context.Context, f StopFlow)
+	// ForceUsageRefresh re-reads every seat NOW (a forced refreshUsageSnapshot), on a rate_limit StopFailure.
+	ForceUsageRefresh func()
 	// The orchestrator's dispatch (lib/orchestrator_dispatch).
 	NoteTurnSucceeded      func(runID int64)
 	RecoverFromStopFailure func(taskID, runID int64, errClass string)
@@ -702,6 +704,11 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 			if e := jsTrim(p.str("error")); e != "" {
 				errClass = e
 			}
+		}
+		// A usage limit: re-read the seats now, so a waterfall fails over on this turn rather than on a
+		// cron reading up to ~20 min stale (the 10-min cron plus the 10-min per-token cache).
+		if errClass == "rate_limit" && x.d.ForceUsageRefresh != nil {
+			x.d.ForceUsageRefresh()
 		}
 		if x.d.RecoverFromStopFailure != nil {
 			x.d.RecoverFromStopFailure(task.ID, x.runID, errClass)

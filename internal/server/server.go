@@ -858,6 +858,7 @@ func New(cfg Config) (http.Handler, error) {
 			IsMeetingCopilot:           meetSvc.IsCopilotTask,
 			OnMeetingCopilotStop:       meetSvc.OnCopilotStop,
 			TraceTurns:                 lfTurns.TraceTurns,
+			ForceUsageRefresh:          func() { go usageSvc.Refresh(context.Background(), true) },
 			NoteTurnSucceeded:          orch.NoteTurnSucceeded,
 			RecoverFromStopFailure:     orch.RecoverFromStopFailure,
 			AdvanceIdleWorker:          orch.AdvanceIdleWorker,
