@@ -304,14 +304,15 @@ func Register(mux *http.ServeMux, s *Store) {
 			api.WriteError(w, api.NotFound(fmt.Sprintf("file %d", id)))
 			return
 		}
-		b, err := os.ReadFile(f.Path) // ponytail: whole file in memory, no Range — as TS
+		fh, err := os.Open(f.Path) // streamed: a shared video can be hundreds of MB. ponytail: no Range — the client downloads whole
 		if err != nil {
 			api.WriteError(w, err)
 			return
 		}
+		defer fh.Close()
 		w.Header().Set("Content-Type", "application/octet-stream")
 		w.Header().Set("Cache-Control", "no-store")
-		_, _ = w.Write(b)
+		_, _ = io.Copy(w, fh)
 	})
 }
 
