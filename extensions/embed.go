@@ -8,3 +8,8 @@ import "embed"
 
 //go:embed */stackboard-extension.json
 var FS embed.FS
+
+// Locales is the language extension's translations: language/locales/<code>.json, English → text.
+//
+//go:embed language/locales/*.json
+var Locales embed.FS

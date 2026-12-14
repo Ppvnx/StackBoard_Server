@@ -1,27 +1,20 @@
 package i18n
 
 import (
-	"context"
 	"encoding/json"
-	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
+	"regexp"
+	"slices"
 	"testing"
 
-	"github.com/Ppvnx/StackBoard_Server/internal/db"
+	"github.com/Ppvnx/StackBoard_Server/extensions"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
-func service(t *testing.T, lang string, translate func(ctx context.Context, system, user string) (string, error)) *Service {
+func service(t *testing.T, lang string) *Service {
 	t.Helper()
-	dir := t.TempDir()
-	d, err := db.Open(filepath.Join(dir, "db.sqlite"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { d.Close() })
-	sp := filepath.Join(dir, "settings.json")
+	sp := filepath.Join(t.TempDir(), "settings.json")
 	doc, _ := json.Marshal(map[string]any{"extensions": map[string]any{"config": map[string]any{"language": map[string]any{"language": lang}}}})
 	if err := os.WriteFile(sp, doc, 0o600); err != nil {
 		t.Fatal(err)
@@ -30,69 +23,41 @@ func service(t *testing.T, lang string, translate func(ctx context.Context, syst
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &Service{DB: d, Settings: st.Get, Translate: translate}
-	if err := Register(http.NewServeMux(), s); err != nil {
-		t.Fatal(err)
-	}
-	return s
+	return &Service{Settings: st.Get}
 }
 
-func TestFillTranslatesOnceAndKeeps(t *testing.T) {
-	calls := 0
-	s := service(t, "Français", func(_ context.Context, system, user string) (string, error) {
-		calls++
-		if !strings.Contains(system, "French") {
-			t.Errorf("system prompt names no French: %q", system)
+func TestEnglishIsEmptyAndArabicIsRTL(t *testing.T) {
+	en, err := service(t, "English").Read()
+	if err != nil || en.Locale != "en" || en.RTL || len(en.Strings) != 0 {
+		t.Fatalf("English = %+v, %v; want an empty catalog", en, err)
+	}
+	ar, err := service(t, "العربية").Read()
+	if err != nil || ar.Locale != "ar" || !ar.RTL || ar.Strings["Board"] == "" {
+		t.Fatalf("Arabic = locale %q rtl %v %d strings, %v; want ar, rtl, Board translated", ar.Locale, ar.RTL, len(ar.Strings), err)
+	}
+}
+
+// Every shipped file parses, and no translation lost or invented a {placeholder} — the client would
+// print the wrong value, or a raw {name}.
+func TestEveryLocaleKeepsItsPlaceholders(t *testing.T) {
+	ph := regexp.MustCompile(`\{\w+\}`)
+	set := func(s string) []string { m := ph.FindAllString(s, -1); slices.Sort(m); return slices.Compact(m) }
+	for name, l := range languages {
+		if l.code == "en" {
+			continue
 		}
-		var in map[string]string
-		_ = json.Unmarshal([]byte(user), &in)
-		out := map[string]string{}
-		for k, v := range in {
-			switch v {
-			case "Board":
-				out[k] = "Tableau"
-			case "Delete {n} tasks?":
-				out[k] = "Supprimer {n} tâches ?"
-			case "Open {name}":
-				out[k] = "Ouvrir {nom}" // a mangled placeholder: must stay English
+		b, err := extensions.Locales.ReadFile("language/locales/" + l.code + ".json")
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		var m map[string]string
+		if err := json.Unmarshal(b, &m); err != nil {
+			t.Fatalf("%s: %v", l.code, err)
+		}
+		for en, tr := range m {
+			if !slices.Equal(set(en), set(tr)) {
+				t.Errorf("%s: %q → %q changes the placeholders", l.code, en, tr)
 			}
 		}
-		b, _ := json.Marshal(out)
-		return "Here you go:\n" + string(b), nil
-	})
-	ctx := context.Background()
-	got, err := s.Fill(ctx, []string{"Board", "Delete {n} tasks?", "Open {name}", "Board", " "})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.Locale != "fr" || got.RTL {
-		t.Fatalf("locale %q rtl %v", got.Locale, got.RTL)
-	}
-	want := map[string]string{"Board": "Tableau", "Delete {n} tasks?": "Supprimer {n} tâches ?"}
-	if len(got.Strings) != len(want) || got.Strings["Board"] != want["Board"] || got.Strings["Delete {n} tasks?"] != want["Delete {n} tasks?"] {
-		t.Fatalf("got %v, want %v", got.Strings, want)
-	}
-	// Cached: a second ask for the same strings makes no call, and Read has them all.
-	if _, err := s.Fill(ctx, []string{"Board", "Delete {n} tasks?"}); err != nil || calls != 1 {
-		t.Fatalf("calls %d err %v", calls, err)
-	}
-	all, _ := s.Read(ctx)
-	if len(all.Strings) != 2 {
-		t.Fatalf("read %v", all.Strings)
-	}
-}
-
-func TestEnglishAndRTL(t *testing.T) {
-	s := service(t, "English", func(context.Context, string, string) (string, error) {
-		t.Fatal("English never calls the model")
-		return "", nil
-	})
-	if got, _ := s.Fill(context.Background(), []string{"Board"}); got.Locale != "en" || len(got.Strings) != 0 {
-		t.Fatalf("got %+v", got)
-	}
-	ar := service(t, "العربية", func(context.Context, string, string) (string, error) { return "not json", nil })
-	got, err := ar.Fill(context.Background(), []string{"Board"})
-	if err != nil || got.Locale != "ar" || !got.RTL || len(got.Strings) != 0 {
-		t.Fatalf("a model answer that is not JSON keeps English: %+v %v", got, err)
 	}
 }

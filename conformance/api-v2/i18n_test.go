@@ -3,7 +3,7 @@
 package apiv2
 
 // The v2 i18n group: the bundled Language extension's catalog. On by default, set to English, so it
-// answers an empty catalog and never calls a model; switched off, the route is withdrawn.
+// answers an empty catalog; a language answers its bundled file; switched off, the route is withdrawn.
 
 import (
 	"testing"
@@ -12,14 +12,14 @@ import (
 )
 
 func TestI18n(t *testing.T) {
-	t.Cleanup(func() { Do(t, "PATCH", "/api/v2/extensions/language", J{"enabled": true, "config": J{"language": nil}}) })
+	t.Cleanup(func() {
+		Do(t, "PATCH", "/api/v2/extensions/language", J{"enabled": true, "config": J{"language": nil}})
+	})
 
 	t.Run("answers English with nothing to translate, by default", func(t *testing.T) {
 		got := Get(t, "/api/v2/i18n")
 		Eq(t, got.Get("locale"), "en")
 		Eq(t, got.Get("rtl"), false)
-		filled := Do(t, "POST", "/api/v2/i18n", J{"strings": []string{"Board"}}).JSON
-		Eq(t, filled.Get("locale"), "en", "English is the source: no model call, no rows")
 	})
 
 	t.Run("names the card's language and its direction", func(t *testing.T) {

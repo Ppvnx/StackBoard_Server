@@ -1,39 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
-    "i18nFillBody": {
-      "type": "object",
-      "properties": {
-        "strings": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "maxLength": 2000
-          },
-          "maxItems": 100
-        }
-      },
-      "required": [
-        "strings"
-      ],
-      "additionalProperties": false
-    },
-    "i18nFillBody.input": {
-      "type": "object",
-      "properties": {
-        "strings": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "maxLength": 2000
-          },
-          "maxItems": 100
-        }
-      },
-      "required": [
-        "strings"
-      ]
-    },
     "i18nCatalog": {
       "type": "object",
       "properties": {

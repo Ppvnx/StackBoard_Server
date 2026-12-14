@@ -20,8 +20,8 @@ set up with one browser Sign in that also passes an SSO gate in front of it; the
 up with one Sign in button), Forced Break (off by default: an elapsed-work timer in the corner that
 runs only while you have touched a key or the mouse in the last 5 minutes, and a break lock over every
 client after 30 minutes, held for a live Meet call or recent typing — the host owns the clock,
-`internal/forcedbreak`) and Language (StackBoard's own interface in 中文, हिन्दी, Español, العربية or Français: a string
-the client has not got yet is translated once by the board's one-shot model and kept, `internal/i18n`). They cannot be uninstalled — their code is compiled into the host and their
+`internal/forcedbreak`) and Language (StackBoard's own interface in 中文, हिन्दी, Español, العربية or Français, from the
+translation files it ships in `extensions/language/locales/` — no model call, `internal/i18n`). They cannot be uninstalled — their code is compiled into the host and their
 screens into the client — but they switch off like any other, and a board that does not use Jira should
 turn it off: its sync stops, its probe stops, its settings section and MCP tool disappear, and every
 Jira call becomes a no-op. A replacement (Linear, Discord, Outlook…) is an installed extension that

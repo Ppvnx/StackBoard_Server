@@ -802,7 +802,7 @@ func New(cfg Config) (http.Handler, error) {
 	lanhttps.Register(mux, lanhttps.Default(), cfg.Port)
 	forcedbreak.Register(mux, &forcedbreak.Clock{File: forcedbreak.File(paths.DB()), Settings: store.Get, InMeetCall: meetSvc.InCall,
 		Enabled: func() bool { return !ext.APIWithdrawn("/api/v2/forced-break") }})
-	if err := i18n.Register(mux, &i18n.Service{DB: sqlDB, Settings: store.Get,
+	if err := i18n.Register(mux, sqlDB, &i18n.Service{Settings: store.Get,
 		Enabled: func() bool { return !ext.APIWithdrawn("/api/v2/i18n") }}); err != nil {
 		return nil, err
 	}

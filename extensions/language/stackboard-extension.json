@@ -2,7 +2,7 @@
   "id": "language",
   "name": "Language",
   "version": "1.0.0",
-  "description": "Shows StackBoard in another language: English, 中文（简体）, हिन्दी, Español, العربية (right to left) or Français. Each piece of the interface is translated once by your board's one-shot model the first time a screen shows it, then kept, so the first visit to a screen in a new language shows English for a moment. What your agents, tasks and messages say is never translated. Off: English.",
+  "description": "Shows StackBoard in another language: English, 中文（简体）, हिन्दी, Español, العربية (right to left) or Français. The translations ship with the extension, so switching costs nothing and needs no network. What your agents, tasks and messages say is never translated. Off: English.",
   "category": "appearance",
   "pages": [],
   "settings": [
