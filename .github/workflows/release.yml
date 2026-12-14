@@ -14,7 +14,10 @@ jobs:
     runs-on: appstore
     timeout-minutes: 10
     steps:
+      # A job that died (a full disk, 2026-12-14) leaves _temp/client behind and the next clone refuses
+      # it; `:?` stops the step if RUNNER_TEMP were empty, so this can never be `rm -rf /client`.
       - run: |
+          rm -rf "${RUNNER_TEMP:?}/client"
           git clone -q --depth=1 git@github.com:Ppvnx/StackBoard_Client.git "$RUNNER_TEMP/client"
           "$RUNNER_TEMP/client/scripts/macos-release.sh" cut
 
@@ -45,6 +48,7 @@ jobs:
       - run: |
           git fetch -q -f origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
           c=$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME" | sed -n 's/^client //p')
+          rm -rf "${RUNNER_TEMP:?}/client"  # see the cut job
           git clone -q --filter=blob:none git@github.com:Ppvnx/StackBoard_Client.git "$RUNNER_TEMP/client"
           git -C "$RUNNER_TEMP/client" checkout -q "${c:-HEAD}"
           "$RUNNER_TEMP/client/scripts/macos-release.sh" publish "$GITHUB_REF_NAME"
