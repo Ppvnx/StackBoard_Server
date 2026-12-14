@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -18,6 +19,7 @@ import (
 	"time"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
+	"github.com/Ppvnx/StackBoard_Server/internal/platform"
 )
 
 // Client is the host's ONE connection to the PTY daemon (lib/pty_daemon.ts): it spawns the daemon
@@ -38,14 +40,30 @@ type Client struct {
 	onRetired func([]int64)
 	started   bool
 
-	// spawnDaemon starts a daemon (swapped by tests).
-	spawnDaemon func()
+	// spawnDaemon starts a daemon, false when it did not (swapped by tests).
+	spawnDaemon func() bool
 }
 
 // NewClient returns a client for the daemon at sock (paths.PtySock()). Nothing connects until first use.
 func NewClient(sock string) *Client {
 	c := &Client{sock: sock, pending: map[int64]chan *msg{}, handlers: map[int64]*Remote{}}
-	c.spawnDaemon = func() { SpawnDaemon(sock) }
+	warned := false // only ever called from loop's goroutine
+	c.spawnDaemon = func() bool {
+		// A daemon born into a dead login session stays up holding sessions that cannot resolve
+		// users, DNS or the keychain — and the live host that replaces this one would adopt it. Spawn
+		// none; the loop asks again next cycle. ponytail: a probe per ≤2 s backoff while dead, which
+		// lasts until the desktop app replaces this host (the supervisor's ledger row says when).
+		if !platform.LoginSessionAlive(runtime.GOOS) {
+			if !warned {
+				log.Printf("[pty-daemon-client] login session has ended — not spawning a PTY daemon into it")
+			}
+			warned = true
+			return false
+		}
+		warned = false
+		SpawnDaemon(sock)
+		return true
+	}
 	return c
 }
 
@@ -104,8 +122,7 @@ func (c *Client) loop() {
 		if err != nil {
 			// Nothing listening — bring the daemon up, once per backoff cycle.
 			if (errors.Is(err, syscall.ECONNREFUSED) || errors.Is(err, syscall.ENOENT)) && !spawned {
-				spawned = true
-				c.spawnDaemon()
+				spawned = c.spawnDaemon()
 			}
 			time.Sleep(backoff)
 			backoff = min(backoff*2, 2*time.Second)

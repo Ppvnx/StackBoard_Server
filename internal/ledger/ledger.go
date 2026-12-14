@@ -37,6 +37,10 @@ type Host struct {
 	Port      int    `json:"port"`
 	Mode      string `json:"mode"` // "prod" | "dev"
 	Root      string `json:"root"`
+	// LoginSessionEnded: the macOS login this host was started in has ended under it (a log out, or a
+	// restart that stopped at one), so nothing it spawns can resolve users, DNS or the keychain. The
+	// desktop app replaces a host that says so, from its own — live — session.
+	LoginSessionEnded bool `json:"login_session_ended,omitempty"`
 }
 
 // PtyDaemon is the PTY daemon's row; Sessions is exactly what stopping it would end.

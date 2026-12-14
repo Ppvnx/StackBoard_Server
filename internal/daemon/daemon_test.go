@@ -42,7 +42,7 @@ func waitFor(t *testing.T, what string, fn func() bool) {
 func TestClientDaemonRoundTrip(t *testing.T) {
 	sock := startTestServer(t)
 	c := NewClient(sock)
-	c.spawnDaemon = func() { t.Error("the daemon is up; nothing should spawn one") }
+	c.spawnDaemon = func() bool { t.Error("the daemon is up; nothing should spawn one"); return true }
 
 	var mu sync.Mutex
 	var got strings.Builder
@@ -128,7 +128,7 @@ func TestSpawnEdges(t *testing.T) {
 func TestReconnectExitsSessionsTheDaemonLost(t *testing.T) {
 	sock := startTestServer(t)
 	c := NewClient(sock)
-	c.spawnDaemon = func() { t.Error("the daemon is up; nothing should spawn one") }
+	c.spawnDaemon = func() bool { t.Error("the daemon is up; nothing should spawn one"); return true }
 	retired := make(chan []int64, 1)
 	c.OnRetired(func(keys []int64) { retired <- keys })
 	exited := make(chan Exit, 1)
@@ -156,7 +156,7 @@ func TestReconcileSparesASpawnInFlight(t *testing.T) {
 	sock := startTestServer(t)
 	for i := range 40 {
 		c := NewClient(sock)
-		c.spawnDaemon = func() {}
+		c.spawnDaemon = func() bool { return true }
 		var mu sync.Mutex
 		ready := false
 		exited := make(chan Exit, 1)
@@ -171,4 +171,20 @@ func TestReconcileSparesASpawnInFlight(t *testing.T) {
 		case <-time.After(50 * time.Millisecond):
 		}
 	}
+}
+
+// A spawn refused (a dead login session) is asked again next cycle, not latched: one probe that
+// failed must not leave a live host with no daemon until it restarts.
+func TestRefusedSpawnIsRetried(t *testing.T) {
+	dir, err := os.MkdirTemp("", "sbd")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	c := NewClient(filepath.Join(dir, "none.sock"))
+	var mu sync.Mutex
+	asked := 0
+	c.spawnDaemon = func() bool { mu.Lock(); asked++; mu.Unlock(); return false }
+	c.ensure()
+	waitFor(t, "a second spawn attempt", func() bool { mu.Lock(); defer mu.Unlock(); return asked >= 2 })
 }

@@ -19,6 +19,7 @@ import (
 
 	"github.com/Ppvnx/StackBoard_Server/internal/ledger"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
+	"github.com/Ppvnx/StackBoard_Server/internal/platform"
 )
 
 const (
@@ -30,6 +31,11 @@ const (
 	// envSupervisor marks the worker the supervisor spawned. Verified against the parent pid and
 	// unset at once, so nothing the worker spawns inherits it.
 	envSupervisor = "STACKBOARD_SUPERVISOR_PID"
+	// How a supervisor learns its macOS login session ended: the PTY daemon's rule (armed by a probe
+	// that succeeded, then consecutive failures), at a faster beat — the desktop app, relaunched at
+	// login, is waiting on the answer to replace this host.
+	sessionProbeEvery = 10 * time.Second
+	sessionStrikes    = 3
 )
 
 // Config is `stackboard serve`.
@@ -191,12 +197,13 @@ func Supervise(cfg Config) int {
 		start(c, false)
 	}
 	var row *ledger.Handle
+	sessionEnded := false
 	hostRow := func() ledger.Host {
 		pid := 0
 		if worker.proc != nil {
 			pid = worker.proc.Pid
 		}
-		return ledger.Host{WorkerPID: pid, Port: portNum, Mode: cfg.Mode, Root: cfg.Root}
+		return ledger.Host{WorkerPID: pid, Port: portNum, Mode: cfg.Mode, Root: cfg.Root, LoginSessionEnded: sessionEnded}
 	}
 	row = ledger.RegisterProcess("host", hostRow())
 	defer row.Unregister()
@@ -212,6 +219,8 @@ func Supervise(cfg Config) int {
 	quit := make(chan os.Signal, 2)
 	signal.Notify(quit, quitSignals...)
 	defer signal.Stop(quit)
+
+	ended := watchLoginSession(func() bool { return platform.LoginSessionAlive(runtime.GOOS) }, sessionProbeEvery, sessionStrikes)
 
 	userQuit := false
 	finalCode := 0
@@ -232,6 +241,12 @@ func Supervise(cfg Config) int {
 					stop(c, sig)
 				}
 			}
+		case <-ended:
+			// Nothing in this session can be fixed from inside it — a respawn would be born dead too —
+			// so say so where the desktop app looks (the ledger row) and keep serving until it acts.
+			ended, sessionEnded = nil, true
+			say("\n=== the macOS login session this host was started in has ended — nothing it spawns can resolve users, DNS or the keychain; the desktop app replaces it at its next check (%s) ===\n", iso())
+			row.Update(hostRow())
 		case reason := <-restart:
 			if userQuit || anyRecycling(children) {
 				continue
@@ -292,6 +307,31 @@ func Supervise(cfg Config) int {
 			}
 		}
 	}
+}
+
+// watchLoginSession closes the channel it returns once alive, having answered true at least once,
+// answers false strikes times running. A session never seen alive never closes it: the app cannot run
+// in a dead session, so a host started into one was started by hand there, and replacing it on every
+// check would be a loop on a machine whose probe never passes.
+func watchLoginSession(alive func() bool, every time.Duration, strikes int) <-chan struct{} {
+	ended := make(chan struct{})
+	go func() {
+		t := time.NewTicker(every)
+		defer t.Stop()
+		armed, missed := false, 0
+		for range t.C {
+			switch {
+			case alive():
+				armed, missed = true, 0
+			case armed:
+				if missed++; missed >= strikes {
+					close(ended)
+					return
+				}
+			}
+		}
+	}()
+	return ended
 }
 
 func anyRecycling(cs []*child) bool {

@@ -153,3 +153,32 @@ func TestOpenLogRotates(t *testing.T) {
 		t.Error("the newest old log survives")
 	}
 }
+
+// The ledger row is flagged only for a session seen alive that then failed sessionStrikes probes
+// running: never on a miss or two, and never for one dead from the start — the app replacing that host
+// on every check would be a loop on a machine whose probe never passes.
+func TestWatchLoginSession(t *testing.T) {
+	ends := func(answers ...bool) bool {
+		next := make(chan bool, len(answers))
+		for _, a := range answers {
+			next <- a
+		}
+		// Past the script the probe never answers, so the watcher parks instead of ticking on.
+		ended := watchLoginSession(func() bool { return <-next }, time.Millisecond, 3)
+		select {
+		case <-ended:
+			return true
+		case <-time.After(100 * time.Millisecond):
+			return false
+		}
+	}
+	if !ends(true, false, false, false) {
+		t.Error("alive, then three misses running: ended")
+	}
+	if ends(true, false, false, true, false, false, true) {
+		t.Error("a miss or two between answers is not an ended session")
+	}
+	if ends(false, false, false, false, false) {
+		t.Error("never seen alive: never flagged")
+	}
+}
