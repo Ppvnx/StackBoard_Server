@@ -13,32 +13,34 @@ import (
 //
 //	client → daemon: {t:"spawn",key,file,args,cwd,env,cols,rows,meta} {t:"write",key,data}
 //	                 {t:"resize",key,cols,rows} {t:"kill",key,signal?} {t:"list",reqId} {t:"replay",key,reqId}
+//	                 {t:"retire"} (heeded only by a daemon born into a dead login session)
 //	daemon → client: {t:"spawned",key,pid} {t:"data",key,data,offset} {t:"exit",key,exitCode,signal}
-//	                 {t:"retire",reason} {t:"sessions",reqId,pid,sessions} {t:"buffer",reqId,key,data,totalBytes,alive}
+//	                 {t:"retire",reason} {t:"sessions",reqId,pid,sessions,loginDead?} {t:"buffer",reqId,key,data,totalBytes,alive}
 //
 // Keys: positive = agent_run.id (managed runs), negative = -aux_session.id (aux panes).
 
 // msg is any frame, read loosely as JSON.parse would: an absent field stays nil.
 type msg struct {
-	T        string            `json:"t"`
-	Key      *int64            `json:"key"`
-	File     string            `json:"file"`
-	Args     []string          `json:"args"`
-	Cwd      string            `json:"cwd"`
-	Env      map[string]string `json:"env"`
-	Cols     *float64          `json:"cols"`
-	Rows     *float64          `json:"rows"`
-	Meta     json.RawMessage   `json:"meta"`
-	Data     *string           `json:"data"`
-	Signal   json.RawMessage   `json:"signal"`
-	ReqID    json.RawMessage   `json:"reqId"`
-	Pid      int               `json:"pid"`
-	Offset   int64             `json:"offset"`
-	ExitCode int               `json:"exitCode"`
-	Reason   string            `json:"reason"`
-	Total    int64             `json:"totalBytes"`
-	Alive    bool              `json:"alive"`
-	Sessions []SessionInfo     `json:"sessions"`
+	T         string            `json:"t"`
+	Key       *int64            `json:"key"`
+	File      string            `json:"file"`
+	Args      []string          `json:"args"`
+	Cwd       string            `json:"cwd"`
+	Env       map[string]string `json:"env"`
+	Cols      *float64          `json:"cols"`
+	Rows      *float64          `json:"rows"`
+	Meta      json.RawMessage   `json:"meta"`
+	Data      *string           `json:"data"`
+	Signal    json.RawMessage   `json:"signal"`
+	ReqID     json.RawMessage   `json:"reqId"`
+	Pid       int               `json:"pid"`
+	Offset    int64             `json:"offset"`
+	ExitCode  int               `json:"exitCode"`
+	Reason    string            `json:"reason"`
+	Total     int64             `json:"totalBytes"`
+	Alive     bool              `json:"alive"`
+	Sessions  []SessionInfo     `json:"sessions"`
+	LoginDead bool              `json:"loginDead"`
 }
 
 // Meta is what a managed session's spawner records with it and gets back on re-attach.

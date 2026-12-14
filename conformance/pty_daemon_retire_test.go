@@ -9,7 +9,8 @@ package conformance_test
 // fake `id` on PATH answers a name until a flag file appears, then the bare uid.
 //
 //	alive, then dead → `retire` frame, an `exit` frame per session, exit 0
-//	dead from birth  → keeps serving (a respawn would be born dead too), arms later
+//	dead from birth  → keeps serving (a respawn would be born dead too) and lists itself loginDead, so a
+//	                   host in a live session retires it instead of adopting it; arms later
 
 import (
 	"fmt"
@@ -100,8 +101,11 @@ func TestPtyDaemonRetire(t *testing.T) {
 		reply, ok := ptyDaemonList(sock)
 		True(t, ok, "list reply")
 		Eq(t, reply.Get("pid"), daemon.Pid())
+		True(t, reply.Get("loginDead").Is(true), "a daemon born dead must say so: %s", reply)
 		// ...and keeps probing: the watchdog arms as soon as the session reads alive.
 		_ = os.Remove(dead)
 		Until(t, "late arming", 5*time.Second, outMatches(daemon, `watchdog armed`))
+		reply, _ = ptyDaemonList(sock)
+		True(t, reply.Get("loginDead").Null(), "armed, it is no longer born dead: %s", reply)
 	})
 }

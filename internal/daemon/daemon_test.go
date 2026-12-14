@@ -1,12 +1,17 @@
 package daemon
 
 import (
+	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
+
+	"github.com/Ppvnx/StackBoard_Server/internal/platform"
 )
 
 // startTestServer runs the daemon's serve loop in-process on a temp socket.
@@ -187,4 +192,82 @@ func TestRefusedSpawnIsRetried(t *testing.T) {
 	c.spawnDaemon = func() bool { mu.Lock(); asked++; mu.Unlock(); return false }
 	c.ensure()
 	waitFor(t, "a second spawn attempt", func() bool { mu.Lock(); defer mu.Unlock(); return asked >= 2 })
+}
+
+// A daemon born into a dead login session is retired by a host in a live one, never adopted: its runs
+// exit into OnRetired once a fresh daemon is up (2026-12-14: a host adopted one and every run it
+// started had no DNS for hours).
+func TestALiveHostRetiresADaemonBornDead(t *testing.T) {
+	if !platform.LoginSessionAlive(runtime.GOOS) {
+		t.Skip("this test's own login session has ended")
+	}
+	dir, err := os.MkdirTemp("", "sbd")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	sock := filepath.Join(dir, "d.sock")
+	ln, err := net.Listen("unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var mu sync.Mutex
+	var conns []net.Conn
+	exited := make(chan int, 1)
+	dead := &server{sock: sock, sessions: map[int64]*session{}, clients: map[*outbox]bool{}, listener: ln,
+		exit: func(code int) { // what a real exit does to its connections
+			mu.Lock()
+			for _, c := range conns {
+				c.Close()
+			}
+			mu.Unlock()
+			exited <- code
+		}}
+	dead.bornDead.Store(true)
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			mu.Lock()
+			conns = append(conns, conn)
+			mu.Unlock()
+			go dead.serveConn(conn)
+		}
+	}()
+	t.Cleanup(func() { dead.signalAll(syscall.SIGKILL) })
+	key := int64(7)
+	dead.spawn(&msg{T: "spawn", Key: &key, File: "/bin/sh", Args: []string{"-c", "exec sleep 60"}, Cwd: os.TempDir()})
+
+	c := NewClient(sock)
+	c.spawnDaemon = func() bool {
+		stop, err := ServeInProcess(sock)
+		if err == nil {
+			t.Cleanup(stop)
+		}
+		return err == nil
+	}
+	retired := make(chan []int64, 1)
+	c.OnRetired(func(keys []int64) { retired <- keys })
+	c.ensure()
+	select {
+	case code := <-exited:
+		if code != 0 {
+			t.Fatalf("the dead daemon exited %d", code)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the daemon born dead was adopted, not retired")
+	}
+	select {
+	case keys := <-retired:
+		if len(keys) != 1 || keys[0] != 7 {
+			t.Fatalf("retired %v, want [7]", keys)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("OnRetired not called once a fresh daemon was up")
+	}
+	if got := c.List(); len(got) != 0 {
+		t.Fatalf("the fresh daemon holds %v", got)
+	}
 }

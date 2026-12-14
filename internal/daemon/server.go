@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -44,6 +45,9 @@ type server struct {
 	ledger   *ledger.Handle
 	listener net.Listener
 	exit     func(int)
+	// bornDead: every probe since we started says our login session is dead. Said in each `sessions`
+	// reply, so a host in a live session retires us rather than adopting us (Client.adoptable).
+	bornDead atomic.Bool
 }
 
 func logf(format string, a ...any) {
@@ -223,11 +227,12 @@ func (s *server) handle(m *msg, from *outbox) {
 			list = append(list, SessionInfo{Key: k, Pid: x.proc.Pid, Cols: x.cols, Rows: x.rows, TotalBytes: x.replay.Total, Meta: x.meta})
 		}
 		from.send(frame(struct {
-			T        string          `json:"t"`
-			ReqID    json.RawMessage `json:"reqId,omitempty"`
-			Pid      int             `json:"pid"`
-			Sessions []SessionInfo   `json:"sessions"`
-		}{"sessions", m.ReqID, os.Getpid(), list}))
+			T         string          `json:"t"`
+			ReqID     json.RawMessage `json:"reqId,omitempty"`
+			Pid       int             `json:"pid"`
+			Sessions  []SessionInfo   `json:"sessions"`
+			LoginDead bool            `json:"loginDead,omitempty"`
+		}{"sessions", m.ReqID, os.Getpid(), list, s.bornDead.Load()}))
 		s.mu.Unlock()
 	case "replay":
 		s.mu.Lock()
@@ -250,6 +255,11 @@ func (s *server) handle(m *msg, from *outbox) {
 		}
 		from.send(frame(reply)) // under the lock: ordered against every data frame for this client
 		s.mu.Unlock()
+	case "retire":
+		// Only a daemon born dead: nothing a client says may end a healthy daemon's sessions.
+		if s.bornDead.CompareAndSwap(true, false) {
+			go s.retire("a host in a live login session replaced it")
+		}
 	default:
 		logf("unknown message type: %s", m.T)
 	}
@@ -394,7 +404,8 @@ func (s *server) syncLedgerLocked() {
 // watchdog retires the daemon when the macOS login session it was born in dies under it: a child
 // spawned after that cannot resolve users, DNS or the keychain. Three strikes after a probe that
 // succeeded; born into a dead session it stays up (a respawn would be born dead too) and keeps
-// probing, arming the moment one succeeds. STACKBOARD_LOGIN_PROBE_MS is for the test only.
+// probing, arming the moment one succeeds — and says so (bornDead) to every host that lists it, so the
+// first host in a live session retires it. STACKBOARD_LOGIN_PROBE_MS is for the test only.
 func (s *server) watchdog() {
 	every := 60 * time.Second
 	if ms, err := strconv.Atoi(os.Getenv("STACKBOARD_LOGIN_PROBE_MS")); err == nil && ms > 0 {
@@ -403,19 +414,21 @@ func (s *server) watchdog() {
 	seenAlive, warnedDead, strikes := false, false, 0
 	t := time.NewTicker(every)
 	defer t.Stop()
-	for range t.C {
+	for ; ; <-t.C { // the first probe at once: a host connecting now asks whether we were born dead
 		if platform.LoginSessionAlive(runtime.GOOS) {
 			if !seenAlive {
 				logf("login session probe ok — watchdog armed")
 			}
 			seenAlive, strikes = true, 0
+			s.bornDead.Store(false)
 			continue
 		}
 		if !seenAlive {
 			if !warnedDead {
-				logf("login session probe failing since start — children can't resolve users/DNS/keychain; relaunch the host from a login terminal")
+				logf("login session probe failing since start — children can't resolve users/DNS/keychain; a host in a live login session retires this daemon when it connects")
 			}
 			warnedDead = true
+			s.bornDead.Store(true)
 			continue
 		}
 		if strikes++; strikes < 3 {

@@ -129,6 +129,11 @@ func (c *Client) loop() {
 			continue
 		}
 		backoff, spawned = 100*time.Millisecond, false
+		r := bufio.NewReaderSize(conn, 256*1024)
+		if !c.adoptable(conn, r) {
+			conn.Close()
+			continue
+		}
 		out := newOutbox(conn)
 		c.mu.Lock()
 		c.out = out
@@ -146,7 +151,6 @@ func (c *Client) loop() {
 			go fn(retired)
 		}
 		go c.reconcile()
-		r := bufio.NewReaderSize(conn, 256*1024)
 		for {
 			line, err := r.ReadBytes('\n')
 			if len(line) > 1 {
@@ -168,6 +172,59 @@ func (c *Client) loop() {
 		time.Sleep(backoff)
 		backoff = min(backoff*2, 2*time.Second)
 	}
+}
+
+// adoptable says whether this host may adopt the daemon on conn. A daemon born into a dead login
+// session (spawned by a host stranded in one, or by a build from before NewClient refused to) holds
+// sessions that cannot resolve users, DNS or the keychain, and it outlives that host: 2026-12-14, a
+// fresh host adopted one and every run it started was offline for hours. A host in a LIVE session has
+// it retire instead; the retire and exit frames are dispatched like any retire's, so OnRetired resumes
+// those runs in the daemon this host spawns next. Runs before the queue is flushed: nothing queued
+// reaches the dying daemon.
+func (c *Client) adoptable(conn net.Conn, r *bufio.Reader) bool {
+	if !platform.LoginSessionAlive(runtime.GOOS) {
+		return true // a respawn would be born dead too; the desktop app replaces this host
+	}
+	defer conn.SetDeadline(time.Time{})
+	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
+	if _, err := conn.Write(frame(map[string]any{"t": "list"})); err != nil {
+		return true
+	}
+	for { // its `sessions` reply; frames for sessions this client already holds may come first
+		line, err := r.ReadBytes('\n')
+		if err != nil {
+			return true // ponytail: unanswered = adopt, as before this check; the next reconnect asks again
+		}
+		var m msg
+		if json.Unmarshal(line, &m) != nil {
+			continue
+		}
+		if m.T != "sessions" {
+			c.dispatch(&m)
+			continue
+		}
+		if !m.LoginDead {
+			return true
+		}
+		log.Printf("[pty-daemon-client] daemon pid %d was born into a dead login session — retiring it, its %d session(s) resume in a new one", m.Pid, len(m.Sessions))
+		break
+	}
+	_ = conn.SetDeadline(time.Now().Add(10 * time.Second)) // a retire takes ≤ 6 s, then ≤ 1 s to drain
+	_, _ = conn.Write(frame(map[string]any{"t": "retire"}))
+	for { // its retire frame and an exit per session, until it hangs up
+		line, err := r.ReadBytes('\n')
+		var m msg
+		if len(line) > 1 && json.Unmarshal(line, &m) == nil {
+			c.dispatch(&m)
+		}
+		if err != nil {
+			break
+		}
+	}
+	c.mu.Lock()
+	c.retiring = false
+	c.mu.Unlock()
+	return false
 }
 
 func (c *Client) dispatch(m *msg) {
