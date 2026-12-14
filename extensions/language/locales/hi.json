@@ -1864,6 +1864,7 @@
   "Restart this shell in another repo": "इस शेल को दूसरे रेपो में पुनः आरंभ करें",
   "Restarted {n} session": "{n} सत्र पुनः प्रारंभ किया गया",
   "Restarted {n} sessions": "{n} सत्र पुनः प्रारंभ किए गए",
+  "Restarting the StackBoard host — the Mac login it was running in has ended…": "StackBoard होस्ट को पुनरारंभ करना - जिस मैक लॉगिन पर यह चल रहा था वह समाप्त हो गया है...",
   "Restarting the StackBoard host…": "StackBoard होस्ट को पुनः प्रारंभ किया जा रहा है...",
   "Restarts this session and re-reads all context from the start.": "इस सत्र को पुनः आरंभ करता है और प्रारंभ से सभी संदर्भों को दोबारा पढ़ता है।",
   "Restarts this session on the new launcher and re-reads all context from the start.": "नए लॉन्चर पर इस सत्र को पुनः आरंभ करता है और प्रारंभ से सभी संदर्भों को दोबारा पढ़ता है।",

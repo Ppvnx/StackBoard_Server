@@ -1864,6 +1864,7 @@
   "Restart this shell in another repo": "Reinicie este shell en otro repositorio",
   "Restarted {n} session": "Se reinició {n} sesión",
   "Restarted {n} sessions": "Se han reiniciado {n} sesiones",
+  "Restarting the StackBoard host — the Mac login it was running in has ended…": "Reiniciando el host StackBoard: el inicio de sesión de Mac en el que se estaba ejecutando finalizó...",
   "Restarting the StackBoard host…": "Reiniciando el host StackBoard…",
   "Restarts this session and re-reads all context from the start.": "Reinicia esta sesión y vuelve a leer todo el contexto desde el principio.",
   "Restarts this session on the new launcher and re-reads all context from the start.": "Reinicia esta sesión en el nuevo iniciador y vuelve a leer todo el contexto desde el principio.",

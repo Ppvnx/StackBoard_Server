@@ -1864,6 +1864,7 @@
   "Restart this shell in another repo": "أعد تشغيل هذه الصدفة في ريبو آخر",
   "Restarted {n} session": "تمت إعادة تشغيل جلسة {n}",
   "Restarted {n} sessions": "تمت إعادة تشغيل {n} جلسة",
+  "Restarting the StackBoard host — the Mac login it was running in has ended…": "جارٍ إعادة تشغيل مضيف StackBoard - انتهت عملية تسجيل الدخول إلى نظام التشغيل Mac الذي كان يعمل فيه...",
   "Restarting the StackBoard host…": "جارٍ إعادة تشغيل مضيف StackBoard...",
   "Restarts this session and re-reads all context from the start.": "يعيد تشغيل هذه الجلسة ويعيد قراءة كل السياق من البداية.",
   "Restarts this session on the new launcher and re-reads all context from the start.": "يعيد تشغيل هذه الجلسة على المشغل الجديد ويعيد قراءة كل السياق من البداية.",

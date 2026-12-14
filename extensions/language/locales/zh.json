@@ -1864,6 +1864,7 @@
   "Restart this shell in another repo": "在另一个存储库中重新启动此 shell",
   "Restarted {n} session": "已重新启动 {n} 会话",
   "Restarted {n} sessions": "已重新启动 {n} 个会话",
+  "Restarting the StackBoard host — the Mac login it was running in has ended…": "正在重新启动 StackBoard 主机 — 运行该主机的 Mac 登录已结束...",
   "Restarting the StackBoard host…": "正在重新启动 StackBoard 主机...",
   "Restarts this session and re-reads all context from the start.": "重新启动此会话并从头开始重新读取所有上下文。",
   "Restarts this session on the new launcher and re-reads all context from the start.": "在新启动器上重新启动此会话并从头开始重新读取所有上下文。",
