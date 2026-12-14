@@ -579,6 +579,14 @@
       "body": "forced_break.json#/$defs/forcedBreakBody.input",
       "response": "forced_break.json#/$defs/forcedBreakState"
     },
+    "GET /api/v2/i18n": {
+      "body": null,
+      "response": "i18n.json#/$defs/i18nCatalog"
+    },
+    "POST /api/v2/i18n": {
+      "body": "i18n.json#/$defs/i18nFillBody.input",
+      "response": "i18n.json#/$defs/i18nCatalog"
+    },
     "GET /api/v2/github/viewer": {
       "body": null,
       "response": "integrations.json#/$defs/githubViewerSchema"

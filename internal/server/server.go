@@ -56,6 +56,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/grafana"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/launch"
 	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
+	"github.com/Ppvnx/StackBoard_Server/internal/i18n"
 	"github.com/Ppvnx/StackBoard_Server/internal/jira"
 	"github.com/Ppvnx/StackBoard_Server/internal/judge"
 	"github.com/Ppvnx/StackBoard_Server/internal/langfuse"
@@ -801,6 +802,10 @@ func New(cfg Config) (http.Handler, error) {
 	lanhttps.Register(mux, lanhttps.Default(), cfg.Port)
 	forcedbreak.Register(mux, &forcedbreak.Clock{File: forcedbreak.File(paths.DB()), Settings: store.Get, InMeetCall: meetSvc.InCall,
 		Enabled: func() bool { return !ext.APIWithdrawn("/api/v2/forced-break") }})
+	if err := i18n.Register(mux, &i18n.Service{DB: sqlDB, Settings: store.Get,
+		Enabled: func() bool { return !ext.APIWithdrawn("/api/v2/i18n") }}); err != nil {
+		return nil, err
+	}
 	queue := &priority.Service{DB: sqlDB, Bus: bus.Default, Settings: store.Get, Tasks: ts, ActionItems: items,
 		Deps: priority.Deps{
 			LiveRunIDs:      h.Runs.LiveRunIDs,

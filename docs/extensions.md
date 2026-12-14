@@ -9,7 +9,7 @@ Extensions are written in **Go**, against the SDK in [`extension/`](../extension
 JavaScript: a manifest that names a `main` without `"runtime": "go"` is refused at install, and one
 cloned before shows that refusal on its card instead of loading.
 
-Fifteen extensions ship **bundled** (`extensions/<id>/`): the four session harnesses (Claude Code,
+Sixteen extensions ship **bundled** (`extensions/<id>/`): the four session harnesses (Claude Code,
 Codex, Antigravity `agy` and pi — each gates its launchers and owns a probe of its CLI), Claude
 Platform (an organization's monthly API spend in the usage rail), Slack, Google, Google AI Studio (the
 Connect card, the spend gauge and every launcher on a Gemini API provider), Jira, the Google Meet
@@ -17,10 +17,11 @@ caption source, Langfuse, Grafana (a Grafana's firing alerts on Monitoring › A
 set up with one browser Sign in that also passes an SSO gate in front of it; the `grafana` probe), Colab
 (Google's hosted Colab MCP in every session, set up with one Connect button), Google Flow (a
 `generate_image` tool in every session, on the user's AI Pro plan through the unofficial gflow-cli, set
-up with one Sign in button) and Forced Break (off by default: an elapsed-work timer in the corner that
+up with one Sign in button), Forced Break (off by default: an elapsed-work timer in the corner that
 runs only while you have touched a key or the mouse in the last 5 minutes, and a break lock over every
 client after 30 minutes, held for a live Meet call or recent typing — the host owns the clock,
-`internal/forcedbreak`). They cannot be uninstalled — their code is compiled into the host and their
+`internal/forcedbreak`) and Language (StackBoard's own interface in 中文, हिन्दी, Español, العربية or Français: a string
+the client has not got yet is translated once by the board's one-shot model and kept, `internal/i18n`). They cannot be uninstalled — their code is compiled into the host and their
 screens into the client — but they switch off like any other, and a board that does not use Jira should
 turn it off: its sync stops, its probe stops, its settings section and MCP tool disappear, and every
 Jira call becomes a no-op. A replacement (Linear, Discord, Outlook…) is an installed extension that
