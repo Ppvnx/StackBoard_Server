@@ -941,7 +941,7 @@ var mentionRe = regexp.MustCompile("(?s)```.*?```|`[^`\n]*`|<[^>]*>|(^|[^\\w/])@
 
 // Mentions rewrites each `@handle` to the token Slack pings — the only form chat.postMessage links,
 // since Slack dropped link_names for users: @here/@channel/@everyone → `<!here>`…; a member — their
-// username (@ninad.sakhardande) or display/real name with its spaces dropped (@LeoZhu, only when one
+// username (@maya.chen) or display/real name with its spaces dropped (@AlexKim, only when one
 // member has it) → `<@U…>`; a usergroup handle (@oncall) → `<!subteam^S…>`. A trailing `.`, `-` or
 // `_` that is not part of the handle stays as text; an unknown handle stays as typed.
 func (c *Client) Mentions(ctx context.Context, text string) string {

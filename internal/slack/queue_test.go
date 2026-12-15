@@ -153,17 +153,17 @@ func TestPostMessageLinksMentions(t *testing.T) {
 	}
 	h.on("users.list", func(map[string]string) any {
 		return map[string]any{"ok": true, "members": []any{
-			member("U1", "ninad.sakhardande", "Ninad Sakhardande"),
-			member("U2", "leo.zhu", "Leo Zhu"),
+			member("U1", "maya.chen", "Maya Chen"),
+			member("U2", "alex.kim", "Alex Kim"),
 			member("U3", "j.smith", "John Smith"),
 			member("U4", "john.smith2", "John Smith"),
 		}}
 	})
 	h.on("chat.postMessage", func(map[string]string) any { return map[string]any{"ok": true, "channel": "C1", "ts": "1.0"} })
-	in := "@here @Channel. @oncall, hey @ninad.sakhardande. (@leo.zhu) :stackboard: Reviewed by @LeoZhu, @JohnSmith @nobody " +
-		"ninad.sakhardande@x.com `@leo.zhu` <https://m.com/@leo.zhu|@leo.zhu> <@U9>"
+	in := "@here @Channel. @oncall, hey @maya.chen. (@alex.kim) :stackboard: Reviewed by @AlexKim, @JohnSmith @nobody " +
+		"maya.chen@x.com `@alex.kim` <https://m.com/@alex.kim|@alex.kim> <@U9>"
 	want := "<!here> <!channel>. <!subteam^S1>, hey <@U1>. (<@U2>) :stackboard: Reviewed by <@U2>, @JohnSmith @nobody " +
-		"ninad.sakhardande@x.com `@leo.zhu` <https://m.com/@leo.zhu|@leo.zhu> <@U9>"
+		"maya.chen@x.com `@alex.kim` <https://m.com/@alex.kim|@alex.kim> <@U9>"
 	if r := h.svc.Client.PostMessage(ctx, "C1", in, "", false); !r.OK {
 		t.Fatal(r.Error)
 	}

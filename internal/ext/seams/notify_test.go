@@ -28,16 +28,16 @@ func TestNotifyFixKeyIsPerExtension(t *testing.T) {
 	notify.Use(&notify.Service{DB: d, Bus: bus.New(), Settings: st.Get})
 	t.Cleanup(func() { notify.Use(prev) })
 
-	fix := func() *ext.Fix { return &ext.Fix{Title: "Sign in to StackAdapt Portal", Key: "okta"} }
-	Notify(ext.Notification{Ext: "stackadapt", Type: "extension_setup", Once: "Okta down", Title: "Okta down", Fix: fix()})
-	Notify(ext.Notification{Ext: "stackadapt", Type: "session_crashed", Once: "AWS down", Title: "AWS down", Fix: fix()})
+	fix := func() *ext.Fix { return &ext.Fix{Title: "Sign in to the SSO portal", Key: "okta"} }
+	Notify(ext.Notification{Ext: "corp", Type: "extension_setup", Once: "Okta down", Title: "Okta down", Fix: fix()})
+	Notify(ext.Notification{Ext: "corp", Type: "session_crashed", Once: "AWS down", Title: "AWS down", Fix: fix()})
 	Notify(ext.Notification{Ext: "elsewhere", Type: "session_crashed", Once: "Other down", Title: "Other down", Fix: fix()})
 
 	var items, sharers int
 	_ = d.QueryRow(`SELECT COUNT(*) FROM action_item WHERE status = 'pending'`).Scan(&items)
 	_ = d.QueryRow(`SELECT COUNT(*) FROM notification n JOIN action_item i ON i.id = n.action_item_id
-                     WHERE i.source_ref = 'key:stackadapt:okta'`).Scan(&sharers)
+                     WHERE i.source_ref = 'key:corp:okta'`).Scan(&sharers)
 	if items != 2 || sharers != 2 {
-		t.Fatalf("pending items %d (want stackadapt's one + elsewhere's one), on stackadapt's item %d", items, sharers)
+		t.Fatalf("pending items %d (want corp's one + elsewhere's one), on corp's item %d", items, sharers)
 	}
 }

@@ -46,11 +46,11 @@ func TestAlreadySaid(t *testing.T) {
 		prefix string
 		want   bool
 	}{
-		{[]*Notification{unread("NetBird is signed out and could not renew (x)")}, "NetBird is signed out", true},
-		{nil, "NetBird is signed out", false},
+		{[]*Notification{unread("VPN is signed out and could not renew (x)")}, "VPN is signed out", true},
+		{nil, "VPN is signed out", false},
 		{[]*Notification{unread("Agent LLM calls failing — 517 in a row (groomer: fetch failed)")}, "Agent LLM calls failing", true},
 		{[]*Notification{read("MemEcho is not working — vault unreachable")}, "MemEcho is not working", false},
-		{[]*Notification{unread("NetBird is signed out (x)")}, "StrongDM is signed out", false},
+		{[]*Notification{unread("VPN is signed out (x)")}, "Bastion is signed out", false},
 		{[]*Notification{unread("MemEcho is not working")}, "MemEcho_is not working", false},
 		{[]*Notification{unread("MemEcho is not working")}, "%", false},
 		{[]*Notification{unread("x")}, "", false},
@@ -161,15 +161,15 @@ func TestFanOutPrunesOnlyDeadTokens(t *testing.T) {
 	}
 }
 
-// A keyed fix (host.notify's fix.key) shares ONE item: the StackAdapt SSO keeper's "Sign in to
-// StackAdapt Portal" stands for the Okta outage AND every credential it left unrenewed, and closes only
+// A keyed fix (host.notify's fix.key) shares ONE item: an SSO keeper extension's "Sign in to
+// the SSO portal" stands for the Okta outage AND every credential it left unrenewed, and closes only
 // once all of them have cleared.
 func TestSharedFixKey(t *testing.T) {
 	ctx := context.Background()
 	s, _ := newHub(t, "")
 	portal := func(category, once string) *Notification {
 		return s.Create(ctx, Opts{Category: category, Once: once, Title: once + " — detail",
-			FixTitle: "Sign in to StackAdapt Portal", Link: "/api/v2/sso/idp", FixKey: "stackadapt:okta"})
+			FixTitle: "Sign in to the SSO portal", Link: "/api/v2/sso/idp", FixKey: "corp:okta"})
 	}
 	status := func(id int64) (st string) {
 		_ = s.DB.QueryRow(`SELECT status FROM action_item WHERE id = ?`, id).Scan(&st)
@@ -187,11 +187,11 @@ func TestSharedFixKey(t *testing.T) {
 	item := *okta.ActionItemID
 	var title, ref string
 	_ = s.DB.QueryRow(`SELECT title, source_ref FROM action_item WHERE id = ?`, item).Scan(&title, &ref)
-	if title != "Sign in to StackAdapt Portal" || ref != "key:stackadapt:okta" {
+	if title != "Sign in to the SSO portal" || ref != "key:corp:okta" {
 		t.Fatalf("item %q %q", title, ref)
 	}
 	aws := portal("session_crashed", "AWS SSO is signed out")
-	nb := portal("session_crashed", "NetBird is signed out")
+	nb := portal("session_crashed", "VPN is signed out")
 	if *aws.ActionItemID != item || *nb.ActionItemID != item || pending() != 1 {
 		t.Fatalf("every keyed row folds into the one item: aws %d nb %d pending %d", *aws.ActionItemID, *nb.ActionItemID, pending())
 	}
@@ -200,13 +200,13 @@ func TestSharedFixKey(t *testing.T) {
 		t.Fatal("another key is another item")
 	}
 
-	// Open while ANY folded row is unread: AWS renews, then Okta signs back in — NetBird still failing.
+	// Open while ANY folded row is unread: AWS renews, then Okta signs back in — VPN still failing.
 	s.ClearOnce(ctx, "session_crashed", "AWS SSO is signed out")
 	s.ClearOnce(ctx, "extension_setup", "Okta is signed out")
 	if status(item) != "pending" {
-		t.Fatalf("closed with NetBird still down: %s", status(item))
+		t.Fatalf("closed with VPN still down: %s", status(item))
 	}
-	s.ClearOnce(ctx, "session_crashed", "NetBird is signed out")
+	s.ClearOnce(ctx, "session_crashed", "VPN is signed out")
 	if status(item) != "done" {
 		t.Fatalf("the last clear closes it: %s", status(item))
 	}
@@ -214,7 +214,7 @@ func TestSharedFixKey(t *testing.T) {
 	// The next outage files a fresh item rather than reopening the done one.
 	// (A different title: an identical one within 30 s is the dedup's, not a new outage.)
 	again := s.Create(ctx, Opts{Category: "extension_setup", Once: "Okta is signed out", Title: "Okta is signed out — later",
-		FixTitle: "Sign in to StackAdapt Portal", FixKey: "stackadapt:okta"})
+		FixTitle: "Sign in to the SSO portal", FixKey: "corp:okta"})
 	if again.ActionItemID == nil || *again.ActionItemID == item || status(*again.ActionItemID) != "pending" {
 		t.Fatalf("next outage: %+v", again)
 	}

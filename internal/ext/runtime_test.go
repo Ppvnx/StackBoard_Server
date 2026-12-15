@@ -147,14 +147,14 @@ func TestJavaScriptExtensionsAreRefused(t *testing.T) {
 // keys never share an item (seams.Notify joins them as "<ext>:<key>").
 func TestNotifyCarriesFixKeyAndExtension(t *testing.T) {
 	h, sent := newHost(t, "")
-	h.notified(&runtime{id: "stackadapt"}, "notify", json.RawMessage(
+	h.notified(&runtime{id: "corp"}, "notify", json.RawMessage(
 		`{"type":"session_crashed","title":"AWS SSO is signed out","once":"AWS SSO is signed out",`+
-			`"fix":{"title":"Sign in to StackAdapt Portal","link":"/api/v2/sso/idp","key":"okta"}}`))
+			`"fix":{"title":"Sign in to the SSO portal","link":"/api/v2/sso/idp","key":"okta"}}`))
 	if len(*sent) != 1 {
 		t.Fatalf("notified %d", len(*sent))
 	}
 	n := (*sent)[0]
-	if n.Ext != "stackadapt" || n.Fix == nil || n.Fix.Key != "okta" || n.Fix.Title != "Sign in to StackAdapt Portal" {
+	if n.Ext != "corp" || n.Fix == nil || n.Fix.Key != "okta" || n.Fix.Title != "Sign in to the SSO portal" {
 		t.Fatalf("%+v %+v", n, n.Fix)
 	}
 }
