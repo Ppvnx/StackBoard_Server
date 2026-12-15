@@ -96,13 +96,13 @@ func deref[T any](p *T) T {
 
 // IsCliProviderType: the execution types that spawn a PTY session.
 func IsCliProviderType(t string) bool {
-	return t == "claude-code" || t == "codex" || t == "agy" || t == "pi"
+	return t == "claude-code" || t == "codex" || t == "agy" || t == "pi" || t == "cursor"
 }
 
-// LauncherKind maps an execution type to its CLI backend (harness): claude | codex | agy | pi.
+// LauncherKind maps an execution type to its CLI backend (harness): claude | codex | agy | pi | cursor.
 func LauncherKind(t string) string {
 	switch t {
-	case "agy", "pi":
+	case "agy", "pi", "cursor":
 		return t
 	case "codex", "openai-api":
 		return "codex"
@@ -255,7 +255,7 @@ func (s *Settings) launcherSeatID(l Launcher) string {
 		return "provider:" + p.ID
 	case p.Env["ANTHROPIC_API_KEY"] != "" || p.Env["ANTHROPIC_AUTH_TOKEN"] != "":
 		return ""
-	case p.Type == "codex" || p.Type == "agy" || p.Type == "pi":
+	case p.Type == "codex" || p.Type == "agy" || p.Type == "pi" || p.Type == "cursor":
 		return ""
 	}
 	return "default"
@@ -350,7 +350,7 @@ func (s *Settings) ResolveOneshotLauncher(name string) EffectiveLauncher {
 }
 
 // ErrNoHarness: nothing an interactive spawn could return runs on a switched-on harness.
-var ErrNoHarness = errors.New("no agent harness is switched on — a session needs Claude Code, Codex, Antigravity or Pi (Extensions)")
+var ErrNoHarness = errors.New("no agent harness is switched on — a session needs Claude Code, Codex, Antigravity, Pi or Cursor (Extensions)")
 
 // ResolveInteractiveLauncher resolves for an INTERACTIVE spawn: an API-typed or switched-off result falls
 // back to the first interactive launcher (else the default); ErrNoHarness when that cannot run either.

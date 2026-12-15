@@ -87,7 +87,7 @@ func (s *Service) harnessChecksInUse() []string {
 		used[agents.LauncherKind(as.ResolveLauncher(n).Type)] = true
 	}
 	var out []string
-	for _, k := range []string{"codex", "agy", "pi"} {
+	for _, k := range []string{"codex", "agy", "pi", "cursor"} {
 		if used[k] && as.HarnessEnabled(k) && s.checkEnabled(k) {
 			out = append(out, k)
 		}
@@ -128,7 +128,7 @@ func (s *Service) probeFor(id string) Probe {
 		return s.aws
 	case "claude":
 		return s.claude
-	case "codex", "agy", "pi":
+	case "codex", "agy", "pi", "cursor":
 		return s.harnessCli(id)
 	case "oneshot":
 		return s.oneshot

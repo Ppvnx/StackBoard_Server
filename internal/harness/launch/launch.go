@@ -1,4 +1,4 @@
-// Package launch hands the codex, agy and pi backends to the PTY host: pty.StartDeps.Harnesses (a
+// Package launch hands the codex, agy, pi and cursor backends to the PTY host: pty.StartDeps.Harnesses (a
 // task's managed session) and the harness pieces of pty.Harness (chats and aux panes); the
 // cross-harness handoff is handoff.Handoff (pty.StartDeps.Handoff). Every per-run value rides argv, the run's own
 // config file or a workspace plugin — never a profile another session reads.
@@ -15,6 +15,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/harness"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/agy"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/codex"
+	"github.com/Ppvnx/StackBoard_Server/internal/harness/cursor"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/pi"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
@@ -121,6 +122,30 @@ func Managed(d Deps) map[string]pty.ManagedHarness {
 					handoff.SaveCarry(r.RunID, carried)
 				}
 				return agy.LaunchArgs(r.AddDirs, r.Resume, filepath.Join(r.Cwd, ".agents", "settings.json")), nil
+			},
+		},
+		"cursor": {
+			SessionExists: cursor.SessionExists,
+			Args: func(r pty.HarnessRun) ([]string, error) {
+				// The hooks are the worktree's (cursor-agent fires stop only from a project or user
+				// hooks file); the servers, skills and prompt are the run's own plugin.
+				if err := cursor.WriteWorkspaceHooks(r.Cwd, DisabledHooks(r.Settings)); err != nil {
+					log.Printf("[cursor] failed to write .cursor/hooks.json in %s: %v", r.Cwd, err)
+				}
+				plugin, prompt, err := cursor.WriteRun(cursor.Run{RunID: r.RunID, HookBaseURL: hookBaseURL(r.Exports),
+					McpServers: r.McpServers, PluginDirs: r.PluginDirs, SystemPrompt: r.SystemPrompt})
+				if err != nil {
+					return nil, err
+				}
+				if prompt != "" {
+					r.Exports.Set("STACKBOARD_CURSOR_PROMPT", prompt)
+				}
+				// The carried history arrives as hook context, which cursor's transcript never holds, so
+				// it is kept beside the DB for cursor's own next handoff.
+				if carried, ok := r.Carried.([]handoff.Message); ok {
+					handoff.SaveCarry(r.RunID, carried)
+				}
+				return cursor.LaunchArgs(plugin, r.AddDirs, r.Resume), nil
 			},
 		},
 		"pi": {

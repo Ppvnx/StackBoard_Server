@@ -121,6 +121,8 @@ func ResolveExchange(cwd string, o Options) (Exchange, error) {
 		rd = reader{"agy ", findAgyTranscript, agyExchange, func(string) string { return "agy transcript has no exchange" }}
 	case "pi":
 		rd = reader{"pi ", findPiTranscript, piExchange, func(string) string { return "pi transcript has no exchange" }}
+	case "cursor":
+		rd = reader{"cursor ", findCursorTranscript, cursorExchange, func(string) string { return "cursor transcript has no exchange" }}
 	default:
 		rd = reader{"", findTranscript, claudeExchange, func(p string) string { return "transcript has no user turn: " + p }}
 	}

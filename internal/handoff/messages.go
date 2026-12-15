@@ -1,4 +1,4 @@
-// Package handoff carries a task's conversation across a launcher swap between the four harnesses
+// Package handoff carries a task's conversation across a launcher swap between the five harnesses
 // (lib/session_handoff.{ts,mjs}, lib/claude_to_codex.mjs and agy.ts's handoff pieces).
 //
 // The previous session is READ into one message list — `{role, text}` per turn, thinking dropped,
@@ -13,6 +13,8 @@
 //	→agy     the handoff as agy's system prompt, plus a SIDECAR of the carried turns keyed by the
 //	         new run (SaveCarry): agy's transcript clips every field at ~4 KB, so agy as a later
 //	         SOURCE could never give the earlier legs back on its own.
+//	→cursor  the same: its chat is a content-addressed SQLite store, and the handoff arrives as hook
+//	         context its transcript never records.
 //
 // Earlier hops' handoff blocks are unwrapped on read, so a chain of any length carries flat, once each.
 package handoff
@@ -26,6 +28,7 @@ import (
 
 	"github.com/Ppvnx/StackBoard_Server/internal/harness"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/agy"
+	"github.com/Ppvnx/StackBoard_Server/internal/harness/cursor"
 )
 
 // Message is one turn of the hub every reader produces and every writer consumes.
@@ -45,7 +48,7 @@ const Heading = "# Continuing a conversation from another agent"
 const Ack = "I've read the conversation so far and will pick it up from here."
 
 // HarnessNames is what each harness is called in the text another one reads.
-var HarnessNames = map[string]string{"claude": "Claude Code", "codex": "Codex", "agy": "Antigravity", "pi": "pi"}
+var HarnessNames = map[string]string{"claude": "Claude Code", "codex": "Codex", "agy": "Antigravity", "pi": "pi", "cursor": "Cursor"}
 
 func clip(s string) string { return harness.Clip(s, harness.MaxToolChars) }
 
@@ -488,6 +491,38 @@ func ClaudeEntries(lines []string) []map[string]json.RawMessage {
 		}
 	}
 	return out
+}
+
+// CursorMessages reads a cursor-agent transcript: the user's <user_query>, the assistant's text and
+// one line per tool call (Cursor records no tool results).
+func CursorMessages(lines []string) []Message {
+	msgs := []Message{}
+	for _, line := range lines {
+		l := cursor.ParseLine(line)
+		if l == nil {
+			continue
+		}
+		switch l.Role {
+		case "user":
+			if t := cursor.UserText(l.Text()); t != "" {
+				msgs = append(msgs, Message{"user", t})
+			}
+		case "assistant":
+			var parts []string
+			for _, b := range l.Message.Content {
+				switch {
+				case b.Type == "text" && strings.TrimSpace(b.Text) != "":
+					parts = append(parts, strings.TrimSpace(b.Text))
+				case b.Type == "tool_use":
+					parts = append(parts, "[tool: "+b.Name+"] "+clip(harness.Stringify(b.Input)))
+				}
+			}
+			if len(parts) > 0 {
+				msgs = append(msgs, Message{"assistant", strings.Join(parts, "\n\n")})
+			}
+		}
+	}
+	return msgs
 }
 
 // AgyMessages is an agy transcript as turns. Tool calls and their output (GENERIC steps) survive

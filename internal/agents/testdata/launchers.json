@@ -6119,22 +6119,22 @@
     },
     "interactive": {
       "": {
-        "error": "no agent harness is switched on — a session needs Claude Code, Codex, Antigravity or Pi (Extensions)"
+        "error": "no agent harness is switched on — a session needs Claude Code, Codex, Antigravity, Pi or Cursor (Extensions)"
       },
       "nope": {
-        "error": "no agent harness is switched on — a session needs Claude Code, Codex, Antigravity or Pi (Extensions)"
+        "error": "no agent harness is switched on — a session needs Claude Code, Codex, Antigravity, Pi or Cursor (Extensions)"
       },
       "m1": {
-        "error": "no agent harness is switched on — a session needs Claude Code, Codex, Antigravity or Pi (Extensions)"
+        "error": "no agent harness is switched on — a session needs Claude Code, Codex, Antigravity, Pi or Cursor (Extensions)"
       },
       "a1": {
-        "error": "no agent harness is switched on — a session needs Claude Code, Codex, Antigravity or Pi (Extensions)"
+        "error": "no agent harness is switched on — a session needs Claude Code, Codex, Antigravity, Pi or Cursor (Extensions)"
       },
       "gemini-flash": {
-        "error": "no agent harness is switched on — a session needs Claude Code, Codex, Antigravity or Pi (Extensions)"
+        "error": "no agent harness is switched on — a session needs Claude Code, Codex, Antigravity, Pi or Cursor (Extensions)"
       },
       "pi": {
-        "error": "no agent harness is switched on — a session needs Claude Code, Codex, Antigravity or Pi (Extensions)"
+        "error": "no agent harness is switched on — a session needs Claude Code, Codex, Antigravity, Pi or Cursor (Extensions)"
       }
     },
     "member": {

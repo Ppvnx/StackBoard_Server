@@ -19,7 +19,7 @@ import (
 
 // checkLabels: v2 drops a check's `label` (the wording is the client's), so the ones setup prints live here.
 var checkLabels = map[string]string{
-	"git": "Git", "claude": "Claude CLI", "codex": "Codex CLI", "agy": "Antigravity CLI", "pi": "Pi CLI",
+	"git": "Git", "claude": "Claude CLI", "codex": "Codex CLI", "agy": "Antigravity CLI", "pi": "Pi CLI", "cursor": "Cursor Agent CLI",
 	"gh": "GitHub CLI", "jira": "Jira", "slack": "Slack", "aws": "AWS",
 }
 
@@ -30,8 +30,8 @@ func checkLabel(id string) string {
 	return id
 }
 
-// harnessIDs are the four harnesses — each a bundled extension AND a status probe of the same id.
-var harnessIDs = []string{"claude", "codex", "agy", "pi"}
+// harnessIDs are the five harnesses — each a bundled extension AND a status probe of the same id.
+var harnessIDs = []string{"claude", "codex", "agy", "pi", "cursor"}
 
 func findByID(list []any, id string) any {
 	for _, e := range list {
@@ -98,6 +98,8 @@ func launcherHarness(settings any, name any) string {
 		return "agy"
 	case "pi":
 		return "pi"
+	case "cursor":
+		return "cursor"
 	}
 	return ""
 }

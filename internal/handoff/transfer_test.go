@@ -28,6 +28,7 @@ func setup(t *testing.T) *env {
 	t.Setenv("CODEX_HOME", filepath.Join(tmp, "codex"))
 	t.Setenv("AGY_HOME", filepath.Join(tmp, "agy"))
 	t.Setenv("PI_CODING_AGENT_DIR", filepath.Join(tmp, "pi"))
+	t.Setenv("CURSOR_DATA_DIR", filepath.Join(tmp, "cursor"))
 	t.Setenv("STACKBOARD_DB", filepath.Join(tmp, "sb", "db.sqlite"))
 	e := &env{t, filepath.Join(tmp, "wt"), filepath.Join(tmp, "claude-pool")}
 	_ = os.MkdirAll(e.cwd, 0o755)
@@ -121,6 +122,16 @@ func (e *env) addAgy(id, ask, reply string) string {
 	return id
 }
 
+func (e *env) addCursor(id, ask, reply string) string {
+	appendRows(e.t, filepath.Join(os.Getenv("CURSOR_DATA_DIR"), "projects", "wt", "agent-transcripts", id, id+".jsonl"),
+		obj{"role": "user", "message": obj{"content": []obj{{"type": "text", "text": "<timestamp>Mon</timestamp>\n<user_query>\n" + ask + "\n</user_query>"}}}},
+		obj{"role": "assistant", "message": obj{"content": []obj{{"type": "tool_use", "name": "Shell", "input": obj{"command": "ls"}}}}},
+		obj{"role": "assistant", "message": obj{"content": []obj{{"type": "text", "text": reply}}}},
+		obj{"type": "turn_ended", "status": "success"},
+	)
+	return id
+}
+
 func pmsg(id string, parent any, message obj) obj {
 	return obj{"type": "message", "id": id, "parentId": parent, "timestamp": ts, "message": message}
 }
@@ -158,6 +169,8 @@ func (e *env) add(kind, id, ask, reply string) string {
 		return e.addCodex(id, ask, reply)
 	case "agy":
 		return e.addAgy(id, ask, reply)
+	case "cursor":
+		return e.addCursor(id, ask, reply)
 	}
 	return e.addPi(id, ask, reply)
 }
@@ -170,7 +183,7 @@ func (e *env) transfer(from Session, to string, title, cont string) *Result {
 	return Transfer(TransferOpts{From: from, To: to, Cwd: e.cwd, ClaudePool: e.pool, Title: title, ClaudeContinueID: cont})
 }
 
-var kinds = []string{"claude", "codex", "agy", "pi"}
+var kinds = []string{"claude", "codex", "agy", "pi", "cursor"}
 
 func TestEveryOrderedPairCarriesTheConversation(t *testing.T) {
 	e := setup(t)
@@ -196,12 +209,12 @@ func TestEveryOrderedPairCarriesTheConversation(t *testing.T) {
 			if !reflect.DeepEqual(r.Carried, before) {
 				t.Fatalf("%s→%s carried %q", from, to, r.Carried)
 			}
-			if to == "agy" {
+			if to == "agy" || to == "cursor" {
 				if r.ResumeKey != "" || !strings.HasPrefix(r.SystemPrompt, Heading) || !strings.Contains(r.SystemPrompt, "under "+from+"-launcher") {
-					t.Fatalf("%s→agy %+v", from, r)
+					t.Fatalf("%s→%s %+v", from, to, r)
 				}
 				if got := ParseHandoff(r.SystemPrompt); !reflect.DeepEqual(got, before) {
-					t.Fatalf("%s→agy parsed %q", from, got)
+					t.Fatalf("%s→%s parsed %q", from, to, got)
 				}
 				continue
 			}

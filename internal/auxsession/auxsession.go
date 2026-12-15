@@ -218,6 +218,10 @@ func (m *Manager) buildLaunch(r *Row) (launch, error) {
 	case "codex":
 		// ponytail: a Codex pane launches BARE — no activity badges, no resume (nothing records its id).
 		out.claudeSessionID = nil
+	case "cursor":
+		// ponytail: bare like Codex, the workspace trust prompt skipped.
+		out.claudeSessionID = nil
+		args = []string{"--trust"}
 	case "agy":
 		if h != nil && h.EnsureAgyTrust != nil {
 			h.EnsureAgyTrust([]string{r.Cwd})

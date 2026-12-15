@@ -188,6 +188,8 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 	var args []string
 	switch kind {
 	case "codex": // no argv from us at all: Codex rejects --settings, and its profile is a run's
+	case "cursor": // ponytail: bare like Codex — no resume (nothing records a chat's id), the trust prompt skipped
+		args = []string{"--trust"}
 	case "agy":
 		if h != nil && h.EnsureAgyTrust != nil {
 			h.EnsureAgyTrust([]string{cwd})

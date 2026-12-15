@@ -70,7 +70,7 @@ the `.msi` installs [`packaging/windows/stackboard.cmd`](packaging/windows/stack
 
 ## Extensions
 
-The integrations — the four harnesses, Slack, Google, Jira, Meet captions, Langfuse — are extensions, and
+The integrations — the five harnesses, Slack, Google, Jira, Meet captions, Langfuse — are extensions, and
 anyone can write another. See [`docs/extensions.md`](docs/extensions.md).
 
 ## Develop

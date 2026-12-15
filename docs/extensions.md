@@ -9,8 +9,9 @@ Extensions are written in **Go**, against the SDK in [`extension/`](../extension
 JavaScript: a manifest that names a `main` without `"runtime": "go"` is refused at install, and one
 cloned before shows that refusal on its card instead of loading.
 
-Sixteen extensions ship **bundled** (`extensions/<id>/`): the four session harnesses (Claude Code,
-Codex, Antigravity `agy` and pi — each gates its launchers and owns a probe of its CLI), Claude
+Seventeen extensions ship **bundled** (`extensions/<id>/`): the five session harnesses (Claude Code,
+Codex, Antigravity `agy`, pi and Cursor `cursor-agent` — each gates its launchers and owns a probe of
+its CLI), Claude
 Platform (an organization's monthly API spend in the usage rail), Slack, Google, Google AI Studio (the
 Connect card, the spend gauge and every launcher on a Gemini API provider), Jira, the Google Meet
 caption source, Langfuse, Grafana (a Grafana's firing alerts on Monitoring › Alerts and as action items,
@@ -148,7 +149,7 @@ part that needs a host.
 | `h.Oneshot(ctx, extension.OneShot{Name, System, User, Role, MaxTokens, TimeoutMs, TaskID}) (string, error)` | one headless model call on the board's configured launcher roles (`oneshot_easy` by default, or `oneshot_medium`), answered as the model's text — a host with no model for the role, or a failed call, is the error — and logged as a one-shot run under `ext:<id>:<name>` so it shows on the Costs page |
 | `h.OnConfig(func(next, prev) error)` | runs on a Save of your settings, before anything is stored (and on your own `SetConfig`): return `extension.HTTPError("invalid_request", …)` to refuse it (a 400, nothing saved), or act on the change |
 | `h.OnDisable(fn)` | runs when the user switches you OFF or uninstalls you — never on an update or a reload. For taking back what your setup step installed; the step is asked again on the way back on. The unload waits for it to return |
-| `h.MCPServer(func(harness) (any, error))` | an MCP server to hand every session of `harness` (`claude`, `codex`, `agy`, `pi`) while you are on: `{ id, transport: "stdio", command, args, env? }` or `{ id, transport: "http", url, headers? }`; `nil` is none. A server the session already resolves by that id wins |
+| `h.MCPServer(func(harness) (any, error))` | an MCP server to hand every session of `harness` (`claude`, `codex`, `agy`, `pi`, `cursor`) while you are on: `{ id, transport: "stdio", command, args, env? }` or `{ id, transport: "http", url, headers? }`; `nil` is none. A server the session already resolves by that id wins |
 | `h.Preset(preset)` | a setup preset the setup assistant offers while this extension is on — the shape in `internal/presets` (`id`, `label`, `description`, `hints`, `settings`, `checks?`, `repos?`, `extensions?`). `extensions` names what applying switches on: bundled ids, or a repo/URL to install |
 
 ## A first-run step

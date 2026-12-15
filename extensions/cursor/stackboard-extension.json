@@ -1,0 +1,21 @@
+{
+  "id": "cursor",
+  "name": "Cursor",
+  "version": "1.0.0",
+  "description": "The Cursor Agent CLI (`cursor-agent`) harness: sessions run as an interactive `cursor-agent` in a PTY with lifecycle hooks in the worktree's `.cursor/hooks.json` and a per-run plugin (`--plugin-dir`) carrying the StackBoard and task MCP servers and the task's skills; the system prompt arrives through the sessionStart hook. Install the CLI (cursor.com/cli) and sign it in with `cursor-agent login` first. Off: launchers on a cursor provider stop being offered for interactive sessions and a session started on one moves to the next enabled harness, carrying its conversation. Providers and launchers stay configured.",
+  "category": "harness",
+  "default_enabled": false,
+  "pages": [],
+  "settings": [],
+  "owns": {
+    "settings_sections": [],
+    "mcp_tools": [],
+    "jobs": [],
+    "checks": [
+      "cursor"
+    ],
+    "harnesses": [
+      "cursor"
+    ]
+  }
+}

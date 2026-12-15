@@ -161,7 +161,7 @@ type StartDeps struct {
 	// Handoff carries a conversation across a harness swap (lib/session_handoff transferSession);
 	// nil drops the stale key and starts fresh.
 	Handoff func(HandoffIn) *HandoffOut
-	// Harnesses are the non-Claude managed launches (codex, agy, pi); a kind with none is refused.
+	// Harnesses are the non-Claude managed launches (codex, agy, pi, cursor); a kind with none is refused.
 	Harnesses map[string]ManagedHarness
 	// Remote is the ssh runtime for a task whose primary repo lives on another machine; nil refuses.
 	Remote *Remote
@@ -192,13 +192,13 @@ type HarnessRun struct {
 	Resume     string // codex/agy: a session that exists on disk ("" = fresh); pi: the session id
 	McpServers []McpServer
 	PluginDirs []string
-	// SystemPrompt is the stackboard prompt + the caller's (+ the handoff text for agy, + the other
-	// repos for pi); "" = none.
+	// SystemPrompt is the stackboard prompt + the caller's (+ the handoff text for agy and cursor, + the
+	// other repos for pi); "" = none.
 	SystemPrompt string
 	Fullscreen   bool
 	Settings     settings.Settings
 	Exports      *Env // the launch exports; a builder may add to them (pi's config, Langfuse env)
-	Carried      any  // agy: HandoffOut.Carried, saved beside the run
+	Carried      any  // agy, cursor: HandoffOut.Carried, saved beside the run
 }
 
 // ManagedHarness is agent-driver's builder for one non-Claude harness.
@@ -615,7 +615,7 @@ func (m *Manager) Start(taskID int64, o StartOpts) (int64, error) {
 			prompt := joinPrompts(stackPrompt, o.AppendSystemPrompt)
 			sessionResume := resume
 			switch kind {
-			case "agy":
+			case "agy", "cursor":
 				prompt = joinPrompts(prompt, handoffPrompt)
 			case "pi":
 				if len(addDirs) > 0 {

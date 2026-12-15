@@ -334,7 +334,7 @@ func (s *Service) claude(ctx context.Context) Check {
 	return c
 }
 
-var harnessLabel = map[string]string{"codex": "Codex CLI", "agy": "Antigravity CLI", "pi": "Pi CLI"}
+var harnessLabel = map[string]string{"codex": "Codex CLI", "agy": "Antigravity CLI", "pi": "Pi CLI", "cursor": "Cursor Agent CLI"}
 
 func environ() map[string]string {
 	m := map[string]string{}
@@ -365,8 +365,11 @@ func (s *Service) harnessCli(kind string) Probe {
 			if cliMissRE.MatchString(msg) {
 				c.Detail = "`" + bin + "` not on PATH"
 				c.Hint = "Install " + label + ", or switch its extension off on the Extensions page."
-				if kind == "pi" {
+				switch kind {
+				case "pi":
 					c.Hint = "Install it from pi.dev (curl -fsSL https://pi.dev/install.sh | sh), or switch the Pi extension off."
+				case "cursor":
+					c.Hint = "Install it from cursor.com/cli (curl https://cursor.com/install -fsS | bash), or switch the Cursor extension off."
 				}
 			} else {
 				c.Detail = clip(msg, 200)
@@ -377,6 +380,13 @@ func (s *Service) harnessCli(kind string) Probe {
 		if kind == "codex" {
 			if _, err := runCli(ctx, bin, "login status"); err != nil {
 				c.Detail, c.Hint = version+" — not signed in", "Run `codex login`."
+				return c
+			}
+		}
+		if kind == "cursor" {
+			// `status` exits 0 signed out too; only its "Logged in as" line says otherwise.
+			if out, err := runCli(ctx, bin, "status"); err != nil || !strings.Contains(out, "Logged in") {
+				c.Detail, c.Hint = version+" — not signed in", "Run `cursor-agent login`."
 				return c
 			}
 		}
