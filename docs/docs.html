@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StackBoard Docs</title>
+<style>
+  :root {
+    --bg: #0a0b10;
+    --panel: #12141b;
+    --panel-2: #181b24;
+    --border: #262a36;
+    --line: rgba(255, 255, 255, 0.07);
+    --text: #e6e8ee;
+    --dim: #8a90a2;
+    --accent: #6aa9ff;
+    --violet: #a98bff;
+    --green: #22c55e;
+    --lime: #84cc16;
+    --cyan: #22d3ee;
+    --teal: #2dd4bf;
+    --amber: #f59e0b;
+    --orange: #f97316;
+    --red: #ef4444;
+    --magenta: #d946ef;
+    --slate: #6b7280;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --nav-w: 300px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.86em;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 0.08em 0.4em;
+    color: #cdd3e1;
+  }
+  pre {
+    background: #0d0f16;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    line-height: 1.55;
+  }
+  pre code { background: none; border: none; padding: 0; color: #c7cede; font-size: 12.5px; }
+
+  /* ---------- Layout ---------- */
+  .layout { display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); min-height: 100vh; }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 18px 20px 14px; border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; background: var(--panel); z-index: 2;
+  }
+  .brand .logo {
+    width: 30px; height: 30px; border-radius: 8px; flex: none;
+    background: linear-gradient(135deg, var(--accent), var(--violet));
+    display: grid; place-items: center; font-weight: 800; color: #0a0b10; font-size: 15px;
+  }
+  .brand b { font-size: 15px; letter-spacing: 0.2px; }
+  .brand span { font-size: 11px; color: var(--dim); display: block; margin-top: -2px; }
+  .search-wrap { padding: 12px 16px 6px; position: sticky; top: 63px; background: var(--panel); z-index: 1; }
+  #search {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); font-size: 13px; padding: 8px 11px;
+    font-family: var(--sans);
+  }
+  #search:focus { outline: none; border-color: var(--accent); }
+  nav { padding: 6px 10px 40px; }
+  .nav-group { margin-top: 14px; }
+  .nav-group-title {
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.09em;
+    color: var(--dim); font-weight: 700; padding: 6px 12px 4px;
+  }
+  .nav-link {
+    display: block; padding: 6px 12px; border-radius: 7px; color: #c2c8d6;
+    font-size: 13.5px; cursor: pointer; border-left: 2px solid transparent;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .nav-link:hover { background: var(--panel-2); text-decoration: none; }
+  .nav-link.active {
+    background: rgba(106, 169, 255, 0.10); color: var(--text);
+    border-left-color: var(--accent); font-weight: 600;
+  }
+  .nav-link.hidden { display: none; }
+  .nav-group.empty { display: none; }
+
+  /* ---------- Main ---------- */
+  .main { min-width: 0; }
+  .content { max-width: 820px; margin: 0 auto; padding: 40px 56px 120px; }
+  .crumb { font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+  h1.page-title { font-size: 32px; line-height: 1.2; margin: 8px 0 6px; letter-spacing: -0.5px; }
+  .subtitle { color: var(--dim); font-size: 16.5px; margin: 0 0 18px; line-height: 1.5; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin: 0 0 28px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+  .pill {
+    font-family: var(--mono); font-size: 11px; color: #aeb6c7;
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 3px 8px;
+  }
+  .tag {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    padding: 3px 9px; border-radius: 999px; color: var(--bg);
+  }
+  .content h2 { font-size: 21px; margin: 36px 0 12px; letter-spacing: -0.2px; }
+  .content h2:first-of-type { margin-top: 8px; }
+  .content h3 { font-size: 16px; margin: 26px 0 8px; color: #d6dbe8; }
+  .content p { margin: 12px 0; color: #d2d7e2; }
+  .content ul, .content ol { margin: 12px 0; padding-left: 22px; }
+  .content li { margin: 6px 0; color: #d2d7e2; }
+  .content li strong, .content p strong { color: var(--text); }
+  hr { border: none; border-top: 1px solid var(--line); margin: 34px 0; }
+
+  .callout {
+    border: 1px solid var(--border); border-left: 3px solid var(--accent);
+    background: var(--panel); border-radius: 8px; padding: 12px 16px; margin: 18px 0;
+    font-size: 14px;
+  }
+  .callout.warn { border-left-color: var(--amber); }
+  .callout.tip { border-left-color: var(--green); }
+  .callout .ctitle { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; color: var(--dim); }
+  .callout.warn .ctitle { color: var(--amber); }
+  .callout.tip .ctitle { color: var(--green); }
+
+  table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 13.5px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+  td code { font-size: 0.84em; }
+
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 18px 0; }
+  .feat-card {
+    border: 1px solid var(--border); background: var(--panel); border-radius: 10px;
+    padding: 14px 16px; cursor: pointer; transition: border-color .12s, transform .12s;
+  }
+  .feat-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .feat-card b { display: block; font-size: 14px; margin-bottom: 3px; }
+  .feat-card span { font-size: 12.5px; color: var(--dim); line-height: 1.45; }
+
+  .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .pager a {
+    flex: 1; border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px;
+    background: var(--panel); color: var(--text);
+  }
+  .pager a:hover { border-color: var(--accent); text-decoration: none; }
+  .pager .dir { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; }
+  .pager .ttl { font-size: 14px; font-weight: 600; margin-top: 2px; }
+  .pager a.next { text-align: right; }
+  .pager a.disabled { visibility: hidden; }
+
+  /* ---------- Mobile ---------- */
+  .topbar { display: none; }
+  #navToggle { display: none; }
+  @media (max-width: 880px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar {
+      position: fixed; left: 0; top: 0; width: 86%; max-width: 340px; z-index: 40;
+      transform: translateX(-100%); transition: transform .22s ease; box-shadow: 0 0 40px rgba(0,0,0,.5);
+    }
+    body.nav-open .sidebar { transform: translateX(0); }
+    .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 30; display: none; }
+    body.nav-open .scrim { display: block; }
+    .topbar {
+      display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 20;
+      background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 16px;
+    }
+    .topbar b { font-size: 14px; }
+    #navToggle {
+      display: inline-grid; place-items: center; width: 36px; height: 36px;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+      color: var(--text); font-size: 18px; cursor: pointer;
+    }
+    .content { padding: 28px 20px 100px; }
+    h1.page-title { font-size: 26px; }
+    .flow { flex-direction: column; }
+    .flow-arrow { transform: rotate(90deg); margin: -2px 0 -2px 22px; }
+  }
+
+  /* ---------- Figures / screenshots ---------- */
+  .shot { margin: 22px 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--panel); box-shadow: 0 10px 34px rgba(0,0,0,.4); }
+  .shot-bar { display: flex; align-items: center; gap: 7px; padding: 9px 13px; background: var(--panel-2); border-bottom: 1px solid var(--border); }
+  .shot-bar i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .shot-bar i:nth-child(1){ background:#ff5f57; } .shot-bar i:nth-child(2){ background:#febc2e; } .shot-bar i:nth-child(3){ background:#28c840; }
+  .shot-bar span { margin-left: 9px; font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+  .shot-body { background: var(--bg); line-height: 0; }
+  .shot-body img { display: block; width: 100%; height: auto; }
+  .shot.tall .shot-body { max-height: 560px; overflow-y: auto; }
+  .shot-cap { padding: 9px 14px; font-size: 12.5px; color: var(--dim); border-top: 1px solid var(--line); background: var(--panel); line-height: 1.5; }
+  .shot-cap b { color: var(--text); font-weight: 600; }
+
+  /* ---------- Flow diagrams ---------- */
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 9px; margin: 22px 0; }
+  .flow-node { flex: 1 1 0; min-width: 140px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); padding: 11px 13px; border-top: 2px solid var(--accent); }
+  .flow-node .fn-k { font-size: 10px; text-transform: uppercase; letter-spacing: .07em; color: var(--dim); font-weight: 700; margin-bottom: 4px; }
+  .flow-node .fn-t { font-size: 13.5px; font-weight: 700; color: var(--text); }
+  .flow-node .fn-d { font-size: 11.5px; color: var(--dim); margin-top: 5px; line-height: 1.45; }
+  .flow-arrow { align-self: center; color: var(--dim); font-size: 17px; flex: 0 0 auto; }
+
+  /* lifecycle lane chips */
+  .lanes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 18px 0; }
+  .lane-chip { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); white-space: nowrap; }
+  .lane-chip i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .lanes .sep { color: var(--dim); font-size: 13px; }
+
+  /* priority / waterfall stack */
+  .stack { margin: 18px 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .stack-row { display: flex; gap: 12px; align-items: flex-start; padding: 11px 15px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .stack-row:last-child { border-bottom: none; }
+  .stack-row .n { flex: 0 0 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--panel-2); border: 1px solid var(--border); color: var(--accent); }
+  .stack-row .b { font-weight: 600; font-size: 13.5px; }
+  .stack-row .d { font-size: 12.5px; color: var(--dim); margin-top: 2px; line-height: 1.45; }
+
+  /* architecture layer bands */
+  .arch { margin: 22px 0; display: grid; gap: 8px; }
+  .arch-layer { border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; background: var(--panel); border-left: 3px solid var(--accent); }
+  .arch-layer .al-t { font-weight: 700; font-size: 13.5px; }
+  .arch-layer .al-d { font-size: 12.5px; color: var(--dim); margin-top: 3px; line-height: 1.45; }
+
+  /* tab map */
+  .tabmap { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px,1fr)); gap: 10px; margin: 18px 0; }
+  .tabmap-item { border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; background: var(--panel); }
+  .tabmap-item b { font-size: 13.5px; }
+  .tabmap-item .r { font-family: var(--mono); font-size: 11px; color: var(--accent); margin-left: 6px; }
+  .tabmap-item span { display: block; font-size: 12px; color: var(--dim); margin-top: 4px; line-height: 1.45; }
+
+  /* prominent instruction banner */
+  .banner { border: 1px solid var(--border); border-radius: 12px; background: linear-gradient(180deg, rgba(106,169,255,.08), rgba(106,169,255,.02)); border-left: 3px solid var(--accent); padding: 15px 18px; margin: 22px 0; }
+  .banner .bt { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin-bottom: 8px; }
+  .banner.warn { background: linear-gradient(180deg, rgba(245,158,11,.08), rgba(245,158,11,.02)); border-left-color: var(--amber); }
+  .banner.warn .bt { color: var(--amber); }
+  .banner p { margin: 6px 0 0; }
+  .banner pre { margin: 10px 0 0; }
+
+  /* inline badges */
+  .badge { display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 7px; border-radius: 5px; vertical-align: middle; }
+  .badge.lb { color: var(--amber); background: rgba(245,158,11,.13); border: 1px solid rgba(245,158,11,.3); }
+  .badge.safe { color: var(--green); background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.28); }
+
+  kbd { font-family: var(--mono); font-size: 11.5px; background: var(--panel-2); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; color: #cdd3e1; }
+
+  /* theme token swatches */
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px,1fr)); gap: 8px; margin: 16px 0; }
+  .sw { display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; background: var(--panel); }
+  .sw i { width: 28px; height: 28px; border-radius: 6px; flex: none; border: 1px solid rgba(255,255,255,.14); }
+  .sw b { font-size: 12px; display: block; }
+  .sw small { font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">S</div>
+      <div>
+        <b>StackBoard</b>
+        <span>Documentation</span>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <input id="search" type="search" placeholder="Search features…" autocomplete="off">
+    </div>
+    <nav id="nav"></nav>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <button id="navToggle" aria-label="Menu">☰</button>
+      <b>StackBoard Docs</b>
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+<div class="scrim" id="scrim"></div>
+
+<script>
+/* ----------------------------------------------------------------------------
+ * Documentation content. Each page: { id, group, title, tag, tagColor,
+ * subtitle, files[], body(html) }. Nav + routing are derived from this array.
+ * -------------------------------------------------------------------------- */
+const C = {
+  accent:'var(--accent)', violet:'var(--violet)', green:'var(--green)', cyan:'var(--cyan)',
+  teal:'var(--teal)', amber:'var(--amber)', orange:'var(--orange)', red:'var(--red)',
+  magenta:'var(--magenta)', slate:'var(--slate)', lime:'var(--lime)'
+};
+
+const PAGES = [
+/* ===================== GETTING STARTED ===================== */
+{
+  id:'overview', group:'Getting started', title:'What is StackBoard?', tag:'Overview', tagColor:C.accent,
+  subtitle:'A kanban board where every card is a real, interactive coding-agent session — synced to Jira, GitHub and Slack, able to move itself, and run from a native app.',
+  files:['CLAUDE.md','README.md'],
+  body:`
+    <p>StackBoard turns a kanban board into a control surface for a <strong>fleet of coding agents</strong>. Each card on the board is a live agent session — <strong>Claude Code</strong>, <strong>Codex</strong>, <strong>Antigravity (agy)</strong> or <strong>pi</strong> — running interactively in a real PTY, not headless. It behaves exactly as if you'd opened the CLI in a shell yourself, except it's parked on a board instead of a tab, in its own git worktree, and held by a separate PTY daemon so a server restart never drops it.</p>
+    <p>You run it from the <strong>native StackBoard app</strong> (macOS, iOS, Android, Windows) — one Flutter client talking to a host on your Mac. There is no browser UI.</p>
+    <div class="shot">
+      <div class="shot-bar"><i></i><i></i><i></i><span>A 3-minute tour</span></div>
+      <div class="shot-body"><video controls preload="none" playsinline poster="docs-assets/tutorial-poster.jpg" style="display:block;width:100%;height:auto"><source src="docs-assets/tutorial.mp4" type="video/mp4"><track kind="captions" src="docs-assets/tutorial.vtt" srclang="en" label="English" default></video></div>
+      <div class="shot-cap"><b>A 3-minute tour, narrated.</b> One morning on StackBoard: triaging Action Items, starting a PR review from a Slack ask, and approving the review comments and Jira updates the agents drafted.</div>
+    </div>
+    <div class="shot">
+      <div class="shot-bar"><i></i><i></i><i></i><span>Board</span></div>
+      <div class="shot-body"><img src="docs-assets/shot-board.png" alt="The StackBoard kanban board" loading="lazy"></div>
+      <div class="shot-cap"><b>The board.</b> Each card is a task with its own live agent session; lanes are color-coded by status and mirror to Jira. Hooks, the judge, and Auto Start slide cards across without you touching them.</div>
+    </div>
+    <p>The board doesn't just <em>show</em> the work — it <strong>runs</strong> it. Lifecycle hooks move cards as agents progress, a judge model classifies what each stopped agent needs, and a pool of manager sessions acts on that verdict for you. Cards mirror to <strong>Jira</strong>, PR events feed <strong>Auto Start</strong>, and <strong>Slack</strong> is where work begins and where your team watches it.</p>
+
+    <div class="banner"><div class="bt">⚡ Quickstart</div>
+      <p>On an Apple Silicon Mac, one line installs the app — it carries and supervises its own host:</p>
+      <pre><code>curl -fsSL https://github.com/Ppvnx/StackBoard_Server/releases/latest/download/install.sh | sh</code></pre>
+      <p>Or run the host from source — one Go binary, <code>stackboard</code>, which is also the CLI:</p>
+      <pre><code>git clone https://github.com/Ppvnx/StackBoard_Server.git &amp;&amp; cd StackBoard_Server
+go build ./cmd/stackboard
+./stackboard start     # http://localhost:8442</code></pre>
+      <p>Prerequisites, building the app from source, guided setup and connecting a phone are on <a href="#install">Installing StackBoard</a>.</p>
+    </div>
+
+    <h2>The mental model</h2>
+    <ul>
+      <li><strong>A card = a session.</strong> Open it for the live terminal, token by token.</li>
+      <li><strong>It's your agent, not a fork.</strong> Every plugin, skill, MCP server, hook and setting from your own <code>claude</code> install works unchanged — it launches the real thing, a true terminal session, not headless <code>-p</code>. The same goes for Codex, agy and pi.</li>
+      <li><strong>The board moves itself.</strong> Hooks + a judge + a manager pool route cards without you babysitting them.</li>
+      <li><strong>Each task is isolated.</strong> Its own git worktree on its own branch, so parallel agents never collide.</li>
+      <li><strong>Nothing leaves without you.</strong> A Slack post, a PR comment or merge, a Jira update or an email an agent writes waits in <a href="#focus">Approvals</a> until you approve it.</li>
+      <li><strong>It reaches you, not the other way around.</strong> <a href="#focus">Focus</a> is one ranked list of what needs you — on desktop or your phone.</li>
+    </ul>
+
+    <h2>How it fits together</h2>
+    <p>StackBoard is a single-user <strong>host</strong> — one Go binary, <code>stackboard</code>: the server, SQLite, a PTY daemon, the CLI, hooks, an MCP server and the orchestrator, from the public <a href="https://github.com/Ppvnx/StackBoard_Server">Ppvnx/StackBoard_Server</a> — that runs on your Mac, and a <strong>native client</strong> that talks to it over <code>/api/v2</code>. Six layers stack from you at the top down to the integrations that close the loop:</p>
+    <div class="arch">
+      <div class="arch-layer" style="border-left-color:var(--accent)"><div class="al-t">You — the native app on desktop &amp; phone</div><div class="al-d">One Flutter client for macOS, iOS, Android and Windows: the board, Focus, the terminals, voice control, and the macOS menu-bar host controls. Most of the time you only touch the few sessions that surface.</div></div>
+      <div class="arch-layer" style="border-left-color:var(--violet)"><div class="al-t">The board — kanban · sessions · PRs · Slack · Email · stats</div><div class="al-d">Every card is a window onto a live session. Board changes arrive on one event stream; each terminal has its own WebSocket.</div></div>
+      <div class="arch-layer" style="border-left-color:var(--magenta)"><div class="al-t">Orchestration — hooks · judge · manager · flows</div><div class="al-d">Hooks move cards as agents work; a judge classifies stopped agents; a manager pool acts on the verdict; flows (including the Auto Start rules) wake the right agent on GitHub events.</div></div>
+      <div class="arch-layer" style="border-left-color:var(--cyan)"><div class="al-t">Agents — four harnesses in a PTY daemon</div><div class="al-d">Each card runs a real <code>claude</code>, <code>codex</code>, <code>agy</code> or <code>pi</code> session in a detached PTY daemon, so a server restart never drops it. Launchers are selectable per spawn.</div></div>
+      <div class="arch-layer" style="border-left-color:var(--teal)"><div class="al-t">Workspaces — one git worktree &amp; branch per task</div><div class="al-d">Isolated worktrees keep parallel agents from colliding; worktrees of the same repo share one auto-memory.</div></div>
+      <div class="arch-layer" style="border-left-color:var(--green)"><div class="al-t">Integrations — Jira · GitHub · Slack · Gmail · Meet</div><div class="al-d">Jira mirrors both ways, GitHub PR/CI events wake agents, Slack threads and emails become action items. Each integration is a bundled <a href="#extensions">extension</a> you can switch off.</div></div>
+    </div>
+
+    <h2>The board's lifecycle</h2>
+    <p>Cards flow left-to-right as work progresses. You rarely move them by hand — hooks, the judge, and Auto Start do it (see <a href="#self-moving">the self-moving board</a> and <a href="#state-transitions">state transitions</a>):</p>
+    <div class="lanes">
+      <span class="lane-chip"><i style="background:var(--slate)"></i>Backlog</span><span class="sep">→</span>
+      <span class="lane-chip"><i style="background:var(--accent)"></i>In Progress</span><span class="sep">→</span>
+      <span class="lane-chip"><i style="background:var(--amber)"></i>Awaiting Answers</span><span class="sep">→</span>
+      <span class="lane-chip"><i style="background:var(--violet)"></i>In Review</span><span class="sep">→</span>
+      <span class="lane-chip"><i style="background:var(--cyan)"></i>In Testing</span><span class="sep">→</span>
+      <span class="lane-chip"><i style="background:var(--red)"></i>Awaiting User Action</span><span class="sep">→</span>
+      <span class="lane-chip"><i style="background:var(--orange)"></i>Blocked</span><span class="sep">→</span>
+      <span class="lane-chip"><i style="background:var(--lime)"></i>Pending Done</span><span class="sep">→</span>
+      <span class="lane-chip"><i style="background:var(--green)"></i>Done</span>
+    </div>
+    <p style="font-size:13px;color:var(--dim)">The three waiting lanes are split by who can act: <em>Awaiting Answers</em> — the agent asked you something; <em>Awaiting User Action</em> — you can do the next step; <em>Blocked</em> — no one here can (an upstream release, another team's queue), with an optional reason that is also posted on the Jira ticket. You can recolor every lane under <a href="#settings-general">Appearance</a>.</p>
+
+    <h2>Navigating StackBoard</h2>
+    <p>Every destination is a <strong>page</strong>. Settings → Navigation puts each one on the sidebar, inside the <strong>Toolbox</strong>, or hides it (a hidden page still opens from ⌘K); drag to reorder. The main ones:</p>
+    <div class="tabmap">
+      <div class="tabmap-item"><b>Board</b><span class="r">/</span><span>The kanban. Every card is a live agent session — open it for the terminal.</span></div>
+      <div class="tabmap-item"><b>Action Items</b><span class="r">/action-items</span><span>Action Items · Approvals · Notifications — everything that needs you, in one page. <a href="#focus">→</a></span></div>
+      <div class="tabmap-item"><b>Sessions</b><span class="r">/sessions</span><span>Fleet grid: every session at a glance, favourite the ones you care about. <a href="#sessions-grid">→</a></span></div>
+      <div class="tabmap-item"><b>PRs</b><span class="r">/prs</span><span>PR dashboard auto-sorted by review state, with self-LGTM. <a href="#prs">→</a></span></div>
+      <div class="tabmap-item"><b>Slack · Email</b><span class="r">/slack · /emails</span><span>Your Slack activity and Gmail inbox, turned into tasks and action items. <a href="#slack">→</a></span></div>
+      <div class="tabmap-item"><b>Orchestrator</b><span class="r">/orchestrator</span><span>Whole projects, from an outcome contract to one merge. <a href="#orchestrator">→</a></span></div>
+      <div class="tabmap-item"><b>Manager · Agents</b><span class="r">/manager · /agents</span><span>The manager pool's decisions; agent definitions, flows on a canvas, and every run. <a href="#flows">→</a></span></div>
+      <div class="tabmap-item"><b>BBot</b><span class="r">/bbot</span><span>Chat with the board bot, and Meetings: the Google Meet copilot's live transcript and suggestions. <a href="#meet">→</a></span></div>
+      <div class="tabmap-item"><b>Cron · Stats</b><span class="r">/cron · /stats</span><span>Scheduled jobs and Morning Warm; throughput and concurrency. <a href="#crons">→</a></span></div>
+      <div class="tabmap-item"><b>Toolbox</b><span class="r">/toolbox</span><span>Terminal, Scheduled, Status, Activity Monitor, Costs, Tool calls, Extensions, Logs and more — by default.</span></div>
+      <div class="tabmap-item"><b>Settings</b><span class="r">/settings</span><span>General, Harness, Launchers, MCP/Skills/Plugins, State Transitions, Hooks, Navigation. <a href="#settings">→</a></span></div>
+    </div>
+    <h3>More than one window</h3>
+    <p>On the desktop, <strong>Window ▸ New Window</strong> (<kbd>⇧⌘N</kbd>) — or <strong>New Window</strong> on the Dock icon's menu on macOS — opens another window onto the same host, and <kbd>⌘</kbd>-clicking a page in the sidebar opens that page in a new one. Every window is a full view of the board with its own page, titled after the host and the page it shows, and the Window menu lists the open ones. They share one host and one Dock icon; notification sounds, toasts for new events, push and the voice listener run in the first window only, so nothing rings twice.</p>
+
+    <h2>Core concepts</h2>
+    <p>Start here — how the board runs your fleet:</p>
+    <div class="card-grid" data-cards="Core concepts"></div>
+
+    <h2>The Orchestrator</h2>
+    <p>The layer above single cards — a fuzzy idea in, a built, reviewed, verified project out:</p>
+    <div class="card-grid" data-cards="Orchestrator"></div>
+
+    <h2>Track &amp; monitor</h2>
+    <p>See what the fleet is doing and what it's costing:</p>
+    <div class="card-grid" data-cards="Track & monitor"></div>
+
+    <h2>Collaborate &amp; control</h2>
+    <p>Bring work in, push it out, and steer hands-free:</p>
+    <div class="card-grid" data-cards="Collaborate & control"></div>
+
+    <p style="margin-top:18px">Every configuration surface — settings tabs, launchers, tools, transitions, hooks, the CLI — lives under <strong>Configuration &amp; reference</strong> in the sidebar.</p>
+  `
+},
+{
+  id:'install', group:'Getting started', title:'Installing StackBoard', tag:'Setup', tagColor:C.green,
+  subtitle:'One curl command installs the Mac app with its host inside; or build the Go host — and the app — from source. The app\'s setup assistant does the rest.',
+  files:['server: packaging/macos/install.sh','server: README.md','server: internal/cli','cli/stackboard','SETUP.md','packaging/README.md'],
+  body:`
+    <p>StackBoard has two halves with separate lifetimes: the <strong>host</strong> — one Go binary, <code>stackboard</code> (server, PTY daemon, hooks, poller, cron, orchestrator and the CLI), from <a href="https://github.com/Ppvnx/StackBoard_Server">Ppvnx/StackBoard_Server</a> — that runs headless on your Mac, and the <strong>native app</strong> you look at it through. Closing the app never stops the host.</p>
+
+    <h2>The Mac app — one command</h2>
+    <div class="banner"><div class="bt">⚡ One command</div>
+      <pre><code>curl -fsSL https://github.com/Ppvnx/StackBoard_Server/releases/latest/download/install.sh | sh</code></pre>
+    </div>
+    <p>It copies the latest <code>StackBoard.dmg</code> from the server's releases into <code>/Applications</code> (Apple Silicon); re-running it is the update. The app carries the Go host inside and supervises it, so this Mac needs no checkout and no toolchain — the app starts the host itself. On a clean Mac the script also installs what the host runs, with no Homebrew, <code>sudo</code> or Go: Apple's Command Line Tools for <code>git</code> (the system dialog), the GitHub CLI and Claude Code, into <code>~/.local/bin</code>; then sign in once in a new terminal with <code>gh auth login</code> and <code>claude</code>. It offers to put the <code>stackboard</code> command-line tool on your PATH (<strong>Install command-line tool</strong>, one administrator prompt). It is Developer ID-signed and notarized, so Gatekeeper opens it.</p>
+
+    <h2>From source</h2>
+    <h3>Prerequisites</h3>
+    <p>Nothing installs these for you:</p>
+    <table>
+      <tr><th>Tool</th><th>Why it's needed</th><th>Get it</th></tr>
+      <tr><td><strong>Go</strong></td><td>Builds the host (and boots the client's integration-test host)</td><td><code>brew install go</code> or <a href="https://go.dev/dl">go.dev/dl</a></td></tr>
+      <tr><td><strong><code>git</code></strong></td><td>Clones the repos &amp; manages per-task worktrees</td><td>Xcode CLT or your package manager</td></tr>
+      <tr><td><strong><code>gh</code></strong> (authenticated)</td><td>Every PR/CI read</td><td><code>brew install gh</code> → <code>gh auth login</code></td></tr>
+      <tr><td><strong>An agent harness</strong>, signed in</td><td><em>Required — any one of the four.</em> <code>claude</code> (Claude Code, the default), <code>codex</code>, <code>agy</code> or <code>pi</code>. The host boots without one, but no task can start.</td><td>The vendor's CLI, signed in</td></tr>
+      <tr><td><strong><code>jq</code></strong></td><td>Renders each agent's statusline</td><td><code>brew install jq</code></td></tr>
+    </table>
+
+    <h3>The host alone</h3>
+    <p>For a client on this machine or another:</p>
+    <pre><code>git clone https://github.com/Ppvnx/StackBoard_Server.git &amp;&amp; cd StackBoard_Server
+go build ./cmd/stackboard      # the host + the CLI: one binary, Go only
+./stackboard start             # http://localhost:8442, in the background</code></pre>
+    <p>Or <code>go install github.com/Ppvnx/StackBoard_Server/cmd/stackboard@latest</code> and <code>stackboard start</code>. The host serves <code>/api/v2</code> on <code>:8442</code>, keeps its SQLite database at <code>~/.stackboard/db.sqlite</code>, and holds task sessions in a separate PTY daemon (<code>stackboard pty-daemon</code>), so restarting the host never drops one.</p>
+
+    <h3>The host and the app</h3>
+    <p>The native app's source is not public — the Mac app is the one-command install above. At launch it adopts a host already answering on this Mac before it starts its own, so a host you built yourself serves it as-is.</p>
+
+    <h2>Guided setup</h2>
+    <p>No installer runs it for you. The app's setup assistant — <strong>StackBoard ▸ Set Up StackBoard…</strong> — opens by itself the first time it finds a board with no repositories, and the same wizard runs in a terminal any time:</p>
+    <pre><code>stackboard setup        # a preset, your API key, the agent harnesses, identity &amp; repo, GitHub, Jira, Slack</code></pre>
+    <p>It starts with a <strong>preset</strong>: StackBoard's own defaults are generic (the public Anthropic API and/or a Claude subscription, your own Jira and Slack), and a team preset — contributed by that team's extension — merges its gateway, boards and one-click Slack on top, keeping any key you already pasted. Each step has a live check and writes straight to the host's settings, no restart needed. Make sure <code>gh auth login</code> and <code>claude</code> are signed in first — those logins can't be automated.</p>
+
+    <h2>Day-to-day — the <code>stackboard</code> CLI</h2>
+    <table>
+      <tr><th>Command</th><th>What it does</th></tr>
+      <tr><td><code>stackboard start</code></td><td>Run the host in the background (no-op if up), go-building a checkout first when its binary is missing or older than git HEAD. <code>--dev</code> = dev mode, never builds; <code>--https</code> = also start the LAN TLS proxy on <code>:8443</code>; <code>--build</code> = force a rebuild</td></tr>
+      <tr><td><code>stackboard show</code></td><td>With a client checkout, build, install and open the native client (macOS; <code>--dev</code> runs it attached with hot-reload); without one, open the installed app</td></tr>
+      <tr><td><code>stackboard stop</code></td><td>Stop the host + TLS proxy — task sessions in the PTY daemon survive</td></tr>
+      <tr><td><code>stackboard restart</code></td><td>Bounce the host <em>without dropping live sessions</em>; <code>--build</code> go-builds first while the old host serves</td></tr>
+      <tr><td><code>stackboard rebuild</code></td><td>Rebuild the host from the checkout it was staged from and restart it — the menu bar's <em>Rebuild host</em></td></tr>
+      <tr><td><code>stackboard update</code></td><td><code>git pull --ff-only</code> the host checkout, go build + restart the host, then open the app (<code>--no-show</code> skips that)</td></tr>
+      <tr><td><code>stackboard install</code></td><td>In a server checkout, go build the host; in a client checkout, the app's toolchain (Xcode + the pinned Flutter SDK)</td></tr>
+      <tr><td><code>stackboard logs</code></td><td>Tail the latest host log (<code>--no-follow</code>, <code>--tail N</code>)</td></tr>
+      <tr><td><code>stackboard setup</code></td><td>The guided onboarding above</td></tr>
+      <tr><td><code>stackboard token mint</code></td><td>A token for a client on another machine — see <a href="#remote-clients">Your phone &amp; other machines</a></td></tr>
+    </table>
+    <p>On macOS the app's menu-bar icon also starts, stops, restarts and rebuilds the host; while a bounce is in flight the app keeps the board up under a progress strip. The CLI does far more than lifecycle — see <a href="#cli">StackBoard CLI</a>.</p>
+    <div class="callout"><div class="ctitle">Platform</div>The host is built and tested on macOS.</div>
+  `
+},
+{
+  id:'remote-clients', group:'Getting started', title:'Your phone & other machines', tag:'Setup', tagColor:C.cyan,
+  subtitle:'The same native app on iOS, Android or another computer — signed in to your Mac\'s host once, approved from a client you already trust.',
+  files:['server: internal/auth','docs/api_v2/auth.md','server: internal/notify/push.go','flutter_client/lib/host/host_store.dart'],
+  body:`
+    <h2>Overview</h2>
+    <p>Every client is the same Flutter app, so a phone gets the whole board — open a session, steer it, answer an agent's question, approve what's waiting in <a href="#focus">Approvals</a>. The host still runs on your Mac; the phone connects to it over your network.</p>
+
+    <h2>Connect</h2>
+    <ol>
+      <li>Start the host with the LAN TLS proxy: <code>stackboard start --https</code> (port <code>:8443</code>).</li>
+      <li>Open the app on the phone, on the same network. Its host picker lists the StackBoard hosts it finds on the network, or you type the Mac's address (a bare IP becomes <code>https://&lt;ip&gt;:8443</code>). Accept the host's certificate — the app pins it.</li>
+      <li>The phone sends a <strong>sign-in request</strong>. Every client already connected shows an approval card; approve it on your Mac and the phone receives its token.</li>
+    </ol>
+    <p>No client to approve from (a headless host)? Mint one from a terminal on the Mac and paste it into the phone: <code>stackboard token mint [name]</code>. <code>stackboard token list</code> and <code>stackboard token revoke &lt;id&gt;</code> manage them.</p>
+    <div class="callout"><div class="ctitle">Why the gate exists</div>The host listens on every interface. Requests from the Mac itself need nothing; anything else must carry a token minted on the Mac. Tokens are stored hashed beside the database, and sign-in requests expire after five minutes.</div>
+
+    <h2>Push notifications</h2>
+    <p>The host delivers push to the native app through Firebase Cloud Messaging — inert until the host has a Firebase service account (<code>docs/push-setup.md</code>). On the Mac, the app raises native notifications itself.</p>
+
+    <h2>Driving from mobile</h2>
+    <p>The terminal is the same real PTY on the phone. A <strong>terminal-keys</strong> row sends the arrows, Enter, Esc and Ctrl-C — the keys a touch keyboard can't — so you can answer an agent's prompt or fire a slash command one-handed. At phone width the sidebar becomes a drawer, and a bottom bar holds up to five pages you choose in Settings → Navigation.</p>
+  `
+},
+
+/* ===================== CORE FEATURES ===================== */
+{
+  id:'live-board', group:'Core features', title:'Live agent board, synced with Jira', tag:'Core', tagColor:C.accent,
+  subtitle:'Every card is a real background agent session in a PTY, mirrored to Jira in both directions.',
+  files:['flutter_client/lib/terminal/','flutter_client/lib/screens/task_detail.dart','server: internal/pty','server: internal/daemon','server: internal/jira'],
+  body:`
+    <h2>Overview</h2>
+    <p>Each kanban card is a genuine agent session — not a log viewer, not a wrapper. Open the card and you get the live session in a full terminal, token by token, exactly as if you'd spawned the CLI yourself. Because the PTYs live in a standalone daemon, restarting the host never drops your sessions.</p>
+    <h2>Jira mirroring</h2>
+    <p>The board mirrors to Jira in both directions. <strong>Out:</strong> moving a card moves the matching Jira issue, and a card reaching Done can queue a ticket update (behind the <a href="#focus">review buffer</a>). <strong>In:</strong> every 5 minutes a sync job turns a ticket someone else filed into a board card — badged <strong>NEW</strong> until you open it — and a ticket closed in Jira pulls its card to Done.</p>
+    <p>Column→status mapping is configurable in <strong>Settings → General → Jira</strong> — map each StackBoard column (backlog, in&nbsp;progress, awaiting feedback, in review, in testing, awaiting user action, pending done, done) to the corresponding Jira status.</p>
+    <h2>Three ways to wait</h2>
+    <p>A card that is waiting sits in one of three lanes, split by <em>who can act</em>:</p>
+    <ul>
+      <li><strong>Awaiting Answers</strong> — the agent asked <em>you</em> something.</li>
+      <li><strong>Awaiting User Action</strong> — you can do the next step.</li>
+      <li><strong>Blocked</strong> — no one here can: an upstream release, another team's queue, a third-party outage.</li>
+    </ul>
+    <p>Only Blocked carries a <strong>reason</strong>. Dragging a card there, or picking Blocked in the task page's status dropdown, asks <em>Why is this blocked?</em> — optional, and <strong>Block</strong> with the field empty still moves the card. Only you can block a card: an agent that is stuck on something outside the board moves it to Awaiting User Action instead, with what it waits on as the reason. The reason is kept on the card as its verdict banner and posted on the Jira ticket as a comment, using the <em>Blocked comment</em> template under Settings → General → Jira (default <code>Blocked due to: {reason}</code>). A blocked card is parked, not finished: Auto Start leaves it alone and it stays off <a href="#focus">Focus</a> until it has been blocked for a day, when it comes back with a <strong>Still blocked</strong> button that re-arms the wait.</p>
+    <h2>Agents</h2>
+    <p>Four CLI harnesses back sessions — <strong>Claude Code</strong>, <strong>Codex</strong>, <strong>Antigravity (agy)</strong> and <strong>pi</strong> — picked per spawn through launchers, alongside headless API launchers used for one-shot features like the judge. A session can be handed from one harness to another and keep its conversation. See <a href="#harnesses">Four harnesses</a> and <a href="#launchers">Launchers &amp; providers</a>.</p>
+    <div class="callout tip"><div class="ctitle">Tip</div>The terminal is a real PTY. Anything you'd type into <code>claude</code> — slash commands, <code>/compact</code>, answering a prompt — works here, including from your phone.</div>
+  `
+},
+{
+  id:'self-moving', group:'Core features', title:'Self-moving board — hooks, judge & manager', tag:'Core', tagColor:C.violet,
+  subtitle:'Lifecycle hooks shuffle cards; a judge classifies stopped agents; a manager pool acts on the verdict.',
+  files:['server: internal/hooks','server: internal/judge','server: internal/manager','server: internal/bus','server: internal/transitions'],
+  body:`
+    <h2>Overview</h2>
+    <p>The board reorganizes itself as agents work. Three mechanisms stack into one pipeline that ends at you only when it has to:</p>
+    <div class="flow">
+      <div class="flow-node" style="border-top-color:var(--accent)"><div class="fn-k">while running</div><div class="fn-t">Hooks move cards</div><div class="fn-d">A command pattern fires a transition — <code>gh pr create</code> → In Review, tests → In Testing.</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" style="border-top-color:var(--magenta)"><div class="fn-k">on stop</div><div class="fn-t">Judge classifies</div><div class="fn-d">A fast model reads the transcript and picks a lane: In Review, In Testing, Awaiting Feedback, Awaiting User Action, or Pending Done.</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" style="border-top-color:var(--violet)"><div class="fn-k">on verdict</div><div class="fn-t">Manager acts</div><div class="fn-d">A pool session nudges, answers, or escalates on your behalf.</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" style="border-top-color:var(--red)"><div class="fn-k">last resort</div><div class="fn-t">You</div><div class="fn-d">Only the cards that genuinely need a human raise a notification.</div></div>
+    </div>
+    <h3>1. Hooks move cards</h3>
+    <p>Claude Code lifecycle hooks fire as the agent runs commands. Configurable command/tool patterns trigger state changes — e.g. running <code>gh pr create</code> moves the card to <strong>In Review</strong>, running tests moves it to <strong>In Testing</strong>. See <a href="#state-transitions">State transitions</a>.</p>
+    <h3>2. A judge classifies</h3>
+    <p>When an agent stops, a lightweight, configurable judge model reads the transcript and routes the card to one of five lanes — <em>In Review</em>, <em>In Testing</em>, <em>Awaiting Feedback</em>, <em>Awaiting User Action</em>, or <em>Pending Done</em> (never In Progress, and only humans move a card to Done). The judge runs on the <code>oneshot_medium</code> launcher role — <code>api-sonnet</code> by default, which a team preset can repoint — and must stay an API launcher: a one-shot on a CLI launcher cold-boots <code>claude -p</code> and blows its budget.</p>
+    <h3>3. A manager acts</h3>
+    <p>A pool of <strong>manager</strong> sessions then acts on the verdict for you — nudging a stuck agent, answering a question it can handle, or escalating to you only when it genuinely can't. The Manager is an agent like any other: its pool size, launcher and kickoff prompt are edited on the <strong>Agents</strong> page, and its decisions are listed on the <strong>Manager</strong> page.</p>
+    <div class="callout"><div class="ctitle">Why it matters</div>This is what makes a fleet of ten agents legible without babysitting all ten. You watch the few that surface; the rest route themselves.</div>
+  `
+},
+{
+  id:'isolation', group:'Core features', title:'Workspace-per-task isolation + shared memory', tag:'Core', tagColor:C.teal,
+  subtitle:'Every task gets its own git worktree on its own branch; worktrees of the same repo share one auto-memory.',
+  files:['server: internal/git/memlink.go','server: internal/repos','server: internal/git','server: internal/tasks'],
+  body:`
+    <h2>Overview</h2>
+    <p>Every task gets its own workspace — a lazy git worktree on a dedicated branch in each repo it touches, created the moment work actually starts. Agents never collide with each other or with your main checkout, which is what makes running many of them in parallel non-destructive.</p>
+    <pre><code>~/dev/api-service                      ← your canonical checkout (main)
+~/.stackboard/worktrees/
+├─ PRJ-204/api-service  branch you/PRJ-204      ← task A, isolated
+├─ PRJ-168/api-service  branch you/PRJ-168      ← task B, isolated
+└─ PRJ-168/web-app      branch you/PRJ-168      ← task B, 2nd repo
+                                  ⇅
+        shared auto-memory  (one per repo, across every worktree)</code></pre>
+    <p>A task spanning two repos gets a worktree in each, both on the same <code>{prefix}/{jira-key}</code> branch. Worktrees are torn down when the task is done; the shared memory persists.</p>
+    <h2>Shared auto-memory</h2>
+    <p>Worktrees of the same repo share one canonical auto-memory, so what one agent learns about a codebase carries across tasks on that repo.</p>
+    <h2>Repo discovery</h2>
+    <p>Repos are auto-discovered by scanning a parent directory you set in <strong>Settings → General</strong> — point it at e.g. <code>/Users/you/dev/org</code> and hit <strong>Scan</strong>. You can also add a single repo by absolute path. Branch names follow <code>{prefix}/{jira-key}</code> using your configured branch prefix.</p>
+    <h2>Garbage collection &amp; renames</h2>
+    <p>Worktrees are garbage-collected by a built-in job, so finished tasks don't fill the disk. If a repo is renamed upstream, <strong>Sync with Remote</strong> — the sync icon on the repo's row under Settings → General → Repo Registry — follows the rename in one operation. GitHub keeps redirecting the old name, so nothing fails loudly while every path built from it drifts; the sync reads the new name from the remote itself (you never type it), moves the checkout, each task's worktree and the repo's Claude project directory (so its history and memory stay attached), then fetches, re-reads the default branch from the remote (so a <code>master</code> → <code>main</code> rename lands too), checks it out and fast-forwards it. It never runs on its own — it moves directories out from under live sessions, so it waits for you to ask. Repos reached over SSH don't have it.</p>
+  `
+},
+{
+  id:'auto-start', group:'Core features', title:'Auto Start — close the loop without you', tag:'Core', tagColor:C.green,
+  subtitle:'GitHub events wake the task\'s own agent with the right prompt; the manager pool drives it to done.',
+  files:['server: internal/autostart','server: internal/github/poller.go','server: internal/manager','server: internal/github/selfreview.go','server: internal/agents'],
+  body:`
+    <h2>Overview</h2>
+    <p>Auto Start is event-driven rules that resume <strong>the task's own agent</strong> — the one that built the change, with its worktree, memory and full context, not a fresh agent — and inject the right prompt so you don't have to.</p>
+    <div class="flow">
+      <div class="flow-node" style="border-top-color:var(--orange)"><div class="fn-k">GitHub</div><div class="fn-t">An event lands</div><div class="fn-d">CI fails · a review arrives · a PR can't merge.</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" style="border-top-color:var(--cyan)"><div class="fn-k">poller</div><div class="fn-t">Surfaces it</div><div class="fn-d">One GraphQL tick diffs PR/CI state (paused while Away).</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" style="border-top-color:var(--accent)"><div class="fn-k">auto start</div><div class="fn-t">Wakes its own agent</div><div class="fn-d">Resumes that task's session and injects the matching prompt.</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" style="border-top-color:var(--violet)"><div class="fn-k">manager</div><div class="fn-t">Drives to done</div><div class="fn-d">…surfacing a question only when it truly needs your call.</div></div>
+    </div>
+    <h2>What triggers it</h2>
+    <p>The poller surfaces a GitHub event and Auto Start hands the agent the matching prompt:</p>
+    <ul>
+      <li><strong>CI failed</strong> on a PR → "fix it"</li>
+      <li><strong>A reviewer left feedback</strong> → "address the review"</li>
+      <li><strong>A PR can't merge</strong> (conflicts / behind base) → "rebase and resolve"</li>
+    </ul>
+    <p>The manager pool then drives the agent toward done on your behalf — while still surfacing a question when it genuinely needs your call. Each rule is a built-in <a href="#flows">flow</a> you can switch off or edit on <strong>Agents → Flows</strong> (enable, auto-restart the PTY, inject-only vs auto-send, notify, prompt template). The PR-review rule runs a triage step first, so a review comment that asks for nothing doesn't wake the agent. See <a href="#auto-start-rules">Auto Start rules</a> for every knob.</p>
+    <div class="callout"><div class="ctitle">The leap</div>This is the jump from <em>watching</em> agents to agents that finish and hand off.</div>
+  `
+},
+{
+  id:'orchestrator', group:'Orchestrator', title:'Orchestrator — overview & pipeline', tag:'Orchestrator', tagColor:C.orange,
+  subtitle:'Hand it a fuzzy idea; it interviews you into a spec, decomposes it into a DAG of cards, then builds, reviews, merges & verifies them with no human in the loop.',
+  files:['docs/orchestrator.md','server: internal/orchestrator','server: internal/orchestrator/dispatch.go'],
+  body:`
+    <h2>Overview</h2>
+    <p>Everything else on this board runs <em>one</em> well-scoped card. The <strong>Orchestrator</strong> is the layer above it: hand it a fuzzy idea — "build me an AI app", "add notifications to this codebase" — and it interviews you into a spec, breaks the work into a dependency-ordered set of cards, then <strong>builds them with no human in the loop</strong>. Each card gets a worker, an independent PR review, an auto-merge, and a post-merge check that actually <em>runs</em> the feature before the card is allowed to call itself done.</p>
+    <p>It reuses what the board already owns — an event bus, worktrees, the judge, the PR poller, wake rules — and adds only <strong>new agents + a dependency graph</strong> on top. The board itself <em>is</em> the live feature list: cards are features, columns are pass/fail state. It's the single-agent "progress file" made multiplayer, because parallel workers on separate branches can't share one file without a merge war.</p>
+    <div class="flow">
+      <div class="flow-node" style="border-top-color:var(--accent)"><div class="fn-k">Stage 0</div><div class="fn-t">Discovery</div><div class="fn-d">An agent interviews you and writes a PRD file.</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" style="border-top-color:var(--cyan)"><div class="fn-k">review</div><div class="fn-t">PRD hardened</div><div class="fn-d">Independent reviewers poke holes, round after round.</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" style="border-top-color:var(--violet)"><div class="fn-k">Stage 1</div><div class="fn-t">Planning</div><div class="fn-d">A Planner turns the PRD into a DAG of small cards.</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" style="border-top-color:var(--green)"><div class="fn-k">Stage 2</div><div class="fn-t">Building</div><div class="fn-d">Workers build, review, merge &amp; verify each card.</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" style="border-top-color:var(--magenta)"><div class="fn-k">done</div><div class="fn-t">Delivered</div><div class="fn-d">An auditor checks the repo against the PRD.</div></div>
+    </div>
+    <p>This section walks the pipeline in order: <a href="#orch-discovery">Discovery &amp; PRD review</a> (where you shape scope), <a href="#orch-planning">Planning</a> (PRD → DAG), and <a href="#orch-building">the building cascade</a> (the zero-human loop, its safety caps, and how it recovers from failure).</p>
+
+    <h2>Outcome contract, phases, one merge</h2>
+    <ul>
+      <li><strong>An outcome contract.</strong> Discovery ends in deliverables D1…Dn, each with its acceptance and how it will be demonstrated — the thing the audit checks delivery against. Every cascade action, with its evidence, lands on an append-only delivery ledger the tab renders as an activity feed and delivery report.</li>
+      <li><strong>A designer.</strong> Between PRD and plan, a Designer writes a UI design doc you approve, and generates the project's art; it then gates planner, workers, reviewer and verifier as the exact-UI contract.</li>
+      <li><strong>Phased missions.</strong> A mission too big for one PRD is split into phases M1…Mk, each a shippable increment with its own PRD and contract, under one mission-wide design doc. Independent phases can build in parallel; <strong>Start next phase</strong> is your gate between them.</li>
+      <li><strong>One merge, not N.</strong> Every project gets its own feature branch (<code>epic/&lt;slug&gt;</code> by default, or any branch you pick). Cards are cut from it and merge into it; a passing audit opens the single feature → default-branch PR and stops — merging it is the one human gate at the end.</li>
+      <li><strong>A keeper and a monitor.</strong> Each project gets a standing <em>keeper</em> session whose only job is to unstick that project, and a 5-minute monitor runs stall recovery during the build. What they fix lands on the ledger as <em>recovered</em>, never as a notification.</li>
+      <li><strong>Typed cards and blockers.</strong> Cards are <code>code</code>, <code>asset</code> or <code>action</code>; a worker that hits something it can't resolve files a typed blocker — an external PR, an external condition, or a <em>decision</em> you answer in the tab's Decision Inbox.</li>
+    </ul>
+    <p>The sections below describe the pipeline's mechanics; where they say <em>the default branch</em>, a project with a feature branch uses that branch instead.</p>
+
+    <h2>The data model — a project is an epic</h2>
+    <p>There is no separate "project" table. A project <strong>reuses an epic task</strong> (<code>jira_issue_type = "Epic"</code>) as its container, so everything the board already does for epics — grouping, labels, the epic page — works unchanged:</p>
+    <table>
+      <tr><th>Where</th><th>What lives there</th></tr>
+      <tr><td><code>task.orchestrator</code> on the <strong>epic</strong></td><td>The project blob: pipeline stage (<code>discovery → planning → building → review → done</code>), the PRD file pointer, the technical spec, attached repo ids, and PRD-review / audit round state.</td></tr>
+      <tr><td><code>task.orchestrator</code> on each <strong>child card</strong></td><td>The child blob: its stable <code>feature_id</code> (F0, F1…), its <code>verification</code> (the runnable acceptance check), and the loop counters — review attempts, verify attempts, the crash-respawn budget, and the <code>escalated</code> parking flag.</td></tr>
+      <tr><td><code>task_dependency</code> table</td><td>The DAG edges between child cards. A card is <em>ready</em> to build only when every blocker is Done.</td></tr>
+      <tr><td><code>docs/prds/&lt;epic-key&gt;-&lt;slug&gt;.md</code> in the repo</td><td>The PRD itself — <strong>file-canonical</strong>. The blob stores only the pointer; the text lives in git (committed from the epic's worktree, and also published to the repo's default branch so child worktrees and the verifier can read it). The spec lands beside it as <code>&lt;prd&gt;.spec.md</code>.</td></tr>
+    </table>
+
+    <h2>The agent model — role-stamped visitors</h2>
+    <p>Builtin <strong>session agents</strong> drive the stages: <em>discovery, reviewer (PRD), designer, planner, worker, pr_reviewer, verifier, auditor</em> — plus each project's <em>keeper</em>. Each is a full interactive Claude Code session spawned as its own PTY — same terminal, same tools, same hooks as any card on the board — with three extras:</p>
+    <ul>
+      <li><strong>Editable definitions.</strong> Every agent's system prompt <em>and</em> its kickoff template (the first user turn injected at launch, with <code>{var}</code> placeholders) are editable on the <strong>/agents</strong> page — the code ships the defaults, your overrides win.</li>
+      <li><strong>Role stamping, not identity theft.</strong> Every orchestrator spawn records its role on the run row (the cyan role chips in the Sessions views). Transient roles — reviewer, planner, pr_reviewer, verifier, auditor — never overwrite the card's resume pointer or launcher, so <em>Resume</em> on a card always reopens the canonical worker/discovery conversation.</li>
+      <li><strong>Scoped MCP tools.</strong> Stage agents self-report through dedicated MCP tools (<code>finalize_prd</code>, <code>finish_review_round</code>, <code>create_subtask</code>, <code>finalize_plan</code>, <code>report_pr_review</code>, <code>report_verification</code>, <code>finish_audit</code>) that exist <em>only</em> in orchestrator sessions (a <code>STACKBOARD_ORCHESTRATOR</code> env flag gates their registration) — an ordinary task agent never sees them. Structured state always flows through these tools, never by parsing terminal output.</li>
+    </ul>
+
+    <h2>Where humans fit</h2>
+    <p>Exactly three touchpoints, two of them up front:</p>
+    <ul>
+      <li><strong>Discovery answers</strong> — the interview's <code>AskUserQuestion</code> prompts (answerable from your phone).</li>
+      <li><strong>PRD review decisions</strong> — a review round asks before any change that alters product substance.</li>
+      <li><strong>Parked escalations</strong> — during the build, a card that trips a safety cap (failed review/verification too many times, or its sessions keep dying) parks in <em>Awaiting User Action</em> with a notification. Fix the underlying problem, drag it back to In Progress, and the cascade resets its counters and resumes. Everything else — review, merge, verify, audit, crash recovery — runs itself.</li>
+    </ul>
+    <div class="callout warn"><div class="ctitle">Still maturing</div>The full pipeline — discovery, PRD review, planning, dispatch, per-card review + merge + verify + audit, bounded crash recovery — is shipped and runs unattended. Auto-respawning a worker with its progress file when <em>context</em> runs out, plus busy-loop detection (a worker spinning without commits), are the remaining phases. See <code>docs/orchestrator.md</code> for the full design and status.</div>
+  `
+},
+{
+  id:'orch-discovery', group:'Orchestrator', title:'Stage 0 — Discovery & PRD review', tag:'Orchestrator', tagColor:C.accent,
+  subtitle:'An interviewer agent turns a one-line idea into a file-canonical PRD; independent review rounds then harden it until a round changes nothing.',
+  files:['server: internal/agents/prompts/','server: internal/orchestrator/review.go','server: internal/orchestrator/routes.go'],
+  body:`
+    <h2>Discovery — the interview</h2>
+    <p>Creating a project takes a title and a one-line idea. That idea becomes the first user turn of a <strong>Discovery</strong> session spawned on the project epic — a senior-PM persona whose whole job is turning "build me X" into a buildable spec:</p>
+    <ul>
+      <li><strong>One question at a time</strong>, always via Claude's native <code>AskUserQuestion</code> with 2–4 concrete options (so every question is answerable in one tap, including from the phone app). It's opinionated: one option is always a sensible default, and it drives toward a deliberately small MVP.</li>
+      <li><strong>Greenfield vs brownfield.</strong> On an existing codebase it explores first — README, package manifest, the modules relevant to the idea — and uses what it finds to ask <em>sharper</em> questions, never to decide scope itself. "You already have X for auth — reuse it, or is a separate system in scope?" is a question, not an assumption.</li>
+      <li><strong>It must pin down how v1 runs.</strong> The PRD's <code>## Deployment</code> section (run command, deploy target/URL, health check) is mandatory because the build pipeline is autonomous: the verifier and auditor <em>execute</em> it later to check the delivered product.</li>
+      <li><strong>Non-goals are forced out explicitly</strong> — the cheapest place to stop scope creep.</li>
+    </ul>
+    <p>The PRD is written as a real markdown <strong>file in the repo</strong> (<code>docs/prds/&lt;epic-key&gt;-&lt;slug&gt;.md</code>) with a fixed section structure: <code>## Problem</code>, <code>## Users</code>, <code>## MVP scope</code>, <code>## Non-goals</code>, <code>## Success criteria</code>, <code>## Deployment</code>, <code>## Open assumptions</code> (+ <code>## Existing system</code> for brownfield). MVP scope is a list of concrete functional requirements; success criteria are observable, testable checks — one or more per requirement. When the interview is done the agent calls the <code>finalize_prd</code> tool, which commits the file (worktree-isolated; works over SSH for remote repos) and advances the project to <em>planning</em>.</p>
+    <div class="callout"><div class="ctitle">Why a file and not a database field</div>The PRD is versioned with the code it describes, one repo holds many projects' PRDs, agents edit it with their ordinary file tools, and every <code>finalize_prd</code> / review round lands as a commit — the full history is <code>git log</code>. Writes are confined to the epic's isolated worktree and also <em>published to the repo's default branch</em>, because the epic branch never merges and child worktrees + the verifier read from <code>origin/&lt;default&gt;</code>.</div>
+
+    <h2>PRD peer review — fresh eyes, round after round</h2>
+    <p><strong>Start AI Review</strong> kicks off a multi-round hardening pass. The key design choice: <em>every round is a fresh, independent reviewer session</em> — its own context, no memory of previous rounds, no chance to rubber-stamp its own earlier work. Each round does exactly one pass:</p>
+    <div class="stack">
+      <div class="stack-row"><div class="n">1</div><div><div class="b">Critique</div><div class="d">Read the PRD adversarially: untestable success criteria, a vague <code>## Deployment</code>, MVP items that belong in Non-goals, undefined terms, assumptions the author defaulted without you.</div></div></div>
+      <div class="stack-row"><div class="n">2</div><div><div class="b">Fix or ask</div><div class="d">Mechanical gaps (wording, clarity, tightening an implied criterion into a testable one) it fixes directly in the file. Anything that changes WHAT gets built — scope, requirements, deployment approach — becomes an <code>AskUserQuestion</code> with its proposed fix as the default option. Product substance is never rewritten silently.</div></div></div>
+      <div class="stack-row"><div class="n">3</div><div><div class="b">Report</div><div class="d">It ends its round with the <code>finish_review_round</code> tool, which commits any edits and decides what happens next.</div></div></div>
+    </div>
+    <p><code>finish_review_round</code> compares a content hash of the PRD against a snapshot taken at the round's start: <strong>changed</strong> → the prior session is stopped and a fresh reviewer chains in for the next round; <strong>unchanged</strong> → the PRD is solid and the review ends. A hard cap (3 rounds) bounds the chain either way. Round state lives in the epic's blob and surfaces as a round badge in the Orchestrator tab.</p>
+    <div class="callout"><div class="ctitle">Kickoff delivery, a detail that matters</div>Every programmatic kickoff (discovery, each review round, planning) is delivered by <code>deliverKickoffNow</code>, which types the staged prompt the moment the fresh session is ready — and <em>marks it programmatic</em>, so the hook that normally moves a card to In Progress on user input stays quiet. Orchestrator kickoffs never drag board columns; the dispatch code owns every move.</div>
+  `
+},
+{
+  id:'orch-planning', group:'Orchestrator', title:'Stage 1 — Planning: PRD → DAG', tag:'Orchestrator', tagColor:C.violet,
+  subtitle:'A Planner decomposes the approved PRD into small, dependency-ordered build cards — foundation first, clean module boundaries, every card with a runnable acceptance check.',
+  files:['server: internal/agents/prompts/','server: internal/orchestrator/routes.go','server: internal/orchestrator'],
+  body:`
+    <h2>The Planner</h2>
+    <p>Once the PRD is ready, <strong>Start building</strong> launches the Planner — a tech-lead persona on the epic. It reads the PRD file and the repo, designs the whole DAG in its head, then creates the cards through the scoped <code>create_subtask</code> tool and finishes with <code>finalize_plan</code>. Its decomposition rules exist because of how the build runs:</p>
+    <ul>
+      <li><strong>Cards are small — roughly one PR each.</strong> Each card becomes an independent worker on its own branch/worktree, so anything decomposable runs in parallel.</li>
+      <li><strong>F0 lays the foundation.</strong> The first card ships scaffolding, shared interfaces/types/schema, CI, and makes the product <em>runnable end-to-end</em> (the dev run command from <code>## Deployment</code>). Every other card depends on it, directly or transitively — nothing else starts until F0 lands.</li>
+      <li><strong>Clean module boundaries, or serialize.</strong> Two parallel cards touching the same module on separate branches collide at merge time — the biggest failure mode. Where a boundary is fuzzy, the Planner adds a dependency edge instead of risking the collision: a slower correct plan beats a fast broken one.</li>
+      <li><strong>Every card's <code>verification</code> is a runnable, LOCAL check.</strong> It's the card's quality gate — a command to execute or a behavior to exercise in the card's own worktree. It must never require a live/production deploy (that's the Auditor's final-QA job); a card whose check needs prod would stall the pipeline.</li>
+    </ul>
+    <h2>What create_subtask records</h2>
+    <table>
+      <tr><th>Field</th><th>What it's for</th></tr>
+      <tr><td><code>feature_id</code></td><td>Stable id (F0, F1, …) for cross-references; audit gap cards continue the series (G1a…).</td></tr>
+      <tr><td><code>title</code> / <code>description</code></td><td>The card as the worker will see it — a worker reads only this plus the PRD/spec, so the description names the PRD requirement it delivers.</td></tr>
+      <tr><td><code>verification</code></td><td>The observable, testable check drawn from the PRD's success criteria. The post-merge verifier <em>runs</em> exactly this.</td></tr>
+      <tr><td><code>depends_on</code></td><td>Blocker feature-ids → <code>task_dependency</code> edges. Cards are created in dependency order, so each card's blockers already exist.</td></tr>
+    </table>
+    <p><code>finalize_plan</code> saves the technical spec (architecture, F0's shared interfaces, key decisions — the workers' design source of truth) onto the epic blob, commits it beside the PRD as <code>&lt;prd&gt;.spec.md</code>, publishes both to the default branch, advances the project to <em>building</em>, and kicks the first dispatch (F0).</p>
+    <div class="callout warn"><div class="ctitle">Replanning is destructive on purpose</div>Re-running the Planner deletes the prior plan's child cards (stopping any live workers; dependency edges cascade) and rolls a Building project back to <em>planning</em> until <code>finalize_plan</code> advances it again. The plan is regenerated from the PRD — it is not merged with the old one.</div>
+  `
+},
+{
+  id:'orch-building', group:'Orchestrator', title:'Stage 2 — The building cascade', tag:'Orchestrator', tagColor:C.green,
+  subtitle:'Dispatch → worker → PR review & auto-merge → post-merge verification → delivery audit — zero-human, with bounded loops that park a stuck card on you instead of spinning.',
+  files:['server: internal/orchestrator/dispatch.go','server: internal/orchestrator/routes.go'],
+  body:`
+    <h2>Dispatch — who builds next</h2>
+    <p>A card is <strong>ready</strong> when every dependency is Done. Ready, idle cards each get a worker PTY in their own worktree, up to a concurrency cap (3 parallel workers). Cards with a PR open (<em>In Review</em>) or merged-awaiting-verification (<em>Pending Done</em>) are <em>waiting</em> — never re-dispatched — and cards parked on you (<em>Awaiting User Action / Feedback</em>) are off-limits to the whole cascade. Dispatch re-runs on every merge and column change, and each launch runs through a serial queue so a burst of merges can't turn into one storm of git/ssh provisioning.</p>
+
+    <h2>The worker</h2>
+    <p>The worker's kickoff carries its feature card (id, title, description), the acceptance check, the PRD path, and the full technical spec. It implements <em>only its slice</em>, runs the acceptance check itself, commits, and opens a PR. Two hook-driven signals advance the board: the <code>gh pr create</code> <em>intent</em> moves the card to In Review immediately, and the recorded PR URL (parsed from the command's output) is what actually launches the reviewer — so a create that fails leaves nothing reviewing a phantom PR.</p>
+
+    <h2>The PR reviewer — the merge gate</h2>
+    <p>On PR-open, an independent <strong>PR Reviewer</strong> spawns on the card's worktree (the worker session is stopped — one live session per card). No human reviews these PRs, so it reviews like the diff is going to production, because it is:</p>
+    <ul>
+      <li><strong>CI gets a vote.</strong> If the repo runs checks on PRs it waits for them to settle (<code>gh pr checks --watch</code>) — failing checks are defects, free verification it must not merge past.</li>
+      <li><strong>It reads the full diff and runs the build/tests.</strong> A diff that doesn't build is an automatic changes-requested. Style nits are not defects.</li>
+      <li><strong>Merge conflicts are the reviewer's to resolve.</strong> A conflict with the default branch is an integration artifact of parallel cards, not the worker's defect — bouncing it would waste a whole worker + re-review round. The reviewer rebases onto the default tip, resolves preserving both changes' intent, re-tests, pushes, and reviews the <em>rebased</em> diff. Only an unresolvable <em>semantic</em> collision bounces — with <code>reason="conflict"</code>, which does <strong>not</strong> consume the card's review-attempt cap.</li>
+      <li><strong>Verdicts.</strong> Good → <code>gh pr merge --squash</code>, then <code>report_pr_review(approved=true)</code>. Defects → concrete feedback posted on the PR + <code>approved=false</code>: the card bounces back and a <em>fresh</em> worker relaunches with the summary, pushing fixes to the same PR. A PR that's been closed without merging gets an explicit "reopen or recreate" verdict instead of a dead end. The reviewer can also waive the post-merge verifier (<code>skip_verification=true</code>) for changes with no runtime surface or checks it already ran itself.</li>
+    </ul>
+    <div class="callout"><div class="ctitle">Why a bounced worker is a fresh session</div>A bounce hands the next worker durable ground truth — the branch diff, the PR comments, the PRD and spec — so a fresh session loses little, while a resumed one anchors on the approach that just got rejected. (Crash recovery is the opposite case: a mid-build worker has no PR yet, its state lives only in its conversation — so crash respawns <em>resume</em>. See the ladder below.)</div>
+
+    <h2>Verification — run it, don't trust it</h2>
+    <p>The reviewer merged, the PR poller observes the merge, and the card moves to <em>Pending Done</em> — which spawns an independent <strong>Verifier</strong> on the card's worktree. It syncs to the merged default branch (<code>git fetch</code> + detached checkout — it verifies what actually <em>landed</em>, not the branch's stale copy) and <strong>runs</strong> the card's acceptance check: boots the app per the PRD's <code>## Deployment</code>, exercises the real flow, browser tools and all. It never fixes anything — it's a gate, not a worker.</p>
+    <ul>
+      <li><strong>Pass</strong> → the card auto-advances to Done, which re-runs dispatch and unblocks its dependents. When in doubt it's told to fail: a false pass ships a broken card, a false fail costs one more worker pass.</li>
+      <li><strong>Fail</strong> → the card bounces to a fresh worker with the failure summary, <em>plus the Verifier's own MCP tool set</em> (e.g. playwright) so it can reproduce the failure the same way the verifier saw it instead of debugging blind. The old PR is already merged, so the fix lands as a new PR — fix-forward — and rides the whole review → merge → verify cycle again.</li>
+      <li><strong>Serialized per project.</strong> Verification usually boots the app or drives the one deployed site (fixed ports, shared test data), so only one verifier runs per project at a time — a merged card just queues in Pending Done until the slot frees. PR reviewers stay parallel (they work in isolated worktrees).</li>
+    </ul>
+
+    <h2>The audit — was the PRD actually delivered?</h2>
+    <p>When every card is Done, an <strong>Auditor</strong> spawns on the epic — the last defense against "all the cards are green but the product doesn't do X". It walks the PRD requirement by requirement against the delivered repo, running the product where it can. Real gaps become new cards (<code>create_subtask</code>, G-series ids) that re-enter the cascade; if there are no gaps and the PRD names a live deploy target, <em>the Auditor performs the deploy + live health check itself</em> as the final QA step (deploy is its job precisely so no card's verification ever depends on prod). <code>finish_audit(delivered=true)</code> advances the project to Done; gap rounds are capped before escalating.</p>
+
+    <h2>Safety caps — every loop is bounded, every bound is visible</h2>
+    <table>
+      <tr><th>Loop</th><th>Cap</th><th>When it trips</th></tr>
+      <tr><td>Review bounces (defects)</td><td>2 attempts</td><td rowspan="3">The card <strong>parks in Awaiting User Action</strong> with a notification. Parked cards block their dependents (the work isn't done) and the whole cascade leaves them alone. Fix the problem, drag the card back to In Progress — that resets every counter and re-dispatches it.</td></tr>
+      <tr><td>Verification failures</td><td>2 attempts</td></tr>
+      <tr><td>Crash respawns (sessions dying/stalling without a gate report)</td><td>2 per work-cycle</td></tr>
+      <tr><td>Audit gap rounds</td><td>2 rounds</td><td>Escalation notification; the project waits on you.</td></tr>
+    </table>
+    <p>The attempt counters are <em>lifetime</em> per card (reset only by your explicit drag-back, or — for the respawn budget — by any gate report, which is proof of real progress). That's what guarantees the composed loop terminates: review-bounce ↔ verify-bounce can't ping-pong forever. Conflict bounces are the deliberate exception — nobody's defect, no attempt consumed.</p>
+
+    <h2>Crash recovery — the escalation ladder</h2>
+    <p>A watchdog sweep re-checks every Building project every 5 minutes, so the cascade never stalls silently — but it escalates effort gradually and spends tokens reluctantly:</p>
+    <div class="stack">
+      <div class="stack-row"><div class="n">1</div><div><div class="b">Nudge (stalled-but-live sessions)</div><div class="d">A session that's alive but inert — no working heartbeat, no pending question (an expired login mid-turn, a lost kickoff) — gets ONE in-place "continue" nudge: its context survives, and a false positive costs a harmless prompt instead of a kill. Never one nudge per tick — past the prompt-cache TTL each nudge re-reads the full context cold.</div></div></div>
+      <div class="stack-row"><div class="n">2</div><div><div class="b">Relaunch (dead sessions, or the nudge didn't take)</div><div class="d">A dead worker is relaunched by RESUMING its own conversation — mid-build state lives in the conversation and the uncommitted worktree, so a fresh spawn would re-do the work. Dead reviewers/verifiers relaunch fresh (single-pass judgment roles; their ground truth is durable). Each relaunch draws from the card's respawn budget.</div></div></div>
+      <div class="stack-row"><div class="n">3</div><div><div class="b">Park (the budget is spent)</div><div class="d">Two respawns without a gate report in between means something is persistently wrong — the card parks in Awaiting User Action with a notification instead of respawning every 5 minutes forever.</div></div></div>
+    </div>
+    <p>Related guards: a card whose recorded PRs are all closed-unmerged (no poller event will ever advance it) is bounced to a worker to reopen or recreate the PR; an "approved but stuck in review" wedge advances straight to verification; a merged card squatted by an idle non-verifier session gets its verifier anyway. And Auto Start's PR-driven wake rules (<code>ci_failure</code> / <code>pr_review</code> / <code>branch_conflicts</code>) <strong>stand down</strong> on cascade-managed cards — the reviewer owns CI and conflicts, and a wake resuming the worker's conversation would race the stage launches. For recovery after a laptop sleep or an expired login, the project header's <strong>Resume</strong> button runs a stage-aware two-pass recheck (nudge in place first, hard-relaunch what stays stalled).</p>
+  `
+},
+{
+  id:'slack', group:'Core features', title:'Slack — turn threads into work', tag:'Core', tagColor:C.magenta,
+  subtitle:'Create a task straight from a Slack thread, and reply / request review without leaving the board.',
+  files:['server: internal/slack','flutter_client/lib/screens/slack.dart'],
+  body:`
+    <h2>Overview</h2>
+    <p>Slack is where work starts and where your team watches it. StackBoard makes both directions one click. Slack is a bundled <a href="#extensions">extension</a>: switch it off and its jobs, tools and pages go with it.</p>
+    <div class="shot">
+      <div class="shot-bar"><i></i><i></i><i></i><span>Slack</span></div>
+      <div class="shot-body"><img src="docs-assets/shot-slack.png" alt="The Slack activity page" loading="lazy"></div>
+      <div class="shot-cap"><b>Activity feed + thread.</b> The feed filters by kind — mentions, threads you replied in, DMs, watched channels. A thread linked to a task shows its key; the composer under it answers with <em>Post reply</em>, or hands the thread to the task's agent with <em>Task prompt</em>. A thread with no task yet offers <em>Create Task</em>, <em>Link task</em> and <em>AI Link Task</em> instead.</div>
+    </div>
+    <h2>Threads → tasks</h2>
+    <p><strong>Create a task straight from a Slack thread</strong> — it files a Jira issue and prefills the conversation as the new agent's context. An <strong>AI "Link Task"</strong> classifier can instead suggest which existing task a thread belongs to, so you don't duplicate work. The activity feed refreshes every minute from your @-mentions, threads you're in, DMs and any channels you choose to watch, and a one-shot reads each new thread for what it asks of you and files it as an <a href="#focus">action item</a>. An emoji reaction from you counts as a reply.</p>
+    <h2>Reply without leaving the board</h2>
+    <p><strong>Send Slack messages on your behalf in one click</strong> — review pings, "ask again" re-pings that broadcast to the channel, and replies — plus AI-suggested replies. What <em>you</em> send goes out immediately; anything an <em>agent</em> writes parks in the send queue for your approval (<a href="#focus">Approvals</a>) — by default nothing AI-written leaves on a timer.</p>
+    <p>Templates for every message (review request, re-ask, PR comment) and per-repo channel overrides are configured in <strong>Settings → General → Slack</strong>.</p>
+  `
+},
+{
+  id:'notifications', group:'Core features', title:'Notification hub — act, don\'t just read', tag:'Core', tagColor:C.red,
+  subtitle:'Only the sessions that need you surface a notification — and every one is something you act on in place.',
+  files:['server: internal/notify','server: internal/notify/push.go','flutter_client/lib/shell/toasts.dart','flutter_client/lib/screens/notifications.dart'],
+  body:`
+    <h2>Overview</h2>
+    <p>Stop watching ten live sessions. The fleet runs in the background and only the few that actually need you raise a notification — so you respond to those instead of babysitting them all. Notifications are the last pane of the <strong>Action Items</strong> page, and every unread one also folds into its card's row on <a href="#focus">Focus</a>, so you rarely need to open this pane at all.</p>
+    <div class="shot">
+      <div class="shot-bar"><i></i><i></i><i></i><span>Action Items → Notifications</span></div>
+      <div class="shot-body"><img src="docs-assets/shot-notifications.png" alt="The Notifications pane of the Action Items page" loading="lazy"></div>
+      <div class="shot-cap"><b>The hub.</b> Newest-first, each row jumps straight to the task (Open →). <em>Test</em> fires a sample; <em>Settings</em> controls sounds, the nag loop, and per-category toggles.</div>
+    </div>
+    <h2>What raises one</h2>
+    <p>Eight categories, each toggleable in Settings (note <strong>CI failed</strong> is <em>off</em> by default): <strong>session ready</strong>, <strong>question asked</strong>, <strong>session crashed</strong>, <strong>PR merged</strong>, <strong>CI failed</strong>, <strong>auto-start fired</strong>, <strong>Morning Warm</strong>, and <strong>compacted</strong>.</p>
+    <h2>Act in place</h2>
+    <p>Every notification is something you act on, not just read:</p>
+    <ul>
+      <li>A <strong>badge</strong> that jumps you to the next item that needs attention</li>
+      <li><strong>Push</strong> to the native app (Firebase), desktop notifications, in-app <strong>toasts</strong>, <strong>sounds</strong>, and the macOS Dock badge</li>
+      <li>A <strong>nag loop</strong> that keeps reminding you while items sit unread</li>
+      <li><strong>Away mode</strong> to silence it all when you step out</li>
+    </ul>
+    <p>Sounds, nag timing, and per-category overrides are covered under <a href="#sounds">Custom notification sounds</a>; pausing everything is <a href="#away">Active / Away</a>.</p>
+    <h2>BBot, the desktop pet</h2>
+    <p>On macOS, <strong>BBot</strong> is a small animated bot that floats over your other windows and shows the fleet's mood at a glance: conducting while a session is working (hover to see which tasks, click one to jump to it), a different pose when a notification lands, a task reaches Done, something fails or the host is unreachable, while you dictate, and while you're in a Meet call — where its speech bubble carries the <a href="#meet">copilot</a>'s suggestions. Drag it anywhere; right-click to hide it. <strong>Show BBot</strong> / <strong>Hide BBot</strong> in the menu-bar menu brings it back, and it remembers which you chose.</p>
+  `
+},
+{
+  id:'sessions-grid', group:'Core features', title:'Sessions at a glance', tag:'Core', tagColor:C.amber,
+  subtitle:'Every session\'s state in one view — favourite the ones you care about, see PRs, CI and manager decisions per card.',
+  files:['flutter_client/lib/screens/sessions.dart','server: internal/manager/runlog.go','server: internal/github/ci.go'],
+  body:`
+    <h2>Overview</h2>
+    <p>The Sessions grid is the fleet overview that tells you what needs you without opening each card. See every session's state at a glance, <strong>favourite</strong> the ones you care about, and jump back to where you left off.</p>
+    <div class="shot">
+      <div class="shot-bar"><i></i><i></i><i></i><span>Sessions</span></div>
+      <div class="shot-body"><img src="docs-assets/shot-sessions.png" alt="The Sessions grid" loading="lazy"></div>
+      <div class="shot-cap"><b>The fleet at a glance.</b> Repo tabs (plus Favourites) up top; each tile is a live, scrollable terminal with its own statusline, the last prompt you sent, a favourite heart, and tools / restart / expand controls. A context-window or cache-expiry warning surfaces on a tile when it applies.</div>
+    </div>
+    <h2>Per-session signals</h2>
+    <p>Each tile is a live, scrollable terminal — hover-scroll forwards the wheel straight to the running TUI. The tile also carries the session's <strong>favourite</strong> toggle, its task title / #id / Jira key, a status-color glow, and (toggle in Settings → Harness) the <strong>most recent prompt</strong>; a context-warning banner appears when the conversation gets large. For a session's <strong>tracked PRs, CI status, and manager decisions</strong>, open its task detail page.</p>
+    <p>Tiles auto-resume when scrolled into view, so the grid stays cheap until you actually look at a session.</p>
+  `
+},
+{
+  id:'models', group:'Core features', title:'Model switching, monitoring & run controls', tag:'Core', tagColor:C.orange,
+  subtitle:'Switch model/launcher per spawn, and watch what each run is burning — seat windows, Bifrost budget, Codex limits.',
+  files:['flutter_client/lib/screens/settings/launchers_section.dart','server: internal/spawn/swap.go','server: internal/tasks/stats.go','server: internal/harness/codex','server: internal/autocompact'],
+  body:`
+    <h2>Overview</h2>
+    <p>Switch the model and launcher per spawn — Claude on Bedrock, the Anthropic API, a gateway, Codex, agy or pi — in a click. A two-tier model (providers carry credentials; launchers carry what changes per model) keeps the picker clean. A <strong>waterfall</strong> launcher is an alias that resolves to the first of its members whose Claude seat still has 5-hour budget, so a session fails over to the next seat on its own. See <a href="#launchers">Launchers &amp; providers</a>.</p>
+    <h2>Monitor the burn</h2>
+    <p>Watch what each run is consuming on the <a href="#status">Status page</a> — Claude seat windows with reset countdowns, gateway budgets, Codex rate limits — and what it actually cost on the <a href="#costs">Costs page</a>. Alongside it: a live concurrency view, <a href="#token-warnings">auto-compact / auto-resume</a>, and token-saving thresholds.</p>
+  `
+},
+{
+  id:'voice', group:'Core features', title:'Voice control (+ CLI & MCP)', tag:'Core', tagColor:C.lime,
+  subtitle:'Drive everything hands-free — wake word, push-to-talk, dictation, answer by spoken ordinal. Plus a CLI and MCP endpoints.',
+  files:['flutter_client/lib/shell/voice.dart','server: internal/cli','server: internal/mcp'],
+  body:`
+    <h2>Overview</h2>
+    <p>Drive the board hands-free: a <strong>wake word</strong> and <strong>push-to-talk</strong> for navigation, <strong>dictation</strong> straight into the focused session, and answering an agent's question by spoken <strong>ordinal</strong> ("select 2") — from your desk or your phone.</p>
+    <h2>Configurable verbs</h2>
+    <p>Four verb whitelists (command / focus / select / type) shape what voice accepts — each configurable in <strong>Settings → General → Voice</strong>; leaving a list empty disables that mode.</p>
+    <h2>CLI &amp; MCP</h2>
+    <p>A <code>stackboard</code> CLI drives the board from the terminal, and MCP endpoints let agents share state and output — including the task scratchpad via <code>read_from_stack_clipboard</code> / <code>write_to_stack_clipboard</code>.</p>
+  `
+},
+
+/* ===================== OTHER IMPORTANT FEATURES ===================== */
+{
+  id:'tools', group:'Other important features', title:'Per-repo & per-session tools', tag:'Tools', tagColor:C.violet,
+  subtitle:'Toggle MCP servers, Skills and Plugins on or off per task or per repo — so each agent loads exactly the tools it needs and nothing it doesn\'t.',
+  files:['flutter_client/lib/screens/settings/tools_tab.dart','server: internal/extras','server: internal/settings'],
+  body:`
+    <h2>Overview</h2>
+    <p>Tool definitions cost context. StackBoard lets you control three kinds of tools per agent so none of them carry weight they don't use:</p>
+    <ul>
+      <li><strong>MCP servers</strong> — Model Context Protocol servers (stdio or HTTP), injected via <code>--mcp-config</code>.</li>
+      <li><strong>Skills</strong> — local skill directories, injected via <code>--plugin-dir</code>.</li>
+      <li><strong>Plugins</strong> — local directories <em>or</em> <code>.zip</code> URLs, injected via <code>--plugin-dir</code> / <code>--plugin-url</code>.</li>
+    </ul>
+
+    <h2>The tri-state, and how layering resolves</h2>
+    <p>Each tool has three states wherever you set it: <strong>Default</strong> (follow the layer below), <strong>On</strong>, or <strong>Off</strong>. The effective state for a given task resolves top-down, first match wins:</p>
+    <div class="stack">
+      <div class="stack-row"><div class="n">1</div><div><div class="b">Per-task override</div><div class="d">Set from the task's <em>Tools</em> picker (stored on the task). If it's On or Off, it wins outright.</div></div></div>
+      <div class="stack-row"><div class="n">2</div><div><div class="b">Per-repo default</div><div class="d">Set inside each tool's card in Settings, keyed by repo — applies only to tasks whose primary repo matches.</div></div></div>
+      <div class="stack-row"><div class="n">3</div><div><div class="b">Global enabled</div><div class="d">The tool's own toggle in Settings — the fallback when neither layer above takes a stance.</div></div></div>
+    </div>
+    <pre><code>effective = perTask ?? repoDefault[repo] ?? globalEnabled</code></pre>
+
+    <h2>Where to set each</h2>
+    <table>
+      <tr><th>Scope</th><th>Where</th></tr>
+      <tr><td>Global default</td><td>Settings → MCP, Skills &amp; Plugins (three subtabs)</td></tr>
+      <tr><td>Per-repo default</td><td>The "Per-repo defaults" section inside each tool's card</td></tr>
+      <tr><td>Per-task override</td><td>The <em>Tools</em> picker on the task card / Sessions tile</td></tr>
+    </table>
+
+    <div class="shot tall">
+      <div class="shot-bar"><i></i><i></i><i></i><span>Settings → MCP, Skills &amp; Plugins</span></div>
+      <div class="shot-body"><img src="docs-assets/settings-mcp.png" alt="The MCP, Skills and Plugins settings tab" loading="lazy"></div>
+      <div class="shot-cap"><b>The MCP tab.</b> The read-only <em>Installed locally</em> panel up top, then the built-in <code>stackboard</code> server, the strict-mode toggle, and each server's card with per-repo defaults.</div>
+    </div>
+    <h2>MCP strict mode</h2>
+    <p>MCP is the one tool class you can lock down. The <strong>"Override local user settings"</strong> toggle adds <code>--strict-mcp-config</code> at spawn so <em>only</em> the servers configured here load — your local <code>~/.claude.json</code> / <code>.mcp.json</code> servers are ignored. With it off, configured servers layer on top of whatever you already have. Skills and plugins have no strict mode; they are always purely additive. The built-in <code>stackboard</code> server (which gives the agent its board-control tools) is included regardless, unless you turn it off to save tokens.</p>
+
+    <h2>Installing &amp; the read-only panel</h2>
+    <p>Use <strong>Install from Git</strong> on the Skills or Plugins subtab to clone a repo server-side into <code>~/.stackboard/</code> and add it as a card — it auto-persists. The <strong>Installed locally</strong> panel shows, read-only, the MCP servers / skills / plugins you already have from your own config; StackBoard's entries inject on top of those.</p>
+
+    <div class="callout warn"><div class="ctitle">Cache invalidation</div>Changing the tool set on a task that has a live session invalidates that session's prompt cache — the next restart/resume re-sends the full context as fresh input tokens. The picker warns you when this applies.</div>
+    <div class="callout"><div class="ctitle">Gotchas</div>Per-task overrides persist until you explicitly set them back to <strong>Default</strong> — stopping/restarting the session doesn't clear them. Per-repo defaults only bite when the task's <em>primary</em> repo matches.</div>
+  `
+},
+{
+  id:'tool-calls', group:'Other important features', title:'Tool call monitoring', tag:'Audit', tagColor:C.red,
+  subtitle:'A live audit feed of every shell command the fleet runs — read-only noise filtered out, risky commands flagged.',
+  files:['server: internal/hooks/toolcalls.go','flutter_client/lib/screens/tool_calls.dart','server: internal/tasks/insight.go'],
+  body:`
+    <h2>Overview</h2>
+    <p>A <code>PreToolUse</code> hook records every <strong>Bash</strong> command an agent runs into an audit log, surfaced newest-first on the <strong>Tool calls</strong> tab of the Toolbox with a live total. It's one feed across the whole fleet — each row carries the command, the task / session it ran in, and how long ago — so you can scan what your agents are actually <em>doing</em>, not just what they're saying.</p>
+    <div class="shot">
+      <div class="shot-bar"><i></i><i></i><i></i><span>Toolbox → Tool calls</span></div>
+      <div class="shot-body"><img src="docs-assets/shot-toolcalls.png" alt="The Tool calls audit feed" loading="lazy"></div>
+      <div class="shot-cap"><b>One audit feed across the whole fleet.</b> Each row carries the command, the session it ran in, the cwd, and how long ago. The header shows the running total and a <em>Logging whitelist</em> editor; risky rows are tinted red.</div>
+    </div>
+    <h2>Noise filtering</h2>
+    <p>A configurable <strong>whitelist</strong> keeps the log free of read-only chatter like <code>grep</code>, <code>ls</code> or <code>git status</code>. Filtering is chain-aware: a command is split on <code>&amp;&amp;</code>, <code>||</code>, <code>;</code>, <code>&amp;</code> and newlines, and each pipeline's stages are checked individually — so it's dropped only when <em>every</em> segment (and every pipe stage within it) is whitelisted, and a risky command can never hide behind a benign one. Output redirects (<code>&gt;</code>), pipes into a shell, and command substitution (<code>$(…)</code>, backticks) are always logged.</p>
+    <h2>Risky-command flagging</h2>
+    <p>Commands that touch macOS security or system state — <code>sudo</code>, <code>xattr -d</code>, <code>csrutil</code>, <code>spctl</code>, <code>chflags</code>, <code>nvram</code>, <code>launchctl</code>, <code>defaults write</code>, writes under <code>/etc/</code> — are flagged red so a rogue change jumps out of the feed. They're logged, not blocked: the hook fires purely to record, before the command runs.</p>
+    <div class="callout"><div class="ctitle">Retention</div>The log keeps the last 30 days, capped at 50,000 rows and pruned lazily — so a runaway session can't bloat the database and stale rows never skew the count.</div>
+  `
+},
+{
+  id:'stats', group:'Other important features', title:'Stats & impact', tag:'Insight', tagColor:C.orange,
+  subtitle:'Throughput and efficiency over time, so you can see you\'re driving impact — not just staying busy.',
+  files:['server: internal/tasks/stats.go','flutter_client/lib/screens/stats.dart'],
+  body:`
+    <h2>Overview</h2>
+    <p>The Stats page aggregates how the fleet is performing across three windows — <strong>Today</strong>, <strong>last 7 days</strong>, and <strong>last 30 days</strong> — and refreshes live on state changes. For what the fleet <em>spent</em>, see <a href="#costs">Costs</a>.</p>
+    <div class="shot">
+      <div class="shot-bar"><i></i><i></i><i></i><span>Stats</span></div>
+      <div class="shot-body"><img src="docs-assets/shot-stats.png" alt="The Stats page" loading="lazy"></div>
+      <div class="shot-cap"><b>Throughput and concurrency.</b> The concurrency time-series (open vs working) tops the page; throughput cards with 14-day sparklines, a per-column breakdown, and a per-repo table sit below.</div>
+    </div>
+    <h2>Throughput</h2>
+    <ul>
+      <li><strong>Done</strong> — tasks completed in the window (with all-time total).</li>
+      <li><strong>Median time-to-done</strong> — median elapsed from first <em>In Progress</em> to <em>Done</em>.</li>
+      <li><strong>Agent runtime</strong> — working time the agents actually spent (not wall-clock).</li>
+      <li><strong>PRs opened / merged</strong> and <strong>CI runs</strong>.</li>
+      <li><strong>User prompts</strong> vs <strong>auto-start prompts</strong> — how much you drove vs how much the board drove itself.</li>
+    </ul>
+    <h2>Concurrency</h2>
+    <p>A time-series (1h–30d) of <strong>open</strong> sessions (running) vs <strong>working</strong> sessions (mid-turn, burning tokens or running tools), with peak and average for the range and the live "X working / Y open" count — including which tasks are working right now.</p>
+    <h2>Breakdowns</h2>
+    <p>Task count per board column, and a per-repo breakdown (active sessions, tasks done in 7d, all-time PRs opened/merged).</p>
+    <div class="callout"><div class="ctitle">Gotchas</div>Epics are excluded from every count (so totals don't double-count). PRs are attributed by their GitHub <code>owner/repo</code>, not the task's workspace, so cross-repo PRs still land in the right bucket. With an email configured, a "my tickets" filter narrows counts to you.</div>
+  `
+},
+{
+  id:'prs', group:'Other important features', title:'PR list + self-LGTM', tag:'GitHub', tagColor:C.green,
+  subtitle:'A PR dashboard that auto-categorizes by review state and links PR ↔ GitHub ↔ Slack ↔ Jira.',
+  files:['flutter_client/lib/screens/prs.dart','server: internal/github/selfreview.go','server: internal/github/ci.go','server: internal/github/labels.go'],
+  body:`
+    <h2>Overview</h2>
+    <p>The Pull Requests page fetches your open PRs and sorts them by exactly where they are in review, so you always know which ones need <em>you</em> next.</p>
+    <div class="shot">
+      <div class="shot-bar"><i></i><i></i><i></i><span>PRs</span></div>
+      <div class="shot-body"><img src="docs-assets/shot-prs.png" alt="The Pull Requests page" loading="lazy"></div>
+      <div class="shot-cap"><b>PRs grouped by review state.</b> Each row links PR ↔ Jira ↔ task, shows reviewers, a self-LGTM badge, and any <code>pending work:</code> reason; <em>Ask review</em> / <em>Pin</em> appear once a PR reaches peer review.</div>
+    </div>
+    <h2>Sections</h2>
+    <table>
+      <tr><th>Section</th><th>Means</th></tr>
+      <tr><td><strong>Pending Work</strong></td><td>You flagged it with a "pending work:" comment — see <a href="#pr-pending-work">Working &amp; Pending-Work</a>.</td></tr>
+      <tr><td><strong>Working</strong></td><td>An agent is still live on the linked task — leave it for now.</td></tr>
+      <tr><td><strong>Pending Self Review</strong></td><td>No LGTM from you yet — review your own diff first.</td></tr>
+      <tr><td><strong>Pending Peer Review</strong></td><td>You signed off; waiting on a teammate.</td></tr>
+      <tr><td><strong>Ready to Merge</strong></td><td>Peer approved — go land it.</td></tr>
+      <tr><td><strong>Recently Merged</strong></td><td>Merged in the last 7 days.</td></tr>
+    </table>
+    <h2>Queued review comments</h2>
+    <p>Agents never write to a PR directly. What the read-only <strong>PR reviewer</strong> (the PRs page's and Action Items' <em>Review PR</em>) or any task agent wants to say — inline comments, replies, approvals, merges — parks on the <strong>Queued review comments</strong> tab with a countdown: ✓ posts it now, ✗ drops it, and a comment left alone posts when its countdown ends. The same rows show on <a href="#focus">Approvals</a>.</p>
+    <div class="shot">
+      <div class="shot-bar"><i></i><i></i><i></i><span>PRs → Queued review comments</span></div>
+      <div class="shot-body"><img src="docs-assets/shot-pr-comments.png" alt="Queued review comments on the PRs page" loading="lazy"></div>
+      <div class="shot-cap"><b>The review buffer.</b> Each row names its task, PR and file:line; an approving review is badged as one.</div>
+    </div>
+    <h2>Self-LGTM detection</h2>
+    <p>A PR counts as self-reviewed when your GitHub login either <strong>approved</strong> it or left a comment matching your configured <em>self-review words</em> (default <code>lgtm</code>, <code>self-review</code>) — <em>and</em> no later commit has landed since. The Auto Start CI-failure rule uses the same signal to skip waking you on a PR you've already signed off on.</p>
+    <h2>Cross-links &amp; actions</h2>
+    <p>Each row links the PR to GitHub, its Jira key to Jira, and its task to the task detail page — plus approvals, CI checks, and a self-LGTM badge. From the row you can <strong>Ask review</strong> (post to a Slack channel, then re-ping with <em>Ask again</em>) and <strong>Pin</strong> a specific teammate into the review thread.</p>
+    <h2>Labels</h2>
+    <p>Epic-level GitHub labels auto-apply to every child task's PR (the label is created in the repo if it doesn't exist). See <a href="#epics">Epics &amp; PR labels</a>.</p>
+    <div class="callout"><div class="ctitle">Gotchas</div>"Ask review" only appears once a PR is in peer-review or ready-to-merge. A PR linked to multiple tasks is flagged as a duplicate but each row's "Go to Task" still works.</div>
+  `
+},
+{
+  id:'pr-pending-work', group:'Other important features', title:'Working & Pending-Work PR categories', tag:'GitHub', tagColor:C.green,
+  subtitle:'Two signals pin a PR above the review queue — its agent is still live, or you flagged it with a "pending work:" comment.',
+  files:['server: internal/pract/routes.go','flutter_client/lib/screens/prs.dart','server: internal/settings'],
+  body:`
+    <h2>Overview</h2>
+    <p>The PRs page sorts open PRs by where they sit in review. Two categories live <em>above</em> the review queue, marking PRs that aren't ready for eyes yet — so neither you nor a teammate burns a review on something still in flight.</p>
+    <h2>Working</h2>
+    <p>When a PR's linked task is still in a <strong>working column</strong> — In Progress, In Testing, or Awaiting Feedback — the PR is auto-grouped under <strong>Working</strong>: an agent is live on it. It's derived from board state, so it updates as the card moves, and it <strong>wins over</strong> the pending-work comment signal.</p>
+    <h2>Pending Work</h2>
+    <p>Leave a comment that <em>starts with</em> a configured phrase (default <code>pending work</code>) and the PR drops into <strong>Pending Work</strong> — an explicit "leave it for now" flag. Whatever follows a <code>:</code> or <code>-</code> is captured as the <strong>reason</strong> and shown as a badge (e.g. <code>pending work: needs tests</code>). Edit the phrases in the <em>Pending-work words</em> list in Settings.</p>
+    <div class="callout"><div class="ctitle">How it clears</div>The signal keys off your <em>latest</em> comment, so a later "ready now" comment clears it — and a commit landing after the marker clears it too (the same invalidation as self-LGTM). It's display-only: it never changes the task's status.</div>
+  `
+},
+{
+  id:'chat', group:'Other important features', title:'Terminal — ad-hoc chats & shells', tag:'Tools', tagColor:C.cyan,
+  subtitle:'An agent attached to a repo\'s actual path, or a plain login shell — no task, no worktree — in tabs and split panes that survive a restart.',
+  files:['server: internal/chat','flutter_client/lib/screens/terminal.dart','flutter_client/lib/ui/split_panes.dart'],
+  body:`
+    <h2>Overview</h2>
+    <p>The <strong>Terminal</strong> page (in the Toolbox by default) holds two kinds of pane, opened from one <strong>+</strong>: an ad-hoc <strong>chat</strong> — an agent session in a repo's <strong>real path</strong>, not an isolated worktree, for quick work that doesn't deserve a kanban card — and a <strong>login shell</strong>.</p>
+    <div class="shot">
+      <div class="shot-bar"><i></i><i></i><i></i><span>Toolbox → Terminal</span></div>
+      <div class="shot-body"><img src="docs-assets/shot-terminal.png" alt="The Terminal page with split panes" loading="lazy"></div>
+      <div class="shot-cap"><b>Tabs and split panes.</b> One tab holding an agent chat beside a login shell and a second chat; each pane names its repo, and a chat its launcher and last prompt.</div>
+    </div>
+    <h2>How a chat differs from a task</h2>
+    <table>
+      <tr><th></th><th>Task</th><th>Chat</th></tr>
+      <tr><td>Workspace</td><td>Isolated worktree + branch</td><td>The repo's canonical path</td></tr>
+      <tr><td>Agent rules</td><td>Hooks, judge, Auto Start</td><td>Minimal (statusline only)</td></tr>
+      <tr><td>Start</td><td>Created from board / Slack / Jira</td><td>The page's <strong>+</strong></td></tr>
+    </table>
+    <h2>Tabs and panes</h2>
+    <p>The arrangement is iTerm's: tabs, and panes you divide by dragging one onto another pane's edge. The layout is saved on the host, together with each chat's conversation id — so when you come back to the page, or after a host restart, every pane re-opens in its place and a chat's conversation resumes.</p>
+    <div class="callout warn"><div class="ctitle">Note</div>A chat edits the repo's actual files. The session process itself lives in the host, so a restart ends it; what comes back is the conversation, resumed.</div>
+  `
+},
+{
+  id:'settings', group:'Other important features', title:'Customizable settings', tag:'Config', tagColor:C.accent,
+  subtitle:'Theme, prompt templates, your own transition rules, harness and launcher settings, page placement, custom tabs, and the knobs throughout.',
+  files:['server: internal/settings','server: contract/theme.json','flutter_client/lib/screens/settings/','flutter_client/lib/shell/nav.dart'],
+  body:`
+    <h2>Overview</h2>
+    <p>Almost everything about how the board behaves is configurable. Settings is organized into tabs; this page is the map — deeper references are linked.</p>
+    <h2>The tabs</h2>
+    <table>
+      <tr><th>Tab</th><th>What's in it</th></tr>
+      <tr><td><strong>General Settings</strong></td><td>Repo registry &amp; branch prefix, Jira, Slack, Google, GitHub, Voice, Theme, Toasts, Notifications. See <a href="#settings-general">General settings</a>.</td></tr>
+      <tr><td><strong>Harness</strong></td><td>How each agent CLI runs, in General / Claude / Codex / Agy sub-editors — the terminal knobs, the context-window warning, token saving, Morning Warm and the crash-loop guard. See <a href="#harnesses">Four harnesses</a> and <a href="#token-warnings">Token warnings</a>.</td></tr>
+      <tr><td><strong>Launchers</strong></td><td>Providers (credentials), launchers (per-model), waterfall launchers, and the four launcher roles the builtin agents run on. See <a href="#launchers">Launchers &amp; providers</a>.</td></tr>
+      <tr><td><strong>MCP, Skills &amp; Plugins</strong></td><td>Global tool defaults + per-repo defaults. See <a href="#tools">Per-repo &amp; per-session tools</a>.</td></tr>
+      <tr><td><strong>State Transitions</strong></td><td>Command/tool patterns that move cards. See <a href="#state-transitions">State transitions</a>.</td></tr>
+      <tr><td><strong>Hooks</strong></td><td>Switch individual StackBoard hooks off (most are load-bearing). See <a href="#hooks">Lifecycle hooks</a>.</td></tr>
+      <tr><td><strong>Navigation</strong></td><td>Where each page goes — sidebar, Toolbox or hidden — its order, and the phone's bottom bar.</td></tr>
+    </table>
+    <p>Wake rules and the Manager pool are no longer a Settings tab: they are <a href="#flows">flows</a> and agents on the <strong>Agents</strong> page. How you arranged the board — lane order, folders, card order, favourites — is stored on the host, so every client connected to it shows the same board.</p>
+    <h2>Theme</h2>
+    <p>Pick a <strong>dark</strong> or <strong>light</strong> preset, then override any individual token — neutrals (bg, panel, border, text), the brand accent/violet, and the lane/status hues. Only tokens you actually change are stored; everything else keeps tracking the preset, and the whole app re-themes instantly.</p>
+    <h2>Custom tabs</h2>
+    <p>Add any URL as a page of its own via <strong>+ Add tab</strong>: give it a label, a URL and an icon. It is a page like the rest — place it on the sidebar or in the Toolbox and drag it into order. The app has no embedded browser, so a custom tab hands the URL off to your browser.</p>
+    <h2>Templates everywhere</h2>
+    <p>Prompt templates (Auto Start, manager kickoff, Slack messages, Jira comments) all support placeholders like <code>{pr_url}</code>, <code>{jira_key}</code>, <code>{feedback}</code>, <code>{slack_conversation}</code> — leaving a template empty usually disables that feature.</p>
+  `
+},
+{
+  id:'crons', group:'Other important features', title:'Crons & scheduled automation', tag:'Automation', tagColor:C.teal,
+  subtitle:'Run things on a schedule — Morning Warm to pre-open your usage window, plus any recurring sweep you define.',
+  files:['server: internal/cron','server: internal/flows/morningwarm','server: internal/scheduled','flutter_client/lib/screens/cron.dart'],
+  body:`
+    <h2>Overview</h2>
+    <p>The Cron page is a scheduler that fires jobs on cron expressions (5-field, or 6-field with a leading seconds field for sub-minute jobs). There are two kinds: <strong>built-in</strong> jobs (code-defined; you can reschedule or toggle but not delete) and <strong>command</strong> jobs (your own shell commands).</p>
+    <h2>Built-in jobs</h2>
+    <table>
+      <tr><th>Job</th><th>Cadence</th><th>Away-gated?</th></tr>
+      <tr><td>GitHub PR fetch</td><td>every minute</td><td>yes</td></tr>
+      <tr><td>GitHub CI fetch</td><td>every minute</td><td>yes</td></tr>
+      <tr><td>Slack activity fetch</td><td>every minute</td><td>yes</td></tr>
+      <tr><td>Morning Warm</td><td>once at your set time</td><td>no</td></tr>
+      <tr><td>Session sweep (cache edges, auto-close)</td><td>every 30s</td><td>no</td></tr>
+      <tr><td>Auto-compact</td><td>every 30s</td><td>no</td></tr>
+      <tr><td>Auto-nudge background tasks</td><td>every 30s</td><td>no</td></tr>
+      <tr><td>Scheduled-message delivery</td><td>every minute</td><td>no</td></tr>
+      <tr><td>Stats aggregator (concurrency sample)</td><td>every minute</td><td>no</td></tr>
+    </table>
+    <p>Those are the core ones; the Cron page lists every built-in, and more arrive with features and extensions — among them the Jira sync (every 5 min), the Gmail fetch (every minute), worktree garbage collection, the cost scan, the priority groomer, the review-buffer sweeps and flow schedules. A built-in owned by an extension follows that extension's switch. Built-ins can be rescheduled or toggled but not deleted; your own command jobs can be added and removed freely.</p>
+    <h2>Morning Warm</h2>
+    <p>A fire-and-forget headless Claude turn at a set local time (weekdays-only optional) that pre-opens your usage window so your first real session of the day isn't a cold start. It runs at most once per day, uses the launcher + prompt you configure, and isn't paused by Away.</p>
+    <h2>Your own jobs</h2>
+    <p>Add a command job with a name, schedule and shell command — it runs via <code>/bin/sh -c</code> with stdout/stderr captured to a per-run log (5-minute timeout; longer runs are marked <em>killed</em>). The page shows each job's last-run status and recent logs.</p>
+    <div class="callout"><div class="ctitle">Gotchas</div>Away only gates the external-quota jobs (GitHub, Slack). Local jobs run regardless. A manual "Run now" bypasses the Away gate.</div>
+  `
+},
+{
+  id:'status', group:'Other important features', title:'Live status page', tag:'Insight', tagColor:C.cyan,
+  subtitle:'A live page of subscription usage and system health — Claude seats, Bifrost budgets, Codex cost.',
+  files:['flutter_client/lib/screens/status.dart','server: internal/usage','server: internal/status'],
+  body:`
+    <h2>Overview</h2>
+    <p>The Status page shows, live, what each backend is burning and whether the integrations are healthy. A <strong>Refresh</strong> button forces a re-check.</p>
+    <h2>Claude usage</h2>
+    <p>Per seat (keychain + launcher OAuth tokens): current-session, weekly (all models), weekly (Opus) and weekly (Sonnet) buckets — each with utilization % and a reset countdown, from Anthropic's OAuth usage API.</p>
+    <h2>Bifrost budget</h2>
+    <p>Per virtual key: each budget's limit, current usage and reset countdown, grouped by gateway + VK.</p>
+    <h2>Codex cost</h2>
+    <p>Lifetime tokens, peak day, longest turn/streaks, and cost by window (today / 7d / month) with estimated USD — using built-in OpenAI pricing or your custom enterprise rates. Works from local session files even without ChatGPT auth if cost tracking is on.</p>
+    <h2>Antigravity, Google AI Studio &amp; MiniMax</h2>
+    <p>Antigravity's own quota windows (5-hour and weekly) get a card of their own, and so does a MiniMax account. The <strong>Google AI Studio</strong> gauge is for Gemini models run on your own Google account: the bar is Google's own budget report — spend against your budget, in your billing currency, a few hours behind — and the line under it adds StackBoard's count of the calls made since that report, labelled, never folded into the bar. Google offers no way to read a credit balance, so none is shown.</p>
+    <p>To set it up, open the <strong>Google AI Studio</strong> card in Settings → General and press <strong>Connect</strong>. Using your <code>gcloud</code> login, it creates or reuses a project, links your billing account, mints a key that can only call the Gemini API, wires up the spend report the gauge reads and — if you tick it — a spend cap that pauses the Gemini API at your budget. It also adds the provider, so Gemini models can back the one-shot agents. Running it again reuses what it made.</p>
+    <h2>Health checks</h2>
+    <p>Green/red dots for Jira sync, agent connectivity, database, and more — each with a detail and a hint when something's wrong. Usage rides alongside the checks but never blocks them from loading. Extensions add probes of their own (each harness's CLI, the one-shot gateway), and a probe that keeps failing is announced once as a notification — not once an hour.</p>
+  `
+},
+{
+  id:'scheduled-msgs', group:'Other important features', title:'Scheduled / after-the-fact messages', tag:'Automation', tagColor:C.amber,
+  subtitle:'Schedule a prompt to land in a session later — it resumes a parked session and queues the message, flushing it when the agent goes idle.',
+  files:['server: internal/scheduled','server: internal/pty/queue.go'],
+  body:`
+    <h2>Overview</h2>
+    <p>Stage a prompt to send to a task <strong>later</strong> — at a future time, or the next time the agent is idle. The message lands unattended: when due, StackBoard resumes the session if it's parked and queues the prompt into the normal message queue.</p>
+    <h2>Scheduling</h2>
+    <p>From the task's queue bar, defer a prompt to a custom time. Only your own tasks (not Done, not Epics) qualify. The <em>scheduled-message</em> cron delivers due rows once per minute; multiple messages due for one task are combined into a single prompt so the agent doesn't get a burst.</p>
+    <h2>The message queue &amp; flush timing</h2>
+    <p>Queued prompts never interrupt a turn — they fire when the agent goes <strong>idle</strong>, after a short grace period (<em>queue prompt delay</em>, default 5s) so you can cancel or add more. Adding/removing during the countdown restarts it; <strong>Send now</strong> bypasses it. Only the head of the queue sends per idle; the rest wait for the next one.</p>
+    <h2>Flush gates</h2>
+    <p>A queued message holds until the PTY is alive, input isn't locked, there's no pending AskUserQuestion, and there's no unsent text in the composer (so it never clobbers something you're typing).</p>
+    <div class="callout"><div class="ctitle">Gotcha</div>An auto-injected <code>/compact</code> is dropped if its premise lapses (the task left a parked column, the transcript already shrank, or context fell below threshold). A <code>/compact</code> you queued by hand is never touched.</div>
+  `
+},
+{
+  id:'streaming', group:'Other important features', title:'Low-lag live streaming', tag:'Performance', tagColor:C.lime,
+  subtitle:'Board changes arrive on one event stream and every terminal has its own WebSocket, so nothing is polled and the terminal stays responsive.',
+  files:['server: internal/bus','server: internal/terminal','server: internal/realtime'],
+  body:`
+    <h2>Overview</h2>
+    <p>Everything live is pushed, not polled. The client keeps one event stream for the board and opens a WebSocket per live terminal, so keystrokes and output stay snappy under a fleet of live sessions.</p>
+    <h2>How it works</h2>
+    <ul>
+      <li><strong>One event stream</strong> — <code>GET /api/v2/events</code>. Each frame names the resource that changed (a task, a notification, a queue…) and the client re-reads just that.</li>
+      <li><strong>One WebSocket per terminal.</strong> Terminal bytes never ride the event stream. Each socket carries the daemon's all-time byte offset, so a reconnect splices in exactly where it left off — no gap, no duplicate.</li>
+      <li><strong>Scrollable full-screen TUIs.</strong> The terminal knows when the agent is in the alternate screen and forwards the wheel to it, so a full-screen agent still scrolls.</li>
+    </ul>
+    <div class="callout"><div class="ctitle">Why it's reliable</div>A process-wide event bus feeds the stream, so a single emit fans out to every connected client — the desktop app and your phone see the same change at the same time.</div>
+  `
+},
+{
+  id:'token-warnings', group:'Other important features', title:'Token warnings & auto-compact', tag:'Cost', tagColor:C.orange,
+  subtitle:'Thresholds that warn before a run burns through context — plus auto-compact and background-task sweeps for idle sessions.',
+  files:['flutter_client/lib/screens/settings/harness_tab.dart','server: internal/autocompact'],
+  body:`
+    <h2>Overview</h2>
+    <p>StackBoard tracks each session's context-window usage and warns before it fills up, and can compact idle sessions for you.</p>
+    <div class="shot tall">
+      <div class="shot-bar"><i></i><i></i><i></i><span>Settings → Harness</span></div>
+      <div class="shot-body"><img src="docs-assets/settings-tokensaving.png" alt="The token-saving settings" loading="lazy"></div>
+      <div class="shot-cap"><b>Token saving.</b> The context-window warning threshold lives under Settings → Harness (the 1-hour prompt cache is on its Claude sub-tab); cache expiry, auto-compact, and auto-nudge are scheduled jobs on the Cron page, linked from their cards.</div>
+    </div>
+    <h2>Context warning</h2>
+    <p>Set a <strong>context-window warning</strong> threshold (1k–2M tokens, default 200k) in Settings → Harness. The statusline reports the live token count back to the board, and the terminal shows a warning once usage crosses your threshold — a prompt to <code>/clear</code> or <code>/compact</code>.</p>
+    <h2>Auto-compact (idle sessions, no background task)</h2>
+    <p>Configured on the Cron page (linked from Settings → Harness): after a session sits idle <em>within a window</em> (default 4–5 min) and its context is above a token floor (default 100k), StackBoard queues a <code>/compact</code> (with optional instructions) to shrink it before the next turn — and can notify you when it finishes. A session idle past the upper bound is headed for auto-close, so it's deliberately skipped.</p>
+    <h2>Background-task check (idle sessions with a live background bash task)</h2>
+    <p>For sessions parked on a long-running background command, a sweep nudges the agent ("check the background task, don't report back if unfinished") so it picks the work back up when it completes.</p>
+    <div class="callout"><div class="ctitle">Gotcha</div>The warning threshold is an <em>absolute</em> token count, not a percentage — it scales differently across model context-window sizes. A session whose context is unknown (just resumed, before the statusline re-reports) is never auto-compacted.</div>
+  `
+},
+{
+  id:'statusline', group:'Other important features', title:'Custom statusline', tag:'Terminal', tagColor:C.accent,
+  subtitle:'A tailored Claude Code statusline — model, effort, context window, a color-coded usage bar, launcher, permission mode, and cwd — width-aware so it never spills a grid tile.',
+  files:['server: assets/hooks/statusline-command.sh','server: internal/hooks/statusline.go','server: internal/runs/legacy.go'],
+  body:`
+    <h2>Overview</h2>
+    <p>StackBoard replaces Claude Code's statusline with one tuned for a board of small terminals. It's rendered by a hook on every status update and hard-clipped to the terminal width, so it never wraps or spills past a narrow grid tile.</p>
+    <h2>What it shows</h2>
+    <ul>
+      <li><strong>Line 1</strong> — launcher name, model display name (Bedrock ARNs resolved to friendly names), effort level, context-window size, and a color-coded usage bar (green &lt;70%, yellow 70–90%, red ≥90%) with the percentage.</li>
+      <li><strong>Line 2</strong> — <code>user@cwd</code> with tilde-collapsed paths; multiple working dirs collapse to <code>parent/{leafA|leafB}</code>.</li>
+      <li><strong>Line 3 (optional)</strong> — permission mode, in red when it's <code>bypassPermissions</code>.</li>
+    </ul>
+    <h2>Feeding the board</h2>
+    <p>The statusline also POSTs the live token count back to <code>/api/runs/context</code> (debounced to 1k-token buckets), which updates the run's context usage — that's what powers the <a href="#token-warnings">token warnings</a> and the usage shown on session tiles.</p>
+  `
+},
+{
+  id:'away', group:'Other important features', title:'Active / Away', tag:'Control', tagColor:C.red,
+  subtitle:'Flip to Away to pause polling, Auto Start, sounds and voice while you step out; flip back to resume.',
+  files:['flutter_client/lib/shell/shell.dart','server: internal/settings'],
+  body:`
+    <h2>Overview</h2>
+    <p>The Away toggle in the app's sidebar is your "I'm not at the keyboard" switch. Flip it and StackBoard goes quiet on the things that would otherwise interrupt or burn budget while you're gone.</p>
+    <h2>What Away pauses</h2>
+    <ul>
+      <li><strong>GitHub polling</strong> — no PR/CI <code>gh</code> calls (and Slack activity fetch).</li>
+      <li><strong>Auto Start &amp; the Manager pool</strong> — wake rules don't fire, and the manager won't take over any notification while you're away.</li>
+      <li><strong>Notification sound</strong> — the one-shot ring and the looping nag both stay silent (toasts and hub rows still appear).</li>
+      <li><strong>Voice "Listening"</strong> — the always-on wake mic stops.</li>
+    </ul>
+    <h2>What keeps running</h2>
+    <p>Local, no-quota work continues: session sweep / auto-close, auto-compact, background-task nudges, scheduled-message delivery, and Morning Warm.</p>
+    <div class="callout"><div class="ctitle">On resume</div>The first poll tick after you flip Away off diffs fresh GitHub state against the pre-away snapshot, so anything that changed while you were gone fires then.</div>
+  `
+},
+{
+  id:'scratchpad', group:'Other important features', title:'Task scratchpad', tag:'Collaboration', tagColor:C.teal,
+  subtitle:'A free-text notepad per task that you and the agent both read and write.',
+  files:['server: internal/tasks','flutter_client/lib/screens/task_detail.dart','server: internal/mcp'],
+  body:`
+    <h2>Overview</h2>
+    <p>Every task has a shared scratchpad — a plain-text notepad that lives on the task and is visible to both you and the agent. Use it for context you want to hand the agent, running notes, decisions, or a checklist the agent maintains.</p>
+    <h2>Two sides</h2>
+    <ul>
+      <li><strong>You</strong> edit it in the task detail page; your edits show up for the agent.</li>
+      <li><strong>The agent</strong> reads and writes it via the <code>read_from_stack_clipboard</code> and <code>write_to_stack_clipboard</code> MCP tools (from the built-in <code>stackboard</code> server), and its writes appear in the app live.</li>
+    </ul>
+    <p>The manager pool can also pull the scratchpad into its kickoff context, so notes you leave here inform how a stuck agent gets nudged.</p>
+    <div class="callout warn"><div class="ctitle">Gotcha</div><code>write_to_stack_clipboard</code> <em>replaces</em> the whole contents — to append, the agent must read, combine, then write back. There's no version history, so overwrites are permanent.</div>
+  `
+},
+{
+  id:'epics', group:'Other important features', title:'Epics & PR label management', tag:'GitHub', tagColor:C.magenta,
+  subtitle:'Roll tasks up under an epic, and manage GitHub PR labels from the board.',
+  files:['server: internal/tasks','server: internal/github/labels.go'],
+  body:`
+    <h2>Overview</h2>
+    <p>Epics are Jira container tickets that group and summarize child tasks. An epic itself is never worked directly — its detail page drops the terminal and shows a progress view instead.</p>
+    <h2>How epics work</h2>
+    <ul>
+      <li>An <strong>epic</strong> is a task whose Jira issue type is "epic"; its <strong>children</strong> are tasks whose Jira parent key points at it.</li>
+      <li>Epics are hidden from the board and excluded from stats (so counts don't double up).</li>
+      <li>The epic page shows a <strong>progress bar</strong> across columns, a per-column count, and the child tasks grouped by column (active columns first).</li>
+    </ul>
+    <h2>PR labels</h2>
+    <p>Pick a GitHub label on the epic and StackBoard <strong>auto-applies it to every PR its child tasks open</strong> — creating the label in the repo if it doesn't exist yet. The selectable label set is the whitelist you configure in Settings → General → GitHub.</p>
+    <div class="callout"><div class="ctitle">Gotcha</div>The epic label applies to PRs at the moment they're opened; changing the label later doesn't retroactively re-label old PRs.</div>
+  `
+},
+{
+  id:'sounds', group:'Other important features', title:'Custom notification sounds', tag:'Notifications', tagColor:C.amber,
+  subtitle:'Pin a sound per notification category — chime / ping / pulse / alert, or the system sound / silent.',
+  files:['server: assets/sounds','flutter_client/lib/ui/sounds.dart'],
+  body:`
+    <h2>Overview</h2>
+    <p>Notifications can play a sound in the app, and you can choose <em>which</em> sound globally and per category.</p>
+    <h2>Options</h2>
+    <ul>
+      <li><strong>Bundled</strong>: <code>chime</code> (default), <code>ping</code>, <code>pulse</code>, <code>alert</code>.</li>
+      <li><strong>system</strong> — let the OS play its native notification sound.</li>
+      <li><strong>silent</strong> — no sound.</li>
+      <li><strong>Default</strong> (per category) — inherit the global notification sound.</li>
+    </ul>
+    <h2>Configuring</h2>
+    <p>Set the global sound in Settings → Notifications, then override individual categories (session ready, question asked, session crashed, PR merged, CI failed, …) below it. The looping <strong>nag</strong> has its own sound and timing — a quiet period after you handle something, and a delay before the oldest unread starts nagging. All sound is muted while <a href="#away">Away</a>.</p>
+  `
+},
+{
+  id:'drag', group:'Other important features', title:'Drag to reorder, almost everywhere', tag:'UX', tagColor:C.violet,
+  subtitle:'Board cards drag between columns; lanes, cards, session tiles and pages reorder by drag — and the arrangement lives on the host, so every client shows the same one.',
+  files:['flutter_client/lib/screens/board.dart','flutter_client/lib/screens/sessions.dart','flutter_client/lib/shell/ui_prefs.dart'],
+  body:`
+    <h2>Overview</h2>
+    <p>Reordering shows up across the app: cards between and within columns, the board's lanes and folders, the Sessions grid's tiles and tabs, and the pages themselves — the sidebar, the Toolbox's tab strip and Settings → Navigation all reorder pages with the same drag.</p>
+    <h2>Board behavior</h2>
+    <p>Dragging a card to another column updates its status (and mirrors to Jira). Dragging a card to <strong>Blocked</strong> asks for an optional reason, which is kept on the card and posted on its Jira ticket.</p>
+    <div class="callout"><div class="ctitle">Stored on the host</div>How you arranged things — lane order, hidden lanes, folders, each lane's card order, the Sessions grid's order, favourites — is saved in the host's settings, not on the device. Two machines connected to one host show one board, and a reinstall keeps it.</div>
+  `
+},
+{
+  id:'cli', group:'Other important features', title:'StackBoard CLI', tag:'Terminal', tagColor:C.accent,
+  subtitle:'Drive the whole board from your terminal — over HTTP to the running server, with --json on every command.',
+  files:['server: internal/cli','cli/stackboard'],
+  body:`
+    <h2>Overview</h2>
+    <p>The <code>stackboard</code> CLI is the host's own Go binary; its task and notification verbs are a thin client over the running host's HTTP API — the PTY manager and DB live in that process, so it never touches the SQLite file directly. It points at <code>http://localhost:8442</code> by default; override with <code>--url</code> or <code>$STACKBOARD_URL</code>. Add <code>--json</code> to any non-interactive command for machine-readable output.</p>
+    <h2>Notifications</h2>
+    <p>List, inspect, and clear the same queue you see on the board — and <code>watch</code> it as a newline-delimited JSON stream for scripting.</p>
+    <pre><code>stackboard notifications list [--unread] [--limit N]
+stackboard notifications watch
+stackboard notifications show &lt;id&gt;
+stackboard notifications read (&lt;id&gt; | --all)
+stackboard notifications resurface &lt;id&gt;   # hand a taken-over item back to you</code></pre>
+    <h2>Tasks &amp; sessions</h2>
+    <p>Browse tasks by column, read a session's live conversation, check its PR / CI — then steer it without opening the UI: <strong>inject</strong> a prompt, <strong>answer</strong> a pending question by ordinal, or post a <strong>decision</strong> summary back onto a notification.</p>
+    <pre><code>stackboard task create &lt;title…&gt; [--repo &lt;path&gt;] [--worktree] [--start]
+stackboard task list [--column &lt;id&gt;] [--all] [--done-since &lt;window&gt;] [--limit N]
+stackboard task show &lt;id&gt;
+stackboard task conversation &lt;id&gt; [--run R] [--raw]
+stackboard task inject &lt;id&gt; &lt;prompt…&gt; [--stdin]
+stackboard task answer &lt;id&gt; [N…] [--text "…"]   # one token per question; comma-list (1,3) a multi-select
+stackboard task decision &lt;id&gt; &lt;summary…&gt;
+stackboard task pr &lt;id&gt;                          # tracked PRs for the task
+stackboard task ci &lt;id&gt;                          # CI status for the task
+stackboard task status &lt;id&gt; [column] [reason…]   # move it between columns</code></pre>
+    <h2>Work through the queue</h2>
+    <p><code>stackboard workflow</code> (alias <code>wf</code>) walks you through the notifications that need you — pick one, or <code>--latest</code> to grab the newest, then answer or inject in place.</p>
+    <h2>Tokens &amp; credentials</h2>
+    <pre><code>stackboard token mint [name…]     # a token for a client on another machine (printed once)
+stackboard token list
+stackboard token revoke &lt;id&gt;</code></pre>
+    <div class="callout"><div class="ctitle">Host &amp; app lifecycle</div>The same binary manages the host and the app: <code>stackboard setup</code>, <code>start</code> (prod by default; <code>--dev</code> for dev mode, <code>--https</code> for the LAN TLS proxy), <code>show</code> (with a client checkout, build + open the native app), <code>install</code>, <code>logs</code>, <code>stop</code>, <code>restart</code> and <code>rebuild</code> (a bounce never drops live sessions), and <code>update</code> (<code>git pull --ff-only</code> + go build + restart, then open the app). <code>stackboard help</code> prints the full list. See <a href="#install">Installing StackBoard</a> for first-time setup.</div>
+  `
+},
+
+/* ===================== NEWER FEATURES ===================== */
+{
+  id:'harnesses', group:'Core features', title:'Four harnesses — Claude Code, Codex, agy, pi', tag:'Core', tagColor:C.cyan,
+  subtitle:'Run any card on Claude Code, Codex, Antigravity or pi — and hand a session from one to another without losing the conversation.',
+  files:['server: extensions/claude','server: extensions/codex','server: extensions/agy','server: extensions/pi','server: internal/handoff','server: internal/harness/codex','server: internal/harness/agy','server: internal/harness/pi'],
+  body:`
+    <h2>Overview</h2>
+    <p>A session is a real interactive CLI in a PTY, and there are four of them: <strong>Claude Code</strong> (<code>claude</code>), <strong>Codex</strong> (<code>codex</code>), <strong>Antigravity</strong> (<code>agy</code>) and <strong>pi</strong>. Each one is a bundled <a href="#extensions">extension</a>: its switch gates its launchers, and it owns a Status probe of its CLI. Both setup wizards refuse to finish until at least one harness is on and passing.</p>
+    <h2>Same board, every harness</h2>
+    <p>Each harness gets what a Claude session gets — StackBoard's lifecycle hooks, the outbound guard, and the task's MCP servers — wired in the way that CLI supports: Codex takes its per-session MCP servers and system prompt on the command line, agy gets a per-workspace plugin, and pi takes one extension per session that carries all three.</p>
+    <h2>Handoff keeps the conversation</h2>
+    <p>Switch a running card to another harness and the conversation comes with it: StackBoard reads the session into one message list and writes it back as the target harness's own session (agy, which can't be written to, receives it as system-prompt context).</p>
+    <div class="callout"><div class="ctitle">Remote sessions</div>A session can also run on another machine over SSH — see the server's <code>internal/ssh</code> and <code>internal/remote</code>.</div>
+  `
+},
+{
+  id:'focus', group:'Core features', title:'Focus, Action Items & Approvals', tag:'Core', tagColor:C.red,
+  subtitle:'One ranked list of what needs you, proposals StackBoard can do for you in one click, and a review buffer in front of everything an agent sends.',
+  files:['server: internal/priority','server: internal/actionitems','server: internal/outbound/status.go','server: internal/outbound/guard.go','server: internal/prclassify','flutter_client/lib/screens/action_items.dart'],
+  body:`
+    <h2>Overview</h2>
+    <p>The <strong>Action Items</strong> page has three tabs — <strong>Action Items</strong> (the ranked queue this page calls Focus), <strong>Approvals</strong> and <strong>Notifications</strong> — and its badge (and the macOS Dock badge) is the queue's pending count.</p>
+    <div class="shot">
+      <div class="shot-bar"><i></i><i></i><i></i><span>Action Items</span></div>
+      <div class="shot-body"><img src="docs-assets/shot-focus.png" alt="The Focus pane of the Action Items page" loading="lazy"></div>
+      <div class="shot-cap"><b>Focus.</b> One ranked list — each row names the signal that put it there (answer, unblock, CI red, approve, merge, LGTM, ask review, sign off) and its score. The selected row opens beside it with its one-click action and, for a card, the live session.</div>
+    </div>
+    <h2>Focus — the one list to work top-down</h2>
+    <p>Focus unions your parked board cards, pending action items and every send waiting for approval, and gives each row the <em>signal</em> that put it there and a score. A groomer model then orders the list — but only when the plate actually changed, and a failed or disabled groomer leaves the rule-ordered list in place. The rule table is yours: what each signal is worth, and which words make an ask urgent, are edited on the Focus page.</p>
+    <ul>
+      <li><strong>A PR's whole life is signals on its card</strong> — CI red, you haven't LGTM'd it, nobody asked to review, the review went stale, approved and mergeable, everything merged — each with one button in the pane: <strong>Quick Post</strong> (your canned PR comments), <strong>Merge</strong>, ask for review with suggested reviewers, <strong>Mark done</strong>. The PR's own diff renders in the pane.</li>
+      <li><strong>Quick Post</strong> is on every row carrying a PR: the comments a PR takes typed at it, one click each — by default <code>LGTM</code>, <code>terrateam apply</code>, <code>terrateam plan</code> and <code>/apply</code>. Edit the list as <em>Quick Post lines</em> in the Focus page's <strong>Settings</strong>; the sign-off line must be one of your Slack self-review words, since that is what marks a PR reviewed by you. In a repo where a bot applies and merges, the apply comment <em>is</em> the merge, so a PR held only by a pending check reads MERGE, not BLOCKED.</li>
+      <li><strong>Merge</strong> appears once a PR is approved and mergeable, and squash-merges it on the spot — no undo. Quick Post and Merge are <em>your</em> clicks, so they go straight out rather than into Approvals.</li>
+      <li><strong>An approval is not permission to merge</strong> — a PR GitHub would still refuse says so instead of offering a button that would fail.</li>
+      <li><strong>Later</strong> sorts a row under everything until you undo it; <strong>Dismiss</strong> hides it for a window (24 h by default) and lets it come back on its own.</li>
+      <li>Unread notifications fold into the row of the card or item they announce, so the act sits next to the alert.</li>
+    </ul>
+    <h2>Action items — proposals that do themselves</h2>
+    <p>StackBoard proposes what you should do next, typed <em>task</em>, <em>PR review</em>, <em>reply</em> or <em>other</em>, from three kinds of producer: the meeting copilot at the end of a call, a one-shot reading each new Slack thread or email, and any agent session through the <code>propose_action_items</code> MCP tool. Nothing is created unasked: <strong>Accept</strong> does it — a task is created and its agent started, a PR review spawns the read-only reviewer, a reply spawns an agent that drafts it into the send queue.</p>
+    <p><strong>Resolve automatically.</strong> A kind of ask you never want to see can be handled the moment it is raised. In the Focus page's <strong>Settings</strong> dialog, under <em>Resolve automatically</em>, each kind — <em>A PR you were asked to review</em>, <em>Someone waiting on your reply</em>, <em>Proposed work</em>, <em>Anything else</em> — is <em>Off — ask me</em> (how every kind ships), its accept action (<em>Review</em>, <em>Reply</em>, <em>Start it</em>, <em>Mark it handled</em>), or <em>Dismiss</em>. It does exactly what the button on the Action Items pane does, so a PR review set to <em>Review</em> spawns the reviewer unasked.</p>
+    <h2>Approvals — nothing an agent writes leaves on its own</h2>
+    <p>Every outbound act an agent takes parks in a <strong>review buffer</strong> until you approve it: Slack posts, pull-request actions and comments, Jira updates and new tickets, and email. Approvals lists every pending row from all of them in one place.</p>
+    <div class="shot">
+      <div class="shot-bar"><i></i><i></i><i></i><span>Action Items → Approvals</span></div>
+      <div class="shot-body"><img src="docs-assets/shot-approvals.png" alt="The Approvals tab of the Action Items page" loading="lazy"></div>
+      <div class="shot-cap"><b>Approvals.</b> Every send waiting on you — Slack, PR, Jira, email — filterable by kind; ✓ sends it now, ✗ drops it.</div>
+    </div>
+    <ul>
+      <li><strong>Enforced at the shell.</strong> An outbound guard denies agents the direct route — <code>gh pr</code> writes, Jira and Gmail write calls, any Slack method outside a read allowlist, and StackBoard's own approve routes. An agent can create its PR; every later touch of it (edit, merge, close, comments, reviews, replies, resolving threads) is queued.</li>
+      <li><strong>Agents can check and withdraw.</strong> A session can ask what happened to what it queued, and cancel its own pending rows. There is deliberately no way for it to approve one.</li>
+      <li><strong>Badged on send.</strong> When you approve a row, its destination appends an "an agent wrote this, a human approved it" badge — at send time, never while it waits, so Approvals shows you the model's own words. See below.</li>
+    </ul>
+    <h3>The approval badge</h3>
+    <p>Each buffer has its own badge setting, because what renders differs per destination. The default for all four is <code>🤖 Reviewed by {me}</code>; <code>{me}</code> is filled from the account the send goes out under, and a blank field means no badge.</p>
+    <table>
+      <tr><th>Destination</th><th>Setting (Settings → General)</th><th><code>{me}</code> becomes</th></tr>
+      <tr><td>Slack posts</td><td>Slack → <em>Agent post suffix</em></td><td>your Slack handle</td></tr>
+      <tr><td>PR comments &amp; reviews</td><td>Slack → <em>Agent PR comment suffix</em></td><td>the GitHub account the comment posts as (a <code>@name</code> here is a real mention); close and merge bodies are left bare</td></tr>
+      <tr><td>Jira comments</td><td>Jira → <em>Agent comment suffix</em></td><td>your Jira name (unicode only — Jira has no custom emoji)</td></tr>
+      <tr><td>Email replies</td><td>Google → <em>Agent reply suffix</em></td><td>the Google account the mail leaves from; never added to mail you typed yourself</td></tr>
+    </table>
+    <h3>Documents an agent touches</h3>
+    <p>A published page is the one outbound act with no queue: a teammate reads it the moment it changes. So the <strong>Documents</strong> section of a task page lists every Confluence page, Google Doc or Notion page the task touched, each with a <strong>Read</strong> / <strong>Write</strong> switch — <strong>Read</strong> by default, even for a document the agent created. On Read, an agent may still create and edit Confluence <em>drafts</em> (only their author can see one), but it can't publish, change a published page, or edit any other document the task already has; Google Docs and Notion have no drafts, so there a create runs and an edit doesn't. The block is enforced before the tool runs, for shell calls and MCP tools alike. Granting <strong>Write</strong> asks first, and suggests the row's other button: <strong>Create a copy</strong> duplicates the page (a Confluence copy is a draft), attaches the copy already writable and leaves the original alone, so you can review the changes before applying them.</p>
+  `
+},
+{
+  id:'extensions', group:'Other important features', title:'Extensions', tag:'Platform', tagColor:C.violet,
+  subtitle:'StackBoard\'s plugin system — install one from a git link, switch it off and on; the integrations themselves ship as bundled extensions.',
+  files:['server: internal/ext','server: extension','server: docs/extensions.md','docs/api_v2/extensions.md'],
+  body:`
+    <h2>Overview</h2>
+    <p>An extension is a git repo holding a Go program: a <code>stackboard-extension.json</code> manifest with <code>"runtime": "go"</code>, built by the host with <code>go build</code> against the SDK module <code>github.com/Ppvnx/StackBoard_Server/extension</code> and run in a process of its own — so the machine running the host needs the Go toolchain. The <strong>Extensions</strong> page (Toolbox) installs one from a pasted <code>owner/repo</code> (the host clones its default branch), a git URL or a local path, switches it off and on, updates it and uninstalls it. How to write one is the server's <code>docs/extensions.md</code>. Loaded into the host, it gets one <code>host</code> object through which it can register:</p>
+    <ul>
+      <li><strong>Pages</strong> — drawn natively by the app from a small block vocabulary — plus scheduled jobs, API routes, MCP tools every agent session gets, status probes, settings and SQLite tables.</li>
+      <li><strong>Contributions to existing pages</strong> — a section on every task page, a pill on board cards, a badge on its nav row, its own review buffer on Approvals and Focus, action items, a setup preset — and calls to the board's configured model.</li>
+    </ul>
+    <p>Switching one off withdraws every registration.</p>
+    <div class="shot">
+      <div class="shot-bar"><i></i><i></i><i></i><span>Toolbox → Extensions</span></div>
+      <div class="shot-body"><img src="docs-assets/shot-extensions.png" alt="The Extensions page" loading="lazy"></div>
+      <div class="shot-cap"><b>The Extensions page.</b> Install from a GitHub repo, git URL or local folder; each extension's card carries its switch, and an installed one its Update and Uninstall. Bundled extensions sit beside them with the same switch.</div>
+    </div>
+    <h2>Bundled extensions</h2>
+    <p>The four harnesses (Claude, Codex, agy, pi), Slack, Google (the Email feed, Drive naming and the Google Docs MCP's credentials), Jira, Google Meet (the caption source) and Langfuse are compiled into the host. One is installed from the Extensions page instead: MemEcho (watching a memory vault, and drawing it in the Toolbox), <code>Ppvnx/StackBoard_Memecho</code>. The bundled ones can't be uninstalled, but their switch works exactly like an installed one's — a team on other tools turns the stock integration off and installs a replacement. Everything is on by default. Most have a page of their own here (<a href="#harnesses">harnesses</a>, <a href="#slack">Slack</a>, <a href="#email">Google</a>, <a href="#live-board">Jira</a> and <a href="#meet">Meet</a>); one doesn't:</p>
+    <ul>
+      <li><strong>Langfuse</strong> — traces every Claude Code and Codex session StackBoard spawns into a Langfuse server over OpenTelemetry: prompts, responses, tool calls and timings, one trace per turn. Fill in its card on the Extensions page — <em>Langfuse URL</em>, <em>Public key</em>, <em>Secret key</em> and an optional <em>User ID</em> — and sessions launched from then on are traced; ones already running keep what they started with. With a field blank nothing is traced, and the <code>claude</code> in your own terminal is never touched.</li>
+    </ul>
+    <h2>Setup steps</h2>
+    <p>An extension that needs one thing done first — sign a browser into an identity provider, authorise a device — declares a <strong>setup step</strong>: a short explanation and a button that performs it. Until it's done the extension stays off. An extension isn't shown green just because it loaded: if a probe it owns is failing, its card turns amber with the probe's own explanation and the setup panel open.</p>
+  `
+},
+{
+  id:'costs', group:'Other important features', title:'Costs & Activity Monitor', tag:'Insight', tagColor:C.orange,
+  subtitle:'What the fleet spent and on whose behalf, read from the agents\' own transcripts — and what every StackBoard process is using right now.',
+  files:['server: internal/costs','server: internal/ledger/activity.go','flutter_client/lib/screens/costs.dart','flutter_client/lib/screens/activity_monitor.dart'],
+  body:`
+    <h2>Costs</h2>
+    <p>The <strong>Costs</strong> page (Toolbox) reads every billed turn from the session's own Claude Code transcript — so it covers sub-agents and works retroactively on everything you've already run — while headless one-shots report the usage from the API response. Spend is broken down by kind (task agents, Manager, one-shots), by task, by repo, by model and by one-shot agent, over Today / 7d / 30d / all time.</p>
+    <div class="shot">
+      <div class="shot-bar"><i></i><i></i><i></i><span>Toolbox → Costs</span></div>
+      <div class="shot-body"><img src="docs-assets/shot-costs.png" alt="The Costs page" loading="lazy"></div>
+      <div class="shot-cap"><b>Costs over 7 days.</b> Spend per day, the share by kind, what the bill is made of by token class, then the breakdowns by kind, repo and model (by task and by one-shot agent further down).</div>
+    </div>
+    <div class="callout"><div class="ctitle">List price, not a bill</div>Tokens are what's stored; dollars are computed at list price on read. On a subscription seat nothing was charged per token, and a model with no published rate is reported as unpriced rather than free. For Gemini spend, see the Google AI Studio gauge on the <a href="#status">Status page</a>.</div>
+    <h2>Activity Monitor</h2>
+    <p>The <strong>Activity Monitor</strong> page (Toolbox) is macOS's, asked only about StackBoard: the host and its server, the PTY daemon with every agent session under it, the app, and everything those spawned — an MCP server, a <code>git</code> that never returned — each with its CPU share and memory, drawn as the tree it is. Terminal-page chats, login shells and Manager sessions are listed by name under the server that holds them.</p>
+    <p>The page re-reads every two seconds while it is open, and the CPU figure is the CPU time each process used <em>since the last read</em> — a current rate. macOS's own <code>ps</code> percentage is a lifetime average, which reads flat forever on a host that has been up for a day; the cost is that a process seen for the first time shows no percentage until the next read. Leaving the page stops the sampling. A <code>claude</code> you started in your own terminal is not StackBoard's and isn't listed.</p>
+  `
+},
+{
+  id:'email', group:'Collaborate & control', title:'Email feed', tag:'Integrations', tagColor:C.magenta,
+  subtitle:'Your Gmail inbox on its own page, with action items proposed from the mail that asks something of you — and replies that wait for your approval.',
+  files:['server: internal/gmail','server: internal/outbound/gmail.go','flutter_client/lib/screens/emails.dart'],
+  body:`
+    <h2>Overview</h2>
+    <p>The <strong>Email</strong> page shows a Gmail inbox drawn like Gmail — senders, subject, snippet, the thread as message cards with the sender's HTML rendered. You bring your own Google OAuth client (Settings → Google): one sign-in powers the Email feed, the naming of a task's Google docs, and the Google Docs MCP server. The token stays on your machine, and read state is local — marking read here never touches your mailbox.</p>
+    <h2>Connect</h2>
+    <ol>
+      <li>In Google Cloud, enable the Gmail API and the Drive API, set up the OAuth consent screen (External, with yourself as a test user), and create an OAuth client of type <strong>Web application</strong>. Under its authorised redirect URIs add <code>http://localhost:8442/api/google/oauth/callback</code> — the <strong>Google</strong> card in Settings → General shows the exact URI with a <em>Copy</em> button, and links to each console page.</li>
+      <li>Paste the <em>OAuth client id</em> and <em>OAuth client secret</em> into that card, <strong>Save</strong>, then <strong>Connect Gmail</strong> and approve the consent in your browser. The card then reads <em>✓ Connected as</em> your address.</li>
+      <li>For the Google Docs MCP server, press <strong>Authorize Google Docs MCP</strong> on the same card — it runs that server's own consent with the same client.</li>
+    </ol>
+    <p>Also on the card: the <em>Gmail search</em> the feed pulls (default: inbox, last 7 days, no promotions or social), <em>Propose action items from</em> (which senders' mail is read for asks), how long threads are kept, and what happens to a queued reply.</p>
+    <h2>Mail becomes action items</h2>
+    <p>The feed refreshes every minute. For threads from senders you choose (by default, Google Docs notifications), a one-shot reads each new message for what it asks of you — a doc comment you were mentioned in, something to review — and files it on <a href="#focus">Action Items</a>.</p>
+    <h2>Replies are queued</h2>
+    <p>Every outbound mail — yours or an agent's — is a row on the page's <strong>Sent</strong> tab first; <em>Send now</em> is the same row approved in one click. Accepting a <em>reply</em> action item spawns an agent on the thread that drafts the answer and queues it the same way.</p>
+  `
+},
+{
+  id:'meet', group:'Collaborate & control', title:'Google Meet copilot', tag:'Integrations', tagColor:C.lime,
+  subtitle:'A real agent session listens to a call through Meet\'s own captions and suggests what to ask — and files your action items when the call ends.',
+  files:['server: internal/meet','server: assets/meet/meet-content.js','server: assets/meet/chrome-extension/','flutter_client/lib/screens/meetings.dart'],
+  body:`
+    <h2>Overview</h2>
+    <p>Open the app's <strong>Meetings</strong> page, copy the bookmarklet into Chrome (or load the server repo's <code>assets/meet/chrome-extension/</code> unpacked where policy allows), and turn on Meet's captions in a call. The live transcript streams to the host — no audio is captured; Meet does the transcribing — and is kept as a markdown file under <code>~/.stackboard/meet/</code>.</p>
+    <p>Both ways in run the same caption script. The bookmarklet is only a loader: each click fetches the current script from your host, so an update to it never needs a new bookmark. The extension carries an identical copy.</p>
+    <h2>The copilot</h2>
+    <p>A <strong>meeting agent</strong> — a real agent session in the repo you pick, so it knows you from your CLAUDE.md and auto-memory — reads the call as it settles and suggests up to three things worth asking or raising, shown on the Meetings page beside the live transcript and in <a href="#notifications">BBot</a>'s speech bubble. Its suggestions come through one MCP tool, <code>suggest_meet_questions</code>, and only one message is ever in flight to it. The copilot task belongs to the meeting room, so next week's standup remembers this week's. When the call ends it files the action items that fell to you on <a href="#focus">Action Items</a>.</p>
+    <p>During a call, tapping BBot opens the Meetings page — its setup, the copilot's settings, the live transcript and every idea the copilot has had. Until a caption script has ever reported in, BBot offers the setup once.</p>
+    <div class="callout"><div class="ctitle">Auto-start</div>On macOS, with Chrome's <em>View → Developer → Allow JavaScript from Apple Events</em> on, the app starts the transcript itself whenever a Meet call is open.</div>
+  `
+},
+{
+  id:'flows', group:'Other important features', title:'Flows on a canvas', tag:'Automation', tagColor:C.green,
+  subtitle:'Every agent run the fleet starts on its own is a flow — drawn as a graph you can rewire, with the list editor one click away.',
+  files:['server: internal/flows','server: internal/agents/flows.go','flutter_client/lib/screens/flows.dart','flutter_client/lib/ui/flow_graph.dart'],
+  body:`
+    <h2>Overview</h2>
+    <p>A flow is a trigger plus an ordered chain of steps. <strong>Agents → Flows</strong> draws one group of related flows at a time as a canvas: a step's input mapping is an edge from another step's output, a gate is a conditional edge, and a step that emits an event is an edge into the flow it triggers. Drag an output onto a later step's input to wire it; tap a node to edit it.</p>
+    <div class="shot">
+      <div class="shot-bar"><i></i><i></i><i></i><span>Agents → Flows</span></div>
+      <div class="shot-body"><img src="docs-assets/shot-flows.png" alt="The Flows canvas" loading="lazy"></div>
+      <div class="shot-cap"><b>The session-stop group.</b> A stopped session runs extract → judge → resolve lane; the violet edge is the judge handing a resolvable stop to the Manager flow below it. Tap any node to edit it in the inspector on the right.</div>
+    </div>
+    <h2>What's a flow</h2>
+    <ul>
+      <li><strong>Every unattended agent run</strong> — the Auto Start wake rules, the Slack and Gmail action-item proposers, the priority groomer, the meeting copilot — so each has a real switch and room for a filter step in front.</li>
+      <li><strong>Triggers</strong> can be bus events, a Slack channel watched for a regex, or a cadence of the flow's own.</li>
+      <li><strong>start_task</strong> starts work as an ordinary board card — repos, a session agent and an optional goal — and a flow can be run by hand.</li>
+    </ul>
+    <p>Runs started by a click (Update Jira, a PR review, an accepted reply) are not flows. The <strong>Runs</strong> tab lists every agent run either way.</p>
+  `
+},
+
+/* ===================== REFERENCE ===================== */
+{
+  id:'settings-general', group:'Reference', title:'General settings reference', tag:'Reference', tagColor:C.slate,
+  subtitle:'The groups on the General and Harness tabs — repos, Jira, Slack, GitHub, Terminal, Voice, Theme, Toasts, Codex and runtime knobs.',
+  files:['server: internal/settings','flutter_client/lib/screens/settings/'],
+  body:`
+    <h2>Repos &amp; branches</h2>
+    <ul>
+      <li><strong>Parent directory to scan</strong> + <strong>Scan</strong> — auto-discover git repos under a folder; or add one by absolute path.</li>
+      <li><strong>Branch prefix</strong> — used as <code>{prefix}/{jira-key}</code> for task branches.</li>
+      <li><strong>Registered repos</strong> — star one as the Chat default, set a tag color (used on the PRs page) and a default base branch.</li>
+    </ul>
+    <h2>Jira</h2>
+    <p>Enable + host + email + API token + project key + board id, plus the <strong>column → status map</strong> and the templates used when linking/creating tasks from Slack (placeholders <code>{slack_link}</code>, <code>{slack_conversation}</code>).</p>
+    <h2>Slack</h2>
+    <p>User token, message templates (review request / re-ask / PR comment), <strong>self-review words</strong> and <strong>pending-work words</strong> (drive the PRs page), a default channel + per-repo overrides, and an agent post suffix appended to every <code>slack_post</code>.</p>
+    <h2>GitHub</h2>
+    <p>The whitelist of <strong>PR labels</strong> selectable per epic.</p>
+    <h2>Terminal <span style="font-weight:400;color:var(--dim)">(Settings → Harness)</span></h2>
+    <p>Show-last-prompt, queue prompt delay (0–60s), scrollback rows (100–10000), bottom padding, horizontal padding, the <strong>context-window warning</strong> threshold, and prompt-cache TTL.</p>
+    <h2>Voice</h2>
+    <p>Dictation hotkey, wake word + phrase, and the four verb whitelists (command / focus / select / type). An empty list disables that mode.</p>
+    <h2>Theme &amp; Toasts</h2>
+    <p>Pick a <strong>dark</strong> or <strong>light</strong> preset, then override any individual token — only the ones you change are stored, the rest keep tracking the preset. Toasts have their own on/off, corner, and persist-time controls.</p>
+    <div class="shot">
+      <div class="shot-bar"><i></i><i></i><i></i><span>Settings → General → Appearance</span></div>
+      <div class="shot-body"><img src="docs-assets/settings-theme.png" alt="The theme color palette in General settings" loading="lazy"></div>
+      <div class="shot-cap"><b>Every color is a token, and every lane hue maps to a board column</b> — accent = In Progress, amber = Awaiting Feedback, violet = In Review, cyan = In Testing, red = Awaiting User Action, lime = Pending Done, orange = Blocked, green = Done. Change a token and the whole app re-themes instantly.</div>
+    </div>
+    <h2>Codex &amp; runtime <span style="font-weight:400;color:var(--dim)">(Settings → Harness)</span></h2>
+    <p>Codex cost estimates (+ custom enterprise rates), the "working" heartbeat window for Stats, the crash-loop guard (max consecutive auto-restarts), and links out to the auto-close / poller jobs on the Cron page.</p>
+  `
+},
+{
+  id:'launchers', group:'Reference', title:'Launchers & providers', tag:'Reference', tagColor:C.slate,
+  subtitle:'The two-tier model: providers carry credentials; launchers carry what changes per model.',
+  files:['flutter_client/lib/screens/settings/launchers_section.dart','server: internal/spawn/swap.go','server: internal/settings'],
+  body:`
+    <p>StackBoard splits <em>credentials</em> from <em>what changes per model</em>, so the picker stays clean — pick a launcher, not a tangle of env vars:</p>
+    <div class="flow">
+      <div class="flow-node" style="border-top-color:var(--green)"><div class="fn-k">tier 1</div><div class="fn-t">Provider</div><div class="fn-d">Credentials + execution type (claude-code · codex · *-api) + a curated model list.</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" style="border-top-color:var(--accent)"><div class="fn-k">tier 2</div><div class="fn-t">Launcher</div><div class="fn-d">References a provider and pins one model / <code>cmd</code> — this is what you choose per spawn.</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" style="border-top-color:var(--violet)"><div class="fn-k">runtime</div><div class="fn-t">Session</div><div class="fn-d">Spawns <code>claude</code>/<code>codex</code> in a PTY, or POSTs headless for API types — with the provider's env applied.</div></div>
+    </div>
+    <h2>Providers</h2>
+    <p>A provider is a credential + an execution type:</p>
+    <table>
+      <tr><th>Type</th><th>Runs as</th><th>Launcher carries</th></tr>
+      <tr><td><code>claude-code</code></td><td>spawns <code>claude</code> in a PTY</td><td>a full <code>cmd</code></td></tr>
+      <tr><td><code>codex</code></td><td>spawns <code>codex</code> in a PTY</td><td>a full <code>cmd</code></td></tr>
+      <tr><td><code>agy</code></td><td>spawns the Antigravity CLI in a PTY</td><td>a full <code>cmd</code></td></tr>
+      <tr><td><code>pi</code></td><td>spawns <code>pi</code> in a PTY</td><td>a full <code>cmd</code></td></tr>
+      <tr><td><code>anthropic-api</code></td><td>raw POST /v1/messages (headless)</td><td>a <code>model</code> id</td></tr>
+      <tr><td><code>openai-api</code></td><td>raw POST /chat/completions (headless)</td><td>a <code>model</code> id</td></tr>
+    </table>
+    <p>Each provider carries its auth/routing <code>env</code> (e.g. a Bedrock model registry, or a base URL + API key), an optional <code>reset_local_env</code> for CLI types (neutralizes your user-scope <code>env</code> at spawn), and a curated <code>models</code> list that populates the picker.</p>
+    <h2>Launchers</h2>
+    <p>A launcher references a provider and carries what varies per model — a CLI <code>cmd</code> (with <code>--model</code> injected at spawn) or an API <code>model</code> id. Mark a launcher <code>judge_only</code> to hide it from interactive pickers; API launchers are auto-hidden (they're headless).</p>
+    <h2>Waterfall launchers</h2>
+    <p>A launcher with a non-empty <code>waterfall</code> is an alias: on every read it resolves to the first member whose Claude seat still has 5-hour session budget. A task records which launcher it actually got, and when a seat runs dry the session's failover shows as the ordinary launcher-swap prompt.</p>
+    <h2>Launcher roles</h2>
+    <p>Builtin agents never name a launcher directly — each names one of four <strong>roles</strong>, and Settings → Launchers maps each role to a launcher:</p>
+    <table>
+      <tr><th>Role</th><th>Used by</th><th>Default</th></tr>
+      <tr><td><code>oneshot_easy</code></td><td>trivial classification — a title, a link guess</td><td><code>api-haiku</code></td></tr>
+      <tr><td><code>oneshot_medium</code></td><td>headless judgement — the judge, action items, the groomer</td><td><code>api-sonnet</code></td></tr>
+      <tr><td><code>interactive_medium</code></td><td>the Manager, the keeper, the auditor</td><td><code>waterfall-opus</code></td></tr>
+      <tr><td><code>interactive_hard</code></td><td>discovery, planning, design, PRD review</td><td><code>waterfall-fable</code></td></tr>
+    </table>
+    <p>Moving a whole class of agents onto a new model is one setting; a pin on an individual agent still wins. The one-shot roles must name API launchers and the interactive roles CLI launchers — a one-shot on a CLI launcher cold-boots <code>claude -p</code> and hangs past its budget. A team preset repoints roles by name.</p>
+  `
+},
+{
+  id:'auto-start-rules', group:'Reference', title:'Auto Start rules reference', tag:'Reference', tagColor:C.slate,
+  subtitle:'Every Auto Start rule and the manager pool — what each triggers on, and the knobs.',
+  files:['server: internal/agents','server: internal/flows','server: internal/autostart','server: internal/manager'],
+  body:`
+    <h2>Where they live now</h2>
+    <p>The three GitHub wake rules — <strong>CI failure</strong>, <strong>PR review feedback</strong> and <strong>branch conflicts</strong> — are built-in <a href="#flows">flows</a>: each is a <em>wake task</em> step whose knobs live in the step's config, edited on <strong>Agents → Flows</strong>. The PR-review flow runs a <code>pr_feedback_triage</code> one-shot first and only wakes the agent if the feedback is actionable; a triage that times out or is switched off still wakes it. The Manager pool is configured on the <strong>Agents</strong> page.</p>
+    <h2>Common knobs</h2>
+    <p>Every event rule shares: <strong>enabled</strong>, <strong>auto-restart PTY</strong> (spawn a fresh session if none is alive), <strong>inject-only</strong> (paste unsent vs auto-send), <strong>notify</strong>, and a <strong>prompt template</strong>.</p>
+    <table>
+      <tr><th>Rule</th><th>Fires on</th><th>Template placeholders</th></tr>
+      <tr><td>CI failure</td><td>a failed workflow on your PR</td><td><code>{run_url}</code> <code>{workflow_name}</code> <code>{pr_url}</code> <code>{jira_key}</code></td></tr>
+      <tr><td>PR review feedback</td><td>a review/comment (min length filter; CHANGES_REQUESTED always counts)</td><td><code>{pr_url}</code> <code>{jira_key}</code> <code>{reviewers}</code> <code>{feedback}</code></td></tr>
+      <tr><td>Branch conflicts</td><td>PR is dirty or behind base</td><td><code>{pr_url}</code> <code>{jira_key}</code> <code>{reason}</code></td></tr>
+      <tr><td>Slack task</td><td>"Create task" from a thread</td><td><code>{slack_conversation}</code></td></tr>
+    </table>
+    <h2>The manager pool</h2>
+    <p>The Manager rule (opt-in — it auto-spawns sessions) handles notifications for you. Configure <strong>max concurrent</strong> managers (notifications fan out across free ones, excess queue), which <strong>launcher</strong> they run as, and which <strong>notification types</strong> wake them (default: a session going idle; its own kickoff notification is always ignored). The kickoff prompt can inline task context — summary, description, scratchpad, transcript tail, pending question, decisions — each capped by a configurable char budget.</p>
+  `
+},
+{
+  id:'state-transitions', group:'Reference', title:'State transitions', tag:'Reference', tagColor:C.slate,
+  subtitle:'Command/tool patterns that move a card to a new column automatically.',
+  files:['server: internal/transitions','flutter_client/lib/screens/states.dart'],
+  body:`
+    <h2>Overview</h2>
+    <p>When the agent runs a command matching one of your patterns, the card moves itself to the matching column. Two pattern lists:</p>
+    <ul>
+      <li><strong>Review patterns</strong> → move to <strong>In Review</strong> — e.g. <code>\\bgh\\s+pr\\s+create\\b</code>.</li>
+      <li><strong>Testing patterns</strong> → move to <strong>In Testing</strong> — e.g. <code>\\bgh\\s+workflow\\s+run\\b</code>, <code>\\bgo\\s+test\\b</code>.</li>
+    </ul>
+    <p>Patterns are regular expressions matched against the command the agent runs. Combined with the judge (which routes cards when an agent <em>stops</em>), this is what keeps the board's columns honest while work is in flight.</p>
+    <h2>Built-in transitions</h2>
+    <p>Everything <em>except</em> those two pattern lists is hardcoded — the agent's own <code>mark_*</code> tools, prompt-submit → In&nbsp;Progress, AskUserQuestion pausing/resuming, the judge's verdicts, all-PRs-merged → Pending&nbsp;Done, and PR/CI URL capture. The tab documents every one of them in place:</p>
+    <div class="shot tall">
+      <div class="shot-bar"><i></i><i></i><i></i><span>Settings → State Transitions</span></div>
+      <div class="shot-body"><img src="docs-assets/settings-states.png" alt="The State Transitions settings tab" loading="lazy"></div>
+      <div class="shot-cap"><b>The two editable pattern lists</b> (any → In Review, any → In Testing) sit above a full read-only catalog of the built-in transitions, grouped by what fires them — agent tools, hooks, the judge, and the GitHub poller.</div>
+    </div>
+  `
+},
+{
+  id:'hooks', group:'Reference', title:'Lifecycle hooks', tag:'Reference', tagColor:C.slate,
+  subtitle:'The Claude Code hooks StackBoard hands every session — most are load-bearing, the engine behind the self-moving board.',
+  files:['server: internal/hooks','server: internal/hooks/files/settings.json','flutter_client/lib/screens/settings/hooks_tab.dart'],
+  body:`
+    <h2>Overview</h2>
+    <p>StackBoard hands a set of hooks to every session it spawns (via <code>claude --settings</code>), fired by Claude Code lifecycle events. Most are <strong>load-bearing</strong> — they're what move cards across the board, run the judge, track PRs/CI, and keep session titles intact across a <code>/clear</code>. The <span class="badge lb">load-bearing</span> ones can be switched off on the Hooks tab, but the behavior they power stops with them.</p>
+    <div class="callout warn"><div class="ctitle">Heads up</div>Disabling a load-bearing hook quietly breaks the feature it backs. Only <strong>Status line</strong> and <strong>Clear MDM enum-session bloat</strong> are truly <span class="badge safe">safe</span> to turn off. Changes apply to <em>newly started</em> sessions only — running sessions keep their current hooks until restarted.</div>
+    <h2>The registry</h2>
+    <table>
+      <tr><th>Event</th><th>Hook</th><th>What it powers</th><th></th></tr>
+      <tr><td>statusLine</td><td>Status line</td><td>The launcher / model / context-usage bar at the bottom of every session</td><td><span class="badge safe">safe</span></td></tr>
+      <tr><td rowspan="2">SessionStart</td><td>Rename after /clear</td><td>Re-injects <code>/rename &lt;title&gt;</code> so the title tag (and <code>--resume</code> by title) survive a <code>/clear</code></td><td><span class="badge lb">load-bearing</span></td></tr>
+      <tr><td>Clear MDM enum-session bloat</td><td>Deletes the MDM tool-enumeration session's accumulated transcripts so they don't bloat tokens</td><td><span class="badge safe">safe</span></td></tr>
+      <tr><td>UserPromptSubmit</td><td>→ In Progress</td><td>Moves the card to In Progress whenever you submit a prompt</td><td><span class="badge lb">load-bearing</span></td></tr>
+      <tr><td rowspan="2">PreToolUse</td><td>Bash → auto kanban move</td><td>Fires the In Review / In Testing transitions <em>before</em> a command runs</td><td><span class="badge lb">load-bearing</span></td></tr>
+      <tr><td>AskUserQuestion → pause</td><td>Moves In Progress → Awaiting Feedback when the agent asks you something</td><td><span class="badge lb">load-bearing</span></td></tr>
+      <tr><td rowspan="2">PostToolUse</td><td>Bash → PR/CI tracking</td><td>Records PR &amp; Actions-run URLs from output; exits In Testing when a foreground test finishes</td><td><span class="badge lb">load-bearing</span></td></tr>
+      <tr><td>AskUserQuestion → resume</td><td>Moves Awaiting Feedback → In Progress the moment you answer</td><td><span class="badge lb">load-bearing</span></td></tr>
+      <tr><td>Stop</td><td>Judge, notify, revert</td><td>Runs the judge to classify the lane, fires session-ready notifications, reverts In Testing after background tests finish</td><td><span class="badge lb">load-bearing</span></td></tr>
+      <tr><td>PreCompact</td><td>Auto-resolve notifications</td><td>Clears stale "waiting on you" notifications when a session compacts</td><td><span class="badge lb">load-bearing</span></td></tr>
+      <tr><td>SessionEnd</td><td>Archive cleared transcript</td><td>Tags a dying transcript's title so <code>--resume &lt;title&gt;</code> resolves to the new one after <code>/clear</code></td><td><span class="badge lb">load-bearing</span></td></tr>
+    </table>
+    <div class="shot tall">
+      <div class="shot-bar"><i></i><i></i><i></i><span>Settings → Hooks</span></div>
+      <div class="shot-body"><img src="docs-assets/settings-hooks.png" alt="The Hooks settings tab" loading="lazy"></div>
+      <div class="shot-cap"><b>The Hooks tab</b> lists each hook grouped by its Claude Code event, with a load-bearing or safe-to-disable badge and a "Show command" expander for the exact script.</div>
+    </div>
+  `
+},
+];
+
+/* ----------------------------------------------------------------------------
+ * Rendering
+ * -------------------------------------------------------------------------- */
+// Re-group pages into a docs-style IA (overrides each page's `group`). One place
+// to retune the left-nav taxonomy without touching every page object.
+const GROUP_MAP = {
+  overview:'Getting started', install:'Getting started', 'remote-clients':'Getting started',
+  'live-board':'Core concepts', harnesses:'Core concepts', 'self-moving':'Core concepts', isolation:'Core concepts', 'auto-start':'Core concepts', focus:'Core concepts', streaming:'Core concepts',
+  costs:'Track & monitor', email:'Collaborate & control', meet:'Collaborate & control',
+  extensions:'Configuration & reference', flows:'Configuration & reference',
+  orchestrator:'Orchestrator', 'orch-discovery':'Orchestrator', 'orch-planning':'Orchestrator', 'orch-building':'Orchestrator',
+  'sessions-grid':'Track & monitor', prs:'Track & monitor', 'pr-pending-work':'Track & monitor', stats:'Track & monitor', status:'Track & monitor', models:'Track & monitor', 'tool-calls':'Track & monitor', crons:'Track & monitor',
+  slack:'Collaborate & control', notifications:'Collaborate & control', voice:'Collaborate & control', chat:'Collaborate & control', scratchpad:'Collaborate & control', 'scheduled-msgs':'Collaborate & control', epics:'Collaborate & control', sounds:'Collaborate & control', away:'Collaborate & control',
+  settings:'Configuration & reference', 'settings-general':'Configuration & reference', launchers:'Configuration & reference', tools:'Configuration & reference', 'state-transitions':'Configuration & reference', hooks:'Configuration & reference', 'auto-start-rules':'Configuration & reference', 'token-warnings':'Configuration & reference', statusline:'Configuration & reference', drag:'Configuration & reference', cli:'Configuration & reference',
+};
+PAGES.forEach(p => { if (GROUP_MAP[p.id]) p.group = GROUP_MAP[p.id]; });
+const GROUP_ORDER = ['Getting started','Core concepts','Orchestrator','Track & monitor','Collaborate & control','Configuration & reference'];
+const byId = id => PAGES.find(p => p.id === id);
+const nav = document.getElementById('nav');
+const content = document.getElementById('content');
+
+function buildNav() {
+  GROUP_ORDER.forEach(group => {
+    const items = PAGES.filter(p => p.group === group);
+    if (!items.length) return;
+    const g = document.createElement('div');
+    g.className = 'nav-group';
+    g.dataset.group = group;
+    const t = document.createElement('div');
+    t.className = 'nav-group-title';
+    t.textContent = group;
+    g.appendChild(t);
+    items.forEach(p => {
+      const a = document.createElement('a');
+      a.className = 'nav-link';
+      a.href = '#' + p.id;
+      a.dataset.id = p.id;
+      a.dataset.search = (p.title + ' ' + p.subtitle).toLowerCase();
+      a.textContent = p.title;
+      g.appendChild(a);
+    });
+    nav.appendChild(g);
+  });
+}
+
+function renderCardGrids(root) {
+  root.querySelectorAll('[data-cards]').forEach(grid => {
+    const group = grid.dataset.cards;
+    PAGES.filter(p => p.group === group).forEach(p => {
+      const card = document.createElement('a');
+      card.className = 'feat-card';
+      card.href = '#' + p.id;
+      card.innerHTML = '<b>' + p.title + '</b><span>' + p.subtitle + '</span>';
+      grid.appendChild(card);
+    });
+  });
+}
+
+function renderPage(id) {
+  const p = byId(id) || PAGES[0];
+  const idx = PAGES.indexOf(p);
+  const prev = PAGES[idx - 1];
+  const next = PAGES[idx + 1];
+  const files = (p.files || []).map(f => '<span class="pill">' + f + '</span>').join('');
+  content.innerHTML =
+    '<div class="crumb">' + p.group + '</div>' +
+    '<h1 class="page-title">' + p.title + '</h1>' +
+    '<p class="subtitle">' + p.subtitle + '</p>' +
+    '<div class="meta-row"><span class="tag" style="background:' + (p.tagColor || C.accent) + '">' + p.tag + '</span>' + files + '</div>' +
+    p.body +
+    '<div class="pager">' +
+      (prev ? '<a class="prev" href="#' + prev.id + '"><div class="dir">← Previous</div><div class="ttl">' + prev.title + '</div></a>' : '<a class="prev disabled"></a>') +
+      (next ? '<a class="next" href="#' + next.id + '"><div class="dir">Next →</div><div class="ttl">' + next.title + '</div></a>' : '<a class="next disabled"></a>') +
+    '</div>';
+  renderCardGrids(content);
+
+  document.querySelectorAll('.nav-link').forEach(a => a.classList.toggle('active', a.dataset.id === p.id));
+  document.title = 'StackBoard Docs — ' + p.title;
+  content.scrollTop = 0;
+  window.scrollTo(0, 0);
+  document.body.classList.remove('nav-open');
+}
+
+function route() {
+  const id = location.hash.replace(/^#/, '') || 'overview';
+  renderPage(id);
+}
+
+/* Search filter */
+document.getElementById('search').addEventListener('input', e => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll('.nav-link').forEach(a => {
+    a.classList.toggle('hidden', q && !a.dataset.search.includes(q));
+  });
+  document.querySelectorAll('.nav-group').forEach(g => {
+    const any = [...g.querySelectorAll('.nav-link')].some(a => !a.classList.contains('hidden'));
+    g.classList.toggle('empty', !any);
+  });
+});
+
+/* Mobile nav */
+const toggle = document.getElementById('navToggle');
+const scrim = document.getElementById('scrim');
+if (toggle) toggle.addEventListener('click', () => document.body.classList.toggle('nav-open'));
+if (scrim) scrim.addEventListener('click', () => document.body.classList.remove('nav-open'));
+
+buildNav();
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>

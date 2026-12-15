@@ -10,6 +10,10 @@ stream the native client talks to, the PTY daemon that keeps sessions alive acro
 The native client (macOS, Windows, iOS, Android) is a separate, private repository; its macOS app ships in
 this repository's releases with this host inside it.
 
+**Site:** [ppvnx.github.io/StackBoard_Server](https://ppvnx.github.io/StackBoard_Server/) — the
+[documentation](https://ppvnx.github.io/StackBoard_Server/docs.html) covers every feature. Its sources are
+[`docs/`](docs/) (`index.html`, `docs.html`), served by GitHub Pages.
+
 ## Install
 
 **The macOS app** (Apple Silicon), which carries and supervises its own host:

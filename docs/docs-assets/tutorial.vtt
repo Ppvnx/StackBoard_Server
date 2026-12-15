@@ -1,0 +1,134 @@
+WEBVTT
+
+00:00:00.700 --> 00:00:01.964
+Welcome to StackBoard.
+
+00:00:01.964 --> 00:00:07.653
+It is a Kanban board where every card is a live Claude Code agent, working in its own git worktree.
+
+00:00:07.653 --> 00:00:10.756
+In the next few minutes, we will follow a typical day:
+
+00:00:10.756 --> 00:00:17.536
+triaging action items, reviewing pull requests, and approving the comments and Jira updates your agents draft for you.
+
+00:00:19.236 --> 00:00:20.302
+This is the board.
+
+00:00:20.302 --> 00:00:23.974
+Each card is a task with a real Claude Code session behind it.
+
+00:00:23.974 --> 00:00:25.395
+Cards move on their own.
+
+00:00:25.395 --> 00:00:32.264
+Hooks and a small judge model watch every session, and route each card to In Progress, Awaiting, In Review, or Done.
+
+00:00:32.264 --> 00:00:35.048
+The board mirrors your Jira project, both ways.
+
+00:00:36.748 --> 00:00:38.602
+Start your day on Action Items.
+
+00:00:38.602 --> 00:00:41.653
+It is one ranked list of everything waiting on you:
+
+00:00:41.653 --> 00:00:50.627
+agents with a question, failing checks, pull requests ready to merge, messages waiting for approval, and new asks found in Slack, meetings, and email.
+
+00:00:50.627 --> 00:00:54.815
+A groomer model keeps it in order, and every row says why it is there.
+
+00:00:56.515 --> 00:00:59.170
+Pick a row, and it opens right beside the list.
+
+00:00:59.170 --> 00:01:02.786
+When an agent is asking you something, this is its live session.
+
+00:01:02.786 --> 00:01:06.346
+Type your answer here, and the card goes straight back to work.
+
+00:01:08.046 --> 00:01:09.934
+So where do new asks come from?
+
+00:01:09.934 --> 00:01:14.380
+Here, two teammates asked for three different things in one Slack thread:
+
+00:01:14.380 --> 00:01:17.547
+a code review, a bug fix, and a reply to a customer.
+
+00:01:17.547 --> 00:01:22.967
+StackBoard reads the threads that mention you, and proposes one action item for each ask.
+
+00:01:24.667 --> 00:01:31.490
+Back on Action Items, the review request is waiting, with the pull request attached and the Slack message that asked for it.
+
+00:01:31.490 --> 00:01:36.386
+Click Review PR, and a read-only reviewer agent checks out the change and starts reading.
+
+00:01:38.086 --> 00:01:42.766
+The bug report arrives as a task proposal, with the Slack thread right under it.
+
+00:01:42.766 --> 00:01:46.627
+Create Task files the Jira issue and starts an agent on the brief.
+
+00:01:46.627 --> 00:01:51.950
+Link task attaches it to a card you already have, and AI Link Task finds that card for you.
+
+00:01:51.950 --> 00:01:54.758
+If you handled it yourself, Done clears the row.
+
+00:01:56.458 --> 00:02:00.314
+For the customer question, Draft reply hands the thread to an agent.
+
+00:02:00.314 --> 00:02:04.680
+It researches the answer in your code, and drafts a reply for you to approve.
+
+00:02:06.380 --> 00:02:11.727
+The PRs page tracks every pull request your agents opened, grouped by what it needs next.
+
+00:02:11.727 --> 00:02:20.440
+When checks fail, or a reviewer asks for changes, Auto Start wakes the agent that wrote the change, with its full context, and asks it to fix it.
+
+00:02:22.140 --> 00:02:24.492
+Agents never post to GitHub on their own.
+
+00:02:24.492 --> 00:02:29.886
+The reviewer's comments and its approval wait here, in a review buffer, each with a countdown.
+
+00:02:29.886 --> 00:02:33.328
+Post one now with the check mark, or drop it with the cross.
+
+00:02:33.328 --> 00:02:36.254
+Leave it, and it posts when the countdown runs out.
+
+00:02:37.954 --> 00:02:41.096
+Approvals gathers every buffered send in one place:
+
+00:02:41.096 --> 00:02:44.977
+Slack messages, pull request comments, Jira updates, and email.
+
+00:02:44.977 --> 00:02:48.365
+Nothing leaves StackBoard without passing through here.
+
+00:02:50.065 --> 00:02:51.522
+Jira works the same way.
+
+00:02:51.522 --> 00:02:57.838
+An agent proposes a comment, or a new description, and you approve it before it ever touches the ticket.
+
+00:02:57.838 --> 00:03:00.206
+One click sends it. One click drops it.
+
+00:03:01.906 --> 00:03:07.853
+Sessions shows every live agent side by side, so you can watch, and steer, several at once.
+
+00:03:09.553 --> 00:03:15.064
+And when something does need you, notifications, sounds, and push on your phone bring you back.
+
+00:03:15.064 --> 00:03:17.385
+Everything else keeps moving on its own.
+
+00:03:19.085 --> 00:03:23.878
+That is StackBoard. Download the Mac app, and read the docs, at the link below.
+
