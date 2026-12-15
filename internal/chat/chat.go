@@ -243,8 +243,13 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 			}
 		}
 		if agent != nil {
-			// A fresh fallback cwd has never been trusted, and the dialog defaults to "No, exit".
-			pty.EnsureClaudeFolderTrust([]string{cwd}, pty.Bool(s, "token_saving", "claude_diff_panel"))
+			// A fresh fallback cwd has never been trusted, and the dialog defaults to "No, exit". BBot drives
+			// the host's screen (BBot ▸ Screen mirrors it) through Claude's built-in computer-use server.
+			var builtinMcp []string
+			if o.Agent == "bbot" {
+				builtinMcp = []string{"computer-use"}
+			}
+			pty.EnsureClaudeFolderTrust([]string{cwd}, pty.Bool(s, "token_saving", "claude_diff_panel"), builtinMcp...)
 			var resolve func(string) (pty.McpServer, bool)
 			if h != nil {
 				resolve = h.ResolveMcp

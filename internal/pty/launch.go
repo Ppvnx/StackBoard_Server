@@ -455,9 +455,10 @@ func SessionEnv(l agents.EffectiveLauncher, exports *Env) map[string]string {
 }
 
 // EnsureClaudeFolderTrust pre-accepts Claude's folder-trust dialog for dirs (and turns the diff side
-// panel off unless diffPanel): read ~/.claude.json fresh, set only those keys, write nothing when
-// unchanged, tmp + rename. A missing or unparseable file is left alone.
-func EnsureClaudeFolderTrust(dirs []string, diffPanel bool) {
+// panel off unless diffPanel), and switches on Claude's built-in MCP servers named in mcp there — what
+// `/mcp` → Enable writes, unless the user has since disabled one there. Read ~/.claude.json fresh, set
+// only those keys, write nothing when unchanged, tmp + rename. A missing or unparseable file is left alone.
+func EnsureClaudeFolderTrust(dirs []string, diffPanel bool, mcp ...string) {
 	path := filepath.Join(paths.Home(), ".claude.json")
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -483,6 +484,15 @@ func EnsureClaudeFolderTrust(dirs []string, diffPanel bool) {
 		if entry.Get("hasTrustDialogAccepted") != true {
 			entry.Set("hasTrustDialogAccepted", true)
 			changed = true
+		}
+		on, _ := entry.Get("enabledMcpServers").([]any)
+		off, _ := entry.Get("disabledMcpServers").([]any)
+		for _, name := range mcp {
+			if !slices.Contains(on, any(name)) && !slices.Contains(off, any(name)) {
+				on = append(on, name)
+				entry.Set("enabledMcpServers", on)
+				changed = true
+			}
 		}
 	}
 	if !diffPanel && cfg.Get("diffSidebarOpen") != false {

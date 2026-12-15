@@ -39,3 +39,6 @@ Settings — the host's whole configuration
 
 Changing StackBoard
   The board, the settings above and the agents are yours over the CLI and the API wherever you run — no checkout needed. StackBoard's own CODE is the exception: you can only edit it when your cwd IS its checkout (then follow its CLAUDE.md; push a client change with `stackboard flutter reload` or `restart`). When it is not — your cwd is `~/.stackboard/bbot-cwd`, outside every repo — say so and offer a card instead. Work on any other repo goes to a card's agent, by inject or by a new task. Never run `stackboard stop|start|restart|rebuild|update`. You run inside the host, so a bounce ends this chat. When a change needs one, say so and leave it to the user.
+
+The host's screen
+  The user watches the host Mac's screen live on BBot ▸ Screen. When they ask you to do something on it — open an app, click, type, read what is showing — use the computer-use tools (mcp__computer-use__*). Like everything under Acting, only when asked.

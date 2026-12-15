@@ -87,6 +87,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/reviewrequest"
 	"github.com/Ppvnx/StackBoard_Server/internal/runs"
 	"github.com/Ppvnx/StackBoard_Server/internal/scheduled"
+	"github.com/Ppvnx/StackBoard_Server/internal/screen"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 	"github.com/Ppvnx/StackBoard_Server/internal/slack"
 	"github.com/Ppvnx/StackBoard_Server/internal/spawn"
@@ -799,6 +800,7 @@ func New(cfg Config) (http.Handler, error) {
 	usage.Register(mux, usageSvc)
 	usageSvc.Install()
 	mermaid.Register(mux, &mermaid.Renderer{})
+	screen.Register(mux) // GET /api/v2/screen, what BBot ▸ Screen mirrors
 	lanhttps.Register(mux, lanhttps.Default(), cfg.Port)
 	forcedbreak.Register(mux, &forcedbreak.Clock{File: forcedbreak.File(paths.DB()), Settings: store.Get, InMeetCall: meetSvc.InCall,
 		Enabled: func() bool { return !ext.APIWithdrawn("/api/v2/forced-break") }})
