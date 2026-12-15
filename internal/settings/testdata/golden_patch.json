@@ -188,7 +188,7 @@
         },
         {
           "path": "providers.0.type",
-          "message": "Invalid option: expected one of \"claude-code\"|\"codex\"|\"agy\"|\"pi\"|\"cursor\"|\"anthropic-api\"|\"openai-api\""
+          "message": "Invalid option: expected one of \"claude-code\"|\"codex\"|\"agy\"|\"pi\"|\"cursor\"|\"opencode\"|\"anthropic-api\"|\"openai-api\""
         },
         {
           "path": "providers.0.env.A",

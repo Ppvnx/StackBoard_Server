@@ -190,6 +190,15 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 	case "codex": // no argv from us at all: Codex rejects --settings, and its profile is a run's
 	case "cursor": // ponytail: bare like Codex — no resume (nothing records a chat's id), the trust prompt skipped
 		args = []string{"--trust"}
+	case "opencode": // pi's guard: the bash guard and the chat's last prompt; the id arrives with its hooks
+		if h != nil && h.OpencodeGuard != nil {
+			var resumed bool
+			args, resumed = h.OpencodeGuard(fmt.Sprintf("chat-%d", id), fmt.Sprintf("chat=%d", id),
+				[]string{"SessionStart", "UserPromptSubmit"}, o.Resume, exports)
+			if resumed {
+				claudeSessionID = &o.Resume
+			}
+		}
 	case "agy":
 		if h != nil && h.EnsureAgyTrust != nil {
 			h.EnsureAgyTrust([]string{cwd})

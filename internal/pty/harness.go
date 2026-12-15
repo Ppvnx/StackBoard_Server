@@ -29,6 +29,9 @@ type Harness struct {
 	PiGuardConfig func(name, hookBaseURL, activityScope string, events []string) string
 	// PiLaunchArgs is pi's argv for a session id (lib/pi.ts piLaunchArgs with the extension path).
 	PiLaunchArgs func(sessionID string) []string
+	// OpencodeGuard writes a pane's guard-only opencode config (key: chat-3, aux-12), exports its
+	// paths, and returns the argv — reopening resume when opencode still has it, and whether it did.
+	OpencodeGuard func(key, activityScope string, events []string, resume string, exports *Env) ([]string, bool)
 }
 
 // LocalResume answers "resume" | "fresh" for title in cwd's pool.

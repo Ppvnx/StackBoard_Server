@@ -4,6 +4,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/agy"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/codex"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/cursor"
+	"github.com/Ppvnx/StackBoard_Server/internal/harness/opencode"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/pi"
 )
 
@@ -51,6 +52,13 @@ func cursorExchange(path string) *Exchange {
 }
 
 func findCursorTranscript(cwd string) string { return cursor.FindTranscript(cwd) }
+
+func opencodeExchange(id string) *Exchange {
+	if ex := opencode.ExtractExchange(id); ex != nil {
+		return &Exchange{User: ex.User, Assistant: ex.Assistant}
+	}
+	return nil
+}
 
 func fromCodex(ex *codex.Exchange) *Exchange {
 	if ex == nil {

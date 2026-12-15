@@ -1,4 +1,4 @@
-// Package launch hands the codex, agy, pi and cursor backends to the PTY host: pty.StartDeps.Harnesses (a
+// Package launch hands the codex, agy, pi, cursor and opencode backends to the PTY host: pty.StartDeps.Harnesses (a
 // task's managed session) and the harness pieces of pty.Harness (chats and aux panes); the
 // cross-harness handoff is handoff.Handoff (pty.StartDeps.Handoff). Every per-run value rides argv, the run's own
 // config file or a workspace plugin — never a profile another session reads.
@@ -16,6 +16,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/agy"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/codex"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/cursor"
+	"github.com/Ppvnx/StackBoard_Server/internal/harness/opencode"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/pi"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
@@ -148,6 +149,27 @@ func Managed(d Deps) map[string]pty.ManagedHarness {
 				return cursor.LaunchArgs(plugin, r.AddDirs, r.Resume), nil
 			},
 		},
+		"opencode": {
+			SessionExists: opencode.SessionExists,
+			Args: func(r pty.HarnessRun) ([]string, error) {
+				// One config opencode merges over the user's: the plugin (hooks), servers, skills, prompt.
+				cfg, plugin, err := opencode.WriteRun(opencode.Run{RunID: r.RunID, Resume: r.Resume,
+					HookBaseURL: hookBaseURL(r.Exports), PluginFile: opencode.PluginPath(hooksDir(r.Exports)),
+					McpServers: r.McpServers, PluginDirs: r.PluginDirs, AddDirs: r.AddDirs, SystemPrompt: r.SystemPrompt,
+					DisabledHooks: DisabledHooks(r.Settings)})
+				if err != nil {
+					return nil, err
+				}
+				r.Exports.Set("OPENCODE_CONFIG", cfg)
+				r.Exports.Set("STACKBOARD_OPENCODE_CONFIG", plugin)
+				// The carried history rides the system prompt, which opencode's session never stores, so it
+				// is kept beside the DB for opencode's own next handoff.
+				if carried, ok := r.Carried.([]handoff.Message); ok {
+					handoff.SaveCarry(r.RunID, carried)
+				}
+				return opencode.LaunchArgs(r.Resume), nil
+			},
+		},
 		"pi": {
 			SessionExists: pi.SessionExists,
 			Args: func(r pty.HarnessRun) ([]string, error) {
@@ -207,6 +229,20 @@ func Unmanaged(h *pty.Harness) *pty.Harness {
 	}
 	h.PiLaunchArgs = func(sessionID string) []string {
 		return pi.LaunchArgs(sessionID, pi.ExtensionPath(hooksDir(nil)), "", nil)
+	}
+	h.OpencodeGuard = func(key, scope string, events []string, resume string, exports *pty.Env) ([]string, bool) {
+		if !opencode.SessionExists("", resume) {
+			resume = ""
+		}
+		cfg, plugin, err := opencode.WriteRun(opencode.Run{Key: key, Resume: resume, HookBaseURL: hookBaseURL(exports),
+			PluginFile: opencode.PluginPath(hooksDir(exports)), ActivityScope: scope, ActivityEvents: events})
+		if err != nil {
+			log.Printf("[opencode] guard config for %s not written: %v", key, err)
+		} else {
+			exports.Set("OPENCODE_CONFIG", cfg)
+			exports.Set("STACKBOARD_OPENCODE_CONFIG", plugin)
+		}
+		return opencode.LaunchArgs(resume), resume != ""
 	}
 	return h
 }

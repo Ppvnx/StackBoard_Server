@@ -779,7 +779,7 @@ func (h *Host) OnConfig(fn func(next, prev map[string]any) error) {
 	h.reg("onConfig", map[string]any{})
 }
 
-// MCPServer hands every session of a harness (claude, codex, agy, pi, cursor) an MCP server while the
+// MCPServer hands every session of a harness (claude, codex, agy, pi, cursor, opencode) an MCP server while the
 // extension is on: {id, transport: "stdio", command, args, env?} or {id, transport: "http", url,
 // headers?}. A nil result is none for that harness.
 func (h *Host) MCPServer(fn func(harness string) (any, error)) {

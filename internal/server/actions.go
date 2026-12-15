@@ -31,7 +31,7 @@ type actionDeps struct {
 func registerFlowActions(d actionDeps) {
 	flows.RegisterAction("extract_transcript", func(_ context.Context, in flows.Values, _ map[string]any, _ flows.Step) (bool, flows.Values) {
 		harness := in["launcher"]
-		if harness != "codex" && harness != "agy" && harness != "pi" && harness != "cursor" {
+		if harness != "codex" && harness != "agy" && harness != "pi" && harness != "cursor" && harness != "opencode" {
 			harness = ""
 		}
 		ex, err := judge.ResolveExchange(in["cwd"], judge.Options{Harness: harness, TranscriptPath: in["transcript_path"], RemoteHost: in["remote_host"]})

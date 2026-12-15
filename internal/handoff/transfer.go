@@ -15,6 +15,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/agy"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/codex"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/cursor"
+	"github.com/Ppvnx/StackBoard_Server/internal/harness/opencode"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/pi"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
@@ -27,8 +28,9 @@ const tailBytes = 4 << 20
 var newRandomUUID = pty.NewUUID
 
 // Session names a session to read: its harness, its id there (a Claude transcript uuid, a codex
-// rollout id, an agy conversation id, a pi session id, a cursor chat id), how to name it to the next
-// agent, and — agy and cursor — the run ids of THIS conversation, which find its sidecar.
+// rollout id, an agy conversation id, a pi session id, a cursor chat id, an opencode session id), how
+// to name it to the next agent, and — agy, cursor and opencode — the run ids of THIS conversation,
+// which find its sidecar.
 type Session struct {
 	Kind, ID, Label string
 	RunIDs          []int64
@@ -39,7 +41,7 @@ type Session struct {
 // ponytail: one small file per agy handoff, never pruned — sweep with the task's runs if they add up.
 func carryDir() string { return filepath.Join(filepath.Dir(paths.DB()), "handoffs") }
 
-// SaveCarry persists what was carried into the agy or cursor run that received it, so that harness as a
+// SaveCarry persists what was carried into the agy, cursor or opencode run that received it, so that harness as a
 // later source can give it back (its transcript cannot). Best-effort: a lost sidecar costs only the earlier legs.
 func SaveCarry(runID int64, msgs []Message) {
 	err := os.MkdirAll(carryDir(), 0o755)
@@ -91,13 +93,15 @@ func Read(from Session, cwd, claudePool string) []Message {
 		msgs = append(loadCarry(from.RunIDs), AgyMessages(tail(agy.TranscriptPath(from.ID)))...)
 	case "cursor":
 		msgs = append(loadCarry(from.RunIDs), CursorMessages(tail(cursor.TranscriptPath(from.ID)))...)
+	case "opencode":
+		msgs = append(loadCarry(from.RunIDs), OpencodeMessages(opencode.Messages(from.ID))...)
 	default:
 		msgs = PiMessages(tail(pi.SessionFile(cwd, from.ID)))
 	}
 	return UnwrapHandoffs(msgs)
 }
 
-// Result is what a crossing produced: the new CLI's resume key, or (agy, cursor) the system prompt;
+// Result is what a crossing produced: the new CLI's resume key, or (agy, cursor, opencode) the system prompt;
 // Carried is what their sidecar must hold.
 type Result struct {
 	ResumeKey, SystemPrompt string
@@ -145,7 +149,7 @@ func Transfer(o TransferOpts) *Result {
 
 func transfer(o TransferOpts, chain, carried []Message, now time.Time) (*Result, error) {
 	switch o.To {
-	case "agy", "cursor":
+	case "agy", "cursor", "opencode":
 		text := HandoffText(chain, o.From.Label, MaxChars)
 		if text == "" {
 			return nil, nil

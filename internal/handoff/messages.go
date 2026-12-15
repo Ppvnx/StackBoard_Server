@@ -1,4 +1,4 @@
-// Package handoff carries a task's conversation across a launcher swap between the five harnesses
+// Package handoff carries a task's conversation across a launcher swap between the six harnesses
 // (lib/session_handoff.{ts,mjs}, lib/claude_to_codex.mjs and agy.ts's handoff pieces).
 //
 // The previous session is READ into one message list — `{role, text}` per turn, thinking dropped,
@@ -15,6 +15,7 @@
 //	         SOURCE could never give the earlier legs back on its own.
 //	→cursor  the same: its chat is a content-addressed SQLite store, and the handoff arrives as hook
 //	         context its transcript never records.
+//	→opencode the same: the handoff is the run config's `instructions`, which its session never stores.
 //
 // Earlier hops' handoff blocks are unwrapped on read, so a chain of any length carries flat, once each.
 package handoff
@@ -29,6 +30,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/harness"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/agy"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/cursor"
+	"github.com/Ppvnx/StackBoard_Server/internal/harness/opencode"
 )
 
 // Message is one turn of the hub every reader produces and every writer consumes.
@@ -48,7 +50,7 @@ const Heading = "# Continuing a conversation from another agent"
 const Ack = "I've read the conversation so far and will pick it up from here."
 
 // HarnessNames is what each harness is called in the text another one reads.
-var HarnessNames = map[string]string{"claude": "Claude Code", "codex": "Codex", "agy": "Antigravity", "pi": "pi", "cursor": "Cursor"}
+var HarnessNames = map[string]string{"claude": "Claude Code", "codex": "Codex", "agy": "Antigravity", "pi": "pi", "cursor": "Cursor", "opencode": "OpenCode"}
 
 func clip(s string) string { return harness.Clip(s, harness.MaxToolChars) }
 
@@ -523,6 +525,37 @@ func CursorMessages(lines []string) []Message {
 		}
 	}
 	return msgs
+}
+
+// OpencodeMessages is an opencode session as turns: the user's own text, the assistant's text and one
+// line per tool call, its result after it as the next user turn (Claude's order). Reasoning and the
+// files opencode attaches to a prompt are dropped.
+func OpencodeMessages(msgs []opencode.Msg) []Message {
+	out := []Message{}
+	for _, m := range msgs {
+		if m.Role == "user" {
+			out = push(out, "user", m.Text())
+			continue
+		}
+		var parts []string
+		for _, p := range m.Parts {
+			switch {
+			case p.Type == "text" && !p.Synthetic && !p.Ignored && strings.TrimSpace(p.Text) != "":
+				parts = append(parts, strings.TrimSpace(p.Text))
+			case p.Type == "tool":
+				parts = append(parts, "[tool: "+p.Tool+"] "+clip(harness.Stringify(p.State.Input)))
+				out = push(out, "assistant", strings.Join(parts, "\n\n"))
+				parts = nil
+				result := p.State.Output
+				if result == "" {
+					result = p.State.Error
+				}
+				out = push(out, "user", "[tool result] "+clip(strings.TrimSpace(result)))
+			}
+		}
+		out = push(out, "assistant", strings.Join(parts, "\n\n"))
+	}
+	return out
 }
 
 // AgyMessages is an agy transcript as turns. Tool calls and their output (GENERIC steps) survive

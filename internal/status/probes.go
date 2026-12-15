@@ -334,7 +334,7 @@ func (s *Service) claude(ctx context.Context) Check {
 	return c
 }
 
-var harnessLabel = map[string]string{"codex": "Codex CLI", "agy": "Antigravity CLI", "pi": "Pi CLI", "cursor": "Cursor Agent CLI"}
+var harnessLabel = map[string]string{"codex": "Codex CLI", "agy": "Antigravity CLI", "pi": "Pi CLI", "cursor": "Cursor Agent CLI", "opencode": "OpenCode CLI"}
 
 func environ() map[string]string {
 	m := map[string]string{}
@@ -370,6 +370,8 @@ func (s *Service) harnessCli(kind string) Probe {
 					c.Hint = "Install it from pi.dev (curl -fsSL https://pi.dev/install.sh | sh), or switch the Pi extension off."
 				case "cursor":
 					c.Hint = "Install it from cursor.com/cli (curl https://cursor.com/install -fsS | bash), or switch the Cursor extension off."
+				case "opencode":
+					c.Hint = "Install it from opencode.ai (curl -fsSL https://opencode.ai/install | bash), or switch the OpenCode extension off."
 				}
 			} else {
 				c.Detail = clip(msg, 200)

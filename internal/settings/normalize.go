@@ -710,7 +710,7 @@ func isAPIType(t any) bool { return t == "anthropic-api" || t == "openai-api" }
 
 // IsCLIProviderType: the execution types that spawn a PTY session (the rest are headless API types).
 func IsCLIProviderType(t any) bool {
-	return t == "claude-code" || t == "codex" || t == "agy" || t == "pi" || t == "cursor"
+	return t == "claude-code" || t == "codex" || t == "agy" || t == "pi" || t == "cursor" || t == "opencode"
 }
 
 // optTrim is `v?.trim()`: undefined for null/undefined, and a TypeError for any other non-string.
@@ -748,7 +748,7 @@ func resolveProviders(parsed any, d *Obj) ([]*Obj, []*Obj, error) {
 				return nil, nil, err
 			}
 			typ := get(p, "type")
-			if typ != "codex" && typ != "agy" && typ != "pi" && typ != "cursor" && !isAPIType(typ) {
+			if typ != "codex" && typ != "agy" && typ != "pi" && typ != "cursor" && typ != "opencode" && !isAPIType(typ) {
 				typ = "claude-code"
 			}
 			id, err := optTrim(get(p, "id"), "p.id")

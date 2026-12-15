@@ -96,7 +96,7 @@ func TestOwnedNamesExist(t *testing.T) {
 		}
 	}
 	sort.Strings(harnesses)
-	if !slices.Equal(harnesses, []string{"agy", "claude", "codex", "cursor", "pi"}) {
+	if !slices.Equal(harnesses, []string{"agy", "claude", "codex", "cursor", "opencode", "pi"}) {
 		t.Errorf("harness extensions = %v, want every session backend", harnesses)
 	}
 }

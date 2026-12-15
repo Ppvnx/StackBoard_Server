@@ -1,0 +1,21 @@
+{
+  "id": "opencode",
+  "name": "OpenCode",
+  "version": "1.0.0",
+  "description": "The OpenCode CLI (`opencode`) harness: task, chat and Terminal sessions run as an interactive `opencode` in a PTY with a per-run config (`OPENCODE_CONFIG`) carrying the StackBoard plugin that reports its lifecycle and gates its tool calls, the StackBoard and task MCP servers, the task's skills and the system prompt. Install the CLI (opencode.ai) and add a provider with `opencode auth login` first. Off: launchers on an opencode provider stop being offered for interactive sessions and a session started on one moves to the next enabled harness, carrying its conversation. Providers and launchers stay configured.",
+  "category": "harness",
+  "default_enabled": false,
+  "pages": [],
+  "settings": [],
+  "owns": {
+    "settings_sections": [],
+    "mcp_tools": [],
+    "jobs": [],
+    "checks": [
+      "opencode"
+    ],
+    "harnesses": [
+      "opencode"
+    ]
+  }
+}

@@ -144,7 +144,7 @@ func TestBundledManifests(t *testing.T) {
 		}
 	}
 	want := []string{"agy", "claude", "claude-platform", "codex", "colab", "cursor", "forced-break", "google", "google-ai-studio",
-		"google-flow", "google-meet", "grafana", "jira", "langfuse", "language", "pi", "slack"}
+		"google-flow", "google-meet", "grafana", "jira", "langfuse", "language", "opencode", "pi", "slack"}
 	if !reflect.DeepEqual(ids, want) {
 		t.Errorf("bundled = %v, want %v", ids, want)
 	}

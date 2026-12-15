@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/harness/opencode"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 )
 
@@ -74,7 +75,7 @@ type Exchange struct {
 	Assistant string
 }
 
-// Options select the transcript. Harness is "claude" (or ""), "codex", "agy" or "pi".
+// Options select the transcript. Harness is "claude" (or ""), "codex", "agy", "pi", "cursor" or "opencode".
 type Options struct {
 	Harness string
 	// TranscriptPath is the Stop hook's transcript_path — preferred over any cwd scan, which picks a
@@ -123,11 +124,14 @@ func ResolveExchange(cwd string, o Options) (Exchange, error) {
 		rd = reader{"pi ", findPiTranscript, piExchange, func(string) string { return "pi transcript has no exchange" }}
 	case "cursor":
 		rd = reader{"cursor ", findCursorTranscript, cursorExchange, func(string) string { return "cursor transcript has no exchange" }}
+	case "opencode":
+		rd = reader{"opencode ", opencode.FindSession, opencodeExchange, func(string) string { return "opencode session has no exchange" }}
 	default:
 		rd = reader{"", findTranscript, claudeExchange, func(p string) string { return "transcript has no user turn: " + p }}
 	}
 	path := ""
-	if o.TranscriptPath != "" && exists(o.TranscriptPath) {
+	// opencode keeps sessions in SQLite: its "path" is the session id.
+	if o.TranscriptPath != "" && (exists(o.TranscriptPath) || o.Harness == "opencode" && opencode.SessionExists("", o.TranscriptPath)) {
 		path = o.TranscriptPath
 	} else {
 		path = rd.find(cwd)

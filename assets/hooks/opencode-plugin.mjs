@@ -1,0 +1,282 @@
+/**
+ * StackBoard's bridge into an OpenCode (opencode.ai) session, loaded through the
+ * session's own config ($OPENCODE_CONFIG, internal/harness/opencode). OpenCode has
+ * no hook config file — a plugin is how it reports — so this maps its events onto
+ * the Claude-shaped hook POSTs the host already consumes
+ * (`/api/agent-hooks/<ClaudeEvent>?run=<id>`), and is the outbound guard's gate on
+ * tool calls. It is pi-extension.mjs's twin; keep the two in step.
+ *
+ *   plugin load                       → SessionStart (startup, or resume with its id)
+ *   session.created (top level)       → SessionStart (clear: opencode's /new)
+ *   chat.message                      → UserPromptSubmit
+ *   tool.execute.before bash / mcp    → PreToolUse (awaited; a deny THROWS, failing the call)
+ *   tool.execute.after bash           → PostToolUse (stdout + exit code: PR urls)
+ *   the question tool                 → AskUserQuestion's PreToolUse / PostToolUse
+ *   permission.asked                  → Notification (permission_prompt)
+ *   session.idle (after a busy)       → Stop, or StopFailure when the turn ended on an error
+ *   experimental.session.compacting   → PreCompact,  session.compacted → PostCompact
+ *   message.updated (assistant)       → /api/runs/model, /api/runs/context (on change)
+ *
+ * Only the TOP-LEVEL session reports its lifecycle: a subagent (the task tool) is
+ * a child session whose idle is not the run's. Every tool call is still gated.
+ * An aborted turn (Escape) sends Stop marked `aborted: true`, as pi's does.
+ *
+ * A session has no transcript FILE (opencode keeps them in SQLite), so its id is
+ * sent as `transcript_path`: the judge reads it back by id.
+ *
+ * GUARD-ONLY mode (`guardOnly`) is a session that is not a task run — a
+ * Terminal-page chat, an aux pane: only the bash PreToolUse, to
+ * `/api/agent-hooks/PreToolUse?guard=1`, plus each of `activityEvents` to
+ * `/api/aux-hooks/<Event>?<activityScope>`. No mcp gate, no model/context reports.
+ *
+ * Config: `$STACKBOARD_OPENCODE_CONFIG`. The module exports ONE function: opencode
+ * runs every export as a plugin. Every request is best-effort with a
+ * timeout: nothing here may crash opencode or hold up its startup. Plain ESM with
+ * node: builtins only — opencode loads it from this tree, outside any bundle.
+ */
+import { execFile } from "node:child_process";
+import { readFileSync } from "node:fs";
+
+const noop = () => {};
+
+function loadConfig(env) {
+  let cfg = {};
+  try {
+    if (env.STACKBOARD_OPENCODE_CONFIG) cfg = JSON.parse(readFileSync(env.STACKBOARD_OPENCODE_CONFIG, "utf8"));
+  } catch {
+    // unreadable: run on the env alone
+  }
+  return {
+    // A guard-only session is not a run, whatever its env inherited.
+    runId: cfg.guardOnly === true ? "" : String(cfg.runId ?? env.STACKBOARD_RUN_ID ?? ""),
+    resume: typeof cfg.resume === "string" ? cfg.resume : "",
+    hookBaseUrl: String(cfg.hookBaseUrl || env.HOOK_BASE_URL || "http://localhost:8442").replace(/\/+$/, ""),
+    mcpServers: Array.isArray(cfg.mcpServers) ? cfg.mcpServers : [],
+    disabled: new Set(Array.isArray(cfg.disabledHooks) ? cfg.disabledHooks : []),
+    guardOnly: cfg.guardOnly === true,
+    activityScope: typeof cfg.activityScope === "string" ? cfg.activityScope : "",
+    activityEvents: new Set(Array.isArray(cfg.activityEvents) ? cfg.activityEvents : []),
+    stackboardBin: typeof cfg.stackboardBin === "string" ? cfg.stackboardBin : "",
+  };
+}
+
+/** opencode names an MCP tool `<server>_<tool>`, anything outside [A-Za-z0-9_-]
+ *  turned to `_`; read back as Claude's `mcp__<server>__<tool>` against the
+ *  servers StackBoard handed the session (longest id first). null for any other tool. */
+function mcpName(tool, ids) {
+  for (const id of [...ids].sort((a, b) => b.length - a.length)) {
+    const prefix = `${id.replace(/[^A-Za-z0-9_-]/g, "_")}_`;
+    if (tool.startsWith(prefix)) return `mcp__${id}__${tool.slice(prefix.length)}`;
+  }
+  return null;
+}
+
+/** A provider error as the StopFailure class the host acts on (pi-extension.mjs's). */
+function errorClass(msg) {
+  if (/\b40[13]\b|unauthori[sz]ed|forbidden|invalid.{0,20}(api.?key|token)|authenticat/i.test(msg)) return "authentication_failed";
+  if (/billing|insufficient|quota|credit balance/i.test(msg)) return "billing_error";
+  if (/\b429\b|rate.?limit|overloaded/i.test(msg)) return "rate_limit";
+  return "unknown";
+}
+
+/** The host-down deny for a bash command that writes a pull request, "" for any
+ *  other: `stackboard hook pr-deny` classifies it (the host's own PR table). */
+function prDenyReason(bin, command) {
+  if (!bin) return Promise.resolve("");
+  return new Promise((resolve) => {
+    const child = execFile(bin, ["hook", "pr-deny"], { timeout: 5000 }, (err, stdout) => resolve(err ? "" : String(stdout).trim()));
+    child.stdin?.on("error", noop);
+    child.stdin?.end(command);
+  });
+}
+
+const textOf = (parts) =>
+  (parts ?? [])
+    .filter((p) => p?.type === "text" && !p.synthetic && !p.ignored && typeof p.text === "string")
+    .map((p) => p.text)
+    .join("\n");
+
+export const StackBoard = async ({ directory }) => {
+  const cfg = loadConfig(process.env);
+  if (!cfg.runId && !cfg.guardOnly) return {};
+  const on = (hookId) => !cfg.disabled.has(hookId);
+
+  async function send(path, body, ms) {
+    const res = await fetch(`${cfg.hookBaseUrl}${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(ms),
+    });
+    return { ok: res.ok, data: res.ok ? await res.json().catch(() => ({})) : null };
+  }
+
+  // Hook POSTs go out ONE AT A TIME, in event order: the route reads Stop as
+  // "idle" and anything else as "working", so a UserPromptSubmit overtaken by
+  // its own (fast) turn's Stop would leave the run reading "working".
+  let chain = Promise.resolve();
+  /** Where `event` goes, or null when this mode does not send it. */
+  const route = (event) =>
+    !cfg.guardOnly
+      ? `/api/agent-hooks/${event}?run=${encodeURIComponent(cfg.runId)}`
+      : event === "PreToolUse"
+        ? "/api/agent-hooks/PreToolUse?guard=1"
+        : cfg.activityScope && cfg.activityEvents.has(event)
+          ? `/api/aux-hooks/${event}?${cfg.activityScope}`
+          : null;
+  function hook(event, body, ms = 4000) {
+    const path = route(event);
+    if (!path) return Promise.resolve({ ok: true, data: null });
+    const p = chain.then(() => send(path, body, ms));
+    chain = p.catch(noop);
+    return p;
+  }
+  const report = (event, body) => void hook(event, body).catch(noop);
+
+  // The top-level session: the resumed one, then whatever opencode creates
+  // without a parent. A child (a subagent's) never reports its lifecycle.
+  let current = cfg.resume;
+  const base = (sessionID) => ({ session_id: sessionID ?? current, transcript_path: sessionID ?? current, cwd: directory });
+
+  let lastModel = "";
+  function reportModel(model) {
+    if (cfg.guardOnly || !model || model === lastModel) return;
+    lastModel = model;
+    void send(`/api/runs/model?run=${encodeURIComponent(cfg.runId)}`, { cwd: directory, modelId: model, modelName: model }, 1500).catch(noop);
+  }
+  let lastCtxK = -1;
+  function reportContext(tokens) {
+    if (cfg.guardOnly || !(tokens > 0)) return;
+    const k = Math.floor(tokens / 1000); // the statusline's 1k debounce
+    if (k === lastCtxK) return;
+    lastCtxK = k;
+    void send(`/api/runs/context?run=${encodeURIComponent(cfg.runId)}`, { cwd: directory, tokens }, 1500).catch(noop);
+  }
+
+  if (on("session-start-report")) report("SessionStart", { ...base(cfg.resume), source: cfg.resume ? "resume" : "startup" });
+
+  // The turn's error, read when the session goes idle: opencode sends it first.
+  const errors = new Map();
+  let busy = false;
+
+  return {
+    // A nested `opencode` run from the shell must not load this run's config.
+    "shell.env": async (_input, output) => {
+      output.env.OPENCODE_CONFIG = "";
+    },
+
+    "chat.message": async (input, output) => {
+      if (input.sessionID !== current || !on("user-prompt")) return;
+      report("UserPromptSubmit", { ...base(input.sessionID), prompt: textOf(output.parts) });
+    },
+
+    "tool.execute.before": async (input, output) => {
+      const bash = input.tool === "bash";
+      const ask = input.tool === "question";
+      const mcp = !bash && !ask && !cfg.guardOnly ? mcpName(input.tool, cfg.mcpServers) : null;
+      if (bash ? !on("pretool-bash") : ask ? cfg.guardOnly || !on("pretool-ask") : !mcp) return;
+      const command = bash ? String(output.args?.command ?? "") : "";
+      const body = {
+        ...base(input.sessionID),
+        tool_name: bash ? "Bash" : ask ? "AskUserQuestion" : mcp,
+        tool_input: bash ? { command } : output.args,
+      };
+      let reason = "";
+      try {
+        const r = await hook("PreToolUse", body, 5000);
+        if (r.ok) {
+          const verdict = r.data?.hookSpecificOutput;
+          if (verdict?.permissionDecision === "deny") reason = verdict.permissionDecisionReason || "Blocked by StackBoard.";
+          else if (r.data?.decision === "block") reason = r.data.reason || "Blocked by StackBoard.";
+        } else if (bash) {
+          reason = await prDenyReason(cfg.stackboardBin, command);
+        }
+      } catch {
+        // No verdict (the host is down). Fail OPEN, except a PR write: that must go
+        // through the `pr` MCP tool, which is what attaches it to the task.
+        if (bash) reason = await prDenyReason(cfg.stackboardBin, command);
+      }
+      if (reason) throw new Error(reason);
+    },
+
+    "tool.execute.after": async (input, output) => {
+      if (input.tool === "question") {
+        if (!cfg.guardOnly && on("posttool-ask")) report("PostToolUse", { ...base(input.sessionID), tool_name: "AskUserQuestion", tool_input: input.args, tool_response: output?.output ?? "" });
+        return;
+      }
+      if (input.tool !== "bash" || !on("posttool-bash")) return;
+      const meta = output?.metadata ?? {};
+      report("PostToolUse", {
+        ...base(input.sessionID),
+        tool_name: "Bash",
+        tool_input: { command: String(input.args?.command ?? "") },
+        tool_response: {
+          // metadata.output is the untruncated text (output may be cut).
+          stdout: typeof meta.output === "string" ? meta.output : String(output?.output ?? ""),
+          stderr: "",
+          exit_code: typeof meta.exit === "number" ? meta.exit : 0,
+        },
+      });
+    },
+
+    "experimental.session.compacting": async (input) => {
+      if (input.sessionID === current && on("pre-compact")) report("PreCompact", { ...base(input.sessionID), trigger: "auto", custom_instructions: "" });
+    },
+
+    event: async ({ event }) => {
+      const p = event.properties ?? {};
+      switch (event.type) {
+        case "session.created": {
+          const info = p.info ?? {};
+          if (info.parentID) return;
+          // The first session of a fresh start was reported at load; a later one is /new.
+          const cleared = current !== "";
+          current = info.id;
+          if (cleared && on("session-start-report")) report("SessionStart", { ...base(info.id), source: "clear" });
+          return;
+        }
+        case "message.updated": {
+          const info = p.info ?? {};
+          if (info.role !== "assistant" || info.sessionID !== current) return;
+          if (info.modelID) reportModel(info.modelID);
+          const t = info.tokens;
+          if (t && info.time?.completed) reportContext((t.input ?? 0) + (t.cache?.read ?? 0) + (t.cache?.write ?? 0));
+          return;
+        }
+        case "permission.asked": // a subagent's ask holds up the turn too
+          if (on("permission-prompt")) report("Notification", { ...base(current), notification_type: "permission_prompt", message: `OpenCode needs your permission: ${p.permission ?? "a tool call"}` });
+          return;
+        case "session.error":
+          if (p.sessionID && p.error) errors.set(p.sessionID, p.error);
+          return;
+        case "session.status":
+          if (p.sessionID === current && p.status?.type === "busy" && !busy) {
+            busy = true;
+            errors.delete(current); // an abort's error can arrive again after its idle
+          }
+          return;
+        case "session.idle": {
+          // One Stop per turn: an aborted turn goes idle twice.
+          if (p.sessionID !== current || !busy) return;
+          busy = false;
+          const err = errors.get(p.sessionID);
+          errors.delete(p.sessionID);
+          if (!on("stop-report")) return;
+          const aborted = err?.name === "MessageAbortedError";
+          // Guard mode has no StopFailure: an aux pane only needs to read "idle".
+          if (err && !aborted && !cfg.guardOnly) {
+            if (!on("stop-failure")) return;
+            const msg = String(err.data?.message || err.name || "error");
+            report("StopFailure", { ...base(p.sessionID), error: errorClass(msg), error_details: msg });
+            return;
+          }
+          report("Stop", { ...base(p.sessionID), ...(aborted ? { aborted: true } : {}) });
+          return;
+        }
+        case "session.compacted":
+          if (p.sessionID === current && on("post-compact")) report("PostCompact", { ...base(p.sessionID), trigger: "auto", compact_summary: "" });
+          return;
+      }
+    },
+  };
+};

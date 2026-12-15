@@ -1,7 +1,9 @@
 package handoff
 
 import (
+	"database/sql"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -29,6 +31,7 @@ func setup(t *testing.T) *env {
 	t.Setenv("AGY_HOME", filepath.Join(tmp, "agy"))
 	t.Setenv("PI_CODING_AGENT_DIR", filepath.Join(tmp, "pi"))
 	t.Setenv("CURSOR_DATA_DIR", filepath.Join(tmp, "cursor"))
+	t.Setenv("OPENCODE_DB", filepath.Join(tmp, "opencode.db"))
 	t.Setenv("STACKBOARD_DB", filepath.Join(tmp, "sb", "db.sqlite"))
 	e := &env{t, filepath.Join(tmp, "wt"), filepath.Join(tmp, "claude-pool")}
 	_ = os.MkdirAll(e.cwd, 0o755)
@@ -132,6 +135,41 @@ func (e *env) addCursor(id, ask, reply string) string {
 	return id
 }
 
+// addOpencode writes a session into opencode's database (the columns harness/opencode reads).
+func (e *env) addOpencode(id, ask, reply string) string {
+	db, err := sql.Open("sqlite", os.Getenv("OPENCODE_DB"))
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	defer db.Close()
+	js := func(v any) string { b, _ := json.Marshal(v); return string(b) }
+	for _, q := range []string{
+		`CREATE TABLE IF NOT EXISTS session (id text PRIMARY KEY, parent_id text, directory text NOT NULL, time_updated integer NOT NULL)`,
+		`CREATE TABLE IF NOT EXISTS message (id text PRIMARY KEY, session_id text NOT NULL, data text NOT NULL)`,
+		`CREATE TABLE IF NOT EXISTS part (id text PRIMARY KEY, message_id text NOT NULL, data text NOT NULL)`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			e.t.Fatal(err)
+		}
+	}
+	sid := "ses_" + strings.ReplaceAll(id, "-", "")
+	rows := []struct {
+		role string
+		part obj
+	}{
+		{"user", obj{"type": "text", "text": ask}},
+		{"assistant", obj{"type": "tool", "tool": "bash", "state": obj{"status": "completed", "input": obj{"command": "ls"}, "output": "a.go"}}},
+		{"assistant", obj{"type": "text", "text": reply}},
+	}
+	_, _ = db.Exec(`INSERT INTO session VALUES (?, NULL, ?, 1)`, sid, e.cwd)
+	for i, r := range rows {
+		mid := fmt.Sprintf("msg_%s_%d", sid, i)
+		_, _ = db.Exec(`INSERT INTO message VALUES (?, ?, ?)`, mid, sid, js(obj{"role": r.role}))
+		_, _ = db.Exec(`INSERT INTO part VALUES (?, ?, ?)`, "prt_"+mid, mid, js(r.part))
+	}
+	return sid
+}
+
 func pmsg(id string, parent any, message obj) obj {
 	return obj{"type": "message", "id": id, "parentId": parent, "timestamp": ts, "message": message}
 }
@@ -171,6 +209,8 @@ func (e *env) add(kind, id, ask, reply string) string {
 		return e.addAgy(id, ask, reply)
 	case "cursor":
 		return e.addCursor(id, ask, reply)
+	case "opencode":
+		return e.addOpencode(id, ask, reply)
 	}
 	return e.addPi(id, ask, reply)
 }
@@ -183,7 +223,7 @@ func (e *env) transfer(from Session, to string, title, cont string) *Result {
 	return Transfer(TransferOpts{From: from, To: to, Cwd: e.cwd, ClaudePool: e.pool, Title: title, ClaudeContinueID: cont})
 }
 
-var kinds = []string{"claude", "codex", "agy", "pi", "cursor"}
+var kinds = []string{"claude", "codex", "agy", "pi", "cursor", "opencode"}
 
 func TestEveryOrderedPairCarriesTheConversation(t *testing.T) {
 	e := setup(t)
@@ -209,7 +249,7 @@ func TestEveryOrderedPairCarriesTheConversation(t *testing.T) {
 			if !reflect.DeepEqual(r.Carried, before) {
 				t.Fatalf("%s→%s carried %q", from, to, r.Carried)
 			}
-			if to == "agy" || to == "cursor" {
+			if to == "agy" || to == "cursor" || to == "opencode" {
 				if r.ResumeKey != "" || !strings.HasPrefix(r.SystemPrompt, Heading) || !strings.Contains(r.SystemPrompt, "under "+from+"-launcher") {
 					t.Fatalf("%s→%s %+v", from, to, r)
 				}

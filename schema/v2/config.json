@@ -5961,6 +5961,7 @@
             "agy",
             "pi",
             "cursor",
+            "opencode",
             "anthropic-api",
             "openai-api"
           ]
@@ -6026,6 +6027,7 @@
             "agy",
             "pi",
             "cursor",
+            "opencode",
             "anthropic-api",
             "openai-api"
           ]
@@ -6557,6 +6559,7 @@
                   "agy",
                   "pi",
                   "cursor",
+                  "opencode",
                   "anthropic-api",
                   "openai-api"
                 ]
@@ -7522,6 +7525,7 @@
                   "agy",
                   "pi",
                   "cursor",
+                  "opencode",
                   "anthropic-api",
                   "openai-api"
                 ]
@@ -10369,6 +10373,7 @@
                   "agy",
                   "pi",
                   "cursor",
+                  "opencode",
                   "anthropic-api",
                   "openai-api"
                 ]
@@ -11272,6 +11277,7 @@
                   "agy",
                   "pi",
                   "cursor",
+                  "opencode",
                   "anthropic-api",
                   "openai-api"
                 ]

@@ -222,6 +222,20 @@ func (m *Manager) buildLaunch(r *Row) (launch, error) {
 		// ponytail: bare like Codex, the workspace trust prompt skipped.
 		out.claudeSessionID = nil
 		args = []string{"--trust"}
+	case "opencode": // pi's guard: the bash guard and the activity dot; the id arrives with its hooks
+		out.claudeSessionID = nil
+		if h != nil && h.OpencodeGuard != nil {
+			resume := ""
+			if r.ClaudeSessionID != nil {
+				resume = *r.ClaudeSessionID
+			}
+			var resumed bool
+			args, resumed = h.OpencodeGuard(fmt.Sprintf("aux-%d", r.ID), fmt.Sprintf("aux=%d", r.ID),
+				[]string{"SessionStart", "UserPromptSubmit", "PostToolUse", "Notification", "Stop"}, resume, exports)
+			if resumed {
+				out.claudeSessionID = r.ClaudeSessionID
+			}
+		}
 	case "agy":
 		if h != nil && h.EnsureAgyTrust != nil {
 			h.EnsureAgyTrust([]string{r.Cwd})

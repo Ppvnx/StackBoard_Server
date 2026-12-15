@@ -31,10 +31,11 @@ func TestFilesAreTheTypeScriptRuntimeTree(t *testing.T) {
 			t.Errorf("%s differs from the TypeScript host's copy", rel)
 		}
 	}
-	// No JavaScript but pi's extension, which runs inside pi's own Node (assets/embed.go).
+	// No JavaScript but pi's extension and opencode's plugin, each run inside its harness's own
+	// runtime (assets/embed.go).
 	for rel := range got {
 		if strings.HasSuffix(rel, ".mjs") || strings.HasSuffix(rel, ".js") || strings.HasSuffix(rel, ".cjs") {
-			if rel != "hooks/pi-extension.mjs" {
+			if rel != "hooks/pi-extension.mjs" && rel != "hooks/opencode-plugin.mjs" {
 				t.Errorf("%s: the hooks are the binary now", rel)
 			}
 		}
@@ -44,7 +45,7 @@ func TestFilesAreTheTypeScriptRuntimeTree(t *testing.T) {
 			t.Errorf("%s.json is not the committed family", fam)
 		}
 	}
-	if got["hooks/statusline-command.sh"].Mode != 0o755 || got["hooks/pi-extension.mjs"].Mode != 0o644 {
+	if got["hooks/statusline-command.sh"].Mode != 0o755 || got["hooks/pi-extension.mjs"].Mode != 0o644 || got["hooks/opencode-plugin.mjs"].Mode != 0o644 {
 		t.Error("modes")
 	}
 }
