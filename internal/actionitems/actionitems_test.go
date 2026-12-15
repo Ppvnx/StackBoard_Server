@@ -213,3 +213,23 @@ func TestAlertFold(t *testing.T) {
 		t.Fatal("keyed rows are not legacy")
 	}
 }
+
+// A review asked for in Slack links its reviewer to that message, as a Slack task does.
+func TestAcceptReviewLinksSlackAsk(t *testing.T) {
+	ctx := context.Background()
+	s := newService(t, "")
+	s.Deps.StartPrReview = func(ctx context.Context, url, _ string) (int64, error) {
+		task, err := s.Tasks.Create(ctx, tasks.CreateInput{Title: "Review: " + url})
+		return task.ID, err
+	}
+	url, link := "https://github.com/acme/app/pull/24190", "https://x.slack.com/archives/C1/p100"
+	rows, _ := s.Propose(ctx, ProposeInput{Source: "slack", SourceRef: "5:1.0", SourceLink: &link,
+		Items: []Proposal{{Kind: "review_pr", Title: "Review 24190", PRURL: &url}}})
+	it, err := s.Accept(ctx, rows[0].ID, nil, false)
+	if err != nil || it.TaskID == nil {
+		t.Fatalf("%v %+v", err, it)
+	}
+	if task, _ := s.Tasks.Get(ctx, *it.TaskID); task.SlackPermalink == nil || *task.SlackPermalink != link {
+		t.Fatalf("slack_permalink = %v", task.SlackPermalink)
+	}
+}

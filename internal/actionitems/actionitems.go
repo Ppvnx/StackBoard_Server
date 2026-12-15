@@ -583,6 +583,10 @@ func (s *Service) Accept(ctx context.Context, id int64, repoID *int64, setRepo b
 			}
 			taskID = &t
 		}
+		// The Slack ask the review came from, as a Create task link; a re-asked reviewer keeps its first.
+		if row.Source == "slack" && row.SourceLink != nil {
+			_ = s.Tasks.BackfillSlackPermalink(ctx, *taskID, *row.SourceLink)
+		}
 	case "reply":
 		in := ReplyInput{RowID: ConvID(row.SourceRef), Title: row.Title, Detail: row.Detail, RepoID: repo}
 		switch row.Source {
