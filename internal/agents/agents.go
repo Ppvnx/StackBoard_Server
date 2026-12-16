@@ -171,6 +171,10 @@ func BuiltinAgents() []Agent {
 		{Key: "manager_can_resolve", Type: "boolean", Optional: ptr(true)},
 	}
 
+	// BBot Triage proposes and never acts: the CLI refuses its writes (cli.triageGuard), and these
+	// close the doors beside the CLI.
+	bbotTriage := session("bbot_triage", "BBot Triage", RoleInteractiveMedium, Prompt("bbot_triage_system"), "")
+	bbotTriage.DisallowedTools = []string{"Edit", "Write", "NotebookEdit", "Bash(curl:*)", "Bash(wget:*)"}
 	manager := session("manager", "Manager", RoleInteractiveMedium, Prompt("manager_system"), "")
 	manager.MaxConcurrent = managerMaxConcurrent
 	manager.Inputs = in("task_summary", "description", "scratchpad", "transcript", "pending_question", "decisions",
@@ -211,6 +215,7 @@ func BuiltinAgents() []Agent {
 		prReview,
 		session("meeting", "Meeting copilot", RoleInteractiveMedium, Prompt("meeting_system"), Prompt("meeting_kickoff_template")),
 		session("bbot", "BBot Chat", RoleInteractiveMedium, Prompt("bbot_system"), ""),
+		bbotTriage,
 		session("slack_reply", "Slack: reply agent", "", Prompt("slack_reply_system"), Prompt("slack_reply_kickoff_template")),
 		session("email_reply", "Email: reply agent", "", Prompt("email_reply_system"), Prompt("email_reply_kickoff_template")),
 		oneshot("slack_suggest", "Slack: suggest reply", RoleOneshotMedium, Prompt("slack_suggest_system"), "{slack_context}", req("slack_context"), 0, 120),

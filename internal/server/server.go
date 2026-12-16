@@ -33,6 +33,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/autostart"
 	"github.com/Ppvnx/StackBoard_Server/internal/boot"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
+	"github.com/Ppvnx/StackBoard_Server/internal/chat"
 	"github.com/Ppvnx/StackBoard_Server/internal/claudeplatform"
 	"github.com/Ppvnx/StackBoard_Server/internal/colab"
 	"github.com/Ppvnx/StackBoard_Server/internal/columns"
@@ -99,6 +100,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/terminal/host"
 	"github.com/Ppvnx/StackBoard_Server/internal/toolbox"
 	"github.com/Ppvnx/StackBoard_Server/internal/transitions"
+	"github.com/Ppvnx/StackBoard_Server/internal/triage"
 	"github.com/Ppvnx/StackBoard_Server/internal/usage"
 	"github.com/Ppvnx/StackBoard_Server/internal/version"
 	"github.com/Ppvnx/StackBoard_Server/internal/worktrees"
@@ -252,6 +254,8 @@ func New(cfg Config) (http.Handler, error) {
 	// node runner. ext.Use makes the package gates (Enabled, OwnedEnabled, APIWithdrawn, …) read it.
 	wd, _ := os.Getwd()
 	var usageSvc *usage.Service // the usage snapshot, built with the rest of Monitoring below
+	// BBot Triage, built beside the queue it works on below.
+	var triageSvc *triage.Service
 	refreshUsage := func() {
 		if usageSvc != nil {
 			go usageSvc.Refresh(context.Background(), false)
@@ -622,6 +626,13 @@ func New(cfg Config) (http.Handler, error) {
 			return o.Outputs, nil
 		},
 		RunManagerSession: func(prompt string, notificationID int64, title string, taskID int64) bool {
+			// BBot Triage supersedes the Manager: with it on, a parked card is a queue row BBot
+			// proposes over, and two agents answering one question is worse than either.
+			if triageSvc != nil {
+				if on, _ := triageSvc.Mode(context.Background()); on {
+					return false
+				}
+			}
 			o := autostart.SessionOpts{Prompt: prompt, NotificationID: notificationID, NotificationTitle: title}
 			if taskID != 0 {
 				o.TaskID = &taskID
@@ -821,6 +832,26 @@ func New(cfg Config) (http.Handler, error) {
 			},
 		}}
 	priority.Routes(mux, queue)
+	// BBot Triage: BBot proposes over the queue's pending rows; the user — or, unsupervised, the host —
+	// carries a proposal out by running its `stackboard` command lines.
+	triageSvc = &triage.Service{DB: sqlDB, Bus: bus.Default, Queue: queue.List,
+		Run: triage.ExecSelf,
+		Describe: func(ctx context.Context, r priority.Row) string {
+			return describeRow(ctx, r, managerctx.Deps{Tasks: ts, Runs: runStore, Buffers: h.Runs, Settings: store.Get}, outboundSvc)
+		},
+		Chat: func() (int64, int64, bool) {
+			for _, c := range h.Chats.List() {
+				if c.Agent != nil && *c.Agent == triage.Agent {
+					return c.ID, c.StartedAt, true
+				}
+			}
+			return 0, 0, false
+		},
+		Start: func() error { _, err := h.Chats.Start(nil, chat.Opts{Agent: triage.Agent}); return err },
+		Write: h.Chats.WriteTo,
+	}
+	triage.Routes(mux, triageSvc, items)
+	boot.Add("bbot-triage", triageSvc.Install)
 	warm := &morningwarm.Service{Settings: store.Get, Patch: flowDeps.Patch,
 		Credentials: func(ctx context.Context) (string, string) {
 			return usage.ReadKeychainOAuthToken(ctx), usage.ReadOrganizationUUID()

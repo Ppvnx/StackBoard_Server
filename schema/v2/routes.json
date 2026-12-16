@@ -971,6 +971,22 @@
       "body": null,
       "response": "priority.json#/$defs/prioritySchema"
     },
+    "GET /api/v2/triage": {
+      "body": null,
+      "response": "triage.json#/$defs/triageSchema"
+    },
+    "PATCH /api/v2/triage": {
+      "body": "triage.json#/$defs/triageModeBody.input",
+      "response": "triage.json#/$defs/triageSchema"
+    },
+    "POST /api/v2/triage/{id}/approve": {
+      "body": null,
+      "response": "triage.json#/$defs/triageProposalSchema"
+    },
+    "POST /api/v2/triage/{id}/reject": {
+      "body": "triage.json#/$defs/triageRejectBody.input",
+      "response": "triage.json#/$defs/triageProposalSchema"
+    },
     "DELETE /api/v2/processes/{kind}/{pid}": {
       "body": null,
       "response": "processes.json#/$defs/stoppedProcessSchema"

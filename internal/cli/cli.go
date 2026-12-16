@@ -218,6 +218,8 @@ func (c *cli) main() {
 		return nil
 	}
 
+	c.triageGuard(cmd, sub, rest)
+
 	// The client's verbs go to a client checkout's own CLI — ahead of --help, which is theirs too
 	// (`flutter analyze --help`). show, always: it builds the current code there. test and install
 	// only from inside one: elsewhere they are this repo's.
@@ -288,6 +290,10 @@ func (c *cli) main() {
 		default:
 			c.fail("unknown task action: " + sub + " — try: create list show conversation pr ci status inject answer decision")
 		}
+	case "triage":
+		c.cmdTriage(sub, rest)
+	case "api":
+		c.cmdAPI(sub, at(0), from(1))
 	case "workflow", "wf", "flow":
 		c.cmdWorkflow()
 	case "show", "open":

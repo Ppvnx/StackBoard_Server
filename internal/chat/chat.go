@@ -32,7 +32,7 @@ import (
 const SigkillAfter = 3 * time.Second
 
 // agentSessionName is the Claude session an agent chat runs under (--name) and resumes by.
-var agentSessionName = map[string]string{"bbot": "BBot-chat"}
+var agentSessionName = map[string]string{"bbot": "BBot-chat", "bbot_triage": "BBot-triage"}
 
 // Deps is what the chat manager reads from the rest of the host.
 type Deps struct {
@@ -80,13 +80,18 @@ type Opts struct {
 	TaskID       *int64
 	Title        *string
 	Resume       string
-	Agent        string // "bbot" or ""
+	Agent        string // "bbot", "bbot_triage" or ""
 	LauncherName string
 }
 
 // agentChatCwd is where an agent chat runs: StackBoard's own checkout (bundle.json's `source` on a
 // bundle host, else the host's tree) when it is a git checkout, else ~/.stackboard/<agent>-cwd.
 func agentChatCwd(agent string) string {
+	if agent == "bbot_triage" { // it proposes and edits nothing, so it wants no repo — and no repo's CLAUDE.md
+		dir := filepath.Join(paths.Dir(), agent+"-cwd")
+		_ = os.MkdirAll(dir, 0o755)
+		return dir
+	}
 	root := paths.Root()
 	checkout := root
 	if b, err := os.ReadFile(filepath.Join(root, "bundle.json")); err == nil {
@@ -177,6 +182,13 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 	m.nextID++
 	exports := pty.LauncherEnv(launcher, s)
 	exports.Set("STACKBOARD_CHAT_ID", strconv.FormatInt(id, 10))
+	if o.Agent == "bbot_triage" {
+		// The CLI proposes and refuses to act (cli.triageGuard) — and talks to THIS host, whatever its port.
+		exports.Set("STACKBOARD_TRIAGE", "1")
+		if hook, ok := exports.Get("HOOK_BASE_URL"); ok {
+			exports.Set("STACKBOARD_URL", hook)
+		}
+	}
 	kind := agents.LauncherKind(launcher.Type)
 	if agent != nil && kind != "claude" {
 		return nil, fmt.Errorf("%s is Claude-only — point it at a Claude launcher in /agents", agent.Name)

@@ -44,6 +44,20 @@ TASK
                                      queue a prompt (auto-sends when idle;
                                      --inject-only pastes unsent)
 
+TRIAGE
+  triage [list]                      the Action Items rows BBot has not triaged,
+                                     and whether a proposal waits for the user
+  triage show <ref>                  one row: its context, the usual moves as
+                                     command lines, earlier proposals on it
+  triage propose <ref>               propose what to do — JSON on stdin:
+                                     {"summary", "reason", "commands":
+                                     [["task","inject","42","…"],
+                                     ["api","POST","/api/v2/…",{…}]]}
+  triage pass <ref> <why…>           leave the row to the user, saying why
+  api <METHOD> <path> [json] [--stdin]
+                                     call any host route — everything the app
+                                     does is one — and print the answer
+
 WORKFLOW
   workflow [--unread] [--latest]     guided: notification → task → inject
 

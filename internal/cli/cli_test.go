@@ -143,7 +143,8 @@ func TestLocaleString(t *testing.T) {
 
 // The acceptance grep from conformance/cli-v2 ("the source names no legacy StackBoard route"), on
 // this package: the only non-v2 /api/ paths are the three terminal-transport routes, the LAN-cert URL
-// printed for a phone (never called), and a gateway's own quota endpoint on another host.
+// printed for a phone (never called), a gateway's own quota endpoint on another host, and the bare
+// prefix the `api` verb checks the route its CALLER names against.
 func TestSourceNamesNoLegacyRoute(t *testing.T) {
 	files, _ := filepath.Glob("*.go")
 	var src strings.Builder
@@ -155,7 +156,7 @@ func TestSourceNamesNoLegacyRoute(t *testing.T) {
 		src.Write(b)
 	}
 	s := src.String()
-	allowed := map[string]bool{"/api/events/stream": true, "/api/runs/": true, "/api/lan-https/cert": true, "/api/governance/virtual-keys/quota": true}
+	allowed := map[string]bool{"/api/events/stream": true, "/api/runs/": true, "/api/lan-https/cert": true, "/api/governance/virtual-keys/quota": true, "/api/": true}
 	v2 := false
 	for _, m := range regexp.MustCompile("[\"`](/api/[^\"`\\n]*)[\"`]").FindAllStringSubmatch(s, -1) {
 		switch {
@@ -674,5 +675,32 @@ func TestPortTakenByTheUsersProgram(t *testing.T) {
 	}
 	if msg := portTaken(port, held); !strings.Contains(msg, "port "+strconv.Itoa(port)+" is in use by pid "+strconv.Itoa(os.Getpid())) {
 		t.Errorf("message = %q", msg)
+	}
+}
+
+// Inside BBot Triage's session the CLI reads and proposes; a verb that changes something is refused
+// before it reaches the host (the port here is closed: a read gets as far as failing on it).
+func TestTriageGuard(t *testing.T) {
+	const refused = "proposes, it does not act"
+	env := map[string]string{"STACKBOARD_TRIAGE": "1"}
+	for _, args := range [][]string{
+		{"task", "inject", "7", "hi"}, {"t", "answer", "7", "2"}, {"task", "answer", "7", "--text", "x"},
+		{"task", "status", "7", "in_review"}, {"task", "create", "x"}, {"api", "POST", "/api/v2/tasks/7/start"},
+		{"notifications", "read", "11"}, {"restart"},
+	} {
+		if _, se, code := runGo(t, "http://127.0.0.1:1", args, env); code != 1 || !strings.Contains(se, refused) {
+			t.Errorf("stackboard %s must be refused in a triage session, got %d %q", strings.Join(args, " "), code, se)
+		}
+	}
+	for _, args := range [][]string{
+		{"task", "show", "7"}, {"task", "answer", "7"}, {"api", "get", "/api/v2/priority"}, {"triage", "list"},
+		{"triage", "pass", "task:7", "yours"},
+	} {
+		if _, se, _ := runGo(t, "http://127.0.0.1:1", args, env); strings.Contains(se, refused) {
+			t.Errorf("stackboard %s is a read or a proposal — the guard must let it through", strings.Join(args, " "))
+		}
+	}
+	if _, se, _ := runGo(t, "http://127.0.0.1:1", []string{"task", "inject", "7", "hi"}, nil); strings.Contains(se, refused) {
+		t.Error("outside a triage session nothing is guarded")
 	}
 }

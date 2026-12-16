@@ -1,17 +1,21 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"slices"
 	"sort"
+	"strings"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/flows"
 	"github.com/Ppvnx/StackBoard_Server/internal/github"
 	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
+	"github.com/Ppvnx/StackBoard_Server/internal/managerctx"
 	"github.com/Ppvnx/StackBoard_Server/internal/outbound"
 	"github.com/Ppvnx/StackBoard_Server/internal/prclassify"
 	"github.com/Ppvnx/StackBoard_Server/internal/priority"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
+	"github.com/Ppvnx/StackBoard_Server/internal/tasks"
 )
 
 // The adapters between Wave-3 packages whose signatures differ. Behaviour is each package's own.
@@ -110,4 +114,36 @@ func selfReviewedAt(get func() settings.Settings, reviewsJSON, commentsJSON, las
 	}
 	ms := int64(at)
 	return &ms
+}
+
+// describeRow is what BBot Triage reads about a queue row before it proposes (triage.Service.Describe;
+// an action item's own brief is the triage package's): a card as the Manager was shown it — summary,
+// description, scratchpad, the transcript's tail, a pending question, earlier decisions — and a queued
+// send as its target and words.
+func describeRow(ctx context.Context, r priority.Row, d managerctx.Deps, out *outbound.Service) string {
+	switch r.Kind {
+	case "task":
+		sections, err := managerctx.Build(ctx, d, managerctx.Notification{Title: r.Title, TaskID: r.TaskID},
+			tasks.ContextCaps{TranscriptTailChars: 6000, DescriptionMaxChars: 2000, ScratchpadMaxChars: 1500})
+		if err != nil {
+			return ""
+		}
+		var parts []string
+		for _, p := range sections.Pairs() {
+			if strings.TrimSpace(p[1]) != "" {
+				parts = append(parts, p[1])
+			}
+		}
+		return strings.Join(parts, "\n\n")
+	case "action_item", "notification":
+		return ""
+	}
+	for _, o := range out.Pending() {
+		if o.Kind != r.Kind || o.ID != r.RefID {
+			continue
+		}
+		return "A queued " + o.Kind + " send, written by an agent and waiting for approval.\nTo: " + o.Target +
+			"\nAction: " + o.Action + "\n\n" + o.Body
+	}
+	return ""
 }

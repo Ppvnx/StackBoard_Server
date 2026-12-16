@@ -52,6 +52,13 @@ var helpSections = []helpSection{
 		{cmd: `task answer <id> [N…] [--text "…"] [--run R]`, desc: "answer a pending AskUserQuestion — one token per question (comma-list N,N for multi-select; no N/text → just show it)", ext: "claude"},
 		{cmd: "task decision <id> <summary…> [--notif N]", desc: "log a manager decision on the task (no summary → list them)", ext: "claude"},
 	}},
+	{"TRIAGE", []helpEntry{
+		{cmd: "triage [list]", desc: "the Action Items rows BBot has not triaged, and whether a proposal waits for the user"},
+		{cmd: "triage show <ref>", desc: "one row: its context, the usual moves as command lines, earlier proposals on it"},
+		{cmd: "triage propose <ref>", desc: `propose what to do — JSON on stdin: {"summary", "reason", "commands": [["task","inject","42","…"], ["api","POST","/api/v2/…",{…}]]}`},
+		{cmd: "triage pass <ref> <why…>", desc: "leave the row to the user, saying why"},
+		{cmd: "api <METHOD> <path> [json] [--stdin]", desc: "call any host route — everything the app does is one — and print the answer"},
+	}},
 	{"WORKFLOW", []helpEntry{
 		{cmd: "workflow [--unread] [--latest]", desc: "guided: notification → task → inject"},
 	}},

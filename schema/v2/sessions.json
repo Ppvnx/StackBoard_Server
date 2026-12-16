@@ -595,7 +595,8 @@
         "agent": {
           "type": "string",
           "enum": [
-            "bbot"
+            "bbot",
+            "bbot_triage"
           ]
         },
         "resume": {
@@ -626,7 +627,8 @@
         "agent": {
           "type": "string",
           "enum": [
-            "bbot"
+            "bbot",
+            "bbot_triage"
           ]
         },
         "resume": {
@@ -699,7 +701,8 @@
             {
               "type": "string",
               "enum": [
-                "bbot"
+                "bbot",
+                "bbot_triage"
               ]
             },
             {
@@ -811,7 +814,8 @@
             {
               "type": "string",
               "enum": [
-                "bbot"
+                "bbot",
+                "bbot_triage"
               ]
             },
             {
@@ -924,7 +928,8 @@
                   {
                     "type": "string",
                     "enum": [
-                      "bbot"
+                      "bbot",
+                      "bbot_triage"
                     ]
                   },
                   {
@@ -1048,7 +1053,8 @@
                   {
                     "type": "string",
                     "enum": [
-                      "bbot"
+                      "bbot",
+                      "bbot_triage"
                     ]
                   },
                   {
