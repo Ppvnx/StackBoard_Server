@@ -99,6 +99,9 @@ type Deps struct {
 	TitleFor func(taskID int64) string
 	// SettleRun settles what a run's end takes with it: its task's background tasks and subagents.
 	SettleRun func(taskID int64)
+	// ClearTask is /stackboard_clear (the hooks sink's ResetTask): true when the task took it and its
+	// session is being replaced. nil: the command reaches the harness like any other text.
+	ClearTask func(taskID, runID int64) bool
 
 	// Start is start()'s seams (start.go); Harness the shared harness helpers (resume decisions,
 	// Settings → MCP ids). Both optional.
@@ -651,8 +654,8 @@ func (m *Manager) Write(runID int64, data string, fromUser bool) bool {
 	if s == nil {
 		return false
 	}
-	if fromUser {
-		m.updateComposer(runID, s.taskID, data)
+	if fromUser && m.takeClear(s, m.updateComposer(runID, s.taskID, data)) {
+		return true // never reaches the TUI: the session is being replaced
 	}
 	if out := m.dedupReplies(s, data); out != "" {
 		s.pty.Write(out)
@@ -669,9 +672,22 @@ var (
 	escSeq         = regexp.MustCompile("(?s)\x1b.")
 )
 
+// stackboardClear is the command as typed, and as Claude's TUI submits the plugin the hooks dir ships
+// (`/stackboard:stackboard_clear`, assets/hooks/stackboard).
+var stackboardClear = regexp.MustCompile(`^/(stackboard:)?stackboard_clear$`)
+
+// IsStackboardClear: text is /stackboard_clear.
+func IsStackboardClear(text string) bool { return stackboardClear.MatchString(strings.TrimSpace(text)) }
+
+// takeClear runs /stackboard_clear when submitted is it. Caught here, at the input every harness's
+// session takes (keystrokes, the composer, the queue), it needs no harness to know the command.
+func (m *Manager) takeClear(s *session, submitted string) bool {
+	return m.d.ClearTask != nil && IsStackboardClear(submitted) && m.d.ClearTask(s.taskID, s.runID)
+}
+
 // updateComposer re-derives the composer line from the user's raw keystrokes and emits
-// run.composer_changed when has-text flips.
-func (m *Manager) updateComposer(runID, taskID int64, data string) {
+// run.composer_changed when has-text flips. It returns the last line an Enter in data submitted.
+func (m *Manager) updateComposer(runID, taskID int64, data string) (submitted string) {
 	m.mu.Lock()
 	prev := m.composers[runID]
 	m.mu.Unlock()
@@ -690,6 +706,7 @@ func (m *Manager) updateComposer(runID, taskID int64, data string) {
 		case ch == 0:
 			line = append(line, '\n')
 		case ch == '\r' || ch == '\n':
+			submitted = string(line)
 			line = line[:0]
 		case ch == 0x7f || ch == 0x08:
 			if len(line) > 0 {
@@ -703,7 +720,7 @@ func (m *Manager) updateComposer(runID, taskID int64, data string) {
 	}
 	next := string(line)
 	if next == prev {
-		return
+		return submitted
 	}
 	m.mu.Lock()
 	m.composers[runID] = next
@@ -713,6 +730,7 @@ func (m *Manager) updateComposer(runID, taskID int64, data string) {
 	if before != after && live {
 		m.d.Bus.Emit(bus.RunComposerChanged, bus.RunComposerChangedPayload{RunID: runID, TaskID: taskID, HasText: after})
 	}
+	return submitted
 }
 
 // HasPendingInput: the user has text typed but not sent.
@@ -889,6 +907,9 @@ func (m *Manager) WriteAndSubmit(runID int64, text string) bool {
 	s := m.get(runID)
 	if s == nil {
 		return false
+	}
+	if m.takeClear(s, text) {
+		return true
 	}
 	wroteAt := m.total(s)
 	if !m.Write(runID, PasteWrap(text), false) {

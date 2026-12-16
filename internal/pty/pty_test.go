@@ -95,6 +95,38 @@ func TestComposerModel(t *testing.T) {
 	}
 }
 
+// /stackboard_clear is caught at the input every harness's session takes — typed key by key, pasted,
+// or sent by the composer/queue — and never reaches the TUI (the session has no PTY here: a write
+// that got through would panic).
+func TestStackboardClearIsCaughtAtTheInput(t *testing.T) {
+	var calls [][2]int64
+	took := true
+	m := New(Deps{Bus: bus.New(), ClearTask: func(task, run int64) bool {
+		calls = append(calls, [2]int64{task, run})
+		return took
+	}})
+	s := &session{runID: 1, taskID: 9}
+	m.sessions[1] = s
+	m.updateComposer(1, 9, "/stackboard_cl")
+	if !m.Write(1, "ear\r", true) {
+		t.Fatal("typed: not taken")
+	}
+	m.updateComposer(1, 9, "\x1b[200~/stackboard:stackboard_clear\x1b[201~")
+	if !m.Write(1, "\r", true) || !m.WriteAndSubmit(1, " /stackboard_clear\n") {
+		t.Fatal("pasted / composer: not taken")
+	}
+	if len(calls) != 3 || calls[0] != [2]int64{9, 1} {
+		t.Fatalf("ClearTask calls %v", calls)
+	}
+	if m.takeClear(s, "/stackboard_clear now") || m.takeClear(s, "") || len(calls) != 3 {
+		t.Error("other text is not the command")
+	}
+	took = false // a refused card (an orchestrator's): the text goes on to the harness
+	if m.takeClear(s, "/stackboard_clear") {
+		t.Error("a refusal was swallowed")
+	}
+}
+
 func TestDedupReplies(t *testing.T) {
 	m := New(Deps{Bus: bus.New()})
 	s := &session{}

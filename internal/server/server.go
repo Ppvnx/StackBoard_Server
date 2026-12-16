@@ -375,6 +375,7 @@ func New(cfg Config) (http.Handler, error) {
 		Working:       func(runID int64) bool { return slices.Contains(ts.WorkingRunIDs(), runID) },
 		RunWorking:    func(runID int64, working bool) { ts.MarkRunWorking(context.Background(), runID, working) },
 		ExtendWorking: ts.ExtendRunWorking,
+		ClearTask:     func(taskID, runID int64) bool { return sink != nil && sink.ResetTask(taskID, runID) },
 		ParkStuck: func(taskID int64, detail string) {
 			if sink != nil {
 				sink.SurfaceStop(taskID, detail, "auto")

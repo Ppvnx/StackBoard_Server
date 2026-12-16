@@ -378,6 +378,15 @@ func TestStackboardClearResetsTheCard(t *testing.T) {
 	if !strings.Contains(out, "orchestrator") || f.task(task).ColumnID != "in_progress" {
 		t.Errorf("an orchestrator card: %s, %s", out, f.task(task).ColumnID)
 	}
+	// The PTY path (any harness): the same reset with no hook payload; a refusal lets the text through.
+	if f.sink.ResetTask(task, run) {
+		t.Error("the PTY path took an orchestrator card")
+	}
+	other, orun := f.card("in_review")
+	if !f.sink.ResetTask(other, orun) || f.task(other).ColumnID != "backlog" ||
+		f.scalar(`SELECT COUNT(*) FROM agent_run WHERE task_id = ?`, other) != int64(0) {
+		t.Errorf("the PTY path did not reset the card: %s", f.task(other).ColumnID)
+	}
 }
 
 // liveRuns reports runs as having a PTY up; the rest of tasks.Sessions is unused here.

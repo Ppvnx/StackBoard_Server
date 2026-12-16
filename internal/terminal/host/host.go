@@ -49,6 +49,7 @@ type Deps struct {
 	RunWorking    func(runID int64, working bool)
 	ExtendWorking func(runID int64)
 	ParkStuck     func(taskID int64, detail string)
+	ClearTask     func(taskID, runID int64) bool // /stackboard_clear (pty.Deps.ClearTask)
 	TaskName      func(taskID int64) string
 	TitleFor      func(taskID int64) string
 	// ManagerPool is the Manager pool's WebSocket family (agent-driver); nil = not served.
@@ -80,7 +81,7 @@ func Mount(mux *http.ServeMux, d Deps) *Host {
 	h.BgTasks = &bgtasks.Store{DB: d.DB, Bus: b}
 	h.Subagents = &subagents.Store{DB: d.DB, Bus: b}
 	h.Runs = pty.New(pty.Deps{DB: d.DB, Bus: b, Daemon: h.Daemon, Settings: d.Settings, Relaunch: d.Relaunch,
-		Notify: d.Notify, RunWorking: d.RunWorking, ExtendWorking: d.ExtendWorking, ParkStuck: d.ParkStuck,
+		Notify: d.Notify, RunWorking: d.RunWorking, ExtendWorking: d.ExtendWorking, ParkStuck: d.ParkStuck, ClearTask: d.ClearTask,
 		TaskName: d.TaskName, TitleFor: d.TitleFor, SetIdleClosed: d.SetIdleClosed, Start: d.Start, Harness: d.Harness,
 		SettleRun: func(taskID int64) {
 			h.BgTasks.Reconcile(taskID, nil, "")

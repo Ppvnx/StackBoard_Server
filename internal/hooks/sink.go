@@ -589,9 +589,11 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 		return okOnly
 	}
 
-	// /stackboard_clear: blocked before anything records it as a prompt, so the model never sees it.
-	if event == "UserPromptSubmit" && stackboardClear.MatchString(strings.TrimSpace(p.str("prompt"))) {
-		return x.resetTask()
+	// /stackboard_clear that got past the PTY (Claude's TUI submits a Tab-completed one itself):
+	// blocked before anything records it as a prompt, so the model never sees it.
+	if event == "UserPromptSubmit" && pty.IsStackboardClear(p.str("prompt")) {
+		msg, _ := x.resetTask()
+		return blockJSON(msg)
 	}
 
 	x.backend = x.resolveBackend()
@@ -1228,21 +1230,41 @@ func (x *hook) lifecycleTail(s settings.Settings, codexCleared bool) {
 	}
 }
 
-// stackboardClear is the command as typed and as the TUI submits the shipped plugin's
-// (`/stackboard:stackboard_clear`, assets/hooks/stackboard).
-var stackboardClear = regexp.MustCompile(`^/(stackboard:)?stackboard_clear$`)
+// ResetTask is /stackboard_clear caught at the PTY (pty.Deps.ClearTask) — typed or sent into ANY
+// harness's session — run under the task lock like a hook. False when the card refuses it.
+func (h *Sink) ResetTask(taskID, runID int64) bool {
+	ctx := context.Background()
+	unlock := h.lockTask(taskID)
+	defer unlock()
+	t, _ := h.d.Tasks.Get(ctx, taskID)
+	if t == nil {
+		return false
+	}
+	x := &hook{Sink: h, ctx: ctx, event: "stackboard_clear", task: t, runID: runID}
+	_, ok := x.resetTask()
+	return ok
+}
 
 // resetTask is /stackboard_clear: the card as if deleted and created anew — its Managers and aux panes
 // gone, everything its sessions made dropped (tasks.Reset), back in Backlog, and a FRESH session under
-// the same title. The worktree stays: uncommitted work is not the board's to drop.
-func (x *hook) resetTask() []byte {
-	task := x.task
+// the task's title, on whatever harness it runs. The worktree stays: uncommitted work is not the
+// board's to drop. It reads no hook payload (the PTY path has none).
+func (x *hook) resetTask() (msg string, ok bool) {
+	task, runID := x.task, x.runID
 	if task.Orchestrator != nil && *task.Orchestrator != "" {
-		return blockJSON("/stackboard_clear is not available on an orchestrator card: its dispatcher owns the card.")
+		return "/stackboard_clear is not available on an orchestrator card: its dispatcher owns the card.", false
 	}
-	title := x.claudeSessionID()
-	if title == "" {
-		title = tasks.SessionTitleFor(task)
+	// Claude resumes by title (claude_session_id holds it); the others by an id the fresh session mints.
+	claude := x.resolveBackend() == "claude"
+	title := tasks.SessionTitleFor(task)
+	if claude && x.claudeSessionID() != "" {
+		title = x.claudeSessionID()
+	}
+	pool := ""
+	if claude && runID != 0 && x.d.PTY != nil && (len(task.Workspaces) == 0 || task.Workspaces[0].RepoSSHHost == nil) {
+		if cwd := x.d.PTY.Cwd(runID); cwd != "" {
+			pool = pty.PoolDirForCwd(cwd)
+		}
 	}
 	if x.d.KillManagersForClearedTask != nil {
 		x.d.KillManagersForClearedTask(task.ID)
@@ -1253,14 +1275,10 @@ func (x *hook) resetTask() []byte {
 	x.transition("backlog", "")
 	if err := x.d.Tasks.Reset(x.ctx, task.ID); err != nil {
 		x.log.write("event", x.event, "taskId", task.ID, "miss", "reset failed", "err", err.Error())
-		return blockJSON("/stackboard_clear failed: " + err.Error())
+		return "/stackboard_clear failed: " + err.Error(), false
 	}
 	x.log.write("event", x.event, "taskId", task.ID, "note", "/stackboard_clear — task reset")
-	pool := ""
-	if tp := x.p.str("transcript_path"); tp != "" && (len(task.Workspaces) == 0 || task.Workspaces[0].RepoSSHHost == nil) {
-		pool = dirOf(tp)
-	}
-	if runID := x.runID; runID != 0 && x.d.PTY != nil {
+	if runID != 0 && x.d.PTY != nil {
 		go func() {
 			if _, err := x.d.PTY.Restart(runID, title); err != nil {
 				log.Printf("[agent-hooks] /stackboard_clear task %d: restart: %v", task.ID, err)
@@ -1273,7 +1291,7 @@ func (x *hook) resetTask() []byte {
 			}
 		}()
 	}
-	return blockJSON("Task cleared: a fresh session is starting.")
+	return "Task cleared: a fresh session is starting.", true
 }
 
 // clearConversation is a /clear's cleanup bundle: everything scoped to the wiped conversation, and

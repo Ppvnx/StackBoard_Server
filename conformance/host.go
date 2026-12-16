@@ -161,6 +161,10 @@ func Start() (*Host, error) {
 		// The host under test answers alone, whatever the runner's environment says.
 		case "STACKBOARD_UPSTREAM", "STACKBOARD_LEGACY_ROOT", "STACKBOARD_ADDR", "PORT", "HTTPS_PORT", "TARGET_PORT":
 			continue
+		// A runner inside a StackBoard session carries ITS host's hook URL and run: kept, every session
+		// the host under test spawns would report its hooks to the live board.
+		case "STACKBOARD_HOOK_URL", "HOOK_BASE_URL", "STACKBOARD_RUN_ID":
+			continue
 		}
 		env = append(env, kv)
 	}
