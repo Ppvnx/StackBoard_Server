@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -429,10 +430,12 @@ func sortedKeys(m map[string]string) []string {
 	return out
 }
 
-// SpawnProcessEnv is the ambient env a spawn starts from; a launcher with reset_local_env drops the
+// SpawnProcessEnv is the ambient env a spawn starts from, its PATH widened by the login shell's
+// (platform.WithLoginPath); a launcher with reset_local_env drops the
 // inherited Anthropic credentials (a shell-profile export must not pin every session to it).
 func SpawnProcessEnv(l agents.EffectiveLauncher) map[string]string {
 	env := platform.EnvMap()
+	env["PATH"] = platform.WithLoginPath(runtime.GOOS, env["PATH"])
 	if l.ResetLocalEnv {
 		for _, k := range []string{"CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY"} {
 			delete(env, k)

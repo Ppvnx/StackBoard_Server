@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
@@ -106,6 +107,59 @@ func LoginShellRun(goos, command string, env map[string]string) (string, []strin
 		return sh, append(args, "-NonInteractive", "-Command", command)
 	}
 	return sh, []string{"-lc", command}
+}
+
+var (
+	loginPathMu    sync.Mutex
+	loginPath      string
+	loginPathTried time.Time
+)
+
+// WithLoginPath is path plus the login shell's PATH entries it lacks (path's own order wins, as the
+// app's hostSearchPath does): every session's PATH, so a host launched without the user's nvm/asdf
+// directories still hands them to its sessions. The app probes the login shell ONCE, 5s, at launch;
+// a cold boot that blew that left the host — which outlives the app — on launchd's PATH for its whole
+// life, and every session's `node` hooks exited 127 (2026-12-16). So: probed here, lazily, a success
+// cached for the host's life, a failure retried — at most once a minute, so a profile that hangs
+// costs one spawn a minute, not every spawn.
+func WithLoginPath(goos, path string) string {
+	if goos == "windows" {
+		return path
+	}
+	loginPathMu.Lock()
+	defer loginPathMu.Unlock()
+	if loginPath == "" && time.Since(loginPathTried) >= time.Minute {
+		loginPathTried = time.Now()
+		loginPath = probeLoginPath(goos)
+	}
+	if loginPath == "" {
+		return path
+	}
+	seen := map[string]bool{}
+	var out []string
+	for _, d := range append(filepath.SplitList(path), filepath.SplitList(loginPath)...) {
+		if d != "" && !seen[d] {
+			seen[d] = true
+			out = append(out, d)
+		}
+	}
+	return strings.Join(out, string(os.PathListSeparator))
+}
+
+// probeLoginPath is `$SHELL -lic 'printf %s "$PATH"'` — -i as well as -l, because nvm & co. write
+// to .zshrc, which a login shell alone never reads. Its last line, so an rc's banner is skipped.
+func probeLoginPath(goos string) string {
+	sh, _ := LoginShell(goos, map[string]string{"SHELL": os.Getenv("SHELL")})
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, sh, "-lic", `printf %s "$PATH"`)
+	cmd.WaitDelay = time.Second // a background job the rc started must not hold stdout open past the kill
+	out, err := cmd.Output()
+	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	if p := lines[len(lines)-1]; err == nil && strings.Contains(p, ":") {
+		return p
+	}
+	return ""
 }
 
 var safeArg = regexp.MustCompile(`^[A-Za-z0-9_\-./:=@,+]+$`)

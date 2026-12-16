@@ -1,8 +1,11 @@
 package platform
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
+	"time"
 )
 
 // Goldens from lib/platform/binaries.mjs.
@@ -63,5 +66,30 @@ func TestLoginSessionAnswer(t *testing.T) {
 func TestSamePath(t *testing.T) {
 	if !SamePath("windows", `C:\Users\X\proj`, `c:/users/x/proj/`) || SamePath("darwin", "/A", "/a") {
 		t.Fatal("SamePath")
+	}
+}
+
+// A failed login-shell probe is retried (not cached), a banner is skipped, and the merge keeps the
+// host's own order first, adding only what it lacks.
+func TestWithLoginPath(t *testing.T) {
+	sh := filepath.Join(t.TempDir(), "sh")
+	t.Setenv("SHELL", sh)
+	loginPath, loginPathTried = "", time.Time{}
+	t.Cleanup(func() { loginPath, loginPathTried = "", time.Time{} })
+
+	_ = os.WriteFile(sh, []byte("#!/bin/sh\nexit 1\n"), 0o755)
+	if got := WithLoginPath("darwin", "/usr/bin:/bin"); got != "/usr/bin:/bin" {
+		t.Fatalf("failed probe: %s", got)
+	}
+	_ = os.WriteFile(sh, []byte("#!/bin/sh\necho welcome\nprintf %s /nvm/bin:/usr/bin\n"), 0o755)
+	if got := WithLoginPath("darwin", "/usr/bin:/bin"); got != "/usr/bin:/bin" {
+		t.Fatalf("retried inside the minute: %s", got)
+	}
+	loginPathTried = time.Time{}
+	if got := WithLoginPath("darwin", "/usr/bin:/bin"); got != "/usr/bin:/bin:/nvm/bin" {
+		t.Fatalf("merged: %s", got)
+	}
+	if got := WithLoginPath("windows", `C:\x`); got != `C:\x` {
+		t.Fatalf("windows: %s", got)
 	}
 }
