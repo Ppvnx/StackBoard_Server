@@ -78,7 +78,8 @@ type Seams struct {
 	PR *PRActions
 	// Notify is createNotification; nil result = nothing filed (deduped, off).
 	Notify func(Notification) *NotificationRef
-	// ResolveNotifications is resolveTaskNotifications(taskID, types).
+	// ResolveNotifications is resolveTaskNotifications(taskID, types); nil types reads every unread
+	// row of the task (a prompt the user typed).
 	ResolveNotifications func(taskID int64, types []string)
 	// OnColumnChange is the Jira mirror (lib/jira onColumnChange), called after every move; why is the
 	// blocked reason posted as a comment.
@@ -837,14 +838,19 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 		if x.d.PreemptManagers != nil {
 			x.d.PreemptManagers(task.ID)
 		}
-		if counted, _ := x.d.Tasks.RecordUserPrompt(ctx, task.ID, prompt, false); counted && x.runID != 0 {
+		counted, _ := x.d.Tasks.RecordUserPrompt(ctx, task.ID, prompt, false)
+		if counted && x.runID != 0 {
 			_ = x.d.Runs.ClearBgWait(x.runID)
 		}
 		if x.runID != 0 {
 			_ = x.d.Runs.ClearResetMarkers(x.runID)
 			_ = x.d.Runs.ClearPendingQuestion(x.runID)
 		}
-		x.resolve(waitingTypes)
+		if counted {
+			x.resolve(nil) // the user replied: every unread row of the card has been seen
+		} else {
+			x.resolve(waitingTypes)
+		}
 		if task.ColumnID != "in_progress" && !stageGated && !x.copilot() {
 			x.log.write("event", event, "taskId", task.ID, "transition", task.ColumnID+" → in_progress")
 			x.transition("in_progress", "")

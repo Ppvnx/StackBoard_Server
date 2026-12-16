@@ -231,7 +231,10 @@ body `{cwd, state, reason}`.
       - `preemptManagersForUserAction(task)`.
       - If `recordUserPrompt(...)` returns true, `clearRunBgWait(run)`.
       - `clearRunResetMarkers`, `clearPendingQuestion`.
-      - Resolve notifications of types `session_stopped, ask_user_question, compacted, session_crashed`.
+      - If `recordUserPrompt(...)` returned true (the user typed it), mark **every** unread notification
+        of the task read (`markTaskNotificationsRead`, Go-only since 2026-12-16); otherwise (a harness
+        notification, an Auto Start injection) resolve only `session_stopped, ask_user_question,
+        compacted, session_crashed`.
       - If the column is not `in_progress`, not `stageGated` and the task is not the meeting copilot,
         move to `in_progress`.
 22. **PostToolUse AskUserQuestion.** Preempt Managers, resolve the same four notification types,

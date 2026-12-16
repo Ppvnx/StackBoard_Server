@@ -313,8 +313,12 @@ func TestUserPromptIsGatedForADispatcherOwnedStage(t *testing.T) {
 	if c := f.task(task).ColumnID; c != "in_progress" {
 		t.Errorf("a reply un-parks: %s", c)
 	}
-	if len(f.solved) == 0 || !slices.Equal(f.solved[0], waitingTypes) {
-		t.Errorf("resolved %v", f.solved)
+	if len(f.solved) != 1 || f.solved[0] != nil {
+		t.Errorf("a typed reply reads every row, resolved %v", f.solved)
+	}
+	f.hook("UserPromptSubmit", run, `{"prompt":"<task-notification>done</task-notification>"}`)
+	if len(f.solved) != 2 || !slices.Equal(f.solved[1], waitingTypes) {
+		t.Errorf("a harness prompt resolves only the waiting rows, resolved %v", f.solved)
 	}
 	child, crun := f.card("pending_done")
 	_, _ = f.db.Exec(`UPDATE task SET orchestrator = '{"kind":"child"}' WHERE id = ?`, child)

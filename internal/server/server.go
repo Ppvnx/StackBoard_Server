@@ -849,6 +849,10 @@ func New(cfg Config) (http.Handler, error) {
 			},
 			OnColumnChange: jira.OnColumnChange, // sink.transition, SurfaceStop and the PTY's stuck-park
 			ResolveNotifications: func(taskID int64, types []string) {
+				if types == nil {
+					hub.MarkTaskNotificationsRead(context.Background(), taskID)
+					return
+				}
 				hub.ResolveTaskNotifications(context.Background(), taskID, types)
 			},
 			TurnEdge: func(t *tasks.Task) { queue.NoteTurnEdge(context.Background(), t.ColumnID, t.Orchestrator) },
