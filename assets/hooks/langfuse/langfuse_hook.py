@@ -3738,4 +3738,11 @@ def main() -> int:
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--upload-media"]:  # StackBoard patch
         sys.exit(upload_spooled_media(sys.argv[2]))
-    sys.exit(main())
+    code = main()
+    # StackBoard patch: the 5s cap in flush_and_shutdown_langfuse_client is the
+    # whole budget. sys.exit ran the SDK's atexit shutdown, which re-runs that
+    # flush on this thread uncapped, one HTTP timeout per span batch: a slow
+    # Langfuse held Stops for minutes (600s, the hook timeout). Spans not out
+    # within the cap are dropped, the limitation emit_new_turns_from_transcript notes.
+    logging.shutdown()
+    os._exit(code)

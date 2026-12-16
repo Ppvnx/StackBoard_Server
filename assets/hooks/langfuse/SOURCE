@@ -19,3 +19,6 @@ And state: one file per session under langfuse_sessions/ (load_session_state /
 save_session_state, under the session's own lock), the upstream single
 langfuse_state.json split into it once by migrate_legacy_state — every Stop of every
 session re-read and rewrote that whole file under one global lock (~200 MB, ~3 s a Stop).
+And exit: main() leaves through os._exit after logging.shutdown(), skipping the SDK's
+atexit shutdown — it re-ran the 5s-capped flush uncapped, so a slow Langfuse held a Stop
+for minutes.
