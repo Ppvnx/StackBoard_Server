@@ -12,7 +12,6 @@ import (
 
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
 	"github.com/Ppvnx/StackBoard_Server/internal/db"
-	"github.com/Ppvnx/StackBoard_Server/internal/manager"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 	"github.com/Ppvnx/StackBoard_Server/internal/runs"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
@@ -93,14 +92,10 @@ func newRig(t *testing.T, settingsJSON string) *rig {
 	}
 	r := &rig{d: d, ss: &fakeSessions{live: map[int64]int64{}}, q: &fakeQueue{}, bus: bus.New()}
 	ts := &tasks.Service{DB: d, Settings: st, Bus: r.bus}
-	// The pool's Manager launcher is Codex here, so a dispatch never spawns: it stays queued.
-	pool := manager.New(manager.Deps{DB: d, Bus: r.bus, Settings: st.Get})
-	r.a = New(Deps{Bus: r.bus, Settings: st.Get, Tasks: ts, Runs: &runs.Store{DB: d}, Sessions: r.ss, Queue: r.q, Pool: pool,
+	r.a = New(Deps{Tasks: ts, Runs: &runs.Store{DB: d}, Sessions: r.ss, Queue: r.q,
 		Working:        func(int64) bool { return r.working },
 		CascadeManaged: func(*tasks.Task) bool { return r.cascade },
 		Notify:         func(_ context.Context, n pty.Notification) { r.notified = append(r.notified, n) },
-		MarkRead:       func(id int64) { r.read = append(r.read, id) },
-		UnreadCount:    func() int64 { return 4 },
 	})
 	return r
 }
@@ -239,7 +234,7 @@ func TestWakeSpawnAndCascade(t *testing.T) {
 func TestIsAutoStartBusy(t *testing.T) {
 	r := newRig(t, noSpawn)
 	if r.a.IsAutoStartBusy(1) {
-		t.Fatal("no PTY, no Manager, no claim: free")
+		t.Fatal("no PTY, no claim: free")
 	}
 	r.a.markClaim(1)
 	if !r.a.IsAutoStartBusy(1) {
@@ -269,49 +264,5 @@ func TestIsAutoStartBusy(t *testing.T) {
 	r.q.reset(true)
 	if r.a.IsAutoStartBusy(1) {
 		t.Fatal("parked on a background task is not mid-turn")
-	}
-}
-
-func TestRunManagerSessionAndKickoffPing(t *testing.T) {
-	flows := `{"launcher_roles":{"interactive_medium":"codex"},"flows":[{"id":"manager_notifications","name":"m","enabled":true,` +
-		`"event":"notification.created","steps":[{"id":"manager","ref":{"kind":"agent","agentId":"manager"},"notification":true}]}]}`
-	r := newRig(t, flows)
-	resolved := make(chan bus.NotificationResolvedPayload, 1)
-	r.bus.On(bus.NotificationResolved, func(p any) { resolved <- p.(bus.NotificationResolvedPayload) })
-	tid := int64(1)
-	if !r.a.RunManagerSession(SessionOpts{Prompt: "triage", NotificationID: 9, NotificationTitle: "T", TaskID: &tid}) {
-		t.Fatal("dispatched")
-	}
-	if !slices.Equal(r.read, []int64{9}) {
-		t.Fatal("the notification is taken over (read)")
-	}
-	select {
-	case p := <-resolved:
-		if !slices.Equal(p.IDs, []int64{9}) || p.Unread != 4 || p.Source != "manager" {
-			t.Fatalf("resolved: %+v", p)
-		}
-	case <-time.After(2 * time.Second):
-		t.Fatal("notification.resolved never came")
-	}
-	if st := r.a.d.Pool.PoolStatus(); st.Queued != 1 {
-		t.Fatalf("handed to the pool: %+v", st)
-	}
-
-	stop := r.a.Install(context.Background())
-	r.bus.Emit(bus.ManagerAssigned, bus.ManagerAssignedPayload{ManagerID: 3, NotificationID: 9, NotificationTitle: "T", FreshSpawn: true})
-	if len(r.notified) != 1 || r.notified[0].Title != "Manager started: T" || r.notified[0].TaskID != nil {
-		t.Fatalf("kickoff ping: %+v", r.notified)
-	}
-	stop()
-	r.bus.Emit(bus.ManagerAssigned, bus.ManagerAssignedPayload{ManagerID: 4, NotificationTitle: "U"})
-	if len(r.notified) != 1 {
-		t.Fatal("stop unsubscribes")
-	}
-
-	quiet := newRig(t, noSpawn) // the builtin flow's manager step has notification:false
-	defer quiet.a.Install(context.Background())()
-	quiet.bus.Emit(bus.ManagerAssigned, bus.ManagerAssignedPayload{ManagerID: 1, NotificationTitle: "T", FreshSpawn: true})
-	if len(quiet.notified) != 0 {
-		t.Fatal("muted by default")
 	}
 }

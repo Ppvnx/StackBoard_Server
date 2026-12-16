@@ -176,7 +176,7 @@ func ResolveMcp(st settings.Settings, s pty.McpServer) pty.McpServer {
 }
 
 // mcpByID is toResolvedMcpServer by Settings → MCP id, for the launches that name servers by id (chats,
-// panes, the Manager pool, codex/agy/pi): off while the extension of the same id is off, or when the row
+// panes, codex/agy/pi): off while the extension of the same id is off, or when the row
 // cannot launch (an http row with no url, a stdio row with no command).
 func mcpByID(get func() settings.Settings) func(id string) (pty.McpServer, bool) {
 	return func(id string) (pty.McpServer, bool) {

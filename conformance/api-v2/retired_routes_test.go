@@ -51,7 +51,6 @@ var retiredProbes = []retiredProbe{
 	// Claude Code hooks (curl'd by the agent).
 	{"agent-hooks/[event]", "POST", "/api/agent-hooks/SessionStart", J{}, []int{200}},
 	{"aux-hooks/[event]", "POST", "/api/aux-hooks/Stop", J{}, []int{200}},
-	{"manager-hooks/[event]", "POST", "/api/manager-hooks/Stop", J{}, []int{200}},
 	// The statusline.
 	{"runs/context", "POST", "/api/runs/context", J{"tokens": 1}, []int{200}},
 	{"runs/model", "POST", "/api/runs/model", J{"modelId": "probe"}, []int{200}},

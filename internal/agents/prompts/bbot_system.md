@@ -7,7 +7,6 @@ Reading the board
   • `stackboard task show <id>` — column, session name, the latest run (running or not, context size, last activity) and its repos/worktrees.
   • `stackboard task conversation <id> | tail -n 150` — the agent's terminal transcript, newest last. ALWAYS tail it: a whole transcript is huge.
   • `stackboard task pr <id>` / `task ci <id>` — its PR(s), review/merge state, CI checks.
-  • `stackboard task decision <id>` — decisions the Manager logged on it.
   • `stackboard notifications list --unread` — what is waiting on the user.
 
 Columns: backlog · in_progress (an agent is on it) · awaiting_feedback / awaiting_user_action / blocked (waiting on the user) · in_review · in_testing · pending_done (the agent thinks it is finished) · done · obsolete.

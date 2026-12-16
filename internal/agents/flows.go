@@ -78,15 +78,13 @@ func ef(keys ...string) []EventField {
 
 // FlowEvents is the curated set of entry events, in UI order.
 var FlowEvents = []FlowEventMeta{
-	{"session.stopped", "Session stopped", "An agent's turn ended on an in-progress task. Drives the Judge → Manager chain.",
-		ef("task_id", "transcript_path", "remote_host", "cwd", "launcher", "manager_enabled", "has_live_background_task", "notification_id", "notification_type", "notification_title"), true},
+	{"session.stopped", "Session stopped", "An agent's turn ended on an in-progress task. Drives the Judge, which picks the lane the card parks in.",
+		ef("task_id", "transcript_path", "remote_host", "cwd", "launcher", "has_live_background_task", "notification_id", "notification_type", "notification_title"), true},
 	{"pr.merged", "PR merged", "A tracked PR transitioned to MERGED.", ef("task_id", "pr_url", "pr_title"), false},
 	{"ci.failed_on_pr", "CI failed", "A task's PR has failing CI checks and the agent is idle.", ef("task_id", "run_url", "workflow_name", "pr_url", "jira_key"), true},
 	{"pr.review_received", "PR review received", "A reviewer left actionable feedback on a task's PR.", ef("task_id", "pr_url", "jira_key", "reviewers", "feedback"), true},
 	{"pr.merge_blocked", "PR merge blocked", "A task's PR can't merge (conflicts or behind base).", ef("task_id", "pr_url", "jira_key", "reason"), true},
 	{"notification.created", "Notification created", "Any notification hub row was written (filter with conditions).", ef("notification_id", "notification_type", "notification_title", "task_id"), false},
-	{"judge.manager_resolvable", "Judge → Manager handoff", "The Judge classified a session stop as something the Manager could resolve. Emitted by the session-stop chain (lib/flows) in place of waking the Manager inline.",
-		ef("task_id", "notification_id", "notification_type", "notification_title"), true},
 	{"slack.message", "Slack message", "A message (or thread reply) landed in the channel this flow watches and matched its regex. Polled on builtin:slack-activity — one fetch per channel, whatever the flow count — so trigger latency is that job's cadence, never a webhook.",
 		ef("channel", "message", "thread", "permalink", "author", "ts"), false},
 	{"schedule.fired", "On a schedule", "This flow's own cadence came due (swept every minute by builtin:flow-schedules). Carries no context but the fire time — the steps supply their own.",
@@ -156,19 +154,19 @@ var BuiltinActions = []ActionDef{
 		Inputs: in("cwd", "launcher", "transcript_path", "remote_host"),
 		Outputs: []OutputKey{{Key: "transcript_user", Type: "string"}, {Key: "transcript_assistant", Type: "string"},
 			{Key: "transcript_found", Type: "boolean"}, {Key: "transcript_error", Type: "string"}}},
-	{ID: "judge_inputs", Name: "Derive Judge prompt inputs", Description: "Compute the Judge's conditional prompt fragments from the stop's flags: the Manager addendum (only when assessing the Manager) and the in_testing constraint (only when in_testing isn't a valid verdict). Feeds the Judge agent's {manager_addendum} / {testing_constraint} inputs.",
-		Inputs: in("manager_enabled", "has_live_background_task"), Outputs: outs("string", "manager_addendum", "testing_constraint")},
-	{ID: "build_task_context", Name: "Build task context", Description: "Pre-render a task's summary, description, scratchpad, transcript tail, pending question, and recent decisions for an agent prompt.",
+	{ID: "judge_inputs", Name: "Derive Judge prompt inputs", Description: "Compute the Judge's conditional prompt fragment from the stop's flags: the in_testing constraint (only when in_testing isn't a valid verdict). Feeds the Judge agent's {testing_constraint} input.",
+		Inputs: in("has_live_background_task"), Outputs: outs("string", "testing_constraint")},
+	{ID: "build_task_context", Name: "Build task context", Description: "Pre-render a task's summary, description, scratchpad, transcript tail and pending question for an agent prompt.",
 		Inputs:  append(req("task_id"), in("notification_id", "notification_type", "notification_title")...),
-		Outputs: outs("string", "task_summary", "description", "scratchpad", "transcript", "pending_question", "decisions"),
+		Outputs: outs("string", "task_summary", "description", "scratchpad", "transcript", "pending_question"),
 		Config: []ActionConfigField{
-			{Key: "transcript_tail_chars", Label: "Transcript tail (chars)", Type: "number", Min: 500, Max: 100000, Default: managerTailChars},
-			{Key: "description_max_chars", Label: "Description head (chars)", Type: "number", Min: 200, Max: 100000, Default: managerDescChars},
-			{Key: "scratchpad_max_chars", Label: "Scratchpad head (chars)", Type: "number", Min: 200, Max: 100000, Default: managerScratchChars},
+			{Key: "transcript_tail_chars", Label: "Transcript tail (chars)", Type: "number", Min: 500, Max: 100000, Default: contextTailChars},
+			{Key: "description_max_chars", Label: "Description head (chars)", Type: "number", Min: 200, Max: 100000, Default: contextDescChars},
+			{Key: "scratchpad_max_chars", Label: "Scratchpad head (chars)", Type: "number", Min: 200, Max: 100000, Default: contextScratchChars},
 		}},
-	{ID: "resolve_lane", Name: "Resolve lane (record verdict + move task)", Description: "Apply the lane the Judge picked — with the open-PR override and in_testing backstop — then record the verdict, move the task, and report whether the stop is Manager-resolvable.",
-		Inputs:  append(req("task_id", "column"), in("reason", "fallback_reason", "has_live_background_task", "manager_can_resolve", "manager_enabled")...),
-		Outputs: []OutputKey{{Key: "final_column", Type: "string"}, {Key: "hands_to_manager", Type: "boolean"}}},
+	{ID: "resolve_lane", Name: "Resolve lane (record verdict + move task)", Description: "Apply the lane the Judge picked — with the open-PR override and in_testing backstop — then record the verdict and move the task.",
+		Inputs:  append(req("task_id", "column"), in("reason", "fallback_reason", "has_live_background_task")...),
+		Outputs: []OutputKey{{Key: "final_column", Type: "string"}}},
 	{ID: "start_task", Name: "Start a task (new card + session)", Description: "Create a board card, attach the configured repos, provision its worktrees, move it to In Progress and launch a session agent on it with the mapped prompt — optionally under a `/goal` that keeps the session working until it is met. The card is an ORDINARY board card from the first second: its PRs, its column moves and its stops ride the normal lifecycle.",
 		Inputs: append(req("title"), in("prompt", "goal")...), Outputs: outs("string", "task_id", "run_id"),
 		Config: []ActionConfigField{
@@ -178,7 +176,7 @@ var BuiltinActions = []ActionDef{
 			{Key: "repo_ids", Label: "Repo ids (comma-separated, primary first)", Type: "string", Default: ""},
 			{Key: "jira_key", Label: "Run on this Jira key's card", Type: "string", Default: ""},
 		}},
-	{ID: "start_meeting_copilot", Name: "Start the meeting copilot", Description: "Spawn (or resume) the copilot for the room this flow fired on — the read-only reviewer's shape minus its worktree: a task in the chosen repo's ROOT, reused across the room's meetings, with last time's compacted session resumed. An action rather than an agent step because the session is the ROOM's and lives for the call, which the Manager pool cannot express.",
+	{ID: "start_meeting_copilot", Name: "Start the meeting copilot", Description: "Spawn (or resume) the copilot for the room this flow fired on — the read-only reviewer's shape minus its worktree: a task in the chosen repo's ROOT, reused across the room's meetings, with last time's compacted session resumed. An action rather than an agent step because the session is the ROOM's and lives for the call.",
 		Inputs: req("code"), Outputs: outs("boolean", "started")},
 }
 
@@ -186,22 +184,6 @@ func wakeStep(prompt string, injectOnly, autoRestart, notify bool) Step {
 	return Step{Ref: StepRef{Kind: "action", ActionID: "wake_task"},
 		Mapping: map[string]string{"task_id": "event.task_id", "prompt": "template:" + prompt},
 		Config:  map[string]any{"inject_only": injectOnly, "auto_restart_pty": autoRestart, "notification": notify}}
-}
-
-func managerSteps() []Step {
-	return []Step{
-		{ID: "context", Ref: StepRef{Kind: "action", ActionID: "build_task_context"},
-			Mapping: map[string]string{"task_id": "event.task_id", "notification_id": "event.notification_id",
-				"notification_type": "event.notification_type", "notification_title": "event.notification_title"},
-			Config: map[string]any{"transcript_tail_chars": float64(managerTailChars),
-				"description_max_chars": float64(managerDescChars), "scratchpad_max_chars": float64(managerScratchChars)}},
-		{ID: "manager", Ref: StepRef{Kind: "agent", AgentID: "manager"},
-			Mapping: map[string]string{"task_summary": "context.task_summary", "description": "context.description",
-				"scratchpad": "context.scratchpad", "transcript": "context.transcript", "pending_question": "context.pending_question",
-				"decisions": "context.decisions", "notification_id": "event.notification_id", "notification_type": "event.notification_type",
-				"notification_title": "event.notification_title", "task_id": "event.task_id"},
-			Notification: ptr(false)},
-	}
 }
 
 func agentStep(id, agentID string, mapping map[string]string) Step {
@@ -222,25 +204,16 @@ func BuiltinFlows() []Flow {
 	return []Flow{
 		{ID: "session_stop", Name: "Session stop → Judge", Enabled: true, Event: "session.stopped", Builtin: "session_stop", Steps: []Step{
 			{ID: "derive", Ref: StepRef{Kind: "action", ActionID: "judge_inputs"},
-				Mapping: map[string]string{"manager_enabled": "event.manager_enabled", "has_live_background_task": "event.has_live_background_task"}},
+				Mapping: map[string]string{"has_live_background_task": "event.has_live_background_task"}},
 			{ID: "extract", Ref: StepRef{Kind: "action", ActionID: "extract_transcript"},
 				Mapping: map[string]string{"cwd": "event.cwd", "launcher": "event.launcher", "transcript_path": "event.transcript_path", "remote_host": "event.remote_host"}},
 			{ID: "judge", Ref: StepRef{Kind: "agent", AgentID: "judge"}, Gate: &Gate{Key: "transcript_found", Equals: ptr("true")}, Optional: true,
 				Mapping: map[string]string{"transcript_user": "extract.transcript_user", "transcript_assistant": "extract.transcript_assistant",
-					"manager_addendum": "derive.manager_addendum", "testing_constraint": "derive.testing_constraint"}},
+					"testing_constraint": "derive.testing_constraint"}},
 			{ID: "lane", Ref: StepRef{Kind: "action", ActionID: "resolve_lane"},
 				Mapping: map[string]string{"task_id": "event.task_id", "column": "judge.column", "reason": "judge.reason",
-					"fallback_reason": "extract.transcript_error", "has_live_background_task": "event.has_live_background_task",
-					"manager_can_resolve": "judge.manager_can_resolve", "manager_enabled": "event.manager_enabled"}},
-			{ID: "handoff", Ref: StepRef{Kind: "event", Event: "judge.manager_resolvable"}, Gate: &Gate{Key: "hands_to_manager", Equals: ptr("true")},
-				Mapping: map[string]string{"task_id": "event.task_id", "notification_id": "event.notification_id",
-					"notification_type": "event.notification_type", "notification_title": "event.notification_title"}},
+					"fallback_reason": "extract.transcript_error", "has_live_background_task": "event.has_live_background_task"}},
 		}},
-		{ID: "manager_notifications", Name: "Manager notifications → triage", Enabled: true, Event: "notification.created",
-			Conditions: &Conditions{NotificationTypes: append([]string{}, managerNotificationTypes...)},
-			Steps:      managerSteps(), Builtin: "manager_notifications"},
-		{ID: "manager_session_handoff", Name: "Manager session handoff → triage", Enabled: true, Event: "judge.manager_resolvable",
-			Steps: managerSteps(), Builtin: "manager_session_handoff"},
 		{ID: "ci_failure", Name: "CI failure", Enabled: true, Event: "ci.failed_on_pr",
 			Steps: []Step{wakeStep(ciFailurePrompt, false, true, false)}, Builtin: "ci_failure"},
 		{ID: "pr_review", Name: "PR review", Enabled: true, Event: "pr.review_received",

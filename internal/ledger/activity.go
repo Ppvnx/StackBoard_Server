@@ -39,7 +39,7 @@ type PsRow struct {
 	Command   string
 }
 
-// LocalSession is a PTY the host holds itself (a Terminal chat, a login shell, a Manager): in no
+// LocalSession is a PTY the host holds itself (a Terminal chat, a login shell): in no
 // ledger, so its own manager names it.
 type LocalSession struct {
 	PID       int    `json:"pid"`

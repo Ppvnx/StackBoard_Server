@@ -345,7 +345,7 @@ func TestConfig(t *testing.T) {
 					byBuiltin[b] = a
 				}
 			}
-			for _, builtin := range []string{"judge", "manager", "planner", "worker", "verifier", "auditor"} {
+			for _, builtin := range []string{"judge", "planner", "worker", "verifier", "auditor"} {
 				_, ok := byBuiltin[builtin]
 				True(t, ok, "the resolved set is missing the %s builtin", builtin)
 			}

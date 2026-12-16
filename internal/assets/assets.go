@@ -31,7 +31,7 @@ var executable = map[string]bool{"hooks/statusline-command.sh": true, "hooks/lan
 
 // families are the committed --settings files (internal/hooks embeds them): hooks.Writer falls back
 // to <hooks dir>/<family>.json when a generated file cannot be written.
-var families = []string{"settings", "aux-settings", "chat-settings", "manager-settings"}
+var families = []string{"settings", "aux-settings", "chat-settings"}
 
 // Files is every runtime file, sorted by Rel.
 func Files() []File {

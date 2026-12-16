@@ -448,8 +448,8 @@ func (s *Service) MarkRead(ctx context.Context, id int64) {
 	}
 }
 
-// MarkUnread hands a row a Manager took over back to the user. notification.resurfaced, never
-// notification.created (that drives the Manager dispatch and would loop it back onto the row).
+// MarkUnread puts a read row back in front of the user. notification.resurfaced, never
+// notification.created (that one fires flows, and would run them a second time for the same row).
 func (s *Service) MarkUnread(ctx context.Context, id int64) {
 	if s.exec(ctx, `UPDATE notification SET read_at = NULL WHERE id = ?`, id) == 0 {
 		return

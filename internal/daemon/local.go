@@ -6,8 +6,8 @@ import (
 	"time"
 )
 
-// Local is an in-process PTY session: the process, its rolling replay and its subscribers. Chats,
-// login shells and Managers are Local — they die with the host, by design. Output is appended and
+// Local is an in-process PTY session: the process, its rolling replay and its subscribers. Chats
+// and login shells are Local — they die with the host, by design. Output is appended and
 // fanned out under one lock, and State reads under it, so a subscriber racing the seed is deduped
 // by offset rather than painted twice.
 type Local struct {

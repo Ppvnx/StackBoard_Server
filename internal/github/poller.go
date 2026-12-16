@@ -79,7 +79,7 @@ type Poller struct {
 	Bus      *bus.Bus
 	Reviews  *ReviewTasks // finishReviewTasksForPr on a tracked PR's settle; nil skips it
 
-	// IsAutoStartBusy is agent-driver's gate (a Manager handling the task, a turn in flight, an
+	// IsAutoStartBusy is agent-driver's gate (another wake just claimed the task, a turn in flight, an
 	// unsubmitted inject draft); nil = never busy.
 	IsAutoStartBusy func(taskID int64) bool
 	// SweepReviewedItems is action_items' sweepReviewedPrItems (resolved count); nil skips it.

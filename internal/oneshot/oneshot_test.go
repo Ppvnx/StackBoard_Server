@@ -161,8 +161,7 @@ func TestRunAgentLogsCachesAndEmits(t *testing.T) {
 	r, d := newRunner(t, apiDoc("anthropic-api", srv.URL+"/", "m1"))
 	var events []bus.OneshotRunCreatedPayload
 	r.Bus.On(bus.OneshotRunCreated, func(p any) { events = append(events, p.(bus.OneshotRunCreatedPayload)) })
-	inputs := [][2]string{{"transcript_user", "do it"}, {"transcript_assistant", "done"},
-		{"manager_addendum", ""}, {"testing_constraint", ""}}
+	inputs := [][2]string{{"transcript_user", "do it"}, {"transcript_assistant", "done"}, {"testing_constraint", ""}}
 	for i := 0; i < 2; i++ {
 		got := r.RunAgent(context.Background(), judgeAgent(), inputs, AgentOpts{TaskID: 7, FlowID: "session_stop"})
 		if !got.OK || got.Outputs["column"] != "in_review" || got.Outputs["reason"] != "opened PR" {

@@ -217,9 +217,8 @@ func TestNilListsMarshalAsArrays(t *testing.T) {
 	}{
 		{TaskQueueChangedPayload{TaskID: 1}, `{"taskId":1,"messages":[]}`},
 		{NotificationResolvedPayload{Unread: 2}, `{"ids":[],"unread":2}`},
-		{NotificationResolvedPayload{IDs: []int64{4}, Source: "manager"}, `{"ids":[4],"unread":0,"source":"manager"}`},
+		{NotificationResolvedPayload{IDs: []int64{4}}, `{"ids":[4],"unread":0}`},
 		{NotificationReadPayload{}, `{"ids":[],"unread":0}`},
-		{ManagerDecisionsChangedPayload{TaskID: 3}, `{"taskId":3,"decisions":[]}`},
 		{SizeChallengePayload{RunID: 5}, `{"runId":5}`},
 		{Empty{}, `{}`},
 		{TaskColumnChangedPayload{TaskID: 1, Column: "c"}, `{"taskId":1,"column":"c","from":null}`},

@@ -88,10 +88,6 @@ type Deps struct {
 	RenderText func(data string, cols, rows int) (string, error)
 	// PushDroppedFiles ships uploads to a remote session's cwd (lib/remote_runtime). nil: refused.
 	PushDroppedFiles func(host, cwd string, files []DroppedFile) ([]string, error)
-	// ManagerVoided is lib/manager_preempt isVoidedManagerRequest; checked before any write.
-	ManagerVoided func(r *http.Request) bool
-	// ManagerActed marks a Manager's turn handled (managerSession.markActed).
-	ManagerActed func(managerID int64)
 	// AdoptModel is launcher_swap maybeAdoptModelLauncher (legacy /api/runs/model).
 	AdoptModel func(runID int64, modelID, modelName string)
 	// Invalidate is lib/tasks invalidateTaskCache (after the auto_resume_suppressed write); nil emits

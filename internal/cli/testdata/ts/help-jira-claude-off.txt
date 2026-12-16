@@ -38,8 +38,9 @@ TASK
                                      show/set the task's column (settable:
                                      awaiting_feedback, in_review, pending_done,
                                      awaiting_user_action, blocked, in_testing;
-                                     no column → show current; reason shows as
-                                     "Manager: …")
+                                     no column → show current; the reason is
+                                     kept as the card's verdict when an agent
+                                     gives it, or on blocked)
   task inject <id> <prompt…> [--stdin] [--inject-only]
                                      queue a prompt (auto-sends when idle;
                                      --inject-only pastes unsent)

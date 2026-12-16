@@ -55,7 +55,7 @@ type Locker interface {
 }
 
 // Families is the WebSocket families, in the TS path regex's order.
-var Families = []string{"runs", "aux-sessions", "manager", "chats", "terminals"}
+var Families = []string{"runs", "aux-sessions", "chats", "terminals"}
 
 var digits = regexp.MustCompile(`^\d+$`)
 

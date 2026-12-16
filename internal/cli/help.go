@@ -43,14 +43,13 @@ var helpSections = []helpSection{
 		{cmd: "task status <id> [column] [reason…]", descFn: func(on func(string) bool) string {
 			jira := ""
 			if on("jira") {
-				jira = ", and on blocked it is also commented on the Jira ticket"
+				jira = ", where it is also commented on the Jira ticket"
 			}
-			return `show/set the task's column (settable: awaiting_feedback, in_review, pending_done, awaiting_user_action, blocked, in_testing; no column → show current; reason shows as "Manager: …"` + jira + ")"
+			return `show/set the task's column (settable: awaiting_feedback, in_review, pending_done, awaiting_user_action, blocked, in_testing; no column → show current; the reason is kept as the card's verdict when an agent gives it, or on blocked` + jira + ")"
 		}},
 		{cmd: "task inject <id> <prompt…> [--stdin] [--inject-only]", desc: "queue a prompt (auto-sends when idle; --inject-only pastes unsent)"},
-		// AskUserQuestion is Claude Code's tool, and the Manager is Claude's pool.
+		// AskUserQuestion is Claude Code's tool.
 		{cmd: `task answer <id> [N…] [--text "…"] [--run R]`, desc: "answer a pending AskUserQuestion — one token per question (comma-list N,N for multi-select; no N/text → just show it)", ext: "claude"},
-		{cmd: "task decision <id> <summary…> [--notif N]", desc: "log a manager decision on the task (no summary → list them)", ext: "claude"},
 	}},
 	{"TRIAGE", []helpEntry{
 		{cmd: "triage [list]", desc: "the Action Items rows BBot has not triaged, and whether a proposal waits for the user"},

@@ -424,49 +424,6 @@
   }
  },
  {
-  "name": "manager.assigned",
-  "payload": {
-   "managerId": {
-    "optional": false,
-    "type": "number"
-   },
-   "notificationId": {
-    "optional": false,
-    "type": "number"
-   },
-   "notificationTitle": {
-    "optional": false,
-    "type": "string"
-   },
-   "freshSpawn": {
-    "optional": false,
-    "type": "boolean"
-   }
-  }
- },
- {
-  "name": "manager.pool_changed",
-  "payload": {
-   "busy": {
-    "optional": false,
-    "type": "number"
-   }
-  }
- },
- {
-  "name": "manager.task_active",
-  "payload": {
-   "taskId": {
-    "optional": false,
-    "type": "number"
-   },
-   "active": {
-    "optional": false,
-    "type": "boolean"
-   }
-  }
- },
- {
   "name": "run.compacted",
   "payload": {
    "runId": {
@@ -584,10 +541,6 @@
    "unread": {
     "optional": false,
     "type": "number"
-   },
-   "source": {
-    "optional": true,
-    "type": "\"manager\""
    }
   }
  },
@@ -614,41 +567,6 @@
    "unread": {
     "optional": false,
     "type": "number"
-   }
-  }
- },
- {
-  "name": "manager.decision",
-  "payload": {
-   "taskId": {
-    "optional": false,
-    "type": "number"
-   },
-   "decision": {
-    "optional": false,
-    "type": "{ id: number; task_id: number; notification_id: number | null; summary: string; manager_session_id: string | null; created_at: number; }"
-   }
-  }
- },
- {
-  "name": "manager.decisions_cleared",
-  "payload": {
-   "taskId": {
-    "optional": false,
-    "type": "number"
-   }
-  }
- },
- {
-  "name": "manager.decisions_changed",
-  "payload": {
-   "taskId": {
-    "optional": false,
-    "type": "number"
-   },
-   "decisions": {
-    "optional": false,
-    "type": "Array<{ id: number; task_id: number; notification_id: number | null; summary: string; manager_session_id: string | null; created_at: number; }>"
    }
   }
  },

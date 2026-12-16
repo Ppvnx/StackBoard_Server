@@ -20,9 +20,9 @@
 #
 # ── Why it is not a developer convenience ───────────────────────────────────
 #
-# The Manager pool spawns sessions that triage the notification hub THROUGH this
-# CLI. A packaged machine without it loses an autonomous path silently, with no
-# error a human ever sees.
+# Agent sessions (BBot, a task's own agent) drive the board THROUGH this CLI. A
+# packaged machine without it loses an autonomous path silently, with no error
+# a human ever sees.
 #
 # `exec` so signals, exit codes and the terminal go straight through, `"$@"` so
 # argv does, and nothing touches the environment so it does too.

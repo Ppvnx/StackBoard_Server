@@ -85,12 +85,11 @@ func TestScanAndRemote(t *testing.T) {
 	}
 }
 
-func TestDerivedInputs(t *testing.T) {
-	a, c := DerivedInputs(true, false)
-	if !strings.HasPrefix(a, "\n\nADDITIONAL TASK — Manager routing.") || !strings.HasSuffix(c, "pending_done if the work is wrapped up).\n\n") {
-		t.Fatalf("%q %q", a, c)
+func TestTestingConstraint(t *testing.T) {
+	if c := TestingConstraint(false); !strings.HasSuffix(c, "pending_done if the work is wrapped up).\n\n") {
+		t.Fatalf("%q", c)
 	}
-	if a, c = DerivedInputs(false, true); a != "" || c != "" {
-		t.Fatalf("%q %q", a, c)
+	if c := TestingConstraint(true); c != "" {
+		t.Fatalf("%q", c)
 	}
 }

@@ -19,7 +19,6 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/autocompact"
 	"github.com/Ppvnx/StackBoard_Server/internal/bgtasks"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
-	"github.com/Ppvnx/StackBoard_Server/internal/manager"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 	"github.com/Ppvnx/StackBoard_Server/internal/repos"
 	"github.com/Ppvnx/StackBoard_Server/internal/runs"
@@ -43,14 +42,13 @@ type NotificationRef struct {
 	Type, Title string
 }
 
-// StopFlow is runSessionStopFlow's entry context: the Judge → gate → Manager chain (orchestrator-flows).
+// StopFlow is runSessionStopFlow's entry context: the Judge → lane chain (orchestrator-flows).
 type StopFlow struct {
 	TaskID                int64
 	Cwd                   string
 	Launcher              string // claude | codex | agy | pi
 	TranscriptPath        string
 	RemoteHost            string // the primary workspace's ssh host: the judge reads the transcript there
-	ManagerWantsStop      bool
 	HasLiveBackgroundTask bool
 	ReadyNotif            *NotificationRef // nil: none filed
 	Log                   func(kv ...any)
@@ -98,9 +96,6 @@ type Seams struct {
 	// The Meet copilot (lib/meet).
 	IsMeetingCopilot     func(taskID int64) bool
 	OnMeetingCopilotStop func(taskID int64)
-	// The Manager pool (lib/manager_preempt).
-	PreemptManagers            func(taskID int64)
-	KillManagersForClearedTask func(taskID int64)
 	// ResetTask is /stackboard_clear's reach beyond the sink: the task's aux panes removed and its
 	// unread notifications read (badge and push follow), before tasks.Reset drops the rows.
 	ResetTask func(taskID int64)
@@ -274,7 +269,7 @@ func (h *Sink) Handle(ctx context.Context, event string, q url.Values, body []by
 	toolInput := object(p.raw["tool_input"])
 	command, _ := strOf(toolInput["command"])
 
-	// `?guard=1`: a non-task session (Manager, aux, chat) wants only the outbound guard. Never fall
+	// `?guard=1`: a non-task session (aux, chat) wants only the outbound guard. Never fall
 	// through to the cwd lookup — a chat in a repo root would resolve to a task and move it.
 	if q.Has("guard") {
 		reason := ""
@@ -739,14 +734,13 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 		x.d.OnMeetingCopilotStop(task.ID)
 	}
 
-	// Orchestrator sessions (a child card, or any run with a role) never see the judge or the Manager.
+	// Orchestrator sessions (a child card, or any run with a role) never see the judge.
 	isOrchSession := isChild
 	if !isOrchSession && x.runID != 0 {
 		if r, _ := x.d.Runs.Get(x.runID); r != nil && r.Role != nil {
 			isOrchSession = true
 		}
 	}
-	managerWantsStop := event == "Stop" && !goalDriving && !liveBg && !isOrchSession && x.d.Tasks.ManagerHandlesSessionStop(ctx, task)
 
 	// The idle Stop: run.idle, and the per-turn "ready" ping (none for a zero-human child card).
 	var readyNotif *NotificationRef
@@ -811,8 +805,7 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 	}
 
 	if event == "PreToolUse" && toolName == "AskUserQuestion" {
-		// The question is persisted BEFORE the notification: the notification wakes the Manager
-		// synchronously, and its prompt reads the question.
+		// The question is persisted BEFORE the notification, so whatever the notification wakes reads it.
 		if q, ok := toolInput["questions"]; x.runID != 0 && ok && truthy(q) {
 			_ = x.d.Runs.SetPendingQuestion(x.runID, jsonText(p.raw["tool_input"]))
 		}
@@ -835,9 +828,6 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 			x.log.write("event", event, "taskId", task.ID, "transition", "programmatic kickoff — skipped")
 			return okOnly
 		}
-		if x.d.PreemptManagers != nil {
-			x.d.PreemptManagers(task.ID)
-		}
 		counted, _ := x.d.Tasks.RecordUserPrompt(ctx, task.ID, prompt, false)
 		if counted && x.runID != 0 {
 			_ = x.d.Runs.ClearBgWait(x.runID)
@@ -859,9 +849,6 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 
 	// The AskUserQuestion answer: un-park at once (the same gate a typed reply gets).
 	if event == "PostToolUse" && toolName == "AskUserQuestion" {
-		if x.d.PreemptManagers != nil {
-			x.d.PreemptManagers(task.ID)
-		}
 		x.resolve(waitingTypes)
 		if x.runID != 0 {
 			_ = x.d.Runs.ClearPendingQuestion(x.runID)
@@ -933,7 +920,7 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 			}
 			unlock() // up to ~2 × 30 s: the next hook's curl (--max-time 10) must not wait on it
 			x.d.SessionStopFlow(ctx, StopFlow{TaskID: task.ID, Cwd: cwd, Launcher: backend, TranscriptPath: p.str("transcript_path"),
-				RemoteHost: remote, ManagerWantsStop: managerWantsStop, HasLiveBackgroundTask: liveBg, ReadyNotif: readyNotif,
+				RemoteHost: remote, HasLiveBackgroundTask: liveBg, ReadyNotif: readyNotif,
 				Log: x.log.write})
 		}
 	} else if idleStop && task.ColumnID == "in_progress" && tasks.DecodeMode(task.JudgeEnabled) == "default" {
@@ -1251,7 +1238,7 @@ func (h *Sink) ResetTask(taskID, runID int64) bool {
 	return ok
 }
 
-// resetTask is /stackboard_clear: the card as if deleted and created anew — its Managers and aux panes
+// resetTask is /stackboard_clear: the card as if deleted and created anew — its aux panes
 // gone, everything its sessions made dropped (tasks.Reset), back in Backlog, and a FRESH session under
 // the task's title, on whatever harness it runs. The worktree stays: uncommitted work is not the
 // board's to drop. It reads no hook payload (the PTY path has none).
@@ -1271,9 +1258,6 @@ func (x *hook) resetTask() (msg string, ok bool) {
 		if cwd := x.d.PTY.Cwd(runID); cwd != "" {
 			pool = pty.PoolDirForCwd(cwd)
 		}
-	}
-	if x.d.KillManagersForClearedTask != nil {
-		x.d.KillManagersForClearedTask(task.ID)
 	}
 	if x.d.ResetTask != nil {
 		x.d.ResetTask(task.ID)
@@ -1311,10 +1295,6 @@ func (x *hook) clearConversation() {
 	_ = x.d.Tasks.ClearLastUserPrompt(ctx, task.ID)
 	_, _ = x.d.Tasks.ClearUserPromptsForTask(ctx, task.ID)
 	_, _ = x.d.Tasks.ClearQueued(ctx, task.ID)
-	if x.d.KillManagersForClearedTask != nil {
-		x.d.KillManagersForClearedTask(task.ID)
-	}
-	_ = manager.ClearDecisions(x.d.DB, x.d.Bus, task.ID) // those decisions describe the wiped conversation
 	_ = x.d.Tasks.ClearVerdict(ctx, task.ID)
 	_, _ = x.d.Tasks.SetPastebin(ctx, task.ID, "")
 	if !spawn.IsOrchestratorChild(task.Orchestrator) &&

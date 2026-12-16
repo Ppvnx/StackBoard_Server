@@ -52,8 +52,6 @@ type Deps struct {
 	ClearTask     func(taskID, runID int64) bool // /stackboard_clear (pty.Deps.ClearTask)
 	TaskName      func(taskID int64) string
 	TitleFor      func(taskID int64) string
-	// ManagerPool is the Manager pool's WebSocket family (agent-driver); nil = not served.
-	ManagerPool terminal.Source
 	// AfterReattach runs once the managed runs are re-attached (the orchestrator keepers).
 	AfterReattach func()
 }
@@ -102,9 +100,6 @@ func Mount(mux *http.ServeMux, d Deps) *Host {
 	h.BgTasks.Register(mux)
 	h.Subagents.Register(mux)
 	sources := map[string]terminal.Source{"runs": h.Runs.Source(), "aux-sessions": h.Aux, "chats": h.Chats, "terminals": h.Shells}
-	if d.ManagerPool != nil {
-		sources["manager"] = d.ManagerPool
-	}
 	terminal.RegisterWS(mux, sources)
 	h.Runs.RegisterRestore(mux, h.afterReattach(d.AfterReattach), h.reattachAux)
 
@@ -131,7 +126,7 @@ func (h *Host) afterReattach(extra func()) func() {
 }
 
 // Local is the PTYs this process holds itself (chats, shells), for the Activity Monitor
-// (ledger.Deps.Local; ledger.Deps.DaemonPID is h.Daemon.DaemonPID). The Manager pool adds its own.
+// (ledger.Deps.Local; ledger.Deps.DaemonPID is h.Daemon.DaemonPID).
 func (h *Host) Local() []ledger.LocalSession {
 	return append(h.Chats.Activity(), h.Shells.Activity()...)
 }

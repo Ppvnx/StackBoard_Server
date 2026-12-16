@@ -5,7 +5,7 @@
 // same tables (todos, states, stats, user-prompts, tool-calls).
 //
 // Everything that belongs to another subsystem — the PTY manager, the git half of the workspace
-// lifecycle, the agent-driver's message queue and Manager registry, the Jira mirror, the orchestrator —
+// lifecycle, the agent-driver's message queue, the Jira mirror, the orchestrator —
 // is reached through Sessions, Worktrees and Hooks, which the server wires. A nil Sessions/Worktrees
 // or a nil hook behaves the way the TypeScript host does when that subsystem has nothing to say (no
 // live session, Jira unconfigured, …).
@@ -14,7 +14,6 @@ package tasks
 import (
 	"context"
 	"database/sql"
-	"net/http"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/agents"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
@@ -68,12 +67,6 @@ type JiraUser struct {
 type Hooks struct {
 	// StartSession is runs/shared startSessionForTask; it answers the run resource (runSchema).
 	StartSession func(ctx context.Context, taskID int64, resumeRunID *int64, prompt *string) (any, error)
-
-	// Agent-driver: Manager registry and preemption (lib/manager, lib/manager_preempt).
-	ManagerVoided    func(r *http.Request) bool
-	ManagerActed     func(managerID int64)
-	ManagerSessionID func(managerID int64) *string
-	PreemptManagers  func(taskID int64)
 
 	// Agent-driver: lib/auto_start wake({rule:"scheduled", autoRestartPty:true, injectOnly:false,
 	// notify:true, prompt, reason}) — the todos sweep's delivery. False = not delivered.

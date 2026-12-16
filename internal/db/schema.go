@@ -97,6 +97,10 @@ func migrateSchema(ctx context.Context, conn *sql.Conn) error {
 	m.add(have, "judge_last_source", `ALTER TABLE task ADD COLUMN judge_last_source TEXT`)
 	// Retire the old 'judge_manager' verdict source (every boot; a no-op once none remain).
 	m.exec(`UPDATE task SET judge_last_source = 'judge' WHERE judge_last_source = 'judge_manager'`)
+	// The Manager is gone (2026-12-16): a verdict it stamped stays on its card, under the source an
+	// automation's verdict carries. Its manager_run / manager_decision tables and task.manager_enabled
+	// are left where they are, unread — nothing here drops what a user's database holds.
+	m.exec(`UPDATE task SET judge_last_source = 'auto' WHERE judge_last_source = 'manager'`)
 	if !have.has("first_in_progress_at") {
 		m.exec(`ALTER TABLE task ADD COLUMN first_in_progress_at INTEGER`)
 		m.exec(backfillFirstInProgressSQL)

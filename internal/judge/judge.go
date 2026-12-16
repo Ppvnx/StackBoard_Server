@@ -25,31 +25,6 @@ const (
 	maxAssistantChars = 8000
 )
 
-// managerAddendum is JUDGE_MANAGER_ADDENDUM (lib/judgePrompt.ts), appended to the Judge's system prompt
-// only when a Manager is enabled for the task.
-const managerAddendum = "ADDITIONAL TASK — Manager routing. StackBoard has an autonomous Manager: a " +
-	"capable coding agent with full repo + tool access that can act on the user's " +
-	"behalf. After classifying the column, ALSO decide whether the Manager could " +
-	"plausibly resolve this stop WITHOUT the specific human in the loop.\n" +
-	"manager_can_resolve = true when the next step is something a competent " +
-	"autonomous agent could take from here: a clarifying question whose answer is " +
-	"inferable from the task / codebase / context, continuing or unblocking the " +
-	"work, running a command, fixing or retrying a failure, or any routine next " +
-	"step.\n" +
-	"manager_can_resolve = false when the stop genuinely needs THIS human: pasting " +
-	"a secret / credential / password, granting access or approval / sign-off, a " +
-	"subjective product or business decision, or an out-of-band action only the " +
-	"person can perform (logging into a personal account, a physical action). Also " +
-	"false when there is nothing actionable to resolve — e.g. the work is finished " +
-	"and only awaits human verification, or a test / CI run is simply still in " +
-	"flight. Also false when the ambiguity is in the USER'S OWN last message — a " +
-	"bare, terse or off-hand prompt (\"test\", \"hm\", \"?\"), or a freshly " +
-	"cleared/empty transcript with no work in progress — because there is no task, " +
-	"codebase or context to infer the answer FROM; only the person who typed it " +
-	"knows what they meant.\n" +
-	"Now output STRICT JSON ONLY (no prose, no markdown fences) of the form: " +
-	`{"column":"<column>","reason":"<short reason>","manager_can_resolve":<true|false>}.`
-
 // testingConstraint is told to the Judge in the variable user turn (never the cached system prefix)
 // when no background process is live, so it never picks in_testing for a stop that would only be
 // suppressed back to in_progress.
@@ -58,15 +33,13 @@ const testingConstraint = "Constraint: no test/build/CI process is currently run
 	"reflects what the agent is waiting on (e.g. in_review if it just pushed a " +
 	"PR, pending_done if the work is wrapped up).\n\n"
 
-// DerivedInputs is judgeDerivedInputs: the Judge agent's {manager_addendum} and {testing_constraint}.
-func DerivedInputs(assessManager, allowInTesting bool) (addendum, constraint string) {
-	if assessManager {
-		addendum = "\n\n" + managerAddendum
+// TestingConstraint is the Judge agent's {testing_constraint}: said only when in_testing is not a
+// valid verdict.
+func TestingConstraint(allowInTesting bool) string {
+	if allowInTesting {
+		return ""
 	}
-	if !allowInTesting {
-		constraint = testingConstraint
-	}
-	return addendum, constraint
+	return testingConstraint
 }
 
 // Exchange is the last real user prompt and the assistant text that followed it.

@@ -18,7 +18,6 @@ type fakeHost struct {
 	*httptest.Server
 	mu   sync.Mutex
 	reqs []string // "METHOD path body"
-	mgrs []string // each request's x-stackboard-manager
 	sess []string // each request's x-stackboard-session
 	off  []string // extension ids reported enabled:false
 }
@@ -125,8 +124,6 @@ func newFakeHost(t *testing.T, off ...string) *fakeHost {
 	mux.HandleFunc("POST /api/v2/tasks", j(201, task("42", `null`, "Hello world", "backlog", "")))
 	mux.HandleFunc("POST /api/v2/tasks/{id}/start", j(200, `{"id":99,"task_id":42,"status":"running"}`))
 	mux.HandleFunc("POST /api/v2/tasks/{id}/queue", j(200, `{"messages":["first","second"],"injected":false}`))
-	mux.HandleFunc("GET /api/v2/tasks/{id}/decisions", j(200, `{"items":[{"id":1,"task_id":7,"summary":"left it for the user","notification_id":null,"manager_session_id":null,"created_at":`+ago(3*time.Hour)+`}]}`))
-	mux.HandleFunc("POST /api/v2/tasks/{id}/decisions", j(201, `{"id":2,"task_id":7,"summary":"did it","notification_id":11,"manager_session_id":null,"created_at":`+ago(time.Second)+`}`))
 	mux.HandleFunc("GET /api/runs/{id}/buffer", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("format") == "text" {
 			j(200, `{"text":"$ make test\nok  \tall green","running":true}`)(w, r)
@@ -139,7 +136,6 @@ func newFakeHost(t *testing.T, off ...string) *fakeHost {
 		b, _ := io.ReadAll(r.Body)
 		h.mu.Lock()
 		h.reqs = append(h.reqs, strings.TrimSpace(r.Method+" "+r.URL.RequestURI()+" "+string(b)))
-		h.mgrs = append(h.mgrs, r.Header.Get("x-stackboard-manager"))
 		h.sess = append(h.sess, r.Header.Get("x-stackboard-session"))
 		h.mu.Unlock()
 		mux.ServeHTTP(w, r)

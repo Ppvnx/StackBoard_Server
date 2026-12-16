@@ -1,8 +1,7 @@
 // Package autostart is Auto Start (lib/auto_start.ts, lib/auto_start_gate.ts): events that wake an
 // agent and inject a prompt so the user does not have to. Wake is the shared path every rule takes
 // (the PR poller's ci_failure / pr_review / branch_conflicts flows, the token-saving sweeps, scheduled
-// messages, action items, flow triggers); RunManagerSession hands a notification to the Manager pool;
-// Install subscribes the Manager kickoff ping; IsAutoStartBusy is the one cross-rule mutual exclusion.
+// messages, action items, flow triggers); IsAutoStartBusy is the one cross-rule mutual exclusion.
 package autostart
 
 import (
@@ -13,12 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Ppvnx/StackBoard_Server/internal/agents"
-	"github.com/Ppvnx/StackBoard_Server/internal/bus"
-	"github.com/Ppvnx/StackBoard_Server/internal/manager"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 	"github.com/Ppvnx/StackBoard_Server/internal/runs"
-	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 	"github.com/Ppvnx/StackBoard_Server/internal/tasks"
 )
 
@@ -42,16 +37,13 @@ var (
 	_ Queue    = (*pty.Queue)(nil)
 )
 
-// Deps is what Auto Start reaches. Tasks, Runs, Sessions and Pool are required; every func is
+// Deps is what Auto Start reaches. Tasks, Runs and Sessions are required; every func is
 // optional (nil = that subsystem has nothing to say).
 type Deps struct {
-	Bus      *bus.Bus // nil = bus.Default
-	Settings func() settings.Settings
 	Tasks    *tasks.Service
 	Runs     *runs.Store
 	Sessions Sessions
 	Queue    Queue // nil: a queued wake waits for the next run.idle flush
-	Pool     *manager.Pool
 
 	// Working is the concurrency heartbeat (workingRunIds().includes(runID)).
 	Working func(runID int64) bool
@@ -59,9 +51,6 @@ type Deps struct {
 	CascadeManaged func(t *tasks.Task) bool
 	// Notify files a hub notification (lib/notifications createNotification).
 	Notify func(ctx context.Context, n pty.Notification)
-	// MarkRead / UnreadCount are lib/notifications markRead and unreadCount.
-	MarkRead    func(notificationID int64)
-	UnreadCount func() int64
 }
 
 // Settle is how long a freshly spawned PTY's TUI gets before a wake pastes into it.
@@ -77,9 +66,6 @@ type AutoStart struct {
 
 // New returns the subsystem.
 func New(d Deps) *AutoStart {
-	if d.Bus == nil {
-		d.Bus = bus.Default
-	}
 	return &AutoStart{d: d, claims: map[int64]time.Time{}}
 }
 
@@ -92,82 +78,6 @@ func RenderTemplate(template string, values [][2]string) string {
 		out = strings.ReplaceAll(out, "{"+kv[0]+"}", kv[1])
 	}
 	return out
-}
-
-// SessionOpts is runManagerSession's input: a pre-rendered prompt for one notification.
-type SessionOpts struct {
-	Prompt            string
-	NotificationID    int64
-	NotificationTitle string
-	TaskID            *int64
-}
-
-// RunManagerSession is runManagerSession (the manager_notifications flow's session step): take the
-// notification over — read, so it stops nagging, and resolved on every client — and dispatch it.
-func (a *AutoStart) RunManagerSession(o SessionOpts) bool {
-	if a.d.MarkRead != nil {
-		a.d.MarkRead(o.NotificationID)
-	}
-	// Deferred past the in-flight notification.created fan-out (TS queueMicrotask), or a client
-	// applies the authoritative count before its +1 and the badge reads one high.
-	// ponytail: a goroutine, not a microtask — ordered after the caller's emit in practice (it first
-	// runs a count query), not by construction.
-	go func() {
-		var unread int64
-		if a.d.UnreadCount != nil {
-			unread = a.d.UnreadCount()
-		}
-		a.d.Bus.Emit(bus.NotificationResolved, bus.NotificationResolvedPayload{IDs: []int64{o.NotificationID}, Unread: unread, Source: "manager"})
-	}()
-	a.d.Pool.Dispatch(manager.Pending{NotificationID: o.NotificationID, NotificationTitle: o.NotificationTitle,
-		TaskID: o.TaskID, Prompt: o.Prompt})
-	return true
-}
-
-// Install subscribes the Manager kickoff ping: when the pool feeds a notification to a Manager, an
-// auto_start notification — gated on the manager_notifications flow's manager step `notification`
-// toggle. Its signature is internal/boot's install func.
-func (a *AutoStart) Install(context.Context) (stop func()) {
-	return a.d.Bus.On(bus.ManagerAssigned, func(payload any) {
-		p, ok := payload.(bus.ManagerAssignedPayload)
-		if !ok {
-			return
-		}
-		if a.notifyOnAssign() && a.d.Notify != nil {
-			verb := "handling"
-			if p.FreshSpawn {
-				verb = "started"
-			}
-			a.d.Notify(context.Background(), pty.Notification{Type: "auto_start", Title: fmt.Sprintf("Manager %s: %s", verb, p.NotificationTitle)})
-		}
-		verb := "handling"
-		if p.FreshSpawn {
-			verb = "spawned for"
-		}
-		log.Printf("[auto-start] manager #%d → %s notification #%d", p.ManagerID, verb, p.NotificationID)
-	})
-}
-
-func (a *AutoStart) notifyOnAssign() bool {
-	if a.d.Settings == nil {
-		return false
-	}
-	as, err := agents.ParseSettings(settings.Stringify(a.d.Settings().Doc(), ""))
-	if err != nil {
-		return false
-	}
-	for _, f := range agents.ResolveFlows(as) {
-		if f.Builtin != "manager_notifications" {
-			continue
-		}
-		for _, st := range f.Steps {
-			if st.ID == "manager" {
-				return st.Notification != nil && *st.Notification
-			}
-		}
-		return false
-	}
-	return false
 }
 
 // The wake rules (the injected_prompt source each records).

@@ -299,7 +299,7 @@ var (
 	}}
 	flowEvent = zEnum{
 		"pr.merged", "ci.failed_on_pr", "pr.review_received", "pr.merge_blocked", "notification.created", "session.stopped",
-		"judge.manager_resolvable", "slack.message", "schedule.fired", "slack.conversation_seen", "gmail.thread_seen",
+		"slack.message", "schedule.fired", "slack.conversation_seen", "gmail.thread_seen",
 		"priority.plate_changed", "people.activity_changed", "meet.joined",
 	}
 	flowStepSchema = zObject{fields: []field{

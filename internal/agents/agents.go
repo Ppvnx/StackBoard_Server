@@ -112,17 +112,14 @@ var JudgeOutputColumns = []string{"awaiting_feedback", "in_review", "in_testing"
 
 // The builtin code defaults the legacy migration compares against (lib/agents.ts *_DEFAULTS).
 const (
-	judgeDefaultLauncher   = "api-sonnet"
-	judgeDefaultTimeout    = 30
-	managerDefaultLauncher = "anthropic-opus"
-	managerMaxConcurrent   = 2
-	managerTailChars       = 6000
-	managerDescChars       = 2000
-	managerScratchChars    = 1500
-	prReviewMinBodyChars   = 10
+	judgeDefaultLauncher = "api-sonnet"
+	judgeDefaultTimeout  = 30
+	// build_task_context's default caps (chars).
+	contextTailChars     = 6000
+	contextDescChars     = 2000
+	contextScratchChars  = 1500
+	prReviewMinBodyChars = 10
 )
-
-var managerNotificationTypes = []string{"session_stopped", "ask_user_question"}
 
 // PRReviewBotAllowlist: GitHub logins that are bots but whose review feedback IS injected (the poller's
 // default when a pr_review flow names none). The TS host
@@ -160,25 +157,20 @@ func oneshot(id, name string, role Role, system, user string, inputs []IoKey, ma
 // BuiltinAgents returns the code-seeded agents, fresh on every call. A stored override in settings.agents
 // (matched by id) replaces one wholesale, bar the locked fields and the builtin tag.
 func BuiltinAgents() []Agent {
-	judge := oneshot("judge", "Judge", RoleOneshotMedium, Prompt("judge_system")+"{manager_addendum}",
+	judge := oneshot("judge", "Judge", RoleOneshotMedium, Prompt("judge_system"),
 		"Last user request:\n<user>\n{transcript_user}\n</user>\n\n"+
 			"Agent response (latest turn):\n<assistant>\n{transcript_assistant}\n</assistant>\n\n"+
 			"{testing_constraint}Output JSON only.",
-		append(req("transcript_user", "transcript_assistant"), in("manager_addendum", "testing_constraint")...), 0, judgeDefaultTimeout)
+		append(req("transcript_user", "transcript_assistant"), in("testing_constraint")...), 0, judgeDefaultTimeout)
 	judge.Outputs = []OutputKey{
 		{Key: "column", Label: "Lane", Type: "enum", Enum: append([]string(nil), JudgeOutputColumns...)},
 		{Key: "reason", Type: "string", MaxLen: 1000, Default: ptr("judge: no reason")},
-		{Key: "manager_can_resolve", Type: "boolean", Optional: ptr(true)},
 	}
 
 	// BBot Triage proposes and never acts: the CLI refuses its writes (cli.triageGuard), and these
 	// close the doors beside the CLI.
 	bbotTriage := session("bbot_triage", "BBot Triage", RoleInteractiveMedium, Prompt("bbot_triage_system"), "")
 	bbotTriage.DisallowedTools = []string{"Edit", "Write", "NotebookEdit", "Bash(curl:*)", "Bash(wget:*)"}
-	manager := session("manager", "Manager", RoleInteractiveMedium, Prompt("manager_system"), "")
-	manager.MaxConcurrent = managerMaxConcurrent
-	manager.Inputs = in("task_summary", "description", "scratchpad", "transcript", "pending_question", "decisions",
-		"notification_id", "notification_type", "notification_title", "task_id")
 
 	verifier := session("verifier", "Orchestrator: PR Verifier", "", Prompt("verifier_system"), Prompt("verify_kickoff_template"))
 	verifier.MCP = map[string]bool{"playwright": true}
@@ -201,7 +193,6 @@ func BuiltinAgents() []Agent {
 
 	return []Agent{
 		judge,
-		manager,
 		session("discovery", "Orchestrator: PRD Planner", RoleInteractiveHard, Prompt("discovery_system"), Prompt("discovery_kickoff_template")),
 		session("reviewer", "Orchestrator: PRD Reviewer", RoleInteractiveHard, Prompt("reviewer_system"), Prompt("review_kickoff_template")),
 		session("designer", "Orchestrator: UI Designer", RoleInteractiveHard, Prompt("designer_system"), Prompt("design_kickoff_template")),

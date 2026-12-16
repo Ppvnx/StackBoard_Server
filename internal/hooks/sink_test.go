@@ -333,7 +333,6 @@ func TestClearBundle(t *testing.T) {
 	task, run := f.card("in_progress")
 	ctx := context.Background()
 	f.hook("UserPromptSubmit", run, `{"prompt":"build it"}`)
-	_, _ = f.db.Exec(`INSERT INTO manager_decision (task_id, summary) VALUES (?, 'x')`, task)
 	_, _ = f.ts.SetPastebin(ctx, task, "scratch")
 	f.hook("SessionStart", run, `{"source":"clear"}`)
 	tk := f.task(task)
@@ -343,9 +342,8 @@ func TestClearBundle(t *testing.T) {
 	if tk.LastUserPrompt != nil || deref(tk.Pastebin) != "" {
 		t.Errorf("the wiped conversation's prompt/pastebin survived: %v %v", tk.LastUserPrompt, tk.Pastebin)
 	}
-	if f.scalar(`SELECT COUNT(*) FROM manager_decision WHERE task_id = ?`, task) != int64(0) ||
-		f.scalar(`SELECT cleared_at IS NOT NULL FROM agent_run WHERE id = ?`, run) != int64(1) {
-		t.Error("the decisions are dropped and the run marked cleared")
+	if f.scalar(`SELECT cleared_at IS NOT NULL FROM agent_run WHERE id = ?`, run) != int64(1) {
+		t.Error("the run is marked cleared")
 	}
 }
 

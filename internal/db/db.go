@@ -59,8 +59,8 @@ func migrate(ctx context.Context, db *sql.DB) error {
 	return migrateSchema(ctx, conn)
 }
 
-// ColdStartSweep marks every agent_run and manager_run a previous host lifecycle left 'running' as
-// killed: PTY sessions (and in-process Manager PTYs) die with the process, and a stale 'running' row
+// ColdStartSweep marks every agent_run a previous host lifecycle left 'running' as
+// killed: PTY sessions die with the process, and a stale 'running' row
 // makes start refuse with 409. lib/db.ts runs it on the first open in a process; here it is explicit
 // because it must run ONLY in the process that owns session lifecycle — run while the TypeScript host
 // still owns the PTYs, it would mark every live session killed under it.
@@ -72,6 +72,8 @@ func ColdStartSweep(ctx context.Context, db *sql.DB) error {
      WHERE status IN ('running', 'paused')`); err != nil {
 		return fmt.Errorf("db: sweep agent_run: %w", err)
 	}
+	// The Manager pool is gone, its history is not: a run the last host that had one left 'running'
+	// ended with that host.
 	if _, err := db.ExecContext(ctx, `UPDATE manager_run SET status = 'killed', ended_at = COALESCE(ended_at, unixepoch())
       WHERE status = 'running'`); err != nil {
 		return fmt.Errorf("db: sweep manager_run: %w", err)

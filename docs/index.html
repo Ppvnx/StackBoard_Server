@@ -526,7 +526,7 @@
   .iso-note{position:absolute;left:64px;bottom:0;display:flex;align-items:center;gap:7px;font-size:10px;color:var(--muted)}
   .iso-note-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 7px var(--green)}
 
-  /* ---- 04 Close the loop: poller sees CI fail on the PR, the manager injects a wake-prompt ---- */
+  /* ---- 04 Close the loop: poller sees CI fail on the PR, Auto Start injects a wake-prompt ---- */
   .lp-demo{position:relative;display:grid;place-items:center;min-height:472px;border:none;background:transparent;box-shadow:none;overflow:visible}
   .lp-demo > .lp-stack, .lp-demo > .lp-ci{grid-area:1/1;width:min(398px,98%)}
   .lp-stack{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:0}
@@ -557,7 +557,7 @@
   .gh-mg-b{color:var(--faint);background:rgba(255,255,255,.05);border:1px solid var(--line2)}
   .gh-mg-r{color:#08230f;background:var(--green)}
   .gh-mg-d{color:#fff;background:var(--violet)}
-  /* the manager → terminal injection channel */
+  /* the Auto Start → terminal injection channel */
   .lp-inj-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;margin:7px 0}
   .lp-inj-chip{display:inline-flex;align-items:center;gap:6px;font-size:8.5px;font-weight:700;letter-spacing:.04em;color:var(--orange);background:rgba(249,115,22,.13);border:1px solid rgba(249,115,22,.34);border-radius:6px;padding:3px 9px}
   .lp-inj-dot{width:5px;height:5px;border-radius:50%;background:var(--orange);box-shadow:0 0 7px var(--orange);animation:pdot calc(var(--spd)*1.3s) infinite}
@@ -1067,12 +1067,12 @@
       <div class="scene-grid">
         <div class="scene-copy">
           <div class="eyebrow">03 — Classify</div>
-          <h2 class="scene-h2">The board moves itself — hooks + judge + manager</h2>
-          <p class="scene-p">Lifecycle hooks shuffle cards as the agent runs, and the agent can declare its own lane through StackBoard's <span class="code">mark_*</span> MCP tools. When it stops, a lightweight judge model — whichever you configure — reads the transcript and routes the card: finished, needs input, or blocked. A pool of manager sessions then acts on the verdict for you, escalating only when it can't handle it.</p>
+          <h2 class="scene-h2">The board moves itself — hooks + judge</h2>
+          <p class="scene-p">Lifecycle hooks shuffle cards as the agent runs, and the agent can declare its own lane through StackBoard's <span class="code">mark_*</span> MCP tools. When it stops, a lightweight judge model — whichever you configure — reads the transcript and routes the card: finished, needs input, or blocked.</p>
           <ul class="scene-ul">
             <li><span class="arr">▸</span><span><b>Auto-transitions via hooks</b> <span class="mut">— the lifecycle drives the lanes.</span></span></li>
             <li><span class="arr">▸</span><span><b>Configurable judge</b> <span class="mut">— routes every stop; the verdict badge shows its reasoning.</span></span></li>
-            <li><span class="arr">▸</span><span><b>Manager acts for you</b> <span class="mut">— nudges a stuck agent or escalates; you step in only when it can't.</span></span></li>
+            <li><span class="arr">▸</span><span><b>BBot triage, when you want it</b> <span class="mut">— opt-in: proposes the next step for each waiting card; you approve or reject.</span></span></li>
           </ul>
         </div>
         <div class="scene-demo cls-demo" data-animate>
@@ -1256,7 +1256,7 @@
         <div class="scene-copy">
           <div class="eyebrow">05 — Close the loop</div>
           <h2 class="scene-h2">Auto Start — finish &amp; hand off without you</h2>
-          <p class="scene-p">When the poller surfaces a GitHub event — CI failed, a review landed, a PR can't merge — Auto Start wakes the task's own agent (worktree, memory, full context — not a clean one) with the right prompt: fix CI, address the review, rebase. The manager drives it to done on your behalf — and still asks when it needs your call.</p>
+          <p class="scene-p">When the poller surfaces a GitHub event — CI failed, a review landed, a PR can't merge — Auto Start wakes the task's own agent (worktree, memory, full context — not a clean one) with the right prompt: fix CI, address the review, rebase.</p>
           <ul class="scene-ul">
             <li><span class="arr">▸</span><span><b>Auto-wake on CI &amp; PRs</b> <span class="mut">— failures and reviews handled before you notice.</span></span></li>
             <li><span class="arr">▸</span><span><b>The agent that built it</b> <span class="mut">— resumed with full context, not a clean room.</span></span></li>
@@ -1404,7 +1404,7 @@
         <div class="scene-head">
           <div class="eyebrow">09 — Survey</div>
           <h2 class="scene-h2">Every session at a glance</h2>
-          <p class="scene-p">See every session's state at a glance and what each is doing right now. Favourite the ones you care about, jump back to where you left off, and track PRs, CI status and manager decisions per session. Scroll a tile into view to auto-resume it; dormant agents cost nothing.</p>
+          <p class="scene-p">See every session's state at a glance and what each is doing right now. Favourite the ones you care about, jump back to where you left off, and track PRs and CI status per session. Scroll a tile into view to auto-resume it; dormant agents cost nothing.</p>
         </div>
         <div class="fleet-grid" data-animate style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
           <div class="fl-tile live" style="--glow:var(--accent)"><div class="fl-head"><span class="fl-drag">⋮⋮</span><svg class="fl-heart fav" viewBox="0 0 24 24" fill="currentColor"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.7-7.5 1.1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg><div class="fl-tt"><div class="fl-title">Report builder middleware</div><div class="fl-meta">#142 · SB-1 · api-service</div></div><div class="fl-acts"><span class="fl-open">Open</span><span class="fl-gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></span></div></div><div class="fl-term"><span style="color:var(--accent)">⏺</span> Edit(middleware.ts)<br><span class="r">  ⎿ +18 −4</span><br><span style="color:var(--accent)">⏺</span> Bash(npm test)<br><span class="d">  ⎿ running 429 tests…</span></div></div>
@@ -1429,7 +1429,6 @@
               <div class="ac-pop">
                 <div class="ac-pop-h">Session settings</div>
                 <div class="ac-pop-row"><span>Judge</span><span class="ac-pop-v">Default</span></div>
-                <div class="ac-pop-row"><span>Manager</span><span class="ac-pop-v">Default</span></div>
                 <div class="ac-pop-row"><span>Launcher</span><span class="ac-sel"><span class="lv-a">anthropic-opus</span><span class="lv-b">bedrock-opus</span></span></div>
                 <div class="ac-pop-row"><span>Tools</span><span class="ac-pop-v">3 on</span></div>
               </div>
@@ -1845,9 +1844,9 @@ class Component extends DCLogic {
     }
 
     // SCENE · CLOSE THE LOOP (04) — Auto Start is prompt injection. The poller sees CI fail on
-    // the PR and the manager injects a wake-prompt STRAIGHT INTO the agent's own terminal; the
+    // the PR and Auto Start injects a wake-prompt STRAIGHT INTO the agent's own terminal; the
     // agent (resumed with full context) fixes the check and pushes, the PR's checks go green,
-    // and the manager merges. GitHub PR + CI on top; the injected terminal below.
+    // and the PR is ready to merge. GitHub PR + CI on top; the injected terminal below.
     var lp = document.querySelector('[data-scene="loop"]');
     if (lp) {
       var lq = function (s) { return lp.querySelector(s); };
@@ -1873,13 +1872,13 @@ class Component extends DCLogic {
         .fromTo(lpCopy, { autoAlpha: 0, y: 40, scale: 0.85 }, { autoAlpha: 1, y: 0, scale: 1, ease: 'power2.out', duration: 0.6, stagger: 0.13 }, 0)
         .fromTo(lq('.lp-demo'), { autoAlpha: 0, y: 28 }, { autoAlpha: 1, y: 0, ease: 'power3.out', duration: 0.7 }, 0.4);
       // (b) pinned: the CI rail hands off to the PR card + terminal, then the poller wakes the agent ->
-      //     manager injects the wake-prompt -> agent fixes -> CI goes green -> ready to merge
+      //     Auto Start injects the wake-prompt -> agent fixes -> CI goes green -> ready to merge
       var ltl = gsap.timeline({ scrollTrigger: { trigger: lp, start: 'top top', end: '+=360%', pin: true, scrub: 1, anticipatePin: 1 } });
       ltl
         // hand off: the tracked-PR/CI rail fades out, the PR card + idle terminal fade in
         .to(lq('.lp-ci'), { autoAlpha: 0, y: -16, ease: 'power2.in', duration: 0.5 }, 0.1)
         .to(lq('.lp-stack'), { autoAlpha: 1, ease: 'power2.out', duration: 0.5 }, 0.55)
-        // the manager opens the injection channel into the agent's terminal
+        // Auto Start opens the injection channel into the agent's terminal
         .to(lq('.lp-inj-wrap'), { autoAlpha: 1, ease: 'power2.out', duration: 0.4 }, 1.05)
         .to(lq('.lp-run-stop'), { autoAlpha: 0, duration: 0.25 }, 1.3)
         .to(lq('.lp-run-go'), { autoAlpha: 1, duration: 0.25 }, 1.35)

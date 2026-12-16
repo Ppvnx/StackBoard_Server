@@ -8,10 +8,9 @@ import (
 	"time"
 )
 
-// request sends one call to the host. A body is JSON.stringify'd with a JSON content type; inside a
-// Manager PTY, the Manager's id rides as x-stackboard-manager (when manager is set), so the server
-// can tell a Manager-issued inject/answer from a human one and mark that Manager's turn handled.
-func (c *cli) request(ctx context.Context, method, path string, body any, manager bool) (*http.Response, []byte, error) {
+// request sends one call to the host. A body is JSON.stringify'd with a JSON content type. session is
+// whether the call says which kind of caller it is (below).
+func (c *cli) request(ctx context.Context, method, path string, body any, session bool) (*http.Response, []byte, error) {
 	var rd io.Reader
 	if body != nil {
 		rd = bytes.NewReader([]byte(stringify(body, false)))
@@ -23,12 +22,11 @@ func (c *cli) request(ctx context.Context, method, path string, body any, manage
 	if body != nil {
 		req.Header.Set("content-type", "application/json")
 	}
-	if id := c.env("STACKBOARD_MANAGER_ID"); manager && id != "" {
-		req.Header.Set("x-stackboard-manager", id)
-	}
-	// Any other StackBoard session (a task's agent, an aux pane, a chat) says so too, so the host can keep
-	// the user's lane (`blocked`) for the user.
-	if manager && (c.env("STACKBOARD_RUN_ID") != "" || c.env("STACKBOARD_AUX_ID") != "" || c.env("STACKBOARD_CHAT_ID") != "") {
+	// A StackBoard session (a task's agent, an aux pane, a chat) says so, and so does a BBot Triage
+	// proposal the host is carrying out: the host keeps the user's lane (`blocked`) for the user and
+	// stamps a move's reason as an agent's.
+	if session && (c.env("STACKBOARD_RUN_ID") != "" || c.env("STACKBOARD_AUX_ID") != "" || c.env("STACKBOARD_CHAT_ID") != "" ||
+		c.env("STACKBOARD_TRIAGE_ACT") != "") {
 		req.Header.Set("x-stackboard-session", "1")
 	}
 	res, err := c.http.Do(req)

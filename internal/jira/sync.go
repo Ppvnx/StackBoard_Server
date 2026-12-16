@@ -128,14 +128,10 @@ func (s *Service) SyncPass(ctx context.Context, sinceMinutes float64) (SyncResul
 		s.bus().Emit(bus.TaskChanged, bus.TaskRef{TaskID: id})
 	}
 	// The ticket's moves carry what a board drag does (done_at, task.column_changed), minus the Jira
-	// mirror — Jira is where this came from. A Manager mid-triage loses to the human who closed the
-	// ticket, and a card dropped in Done does not leave its agent running.
+	// mirror — Jira is where this came from. A card dropped in Done does not leave its agent running.
 	for _, m := range moves {
 		if ok, err := s.Tasks.Move(ctx, m.id, m.column); err != nil || !ok {
 			continue
-		}
-		if s.Tasks.Hooks.PreemptManagers != nil {
-			s.Tasks.Hooks.PreemptManagers(m.id)
 		}
 		if m.column == "done" && s.Tasks.Sessions != nil {
 			if run, live := s.Tasks.Sessions.LiveRunIDForTask(m.id); live {

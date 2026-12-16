@@ -21,13 +21,12 @@ type target struct {
 // fields are the payload keys any mapper reads. Decoding them from the serialized payload lets a
 // typed struct and a raw JSON payload (the strangler bridge) map through one path.
 type fields struct {
-	TaskID    json.RawMessage `json:"taskId"`
-	RunID     json.RawMessage `json:"runId"`
-	ID        json.RawMessage `json:"id"`
-	ManagerID json.RawMessage `json:"managerId"`
-	URL       json.RawMessage `json:"url"`
-	PRURL     json.RawMessage `json:"prUrl"`
-	Kind      any             `json:"kind"`
+	TaskID json.RawMessage `json:"taskId"`
+	RunID  json.RawMessage `json:"runId"`
+	ID     json.RawMessage `json:"id"`
+	URL    json.RawMessage `json:"url"`
+	PRURL  json.RawMessage `json:"prUrl"`
+	Kind   any             `json:"kind"`
 }
 
 type mapper func(p *fields, r resolver) []target
@@ -76,10 +75,6 @@ var v2Map = map[string]mapper{
 		}
 		return []target{r.task(p.TaskID)}
 	},
-	bus.ManagerDecision:         byTask,
-	bus.ManagerDecisionsCleared: byTask,
-	bus.ManagerDecisionsChanged: byTask,
-	bus.ManagerTaskActive:       byTask,
 
 	bus.RunLifecycle:       byRun,
 	bus.RunIdle:            byRun,
@@ -95,8 +90,6 @@ var v2Map = map[string]mapper{
 
 	bus.AuxActivityChanged: func(p *fields, _ resolver) []target { return one("aux_session", p.ID) },
 	bus.ChatChanged:        func(p *fields, _ resolver) []target { return one("chat", p.ID) },
-	bus.ManagerAssigned:    func(p *fields, _ resolver) []target { return one("manager_session", p.ManagerID) },
-	bus.ManagerPoolChanged: whole("manager_session"),
 
 	// PRs are identified by URL, which is what GET /api/v2/prs keys on too.
 	bus.PRMerged:         func(p *fields, _ resolver) []target { return one("pr", p.URL) },
@@ -139,7 +132,7 @@ var v2Map = map[string]mapper{
 // endpoint (docs/api_v2/events.md has the table).
 var eventResources = map[string]bool{
 	"task": true, "card": true, "run": true, "oneshot_run": true, "aux_session": true, "chat": true,
-	"manager_session": true, "notification": true, "pr": true, "folder": true, "scheduled": true,
+	"notification": true, "pr": true, "folder": true, "scheduled": true,
 	"slack_queue": true, "pr_comment_queue": true, "jira_update": true, "action_item": true,
 	"priority": true, "people": true, "stats": true, "usage": true, "status": true, "nag": true,
 	"meet": true, "gmail": true, "gmail_queue": true, "extension": true, "sign_in_request": true, "repo": true,

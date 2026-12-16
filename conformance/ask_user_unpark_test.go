@@ -5,7 +5,7 @@ package conformance_test
 // Answering an AskUserQuestion un-parks the card — the same move a typed reply makes, from wherever
 // the lane currently sits.
 //
-// The bug this pins: only `awaiting_feedback` moved, so a card the judge or the Manager had put in
+// The bug this pins: only `awaiting_feedback` moved, so a card the judge or an agent had put in
 // `awaiting_user_action` stayed there for the whole turn the answer kicked off. The Focus queue reads
 // the COLUMN, so the row went on claiming at score 95 that it needed the user while its agent was
 // visibly working.
@@ -46,7 +46,7 @@ func TestAskUserUnpark(t *testing.T) {
 	task := fixture.Task.Get("id").Int()
 
 	t.Run("answering a question puts the card back to work", func(t *testing.T) {
-		t.Run("un-parks awaiting_user_action — the lane the Manager parks", func(t *testing.T) {
+		t.Run("un-parks awaiting_user_action — the lane an agent parks", func(t *testing.T) {
 			MoveTask(t, task, "awaiting_user_action")
 			Eq(t, askUserUnparkAnswered(t, fixture.RunID), 200)
 			Eq(t, askUserUnparkColumn(t, task), "in_progress")

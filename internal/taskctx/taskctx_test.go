@@ -1,4 +1,4 @@
-package managerctx
+package taskctx
 
 import (
 	"context"
@@ -78,13 +78,12 @@ func TestBuild(t *testing.T) {
 	if c.Description != "Description:\nhéllo\n…(truncated)" || c.Scratchpad != "Shared scratchpad:\nnotes" {
 		t.Fatalf("description/scratchpad: %q %q", c.Description, c.Scratchpad)
 	}
-	if c.Transcript != "Latest run: none yet" || c.PendingQuestion != "" || c.Decisions != "" {
+	if c.Transcript != "Latest run: none yet" || c.PendingQuestion != "" {
 		t.Fatalf("no run: %+v", c)
 	}
 
 	mustExec(`INSERT INTO agent_run (task_id, status, context_tokens, pending_question) VALUES (7, 'running', 41500, ?)`,
 		`{"questions":[{"header":"Pick","question":"Which DB?","options":[{"label":"pg","description":"Postgres"},{"label":"lite"}]}]}`)
-	mustExec(`INSERT INTO manager_decision (task_id, summary, created_at) VALUES (7, 'first', 0), (7, 'second', 0)`)
 	c, _ = Build(ctx, d, n, caps)
 	if c.Transcript != "Latest run: running · 42k ctx · last activity —\n  (no live transcript — session not currently in memory)" {
 		t.Fatalf("no live transcript: %q", c.Transcript)
@@ -93,9 +92,6 @@ func TestBuild(t *testing.T) {
 		"     3. Other (free-text)\n  Answer: `stackboard task answer 7 <N>` (or 3 for \"Other\" with `--text \"…\"`)."
 	if c.PendingQuestion != wantQ {
 		t.Fatalf("pending question:\n%s\nwant\n%s", c.PendingQuestion, wantQ)
-	}
-	if c.Decisions != "Earlier manager decisions on this task:\n  • —: first\n  • —: second" {
-		t.Fatalf("decisions (oldest first): %q", c.Decisions)
 	}
 
 	d.Buffers = fakeBuffers{"line one\r\nthe last words   \r\n"}

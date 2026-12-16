@@ -18,7 +18,7 @@ type Deps struct {
 	Dir string
 	// DaemonPID is the pid answering on the PTY daemon socket (0 for none). Nil uses DaemonPID().
 	DaemonPID func() int
-	// Local lists the PTYs this process holds itself (chats, shells, Managers) for the Activity
+	// Local lists the PTYs this process holds itself (chats, shells) for the Activity
 	// Monitor. Nil: none.
 	Local func() []LocalSession
 }

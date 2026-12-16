@@ -13,17 +13,17 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/flows"
 	"github.com/Ppvnx/StackBoard_Server/internal/jira"
 	"github.com/Ppvnx/StackBoard_Server/internal/judge"
-	"github.com/Ppvnx/StackBoard_Server/internal/managerctx"
+	"github.com/Ppvnx/StackBoard_Server/internal/taskctx"
 	"github.com/Ppvnx/StackBoard_Server/internal/tasks"
 )
 
 // lib/actions.ts: the builtin flow actions whose bodies compose subsystems ported in different
 // packages (start_task is the flow engine's own; start_meeting_copilot is internal/meet's). Each is
-// a thin adapter: the logic lives in judge, managerctx, autostart and the task model.
+// a thin adapter: the logic lives in judge, taskctx, autostart and the task model.
 
 type actionDeps struct {
 	Tasks       *tasks.Service
-	Context     managerctx.Deps
+	Context     taskctx.Deps
 	AutoStart   *autostart.AutoStart
 	SurfaceStop func(taskID int64, reason, source string)
 }
@@ -42,22 +42,21 @@ func registerFlowActions(d actionDeps) {
 	})
 
 	flows.RegisterAction("judge_inputs", func(_ context.Context, in flows.Values, _ map[string]any, _ flows.Step) (bool, flows.Values) {
-		addendum, constraint := judge.DerivedInputs(in["manager_enabled"] == "true", in["has_live_background_task"] == "true")
-		return true, flows.Values{"manager_addendum": addendum, "testing_constraint": constraint}
+		return true, flows.Values{"testing_constraint": judge.TestingConstraint(in["has_live_background_task"] == "true")}
 	})
 
 	flows.RegisterAction("build_task_context", func(ctx context.Context, in flows.Values, cfg map[string]any, _ flows.Step) (bool, flows.Values) {
 		caps := tasks.ContextCaps{TranscriptTailChars: cfgNum(cfg["transcript_tail_chars"], 6000),
 			DescriptionMaxChars: cfgNum(cfg["description_max_chars"], 2000), ScratchpadMaxChars: cfgNum(cfg["scratchpad_max_chars"], 1500)}
-		n := managerctx.Notification{Type: in["notification_type"], Title: in["notification_title"]}
+		n := taskctx.Notification{Type: in["notification_type"], Title: in["notification_title"]}
 		n.ID, _ = strconv.ParseInt(in["notification_id"], 10, 64)
 		if id, err := strconv.ParseInt(in["task_id"], 10, 64); err == nil {
 			n.TaskID = &id
 		}
-		sections, err := managerctx.Build(ctx, d.Context, n, caps)
+		sections, err := taskctx.Build(ctx, d.Context, n, caps)
 		if err != nil { // degrade to empty sections, never drop the run
 			log.Printf("[actions] build_task_context failed for task %s: %v", in["task_id"], err)
-			sections = managerctx.Context{}
+			sections = taskctx.Context{}
 		}
 		out := flows.Values{}
 		for _, kv := range sections.Pairs() {
@@ -104,15 +103,11 @@ func resolveLane(ctx context.Context, d actionDeps, in flows.Values) (bool, flow
 		reasonIn = in["fallback_reason"]
 	}
 	hasLiveBg := in["has_live_background_task"] == "true"
-	managerWantsStop := true
-	if v, ok := in["manager_enabled"]; ok && v == "false" {
-		managerWantsStop = false
-	}
 	surface := func(reason string) (bool, flows.Values) {
 		if d.SurfaceStop != nil {
 			d.SurfaceStop(taskID, reason, "judge")
 		}
-		return true, flows.Values{"final_column": "awaiting_user_action", "hands_to_manager": "false"}
+		return true, flows.Values{"final_column": "awaiting_user_action"}
 	}
 	if column == "" || !slices.Contains(agents.JudgeOutputColumns, column) {
 		r := reasonIn
@@ -135,8 +130,7 @@ func resolveLane(ctx context.Context, d actionDeps, in flows.Values) (bool, flow
 		log.Printf("[actions] resolve_lane: move task %d → %s: %v", taskID, target, err)
 	}
 	go jira.OnColumnChange(taskID, target, "")
-	return true, flows.Values{"final_column": target,
-		"hands_to_manager": strconv.FormatBool(in["manager_can_resolve"] == "true" && managerWantsStop)}
+	return true, flows.Values{"final_column": target}
 }
 
 // cfgNum is a positive finite number (or numeric string), floored; else fb.

@@ -39,14 +39,10 @@ func (a *AutoStart) claimed(taskID int64) bool {
 }
 
 // IsAutoStartBusy is the one cross-rule mutual exclusion every reactive rule (the poller's CI / PR
-// review / merge-blocked, the token-saving sweeps) checks before it fires. A task is busy when a
-// Manager is handling its notification (its own PTY may be idle while the Manager decides), another
+// review / merge-blocked, the token-saving sweeps) checks before it fires. A task is busy when another
 // wake just claimed it, its live session is mid-turn, or the session holds an unsent inject_only
-// draft a second inject would clobber. No live PTY: only the Manager dimension applies.
+// draft a second inject would clobber. No live PTY: only the claim applies.
 func (a *AutoStart) IsAutoStartBusy(taskID int64) bool {
-	if a.d.Pool != nil && a.d.Pool.IsHandlingTask(taskID) {
-		return true
-	}
 	if a.claimed(taskID) {
 		return true
 	}

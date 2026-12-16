@@ -10,11 +10,11 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/flows"
 	"github.com/Ppvnx/StackBoard_Server/internal/github"
 	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
-	"github.com/Ppvnx/StackBoard_Server/internal/managerctx"
 	"github.com/Ppvnx/StackBoard_Server/internal/outbound"
 	"github.com/Ppvnx/StackBoard_Server/internal/prclassify"
 	"github.com/Ppvnx/StackBoard_Server/internal/priority"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
+	"github.com/Ppvnx/StackBoard_Server/internal/taskctx"
 	"github.com/Ppvnx/StackBoard_Server/internal/tasks"
 )
 
@@ -117,13 +117,12 @@ func selfReviewedAt(get func() settings.Settings, reviewsJSON, commentsJSON, las
 }
 
 // describeRow is what BBot Triage reads about a queue row before it proposes (triage.Service.Describe;
-// an action item's own brief is the triage package's): a card as the Manager was shown it — summary,
-// description, scratchpad, the transcript's tail, a pending question, earlier decisions — and a queued
-// send as its target and words.
-func describeRow(ctx context.Context, r priority.Row, d managerctx.Deps, out *outbound.Service) string {
+// an action item's own brief is the triage package's): a card's summary, description, scratchpad, the
+// transcript's tail and a pending question (taskctx) — and a queued send as its target and words.
+func describeRow(ctx context.Context, r priority.Row, d taskctx.Deps, out *outbound.Service) string {
 	switch r.Kind {
 	case "task":
-		sections, err := managerctx.Build(ctx, d, managerctx.Notification{Title: r.Title, TaskID: r.TaskID},
+		sections, err := taskctx.Build(ctx, d, taskctx.Notification{Title: r.Title, TaskID: r.TaskID},
 			tasks.ContextCaps{TranscriptTailChars: 6000, DescriptionMaxChars: 2000, ScratchpadMaxChars: 1500})
 		if err != nil {
 			return ""

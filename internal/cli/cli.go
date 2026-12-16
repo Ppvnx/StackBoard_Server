@@ -1,8 +1,8 @@
 // Package cli is the `stackboard` command line: it drives the local StackBoard host over HTTP — every
 // call on /api/v2 except the three terminal-transport routes (/api/events/stream, GET
 // /api/runs/{id}/buffer, POST /api/runs/{id}/feedback) — and never touches SQLite. It is the port of
-// cli/stackboard.mjs, verb for verb and byte for byte: the Manager pool triages the notification hub
-// through it, so its output (pinned by conformance/cli-v2's goldens) is an interface, not decoration.
+// cli/stackboard.mjs, verb for verb and byte for byte: the board's agents (BBot, a task's own session) drive
+// it through this, so its output (pinned by conformance/cli-v2's goldens) is an interface, not decoration.
 //
 // Base URL: --url <u>, else $STACKBOARD_URL, else http://localhost:8442.
 package cli
@@ -285,10 +285,8 @@ func (c *cli) main() {
 			c.cmdTaskInject(at(0), from(1))
 		case sub == "answer" || sub == "ans":
 			c.cmdTaskAnswer(at(0), from(1))
-		case sub == "decision" || sub == "dec":
-			c.cmdTaskDecision(at(0), from(1))
 		default:
-			c.fail("unknown task action: " + sub + " — try: create list show conversation pr ci status inject answer decision")
+			c.fail("unknown task action: " + sub + " — try: create list show conversation pr ci status inject answer")
 		}
 	case "triage":
 		c.cmdTriage(sub, rest)

@@ -93,14 +93,14 @@ fi
 # that touches neither the network nor the server, so this exercises exactly the
 # link that can silently be wrong — the bundled binary executing at all — and
 # nothing else. Without it a launcher pointing at a moved or non-executable
-# runtime installs "successfully" and only fails the first time the Manager pool
+# runtime installs "successfully" and only fails the first time an agent session
 # reaches for it, which is the silence this card exists to close.
 "$DEST/stackboard" --help >/dev/null || {
   # And do not leave behind the launcher that just failed its own check. The
   # app's offer reads the file's mere EXISTENCE as "already installed"
   # (`cliInstalledProbeProvider`), so a broken one left here suppresses the
   # banner on every machine whose preference is absent — and `stackboard` stays
-  # broken for the Manager pool, which is the silence this probe exists to end.
+  # broken for every agent session, which is the silence this probe exists to end.
   rm -f "$DEST/stackboard"
   echo "installed $DEST/stackboard, but it did not run — removed it again" >&2
   exit 1

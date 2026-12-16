@@ -173,7 +173,6 @@ func LegacyMigrationOverrides(parsed map[string]any) ([]Agent, []Flow) {
 	}
 	rawJudge, rawAuto := obj(parsed["judge"]), obj(parsed["auto_start"])
 	rawRule := func(k string) map[string]any { return obj(rawAuto[k]) }
-	rawManager := rawRule("manager")
 	var agents []Agent
 	var flows []Flow
 
@@ -189,27 +188,11 @@ func LegacyMigrationOverrides(parsed map[string]any) ([]Agent, []Flow) {
 		agents = append(agents, jo)
 	}
 
-	mEnabled := boolOr(rawManager["enabled"], true)
-	manager := agentByID("manager")
-	mo := manager
-	mo.Enabled = mEnabled
-	mo.LauncherName = str(rawManager["launcher_name"], managerDefaultLauncher)
-	mo.MaxConcurrent = clampInt(field(rawManager, "max_concurrent"), managerMaxConcurrent, 1, 10)
-	mo.SystemPrompt = strings.ReplaceAll(str(rawManager["prompt_template"], Prompt("manager_system")), "{context}", Prompt("manager_context_sections"))
-	if !sameJSON(mo, manager) {
-		agents = append(agents, mo)
-	}
-
 	// session_stop: the Judge's enabled + repo allowlist on the builtin chain.
 	jOn, jRepos, jLossy := allowlistFrom(jEnabled, boolRecord(rawJudge["repo_defaults"]))
 	if jLossy {
 		log.Print("[migration] session_stop: Judge 'on except some repos' can't be an allowlist — widened to all repos (Hard Case A).")
 	}
-	mTypes := managerNotificationTypes
-	if arr, ok := rawManager["notification_types"].([]any); ok {
-		mTypes = stringsOf(arr)
-	}
-	managerHandlesStops := mEnabled && (slices.Contains(mTypes, "session_ready") || slices.Contains(mTypes, "session_stopped"))
 	ss := flowByID("session_stop")
 	sso := flowByID("session_stop")
 	sso.Enabled = jOn
@@ -218,47 +201,6 @@ func LegacyMigrationOverrides(parsed map[string]any) ([]Agent, []Flow) {
 	}
 	if !sameJSON(sso, ss) {
 		flows = append(flows, sso)
-	}
-
-	mOn, mRepos, mLossy := allowlistFrom(mEnabled, boolRecord(rawManager["repo_defaults"]))
-	if mLossy {
-		log.Print("[migration] manager_notifications: Manager 'on except some repos' can't be an allowlist — widened to all repos (Hard Case A).")
-	}
-	mNotify := boolOr(rawManager["notification"], false)
-	caps := map[string]any{
-		"transcript_tail_chars": float64(clampInt(field(rawManager, "transcript_tail_chars"), managerTailChars, 500, 100000)),
-		"description_max_chars": float64(clampInt(field(rawManager, "description_max_chars"), managerDescChars, 200, 100000)),
-		"scratchpad_max_chars":  float64(clampInt(field(rawManager, "scratchpad_max_chars"), managerScratchChars, 200, 100000)),
-	}
-	managerKnobs := func(steps []Step) []Step {
-		for i := range steps {
-			switch steps[i].ID {
-			case "context":
-				steps[i].Config = caps
-			case "manager":
-				steps[i].Notification = ptr(mNotify)
-			}
-		}
-		return steps
-	}
-	mn := flowByID("manager_notifications")
-	mno := flowByID("manager_notifications")
-	mno.Enabled = mOn
-	mno.Conditions = &Conditions{NotificationTypes: append([]string{}, mTypes...), RepoIDs: mRepos}
-	mno.Steps = managerKnobs(mno.Steps)
-	if !sameJSON(mno, mn) {
-		flows = append(flows, mno)
-	}
-
-	msh := flowByID("manager_session_handoff")
-	msho := flowByID("manager_session_handoff")
-	msho.Enabled = managerHandlesStops
-	if mRepos != nil {
-		msho.Conditions = &Conditions{RepoIDs: mRepos}
-	}
-	msho.Steps = managerKnobs(msho.Steps)
-	if !sameJSON(msho, msh) {
-		flows = append(flows, msho)
 	}
 
 	// The rule flows. Their prompt is step[0]'s `prompt` mapping, the wake knobs its config. For pr_review

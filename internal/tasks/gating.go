@@ -3,14 +3,13 @@ package tasks
 import (
 	"context"
 	"database/sql"
-	"math"
 	"slices"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/agents"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
-// The per-task Judge / Manager / Auto-compact gating (lib/tasks.ts): a per-task On/Off wins; Default
+// The per-task Judge / Auto-compact gating (lib/tasks.ts): a per-task On/Off wins; Default
 // follows the agent's master switch AND the flow carrying the matching builtin tag being on for the
 // task (its repoIds allowlist admitting the task's primary repo).
 
@@ -32,19 +31,11 @@ func agentEnabled(as *agents.Settings, builtin string) bool {
 	return true
 }
 
-func (s *Service) repoIDsAdmit(ctx context.Context, c *agents.Conditions, taskID int64) bool {
-	if c == nil || len(c.RepoIDs) == 0 {
-		return true
-	}
-	repo, err := s.PrimaryRepoID(ctx, taskID)
-	return err == nil && repoAdmits(c, repo)
-}
-
 func repoAdmits(c *agents.Conditions, repo *int64) bool {
 	return c == nil || len(c.RepoIDs) == 0 || (repo != nil && slices.Contains(c.RepoIDs, float64(*repo)))
 }
 
-// defaultOn is what a task's Default mode resolves to for agent (judge|manager) whose session flow is
+// defaultOn is what a task's Default mode resolves to for agent (judge) whose session flow is
 // flow, given the task's primary repo: the agent's master switch AND the flow on and admitting it.
 func defaultOn(as *agents.Settings, agent, flow string, repo *int64) bool {
 	f := resolvedFlow(as, flow)
@@ -69,47 +60,6 @@ func (s *Service) JudgeEnabledFor(ctx context.Context, t *Task) bool {
 	return defaultOn(s.agentSettings(), "judge", "session_stop", s.primaryRepo(ctx, t.ID))
 }
 
-// ManagerHandlesSessionStop is managerHandlesSessionStop.
-func (s *Service) ManagerHandlesSessionStop(ctx context.Context, t *Task) bool {
-	switch DecodeMode(t.ManagerEnabled) {
-	case "on":
-		return true
-	case "off":
-		return false
-	}
-	return defaultOn(s.agentSettings(), "manager", "manager_session_handoff", s.primaryRepo(ctx, t.ID))
-}
-
-// ManagerHandlesNotification is managerHandlesNotification: auto_start never; per-task On/Off win;
-// Default needs the Manager on and the manager_notifications flow enabled, admitting the task (a
-// task-less notification only when no allowlist is set) and listing the type.
-func (s *Service) ManagerHandlesNotification(ctx context.Context, t *Task, typ string) bool {
-	if typ == "auto_start" {
-		return false
-	}
-	if t != nil {
-		switch DecodeMode(t.ManagerEnabled) {
-		case "on":
-			return true
-		case "off":
-			return false
-		}
-	}
-	as := s.agentSettings()
-	if !agentEnabled(as, "manager") {
-		return false
-	}
-	f := resolvedFlow(as, "manager_notifications")
-	if f == nil || !f.Enabled {
-		return false
-	}
-	admits := f.Conditions == nil || len(f.Conditions.RepoIDs) == 0
-	if t != nil {
-		admits = s.repoIDsAdmit(ctx, f.Conditions, t.ID)
-	}
-	return admits && f.Conditions != nil && slices.Contains(f.Conditions.NotificationTypes, typ)
-}
-
 // AutoCompactJobOn is the Auto-compact master switch: the builtin:auto-compact cron job, seeded from
 // token_saving.auto_compact.enabled until its row exists — what a task's Default resolves to.
 func AutoCompactJobOn(db *sql.DB, st settings.Settings) bool {
@@ -124,33 +74,9 @@ func AutoCompactJobOn(db *sql.DB, st settings.Settings) bool {
 // AutoCompactEnabledFor: only an explicit Off excludes a task (the cron job is the master switch).
 func AutoCompactEnabledFor(t *Task) bool { return DecodeMode(t.AutoCompactEnabled) != "off" }
 
-// ContextCaps is managerContextCaps: the manager_notifications flow's `context` step config, with
-// the code defaults.
+// ContextCaps bounds the sections taskctx renders (the build_task_context step's config).
 type ContextCaps struct {
 	TranscriptTailChars, DescriptionMaxChars, ScratchpadMaxChars float64
-}
-
-func (s *Service) ManagerContextCaps() ContextCaps {
-	caps := ContextCaps{6000, 2000, 1500}
-	f := resolvedFlow(s.agentSettings(), "manager_notifications")
-	if f == nil {
-		return caps
-	}
-	for _, st := range f.Steps {
-		if st.ID != "context" {
-			continue
-		}
-		num := func(k string, dst *float64) {
-			if v, ok := st.Config[k].(float64); ok && !math.IsInf(v, 0) && !math.IsNaN(v) {
-				*dst = v
-			}
-		}
-		num("transcript_tail_chars", &caps.TranscriptTailChars)
-		num("description_max_chars", &caps.DescriptionMaxChars)
-		num("scratchpad_max_chars", &caps.ScratchpadMaxChars)
-		break
-	}
-	return caps
 }
 
 // SessionDisplayName is sessionDisplayName: the stored resume key for a Claude session; other

@@ -36,7 +36,7 @@ import (
 // sessionEnvKeys name a StackBoard SESSION; they are stripped from anything the CLI starts on the
 // host's behalf, or a host started from inside a session would report to the board AS that run.
 var sessionEnvKeys = []string{
-	"STACKBOARD_RUN_ID", "STACKBOARD_CHAT_ID", "STACKBOARD_AUX_ID", "STACKBOARD_MANAGER_ID",
+	"STACKBOARD_RUN_ID", "STACKBOARD_CHAT_ID", "STACKBOARD_AUX_ID",
 	"STACKBOARD_PI_CONFIG", "CLAUDECODE",
 }
 

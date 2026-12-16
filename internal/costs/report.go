@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
-	"github.com/Ppvnx/StackBoard_Server/internal/manager"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/runs"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
@@ -95,7 +94,10 @@ type ownerIndex struct {
 
 func buildOwnerIndex(ctx context.Context, db *sql.DB) ownerIndex {
 	idx := ownerIndex{bySession: map[string]owner{}, byCwd: map[string]owner{}, byTaskKey: map[string]int64{},
-		worktreeRepo: map[string]string{}, managerCwd: manager.Cwd(), worktrees: paths.Worktrees()}
+		worktreeRepo: map[string]string{},
+		// The Manager pool is gone (2026-12-16); what it spent is still in its transcripts and its
+		// manager_run rows, and a report over those weeks still says whose spend it was.
+		managerCwd: filepath.Join(paths.Dir(), "manager-cwd"), worktrees: paths.Worktrees()}
 	each := func(q string, fn func(*sql.Rows)) {
 		rows, err := db.QueryContext(ctx, q)
 		if err != nil {

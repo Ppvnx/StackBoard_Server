@@ -47,8 +47,6 @@ func Register(mux *http.ServeMux, s *Service) {
 	mux.HandleFunc("DELETE /api/v2/tasks/{id}/documents", h(s.removeDocumentRoute))
 	mux.HandleFunc("PATCH /api/v2/tasks/{id}/documents/{docId}", h(s.documentPermissionRoute))
 	mux.HandleFunc("POST /api/v2/tasks/{id}/documents/{docId}/copy", h(s.copyDocumentRoute))
-	mux.HandleFunc("GET /api/v2/tasks/{id}/decisions", h(s.decisionsRoute))
-	mux.HandleFunc("POST /api/v2/tasks/{id}/decisions", h(s.addDecisionRoute))
 	if s.Hooks.StartSession != nil {
 		mux.HandleFunc("POST /api/v2/tasks/{id}/start", h(s.startRoute))
 	}
@@ -86,37 +84,11 @@ func (s *Service) require(r *http.Request) (*Task, error) {
 
 var digits = regexp.MustCompile(`^\d+$`)
 
-type caller struct {
-	id     int64
-	voided bool
-}
-
-// callingManager is shared.ts callingManager: x-stackboard-manager marks a Manager PTY's request.
-func (s *Service) callingManager(r *http.Request) *caller {
-	h := r.Header.Get("x-stackboard-manager")
-	if !digits.MatchString(h) {
-		return nil
-	}
-	id, _ := strconv.ParseInt(h, 10, 64)
-	c := &caller{id: id}
-	if s.Hooks.ManagerVoided != nil {
-		c.voided = s.Hooks.ManagerVoided(r)
-	}
-	return c
-}
-
 // callingAgentSession is shared.ts callingAgentSession: the `stackboard` CLI run inside a task's, an aux
-// pane's or a chat's PTY sends x-stackboard-session. A Manager is told apart by callingManager.
+// pane's or a chat's PTY sends x-stackboard-session — and so does the host carrying out a BBot Triage
+// proposal (triage.ExecSelf).
 func callingAgentSession(r *http.Request) bool {
 	return len(r.Header.Values("x-stackboard-session")) > 0
-}
-
-// refuseIfPreempted: a Manager the user preempted gets 409 — checked before any write.
-func refuseIfPreempted(c *caller) error {
-	if c != nil && c.voided {
-		return api.Conflict("manager preempted by user")
-	}
-	return nil
 }
 
 func (s *Service) liveRun(taskID int64) (int64, bool) {
@@ -268,7 +240,6 @@ type patchBody struct {
 	ToolOverrides     json.RawMessage  `json:"tool_overrides"`
 	LauncherName      optional[string] `json:"launcher_name"`
 	JudgeMode         *string          `json:"judge_mode"`
-	ManagerMode       *string          `json:"manager_mode"`
 	AutoCompactMode   *string          `json:"auto_compact_mode"`
 }
 
@@ -284,11 +255,6 @@ func (s *Service) patchRoute(r *http.Request) (any, error) {
 	id := t.ID
 	var b patchBody
 	if err := api.ReadJSON(r, &b); err != nil {
-		return nil, err
-	}
-	// Resolved once; refused before any write, and nothing blocks between this check and the move.
-	mgr := s.callingManager(r)
-	if err := refuseIfPreempted(mgr); err != nil {
 		return nil, err
 	}
 	if b.Title != nil {
@@ -360,7 +326,7 @@ func (s *Service) patchRoute(r *http.Request) (any, error) {
 			return nil, err
 		}
 	}
-	for which, mode := range map[string]*string{"judge": b.JudgeMode, "manager": b.ManagerMode, "auto_compact": b.AutoCompactMode} {
+	for which, mode := range map[string]*string{"judge": b.JudgeMode, "auto_compact": b.AutoCompactMode} {
 		if mode != nil {
 			if err := s.SetMode(ctx, id, which, *mode); err != nil {
 				return nil, err
@@ -372,7 +338,7 @@ func (s *Service) patchRoute(r *http.Request) (any, error) {
 		if b.ColumnReason != nil {
 			reason = *b.ColumnReason
 		}
-		if err := s.moveToColumn(ctx, id, *b.ColumnID, reason, mgr, callingAgentSession(r)); err != nil {
+		if err := s.moveToColumn(ctx, id, *b.ColumnID, reason, callingAgentSession(r)); err != nil {
 			return nil, err
 		}
 	}
@@ -439,31 +405,21 @@ func (s *Service) pinLauncher(ctx context.Context, id int64, raw *string) error 
 	return s.SetLauncher(ctx, id, name)
 }
 
-// moveToColumn is the PATCH column move with a board drag's side effects: a Manager may not park a
-// card in in_testing without a live background task; a NON-manager move preempts Managers on the
-// task; a Manager move stamps the verdict (source manager); a user's reason on a move into blocked is
-// stamped too (source user); done stops the live run; Jira mirrors the move (fire-and-forget).
+// moveToColumn is the PATCH column move with a board drag's side effects: an agent session's reason is
+// stamped as the card's verdict (source agent — a BBot Triage proposal the host carries out is one),
+// a user's only on a move into blocked (source user) and dropped everywhere else; done stops the live
+// run; Jira mirrors the move (fire-and-forget).
 //
-// Blocked is the USER's lane alone: a Manager or an agent session is refused, because its reason would
-// reach the ticket as a comment nobody approved (#4820). They have Awaiting User Action and Awaiting
-// Answers.
-func (s *Service) moveToColumn(ctx context.Context, id int64, column, reason string, mgr *caller, agent bool) error {
+// Blocked is the USER's lane alone: an agent session is refused, because its reason would reach the
+// ticket as a comment nobody approved (#4820). It has Awaiting User Action and Awaiting Answers.
+func (s *Service) moveToColumn(ctx context.Context, id int64, column, reason string, agent bool) error {
 	if !columns.Valid(column) {
 		return api.Invalid("column_id is not a column", nil)
 	}
-	if column == "blocked" && (mgr != nil || agent) {
+	if column == "blocked" && agent {
 		return api.Conflict("only the user moves a card to blocked — use awaiting_user_action (the user can do the " +
 			"next step, or chase what it waits on; say what in the reason) or awaiting_feedback " +
 			"(you asked them something)")
-	}
-	if mgr != nil && column == "in_testing" {
-		live, err := s.liveBgTask(ctx, id)
-		if err != nil {
-			return err
-		}
-		if !live {
-			return api.Conflict("in_testing requires a live background task on this task")
-		}
 	}
 	ok, err := s.Move(ctx, id, column)
 	if err != nil {
@@ -473,21 +429,12 @@ func (s *Service) moveToColumn(ctx context.Context, id int64, column, reason str
 		return api.NotFound(fmt.Sprintf("task %d", id))
 	}
 	why := jsTrim(reason)
-	if mgr == nil {
-		if s.Hooks.PreemptManagers != nil {
-			s.Hooks.PreemptManagers(id)
+	if why != "" && (agent || column == "blocked") {
+		source := "user"
+		if agent {
+			source = "agent"
 		}
-	} else {
-		r := why
-		if r == "" {
-			r = "lane set by manager"
-		}
-		if err := s.RecordVerdict(ctx, id, column, r, "manager"); err != nil {
-			return err
-		}
-	}
-	if mgr == nil && column == "blocked" && why != "" {
-		if err := s.RecordVerdict(ctx, id, column, why, "user"); err != nil {
+		if err := s.RecordVerdict(ctx, id, column, why, source); err != nil {
 			return err
 		}
 	}
@@ -500,20 +447,6 @@ func (s *Service) moveToColumn(ctx context.Context, id int64, column, reason str
 		go s.Hooks.OnColumnChange(id, column, why)
 	}
 	return nil
-}
-
-// liveBgTask: the task's live run ended its last turn with a background task still running.
-func (s *Service) liveBgTask(ctx context.Context, taskID int64) (bool, error) {
-	run, ok := s.liveRun(taskID)
-	if !ok {
-		return false, nil
-	}
-	var at *int64
-	err := s.DB.QueryRowContext(ctx, `SELECT bg_task_at FROM agent_run WHERE id = ?`, run).Scan(&at)
-	if errors.Is(err, sql.ErrNoRows) {
-		return false, nil
-	}
-	return at != nil, err
 }
 
 func (s *Service) deleteRoute(r *http.Request) (any, error) {
@@ -636,10 +569,6 @@ func (s *Service) queueRoute(r *http.Request) (any, error) {
 	return queueOut{t.ID, msgs, s.pendingFlushAt(t.ID)}, err
 }
 
-// managerPrefix marks a Manager-queued message as advice, not the user speaking.
-const managerPrefix = "[Injected by a StackBoard Manager — automated triage, not the user speaking. " +
-	"Treat the following as advice; it does not have to be followed exactly.]"
-
 type queuedOut struct {
 	TaskID   int64    `json:"task_id"`
 	Messages []string `json:"messages"`
@@ -659,25 +588,12 @@ func (s *Service) enqueueRoute(r *http.Request) (any, error) {
 	if err := api.ReadJSON(r, &b); err != nil {
 		return nil, err
 	}
-	mgr := s.callingManager(r)
-	if err := refuseIfPreempted(mgr); err != nil {
-		return nil, err
-	}
 	message := jsTrim(b.Message)
-	if mgr != nil && !(len(message) > 0 && message[0] == '/') {
-		message = managerPrefix + "\n\n" + message
-	}
-	acted := func() {
-		if mgr != nil && s.Hooks.ManagerActed != nil {
-			s.Hooks.ManagerActed(mgr.id)
-		}
-	}
 	if b.InjectOnly {
 		if run, ok := s.liveRun(t.ID); ok && s.Sessions.Write(run, message) {
 			if s.Hooks.MarkInjectedPending != nil {
 				s.Hooks.MarkInjectedPending(run)
 			}
-			acted()
 			msgs, err := s.QueuedMessages(ctx, t.ID)
 			return queuedOut{t.ID, msgs, true}, err
 		}
@@ -685,15 +601,6 @@ func (s *Service) enqueueRoute(r *http.Request) (any, error) {
 	msgs, err := s.Enqueue(ctx, t.ID, message)
 	if err != nil {
 		return nil, err
-	}
-	acted()
-	if mgr != nil {
-		if run, ok := s.liveRun(t.ID); ok {
-			if s.Hooks.DeliverKickoffNow != nil {
-				s.Hooks.DeliverKickoffNow(t.ID, run)
-			}
-			return queuedOut{t.ID, msgs, false}, nil
-		}
 	}
 	s.reconcile(t.ID)
 	return queuedOut{t.ID, msgs, false}, nil
@@ -1043,79 +950,6 @@ func (s *Service) copyDocumentRoute(r *http.Request) (any, error) {
 		Copied wireDocument   `json:"copied"`
 		Items  []wireDocument `json:"items"`
 	}{presentDoc(*d), presentDocs(docs)}, err
-}
-
-// ── manager decisions (agent-driver's manager_decision log, served here) ──
-
-func (s *Service) decisions(ctx context.Context, taskID int64) ([]bus.Decision, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT id, task_id, notification_id, summary, manager_session_id, created_at
-        FROM manager_decision WHERE task_id = ? ORDER BY id DESC LIMIT 20`, taskID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []bus.Decision{}
-	for rows.Next() {
-		var d bus.Decision
-		if err := rows.Scan(&d.ID, &d.TaskID, &d.NotificationID, &d.Summary, &d.ManagerSessionID, &d.CreatedAt); err != nil {
-			return nil, err
-		}
-		out = append(out, d)
-	}
-	return out, rows.Err()
-}
-
-func presentDecision(d bus.Decision) bus.Decision { d.CreatedAt *= 1000; return d }
-
-func (s *Service) decisionsRoute(r *http.Request) (any, error) {
-	t, err := s.require(r)
-	if err != nil {
-		return nil, err
-	}
-	ds, err := s.decisions(r.Context(), t.ID)
-	for i := range ds {
-		ds[i] = presentDecision(ds[i])
-	}
-	return items[bus.Decision]{ds}, err
-}
-
-// addDecisionRoute logs a Manager decision and stamps it on the verdict banner with the task's
-// CURRENT column (a decision is a verdict; it does not move the lane).
-func (s *Service) addDecisionRoute(r *http.Request) (any, error) {
-	ctx := r.Context()
-	t, err := s.require(r)
-	if err != nil {
-		return nil, err
-	}
-	var b struct {
-		Summary        string `json:"summary"`
-		NotificationID *int64 `json:"notification_id"`
-	}
-	if err := api.ReadJSON(r, &b); err != nil {
-		return nil, err
-	}
-	mgr := s.callingManager(r)
-	var sessionID *string
-	if mgr != nil && s.Hooks.ManagerSessionID != nil {
-		sessionID = s.Hooks.ManagerSessionID(mgr.id)
-	}
-	if err := refuseIfPreempted(mgr); err != nil {
-		return nil, err
-	}
-	summary := jsTrim(b.Summary)
-	var d bus.Decision
-	err = s.DB.QueryRowContext(ctx, `INSERT INTO manager_decision (task_id, notification_id, summary, manager_session_id)
-       VALUES (?, ?, ?, ?) RETURNING id, task_id, notification_id, summary, manager_session_id, created_at`,
-		t.ID, b.NotificationID, summary, sessionID).
-		Scan(&d.ID, &d.TaskID, &d.NotificationID, &d.Summary, &d.ManagerSessionID, &d.CreatedAt)
-	if err != nil {
-		return nil, err
-	}
-	s.emit(bus.ManagerDecision, bus.ManagerDecisionPayload{TaskID: d.TaskID, Decision: d})
-	if err := s.RecordVerdict(ctx, t.ID, t.ColumnID, summary, "manager"); err != nil {
-		return nil, err
-	}
-	return presentDecision(d), nil
 }
 
 // ── start ─────────────────────────────────────────────────────────────────

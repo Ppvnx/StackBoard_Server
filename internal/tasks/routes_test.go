@@ -96,16 +96,11 @@ func TestRoutesDriveTheSessionManager(t *testing.T) {
 	if got := fs.writes; len(got) != 1 || got[0] != "pasted" {
 		t.Errorf("writes %q", got)
 	}
-	// a Manager's message is prefixed (not a slash command) and delivered at once
-	call(t, mux, "POST", "/api/v2/tasks/1/queue", `{"message":"advice"}`, "x-stackboard-manager", "3")
+	// a queued message is the caller's own words, as sent
+	call(t, mux, "POST", "/api/v2/tasks/1/queue", `{"message":"advice"}`)
 	q, _ := s.QueuedMessages(t.Context(), 1)
-	if last := q[len(q)-1]; !strings.HasPrefix(last, "[Injected by a StackBoard Manager") || len(kicked) != 1 {
-		t.Errorf("manager message %q kicked %v", last, kicked)
-	}
-	call(t, mux, "POST", "/api/v2/tasks/1/queue", `{"message":"/compact"}`, "x-stackboard-manager", "3")
-	q, _ = s.QueuedMessages(t.Context(), 1)
-	if q[len(q)-1] != "/compact" {
-		t.Errorf("a slash command keeps no prefix: %q", q[len(q)-1])
+	if q[len(q)-1] != "advice" {
+		t.Errorf("queued %q", q[len(q)-1])
 	}
 
 	// done stops the live run softly; delete stops it hard
@@ -120,48 +115,27 @@ func TestRoutesDriveTheSessionManager(t *testing.T) {
 	}
 }
 
-func TestManagerMoves(t *testing.T) {
-	s, fs, mux := setup(t)
-	voided := false
-	s.Hooks.ManagerVoided = func(*http.Request) bool { return voided }
-	preempted := 0
-	s.Hooks.PreemptManagers = func(int64) { preempted++ }
-	mgr := []string{"x-stackboard-manager", "9"}
+// An agent's reason is the card's verdict on any lane it may use; a user's only on blocked, which is
+// the user's lane alone (#4820).
+func TestMoveReasons(t *testing.T) {
+	_, _, mux := setup(t)
+	session := []string{"x-stackboard-session", "1"}
 
-	if code, _ := call(t, mux, "PATCH", "/api/v2/tasks/1", `{"column_id":"in_testing"}`, mgr...); code != 409 {
-		t.Errorf("manager in_testing without a live bg task: %d, want 409", code)
+	code, body := call(t, mux, "PATCH", "/api/v2/tasks/1", `{"column_id":"blocked","column_reason":"waiting on infra"}`, session...)
+	if msg, _ := body["error"].(map[string]any)["message"].(string); code != 409 || !strings.Contains(msg, "awaiting_user_action") {
+		t.Errorf("an agent session's blocked move: %d %v", code, body)
 	}
-	fs.live[1] = 4
-	s.DB.Exec(`INSERT INTO agent_run (id, task_id, status, bg_task_at) VALUES (4, 1, 'running', 1)`)
-	if code, body := call(t, mux, "PATCH", "/api/v2/tasks/1", `{"column_id":"in_testing"}`, mgr...); code != 200 ||
-		body["judge_last_source"] != "manager" || body["judge_last_reason"] != "lane set by manager" || body["agent"] != nil {
-		t.Errorf("manager move: %d %v", code, body)
+	if code, body := call(t, mux, "PATCH", "/api/v2/tasks/1", `{"column_id":"awaiting_user_action","column_reason":"needs the vault token"}`, session...); code != 200 ||
+		body["column_id"] != "awaiting_user_action" || body["judge_last_source"] != "agent" || body["judge_last_reason"] != "needs the vault token" {
+		t.Errorf("an agent session's move with a reason: %d %v", code, body)
 	}
-	if preempted != 0 {
-		t.Error("a Manager's own move preempted it")
-	}
-	// Blocked is the user's lane (#4820): a Manager and an agent session are refused, their lanes still move.
-	for _, h := range [][]string{mgr, {"x-stackboard-session", "1"}} {
-		code, body := call(t, mux, "PATCH", "/api/v2/tasks/1", `{"column_id":"blocked","column_reason":"waiting on infra"}`, h...)
-		if msg, _ := body["error"].(map[string]any)["message"].(string); code != 409 || !strings.Contains(msg, "awaiting_user_action") {
-			t.Errorf("%v blocked move: %d %v", h, code, body)
-		}
-		if code, body := call(t, mux, "PATCH", "/api/v2/tasks/1", `{"column_id":"awaiting_user_action"}`, h...); code != 200 ||
-			body["column_id"] != "awaiting_user_action" {
-			t.Errorf("%v awaiting_user_action move: %d %v", h, code, body)
-		}
-	}
-	preempted = 0
 	if code, body := call(t, mux, "PATCH", "/api/v2/tasks/1", `{"column_id":"blocked","column_reason":" waiting on infra "}`); code != 200 ||
-		body["judge_last_source"] != "user" || body["judge_last_reason"] != "waiting on infra" || preempted != 1 {
-		t.Errorf("user blocked move: %d %v preempted=%d", code, body, preempted)
+		body["judge_last_source"] != "user" || body["judge_last_reason"] != "waiting on infra" {
+		t.Errorf("user blocked move: %d %v", code, body)
 	}
-	voided = true
-	if code, _ := call(t, mux, "PATCH", "/api/v2/tasks/1", `{"column_id":"in_review"}`, mgr...); code != 409 {
-		t.Errorf("a preempted Manager's write: %d, want 409", code)
-	}
-	if code, _ := call(t, mux, "POST", "/api/v2/tasks/1/decisions", `{"summary":"x"}`, mgr...); code != 409 {
-		t.Errorf("a preempted Manager's decision: %d, want 409", code)
+	if code, body := call(t, mux, "PATCH", "/api/v2/tasks/1", `{"column_id":"in_review","column_reason":"should not stick"}`); code != 200 ||
+		body["judge_last_reason"] != "waiting on infra" {
+		t.Errorf("a user's reason on another lane is dropped: %d %v", code, body)
 	}
 }
 

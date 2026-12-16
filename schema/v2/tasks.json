@@ -1718,294 +1718,6 @@
         "failed"
       ]
     },
-    "managerDecisionCreateSchema": {
-      "type": "object",
-      "properties": {
-        "summary": {
-          "type": "string",
-          "minLength": 1,
-          "x-trim": true,
-          "pattern": "\\S"
-        },
-        "notification_id": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "required": [
-        "summary"
-      ],
-      "additionalProperties": false
-    },
-    "managerDecisionCreateSchema.input": {
-      "type": "object",
-      "properties": {
-        "summary": {
-          "type": "string",
-          "minLength": 1,
-          "x-trim": true,
-          "pattern": "\\S"
-        },
-        "notification_id": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "required": [
-        "summary"
-      ]
-    },
-    "managerDecisionSchema": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
-        },
-        "task_id": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
-        },
-        "notification_id": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "summary": {
-          "type": "string"
-        },
-        "manager_session_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "created_at": {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        }
-      },
-      "required": [
-        "id",
-        "task_id",
-        "notification_id",
-        "summary",
-        "manager_session_id",
-        "created_at"
-      ],
-      "additionalProperties": false
-    },
-    "managerDecisionSchema.input": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
-        },
-        "task_id": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
-        },
-        "notification_id": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "summary": {
-          "type": "string"
-        },
-        "manager_session_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "created_at": {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        }
-      },
-      "required": [
-        "id",
-        "task_id",
-        "notification_id",
-        "summary",
-        "created_at"
-      ]
-    },
-    "managerDecisionsSchema": {
-      "type": "object",
-      "properties": {
-        "items": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
-              },
-              "task_id": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
-              },
-              "notification_id": {
-                "anyOf": [
-                  {
-                    "type": "integer",
-                    "exclusiveMinimum": 0,
-                    "maximum": 9007199254740991
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "summary": {
-                "type": "string"
-              },
-              "manager_session_id": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "created_at": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              }
-            },
-            "required": [
-              "id",
-              "task_id",
-              "notification_id",
-              "summary",
-              "manager_session_id",
-              "created_at"
-            ],
-            "additionalProperties": false
-          }
-        }
-      },
-      "required": [
-        "items"
-      ],
-      "additionalProperties": false
-    },
-    "managerDecisionsSchema.input": {
-      "type": "object",
-      "properties": {
-        "items": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
-              },
-              "task_id": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
-              },
-              "notification_id": {
-                "anyOf": [
-                  {
-                    "type": "integer",
-                    "exclusiveMinimum": 0,
-                    "maximum": 9007199254740991
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "summary": {
-                "type": "string"
-              },
-              "manager_session_id": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "created_at": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              }
-            },
-            "required": [
-              "id",
-              "task_id",
-              "notification_id",
-              "summary",
-              "created_at"
-            ]
-          }
-        }
-      },
-      "required": [
-        "items"
-      ]
-    },
     "pastebinWriteSchema": {
       "type": "object",
       "properties": {
@@ -4711,14 +4423,6 @@
             "off"
           ]
         },
-        "manager_mode": {
-          "type": "string",
-          "enum": [
-            "default",
-            "on",
-            "off"
-          ]
-        },
         "auto_compact_mode": {
           "type": "string",
           "enum": [
@@ -4887,14 +4591,6 @@
           ]
         },
         "judge_mode": {
-          "type": "string",
-          "enum": [
-            "default",
-            "on",
-            "off"
-          ]
-        },
-        "manager_mode": {
           "type": "string",
           "enum": [
             "default",
@@ -5388,14 +5084,6 @@
             "off"
           ]
         },
-        "manager_mode": {
-          "type": "string",
-          "enum": [
-            "default",
-            "on",
-            "off"
-          ]
-        },
         "auto_compact_mode": {
           "type": "string",
           "enum": [
@@ -5405,9 +5093,6 @@
           ]
         },
         "judge_default": {
-          "type": "boolean"
-        },
-        "manager_default": {
           "type": "boolean"
         },
         "auto_compact_default": {
@@ -5441,7 +5126,6 @@
                 "judge",
                 "agent",
                 "auto",
-                "manager",
                 "user"
               ]
             },
@@ -5722,10 +5406,8 @@
         "tool_overrides",
         "last_user_prompt",
         "judge_mode",
-        "manager_mode",
         "auto_compact_mode",
         "judge_default",
-        "manager_default",
         "auto_compact_default",
         "judge_last_column",
         "judge_last_reason",
@@ -5940,14 +5622,6 @@
             "off"
           ]
         },
-        "manager_mode": {
-          "type": "string",
-          "enum": [
-            "default",
-            "on",
-            "off"
-          ]
-        },
         "auto_compact_mode": {
           "type": "string",
           "enum": [
@@ -5957,9 +5631,6 @@
           ]
         },
         "judge_default": {
-          "type": "boolean"
-        },
-        "manager_default": {
           "type": "boolean"
         },
         "auto_compact_default": {
@@ -5993,7 +5664,6 @@
                 "judge",
                 "agent",
                 "auto",
-                "manager",
                 "user"
               ]
             },
@@ -6316,7 +5986,6 @@
         "jira_key",
         "tool_overrides",
         "judge_mode",
-        "manager_mode",
         "auto_compact_mode",
         "judge_last_source",
         "judge_last_at",
@@ -6718,14 +6387,6 @@
                   "off"
                 ]
               },
-              "manager_mode": {
-                "type": "string",
-                "enum": [
-                  "default",
-                  "on",
-                  "off"
-                ]
-              },
               "auto_compact_mode": {
                 "type": "string",
                 "enum": [
@@ -6735,9 +6396,6 @@
                 ]
               },
               "judge_default": {
-                "type": "boolean"
-              },
-              "manager_default": {
                 "type": "boolean"
               },
               "auto_compact_default": {
@@ -6771,7 +6429,6 @@
                       "judge",
                       "agent",
                       "auto",
-                      "manager",
                       "user"
                     ]
                   },
@@ -7052,10 +6709,8 @@
               "tool_overrides",
               "last_user_prompt",
               "judge_mode",
-              "manager_mode",
               "auto_compact_mode",
               "judge_default",
-              "manager_default",
               "auto_compact_default",
               "judge_last_column",
               "judge_last_reason",
@@ -7282,14 +6937,6 @@
                   "off"
                 ]
               },
-              "manager_mode": {
-                "type": "string",
-                "enum": [
-                  "default",
-                  "on",
-                  "off"
-                ]
-              },
               "auto_compact_mode": {
                 "type": "string",
                 "enum": [
@@ -7299,9 +6946,6 @@
                 ]
               },
               "judge_default": {
-                "type": "boolean"
-              },
-              "manager_default": {
                 "type": "boolean"
               },
               "auto_compact_default": {
@@ -7335,7 +6979,6 @@
                       "judge",
                       "agent",
                       "auto",
-                      "manager",
                       "user"
                     ]
                   },
@@ -7658,7 +7301,6 @@
               "jira_key",
               "tool_overrides",
               "judge_mode",
-              "manager_mode",
               "auto_compact_mode",
               "judge_last_source",
               "judge_last_at",

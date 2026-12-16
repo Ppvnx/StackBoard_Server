@@ -335,13 +335,13 @@ func TestKeeperLifecycle(t *testing.T) {
 		t.Fatal("a project with a repo gets its keeper at creation")
 	}
 	keeper := *meta.KeeperTaskID
-	var useWorktree, judge, manager int
-	if err := e.db.QueryRow(`SELECT w.use_worktree, t.judge_enabled, t.manager_enabled FROM workspace w JOIN task t ON t.id = w.task_id WHERE w.task_id = ?`, keeper).
-		Scan(&useWorktree, &judge, &manager); err != nil {
+	var useWorktree, judge int
+	if err := e.db.QueryRow(`SELECT w.use_worktree, t.judge_enabled FROM workspace w JOIN task t ON t.id = w.task_id WHERE w.task_id = ?`, keeper).
+		Scan(&useWorktree, &judge); err != nil {
 		t.Fatal(err)
 	}
-	if useWorktree != 0 || judge != 0 || manager != 0 {
-		t.Errorf("keeper runs in the repo root with judge/manager off: wt=%d judge=%d manager=%d", useWorktree, judge, manager)
+	if useWorktree != 0 || judge != 0 {
+		t.Errorf("keeper runs in the repo root with the judge off: wt=%d judge=%d", useWorktree, judge)
 	}
 	starts := e.ss.startsFor(keeper)
 	if len(starts) != 1 || starts[0].opts.Role != "keeper" || starts[0].opts.OrchestratorTools {

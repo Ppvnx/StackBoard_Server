@@ -21,7 +21,7 @@ import (
 )
 
 // The launch helpers every interactive spawn shares (lib/pty.ts): the managed run, the aux panes,
-// the chats and the Manager pool build their command line, env and argv through these, so every
+// and the chats build their command line, env and argv through these, so every
 // Claude session — tracked or not — renders and scrolls the same.
 
 // SystemPrompt is appended to every Claude session while the stackboard MCP server is on: it tells

@@ -66,7 +66,7 @@ func TestStrangler(t *testing.T) {
 	for _, rt := range []string{"PATCH /api/v2/settings", "POST /api/v2/setup/presets/standard/apply",
 		"DELETE /api/v2/agents/judge", "PATCH /api/v2/launchers/x", "GET /api/v2/events",
 		"GET /api/events/stream", "POST /api/v2/auth/requests", "POST /api/agent-hooks/Stop",
-		"GET /api/v2/manager", "POST /api/v2/projects"} {
+		"POST /api/v2/projects"} {
 		method, path, _ := strings.Cut(rt, " ")
 		if _, body := do(h, method, path, local, "{}"); body != "ts:"+rt {
 			t.Errorf("%s must stay with the TS host while it is behind us: %.80q", rt, body)

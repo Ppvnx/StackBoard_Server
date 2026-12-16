@@ -260,7 +260,7 @@ type CreateInput struct {
 	JiraKey     string // back the project with an existing Jira epic
 }
 
-// createProject: an epic carrying a fresh discovery-stage blob (Judge/Manager off — the orchestrator
+// createProject: an epic carrying a fresh discovery-stage blob (Judge off — the orchestrator
 // drives these sessions), its feature branch named from the start and ensured on origin, and its keeper.
 // issue is the pre-fetched Jira epic (network, outside the lock) when JiraKey is set.
 func (o *Orchestrator) createProject(in CreateInput, issue *tasks.JiraIssue) (*ProjectDetail, error) {
@@ -304,7 +304,7 @@ func (o *Orchestrator) createProject(in CreateInput, issue *tasks.JiraIssue) (*P
 	if repoIDs == nil {
 		repoIDs = []int64{}
 	}
-	o.setJudgeManagerOff(t.ID)
+	o.setJudgeOff(t.ID)
 	o.writeProject(t.ID, &ProjectMeta{Kind: "project", Status: "discovery", Goal: goal, Contract: []ContractItem{}, RepoIDs: repoIDs})
 	if err := o.d.Tasks.SetEpicIntegrationBranch(bg, t.ID, true, ""); err != nil {
 		log.Printf("[orchestrator] feature branch for %s: %v", t.JiraKey, err)
@@ -319,7 +319,7 @@ func (o *Orchestrator) createProject(in CreateInput, issue *tasks.JiraIssue) (*P
 // syncKeeper is syncKeeperTask: one standing board task per project whose session keeps the project
 // running. Idempotent: creates the task if missing, (re)spawns its session if dead — resuming its own
 // conversation — and stands it down (stop + Done) once the project is done or stopped. It runs in the
-// primary repo ROOT (no worktree), with a /goal kickoff, Judge/Manager off. Best-effort throughout.
+// primary repo ROOT (no worktree), with a /goal kickoff, Judge off. Best-effort throughout.
 func (o *Orchestrator) syncKeeper(projectID int64) *int64 {
 	epic, meta := o.project(projectID)
 	if meta == nil {
@@ -361,7 +361,7 @@ func (o *Orchestrator) syncKeeper(projectID int64) *int64 {
 			return nil
 		}
 		keeper = k
-		o.setJudgeManagerOff(k.ID)
+		o.setJudgeOff(k.ID)
 		o.updateProject(projectID, func(m *ProjectMeta) { m.KeeperTaskID = &k.ID })
 	}
 	if o.live(keeper.ID) != 0 {
@@ -728,7 +728,7 @@ func (o *Orchestrator) createChildCard(projectID int64, in SubtaskInput, jiraKey
 	if err != nil {
 		return nil, err
 	}
-	o.setJudgeManagerOff(child.ID)
+	o.setJudgeOff(child.ID)
 	cm := &ChildMeta{Kind: "child", FeatureID: in.FeatureID, Verification: in.Verification, TasteGate: in.TasteGate}
 	if in.CardType != "code" {
 		cm.CardType = in.CardType

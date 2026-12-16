@@ -563,7 +563,7 @@ func (c *cli) cmdTaskCi(id string) {
 	}
 }
 
-// ── task create / status / inject / decision ──────────────────────────────
+// ── task create / status / inject ─────────────────────────────────────────
 
 // cmdTaskCreate creates a task, optionally attaching a repo (registered on the fly — addRepo is
 // idempotent) and starting a session. Without --worktree the workspace runs in the repo root.
@@ -607,8 +607,8 @@ func (c *cli) cmdTaskCreate(titleParts []string) {
 	}
 }
 
-// cmdTaskStatus shows the column (no column given — so a Manager reads state before deciding), or
-// moves the task there. A reason stamps the "Manager: <reason>" verdict when run inside a Manager PTY.
+// cmdTaskStatus shows the column (no column given), or moves the task there. The host keeps the reason
+// as the card's verdict when an agent session gives it, or on a move into blocked.
 func (c *cli) cmdTaskStatus(id, column string, reasonParts []string) {
 	if id == "" {
 		c.fail("usage: stackboard task status <id> <column> [reason…]")
@@ -646,7 +646,7 @@ func (c *cli) cmdTaskStatus(id, column string, reasonParts []string) {
 	}
 	line := c.green("moved") + " task #" + id + " → " + c.bold(column)
 	if reason != "" {
-		line += " " + c.dim("(Manager: "+reason+")")
+		line += " " + c.dim("("+reason+")")
 	}
 	c.log(line)
 }
@@ -667,7 +667,7 @@ func (c *cli) cmdTaskInject(id string, promptParts []string) {
 	if message == "" {
 		c.fail("empty prompt — pass text after the id, or pipe it with --stdin")
 	}
-	// --inject-only (or STACKBOARD_INJECT_ONLY, which a Manager session sets) pastes into the task's
+	// --inject-only (or STACKBOARD_INJECT_ONLY) pastes into the task's
 	// composer UNSENT for review, instead of queuing it for auto-send when the task next goes idle.
 	injectOnly := c.on("inject-only") || c.env("STACKBOARD_INJECT_ONLY") != ""
 	q := c.api("POST", "/api/v2/tasks/"+id+"/queue", obj("message", message, "inject_only", injectOnly))
@@ -692,51 +692,4 @@ func (c *cli) cmdTaskInject(id string, promptParts []string) {
 	}
 	c.log(c.green("queued") + " for task #" + id + " — " + itoa(n) + " message" + plural + " pending. " +
 		c.dim("auto-sends when the agent is idle (or use the board's “Send now”)."))
-}
-
-func (c *cli) cmdTaskDecision(id string, parts []string) {
-	if id == "" {
-		c.fail("usage: stackboard task decision <id> <summary…>  (or --stdin)")
-	}
-	summary := strings.TrimSpace(strings.Join(parts, " "))
-	if c.on("stdin") {
-		summary = c.readStdin()
-	}
-	if summary == "" { // no summary → list the decisions already logged
-		decisions := []any{}
-		for _, d := range items(get(c.api("GET", "/api/v2/tasks/"+id+"/decisions", nil), "items")) {
-			o := d.(*Obj).Clone()
-			o.Set("created_at", toSecs(getU(d, "created_at")))
-			decisions = append(decisions, o)
-		}
-		if c.jsonOut {
-			c.printJSON(obj("decisions", decisions))
-			return
-		}
-		if len(decisions) == 0 {
-			c.log(c.dim("no manager decisions on task #" + id))
-			return
-		}
-		c.log(c.bold("Manager decisions · task #" + id))
-		for _, d := range decisions {
-			c.log("  " + c.dim(relTime(get(d, "created_at"))) + "  " + jsStr(getU(d, "summary")))
-		}
-		return
-	}
-	body := obj("summary", summary)
-	if truthy(c.flag("notif")) {
-		body.Set("notification_id", jsNumber(c.flag("notif")))
-	}
-	d := c.api("POST", "/api/v2/tasks/"+id+"/decisions", body)
-	dec, _ := d.(*Obj)
-	if dec == nil {
-		dec = obj()
-	}
-	dec = dec.Clone()
-	dec.Set("created_at", toSecs(getU(d, "created_at")))
-	if c.jsonOut {
-		c.printJSON(obj("decision", dec))
-		return
-	}
-	c.log(c.green("recorded decision") + " on task #" + id + " — " + c.dim("shown on its detail page."))
 }

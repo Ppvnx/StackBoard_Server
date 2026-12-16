@@ -21,7 +21,7 @@ func (c *cli) triageGuard(cmd, sub string, rest []string) {
 			ok = true
 		case "answer", "ans": // showing the question; a choice is an answer
 			ok = len(rest) <= 1 && c.flags["pick"] == nil && c.flags["text"] == nil
-		case "status", "move", "decision", "dec": // showing it
+		case "status", "move": // showing it
 			ok = len(rest) <= 1
 		default:
 			ok = digitsRe.MatchString(sub)

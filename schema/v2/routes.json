@@ -759,42 +759,6 @@
       "body": "config.json#/$defs/setupTokenBody.input",
       "response": "config.json#/$defs/setupTokenSchema"
     },
-    "GET /api/v2/manager-runs/{session}": {
-      "body": null,
-      "response": "sessions.json#/$defs/managerRunSchema"
-    },
-    "GET /api/v2/manager-runs/history": {
-      "body": null,
-      "response": "sessions.json#/$defs/managerRunHistorySchema"
-    },
-    "GET /api/v2/manager-runs": {
-      "body": null,
-      "response": "sessions.json#/$defs/managerRunSummariesSchema"
-    },
-    "POST /api/v2/manager/{id}/messages": {
-      "body": "sessions.json#/$defs/messageCreateSchema.input",
-      "response": "sessions.json#/$defs/okSchema"
-    },
-    "POST /api/v2/manager/{id}/resize": {
-      "body": "sessions.json#/$defs/resizeSchema.input",
-      "response": "sessions.json#/$defs/okSchema"
-    },
-    "GET /api/v2/manager/{id}": {
-      "body": null,
-      "response": "sessions.json#/$defs/managerSessionSchema"
-    },
-    "DELETE /api/v2/manager/{id}": {
-      "body": null,
-      "response": "sessions.json#/$defs/deletedSchema"
-    },
-    "GET /api/v2/manager": {
-      "body": null,
-      "response": "sessions.json#/$defs/managerPoolSchema"
-    },
-    "DELETE /api/v2/manager": {
-      "body": null,
-      "response": "sessions.json#/$defs/managerStoppedSchema"
-    },
     "POST /api/v2/meet/autostart": {
       "body": "integrations.json#/$defs/meetAutoStartBodySchema.input",
       "response": "integrations.json#/$defs/meetAckSchema"
@@ -1346,14 +1310,6 @@
     "GET /api/v2/tasks/{id}/ci": {
       "body": null,
       "response": "tasks.json#/$defs/taskCiSchema"
-    },
-    "GET /api/v2/tasks/{id}/decisions": {
-      "body": null,
-      "response": "tasks.json#/$defs/managerDecisionsSchema"
-    },
-    "POST /api/v2/tasks/{id}/decisions": {
-      "body": "tasks.json#/$defs/managerDecisionCreateSchema.input",
-      "response": "tasks.json#/$defs/managerDecisionSchema"
     },
     "DELETE /api/v2/tasks/{id}/dependencies/{dependsOnTaskId}": {
       "body": null,

@@ -33,10 +33,8 @@ type WireTask struct {
 	ToolOverrides         wireToolOverrides `json:"tool_overrides"`
 	LastUserPrompt        *string           `json:"last_user_prompt"`
 	JudgeMode             string            `json:"judge_mode"`
-	ManagerMode           string            `json:"manager_mode"`
 	AutoCompactMode       string            `json:"auto_compact_mode"`
 	JudgeDefault          bool              `json:"judge_default"`
-	ManagerDefault        bool              `json:"manager_default"`
 	AutoCompactDefault    bool              `json:"auto_compact_default"`
 	JudgeLastColumn       *string           `json:"judge_last_column"`
 	JudgeLastReason       *string           `json:"judge_last_reason"`
@@ -131,11 +129,9 @@ func (p presenter) toTask(t *Task, dependsOn []int64, agent *string) WireTask {
 			MCP: ParseMCPOverrides(t.MCPOverrides), Skills: extra.Skills, Plugins: extra.Plugins, Tools: extra.Tools,
 		},
 		LastUserPrompt: t.LastUserPrompt,
-		JudgeMode:      DecodeMode(t.JudgeEnabled), ManagerMode: DecodeMode(t.ManagerEnabled),
-		AutoCompactMode: DecodeMode(t.AutoCompactEnabled),
+		JudgeMode:      DecodeMode(t.JudgeEnabled), AutoCompactMode: DecodeMode(t.AutoCompactEnabled),
 		// What Default resolves to, so the mode dropdown can say "Default (On)" — as launcher_resolved.
 		JudgeDefault:       defaultOn(p.launchers, "judge", "session_stop", primaryRepoOf(t)),
-		ManagerDefault:     defaultOn(p.launchers, "manager", "manager_session_handoff", primaryRepoOf(t)),
 		AutoCompactDefault: p.autoCompactOn,
 		JudgeLastColumn:    t.JudgeLastColumn, JudgeLastReason: t.JudgeLastReason,
 		JudgeLastSource: t.JudgeLastSource, JudgeLastAt: msOrNil(t.JudgeLastAt),

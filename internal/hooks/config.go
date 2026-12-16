@@ -26,12 +26,11 @@ import (
 //go:embed files/*.json
 var files embed.FS
 
-// The four committed files, by family.
+// The three committed files, by family.
 const (
-	FamilyTask    = "settings"
-	FamilyManager = "manager-settings"
-	FamilyChat    = "chat-settings"
-	FamilyAux     = "aux-settings"
+	FamilyTask = "settings"
+	FamilyChat = "chat-settings"
+	FamilyAux  = "aux-settings"
 )
 
 // Base is a committed file's bytes.
@@ -431,10 +430,10 @@ func (w *Writer) Session(s settings.Settings, resetEnv *settings.Obj, idleCompac
 	return w.build(FamilyTask, filepath.Join(w.Dir, name), o)
 }
 
-// Family is resolve{Manager,Chat,Aux}HooksConfigPath: "manager" | "chat" | "aux". No filter, no
+// Family is resolve{Chat,Aux}HooksConfigPath: "chat" | "aux". No filter, no
 // idleCompaction (only a task session's auto-compact governs Claude's own).
 func (w *Writer) Family(family string, s settings.Settings, resetEnv *settings.Obj) string {
-	base := map[string]string{"manager": FamilyManager, "chat": FamilyChat, "aux": FamilyAux}[family]
+	base := map[string]string{"chat": FamilyChat, "aux": FamilyAux}[family]
 	if base == "" {
 		return ""
 	}

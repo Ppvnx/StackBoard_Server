@@ -1,9 +1,9 @@
-// Package managerctx pre-renders a task's context into the Manager's kickoff prompt
-// (lib/manager_context.ts): what the Manager would otherwise gather with `stackboard task show /
-// conversation / pr / ci`, each a Bash round trip and an LLM turn, baked in from the same local reads.
-// The sections land in the prompt template as {task_summary}, {description}, {scratchpad},
-// {transcript}, {pending_question} and {decisions}.
-package managerctx
+// Package taskctx pre-renders a task's context for an agent that has to decide something about it
+// (BBot Triage's `triage show`, the build_task_context flow action): what it would otherwise gather
+// with `stackboard task show / conversation / pr / ci`, each a Bash round trip and an LLM turn, baked
+// in from the same local reads. The sections land in a prompt template as {task_summary},
+// {description}, {scratchpad}, {transcript} and {pending_question}.
+package taskctx
 
 import (
 	"context"
@@ -18,7 +18,6 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/agents"
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
 	"github.com/Ppvnx/StackBoard_Server/internal/daemon"
-	"github.com/Ppvnx/StackBoard_Server/internal/manager"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 	"github.com/Ppvnx/StackBoard_Server/internal/runs"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
@@ -51,17 +50,17 @@ type Notification struct {
 
 // Context is the prompt's sections, each a self-contained block or "".
 type Context struct {
-	TaskSummary, Description, Scratchpad, Transcript, PendingQuestion, Decisions string
+	TaskSummary, Description, Scratchpad, Transcript, PendingQuestion string
 }
 
 // Pairs are the sections as template values, in the TS object's key order (renderTemplate is
 // order-sensitive).
 func (c Context) Pairs() [][2]string {
 	return [][2]string{{"task_summary", c.TaskSummary}, {"description", c.Description}, {"scratchpad", c.Scratchpad},
-		{"transcript", c.Transcript}, {"pending_question", c.PendingQuestion}, {"decisions", c.Decisions}}
+		{"transcript", c.Transcript}, {"pending_question", c.PendingQuestion}}
 }
 
-// Build is buildManagerContext. caps are the build_task_context step's config.
+// Build renders the sections. caps are the build_task_context step's config.
 func Build(ctx context.Context, d Deps, n Notification, caps tasks.ContextCaps) (Context, error) {
 	if n.TaskID == nil {
 		return Context{TaskSummary: "(no associated task)"}, nil
@@ -139,15 +138,6 @@ func Build(ctx context.Context, d Deps, n Notification, caps tasks.ContextCaps) 
 			}
 		}
 		c.PendingQuestion = pendingQuestion(task.ID, str(run.PendingQuestion))
-	}
-
-	if rows, err := manager.ListDecisions(d.Tasks.DB, task.ID, 5); err == nil && len(rows) > 0 {
-		lines := []string{"Earlier manager decisions on this task:"}
-		for i := len(rows) - 1; i >= 0; i-- { // newest-first from the log; oldest-first to read
-			at := rows[i].CreatedAt
-			lines = append(lines, fmt.Sprintf("  • %s: %s", when(&at), rows[i].Summary))
-		}
-		c.Decisions = strings.Join(lines, "\n")
 	}
 	return c, nil
 }

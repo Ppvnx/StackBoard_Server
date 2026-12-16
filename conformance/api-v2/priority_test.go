@@ -373,7 +373,7 @@ func TestPriority(t *testing.T) {
 			True(t, !priorityFind(priorityQueue(t).Get("items"), "task", id).Null(), "the turn ended: the user's move")
 
 			// An open AskUserQuestion keeps the turn "working". Written straight to the run: the real
-			// hook files a notification, and its Auto Start Manager would land in another test's pool.
+			// hook files a notification, which is another test's subject.
 			priorityHook(t, "PreToolUse", runID, J{"tool_name": "Bash", "tool_input": J{"command": "true"}})
 			Exec(t, `UPDATE agent_run SET pending_question = '{}' WHERE id = ?`, runID)
 			True(t, !priorityFind(priorityQueue(t).Get("items"), "task", id).Null(), "a question mid-turn is the user's move")
@@ -926,7 +926,7 @@ func TestPriority(t *testing.T) {
 			True(t, priorityFind(priorityQueue(t).Get("items"), "task", settled).Null())
 		})
 
-		// The other half of the hub: a notification with NO task. "Auto Start woke a manager",
+		// The other half of the hub: a notification with NO task. "Auto Start woke a task",
 		// "Morning Warm ran", a session that crashed before it had a task — there is no card to fold
 		// these into, so folding meant dropping them: the Action Items badge counted them and this list
 		// could not say what they were. They get a row of their own, which is the only kind of row

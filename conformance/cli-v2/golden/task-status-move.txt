@@ -1,1 +1,1 @@
-moved task #ID → in_review (Manager: the CLI said so)
+moved task #ID → in_review (the CLI said so)

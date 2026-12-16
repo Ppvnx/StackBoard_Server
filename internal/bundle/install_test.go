@@ -13,7 +13,7 @@ import (
 
 // The way onto PATH a bundle carries: the launcher template, scripts/install-cli.sh that renders it,
 // the .cmd the Windows MSI installs, and packaging/macos/install.sh, the one-line app install. The
-// Manager pool triages the notification hub THROUGH `stackboard`, so a packaged machine without it
+// board's agents (BBot, a task's own session) drive it THROUGH `stackboard`, so a packaged machine without it
 // loses an autonomous path with no error a human ever sees. The render runs for real against a fake
 // bundle in a temp dir — no network, no build, nothing installed on this machine.
 

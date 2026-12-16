@@ -255,9 +255,10 @@ func validRole(s string) Role {
 }
 
 // NormalizeAgents sanitises a settings.agents array (lib/agents.ts normalizeAgents): unknown keys drop,
-// defaults fill (disabled, oneshot, no pin), duplicate ids keep the first, and two self-heals run — a
-// pre-judge_inputs Judge gets the builtin inputs back, a pre-rename Manager its notification_* inputs and
-// placeholders. check_template is deliberately not carried (a TS quirk kept for conformance).
+// defaults fill (disabled, oneshot, no pin), duplicate ids keep the first, a stored override of the
+// removed Manager is dropped, and one self-heal runs — a Judge stored before judge_inputs, or while the
+// Manager existed, gets today's inputs and loses the Manager's half of its prompt and outputs.
+// check_template is deliberately not carried (a TS quirk kept for conformance).
 func NormalizeAgents(raw any) []Agent {
 	out := []Agent{}
 	arr, ok := raw.([]any)
@@ -272,6 +273,9 @@ func NormalizeAgents(raw any) []Agent {
 		}
 		id := strings.TrimSpace(str(r["id"], ""))
 		if id == "" || seen[id] {
+			continue
+		}
+		if r["builtin"] == retiredAgent || (id == retiredAgent && r["mode"] == "session") {
 			continue
 		}
 		seen[id] = true
@@ -328,15 +332,12 @@ func NormalizeAgents(raw any) []Agent {
 		}
 		return nil
 	}
-	if j := first("judge"); j != nil && !hasInput(j, "manager_addendum") {
-		j.Inputs = seedInputs("judge")
-	}
-	if m := first("manager"); m != nil {
-		if !hasInput(m, "notification_id") {
-			m.Inputs = seedInputs("manager")
+	if j := first("judge"); j != nil {
+		if !hasInput(j, "testing_constraint") || hasInput(j, "manager_addendum") {
+			j.Inputs = seedInputs("judge")
 		}
-		m.SystemPrompt = strings.NewReplacer("{id}", "{notification_id}", "{type}", "{notification_type}",
-			"{title}", "{notification_title}").Replace(m.SystemPrompt)
+		j.SystemPrompt = strings.ReplaceAll(j.SystemPrompt, "{manager_addendum}", "")
+		j.Outputs = slices.DeleteFunc(j.Outputs, func(o OutputKey) bool { return o.Key == "manager_can_resolve" })
 	}
 	return out
 }
@@ -389,7 +390,9 @@ func normalizeStepRef(v any) StepRef {
 				return StepRef{Kind: "action", ActionID: id}
 			}
 		case "event":
-			if ev := str(r["event"], ""); eventSet[ev] {
+			// The retired event keeps its ref: NormalizeFlows drops that step, where the fallback below
+			// would turn it into a wake nobody asked for.
+			if ev := str(r["event"], ""); eventSet[ev] || ev == retiredEvent {
 				return StepRef{Kind: "event", Event: ev}
 			}
 		}
@@ -546,9 +549,25 @@ func seedFlow(id string) *Flow {
 	return nil
 }
 
+// The Manager is gone (2026-12-16). What a stored settings file still says about it is dropped on read:
+// its agent override, its two flows, the steps that woke it and the mappings that fed it.
+const (
+	retiredAgent = "manager"
+	retiredEvent = "judge.manager_resolvable"
+)
+
+var (
+	retiredFlows    = map[string]bool{"pr_merged": true, "manager_notifications": true, "manager_session_handoff": true}
+	retiredMappings = []string{"manager_enabled", "manager_addendum", "manager_can_resolve"}
+)
+
+func retiredStep(s Step) bool {
+	return (s.Ref.Kind == "event" && s.Ref.Event == retiredEvent) || (s.Ref.Kind == "agent" && s.Ref.AgentID == retiredAgent)
+}
+
 // NormalizeFlows sanitises a settings.flows array (lib/agents.ts normalizeFlows): drops the removed
-// pr_merged builtin, flows with an unknown event or no steps; migrates the legacy trigger shape to one
-// step; and self-heals old session_stop / pr_review / manager_* overrides onto today's chains.
+// builtins (pr_merged, the Manager's two), flows with an unknown event or no steps; migrates the legacy
+// trigger shape to one step; and self-heals old session_stop / pr_review overrides onto today's chains.
 func NormalizeFlows(raw any) []Flow {
 	out := []Flow{}
 	arr, ok := raw.([]any)
@@ -565,7 +584,7 @@ func NormalizeFlows(raw any) []Flow {
 		if id == "" || seen[id] {
 			continue
 		}
-		if r["builtin"] == "pr_merged" || id == "pr_merged" {
+		if b, _ := r["builtin"].(string); retiredFlows[b] || retiredFlows[id] {
 			continue
 		}
 		event, _ := r["event"].(string)
@@ -603,6 +622,12 @@ func NormalizeFlows(raw any) []Flow {
 			}
 			steps = []Step{s}
 		}
+		steps = slices.DeleteFunc(steps, retiredStep)
+		for i := range steps {
+			for _, k := range retiredMappings {
+				delete(steps[i].Mapping, k)
+			}
+		}
 		if len(steps) == 0 {
 			continue
 		}
@@ -624,9 +649,6 @@ func NormalizeFlows(raw any) []Flow {
 		return nil
 	}
 	if ss := find("session_stop"); ss != nil {
-		handledStops := slices.ContainsFunc(ss.Steps, func(s Step) bool {
-			return (s.Ref.Kind == "event" && s.Ref.Event == "judge.manager_resolvable") || (s.Ref.Kind == "agent" && s.Ref.AgentID == "manager")
-		})
 		hasDerive := slices.ContainsFunc(ss.Steps, func(s Step) bool { return s.Ref.Kind == "action" && s.Ref.ActionID == "judge_inputs" })
 		if !hasDerive {
 			ss.Steps = seedFlow("session_stop").Steps
@@ -643,11 +665,6 @@ func NormalizeFlows(raw any) []Flow {
 				ss.Steps[i].Mapping = m
 			}
 		}
-		if handledStops && find("manager_session_handoff") == nil {
-			seed := seedFlow("manager_session_handoff")
-			seed.Enabled = true
-			out = append(out, *seed)
-		}
 	}
 	if pr := find("pr_review"); pr != nil &&
 		!slices.ContainsFunc(pr.Steps, func(s Step) bool { return s.Ref.Kind == "agent" && s.Ref.AgentID == "pr_feedback_triage" }) {
@@ -658,49 +675,6 @@ func NormalizeFlows(raw any) []Flow {
 				pr.Steps[i].Gate = &g
 			}
 			pr.Steps = append([]Step{seed.Steps[0]}, pr.Steps...)
-		}
-	}
-	rename := map[string]string{"id": "notification_id", "type": "notification_type", "title": "notification_title"}
-	for fi := range out {
-		f := &out[fi]
-		if f.Builtin != "manager_notifications" && f.Builtin != "manager_session_handoff" {
-			continue
-		}
-		for si := range f.Steps {
-			if f.Steps[si].Mapping == nil {
-				continue
-			}
-			fixed := map[string]string{}
-			renameSrc := func(v string) string {
-				if k, ok := rename[strings.TrimPrefix(v, "event.")]; ok && strings.HasPrefix(v, "event.") {
-					return "event." + k
-				}
-				return v
-			}
-			// Legacy keys first, so a key that is already current wins a collision (TS: insertion order).
-			for k, v := range f.Steps[si].Mapping {
-				if nk, ok := rename[k]; ok {
-					fixed[nk] = renameSrc(v)
-				}
-			}
-			for k, v := range f.Steps[si].Mapping {
-				if _, ok := rename[k]; !ok {
-					fixed[k] = renameSrc(v)
-				}
-			}
-			f.Steps[si].Mapping = fixed
-		}
-		if c := f.Conditions; c != nil && slices.Contains(c.NotificationTypes, "session_ready") {
-			types := make([]string, len(c.NotificationTypes))
-			for i, t := range c.NotificationTypes {
-				types[i] = t
-				if t == "session_ready" {
-					types[i] = "session_stopped"
-				}
-			}
-			cc := *c
-			cc.NotificationTypes = types
-			f.Conditions = &cc
 		}
 	}
 	return out

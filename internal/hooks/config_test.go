@@ -66,7 +66,7 @@ func toGoExec(t *testing.T, text string) string {
 	return string(settings.Stringify(v, "  "))
 }
 
-var families = []string{FamilyTask, FamilyManager, FamilyChat, FamilyAux}
+var families = []string{FamilyTask, FamilyChat, FamilyAux}
 
 func TestFilterMatchesTS(t *testing.T) {
 	g := loadGolden(t)
@@ -168,7 +168,6 @@ func TestSettingsFilesMatchTS(t *testing.T) {
 		{"session_noidle", w.Session(s1, reset, false)},
 		{"session_idle", w.Session(s2, nil, true)},
 		{"chat", w.Family("chat", testSettings(t, `{"theme":"dark","token_saving":{"clear_context_on_plan_accept":false,"auto_continue_at_usage_limit":true}}`), nil)},
-		{"manager", w.Family("manager", testSettings(t, `{"theme":"dark","token_saving":{"clear_context_on_plan_accept":true,"auto_continue_at_usage_limit":false}}`), settings.NewObj("A", "1"))},
 	}
 	for _, c := range cases {
 		if filepath.Dir(c.path) != dir {

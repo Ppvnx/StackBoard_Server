@@ -42,7 +42,7 @@ var tasksPresentation = regexp.MustCompile(`(?i)display|formatted|_html|_text`)
 // tasksKeys is the full declared surface of a task — pinned so a field cannot appear on the wire
 // without this test being updated to say why.
 var tasksKeys = A{
-	// auto_compact_default / judge_default / manager_default: what each mode's "default" resolves to,
+	// auto_compact_default / judge_default: what each mode's "default" resolves to,
 	// so the client's mode dropdown reads "Default (On)".
 	"agent", "archived", "auto_compact_default", "auto_compact_mode", "auto_resume_suppressed", "claude_session_id", "column_id",
 	"created_at", "depends_on", "description", "done_at", "first_in_progress_at", "folder_id",
@@ -59,7 +59,6 @@ var tasksKeys = A{
 	// The launcher this task would ACTUALLY spawn: `launcher_name` with the default-launcher fallback
 	// AND its waterfall resolved. Derived per read, so a waterfall alias fails over without a write.
 	"launcher_resolved",
-	"manager_default", "manager_mode",
 	// M1-F3: the task's Orchestrator role, null for an ordinary task.
 	"orchestrator",
 	// When the user last opened the task; null = never, which the board badges NEW. Only
@@ -287,7 +286,7 @@ func TestTasks(t *testing.T) {
 				Eq(t, body.Get("judge_mode"), "off")
 				Eq(t, body.Get("title"), before.Get("title"))
 				Eq(t, body.Get("column_id"), before.Get("column_id"))
-				Eq(t, body.Get("manager_mode"), before.Get("manager_mode"))
+				Eq(t, body.Get("auto_compact_mode"), before.Get("auto_compact_mode"))
 			})
 
 			// The NEW badge is `seen_at == null`, and ONLY the Jira mirror may produce that: a task
@@ -834,54 +833,6 @@ func TestTasks(t *testing.T) {
 				})
 				True(t, !row.Null(), "the tracked PR appears in the PRs list")
 				Eq(t, row.Get("is_tracking"), true)
-			})
-		})
-
-		t.Run("task detail: manager decisions", func(t *testing.T) {
-			decided := SeedTask(t, "M0-F8 decision fixture", repoID).Get("id")
-			t.Cleanup(func() { tasksDelete(t, decided) })
-			Do(t, "PATCH", fmt.Sprintf("/api/v2/tasks/%d", decided.Int()), J{"column_id": "awaiting_feedback"})
-			decisions := fmt.Sprintf("/api/v2/tasks/%d/decisions", decided.Int())
-
-			t.Run("starts empty", func(t *testing.T) {
-				r := Do(t, "GET", decisions, nil)
-				Eq(t, r.Status, 200, r.Text)
-				Eq(t, r.JSON.Get("items"), A{})
-			})
-
-			t.Run("logs one, and stamps it on the task's verdict banner", func(t *testing.T) {
-				r := Do(t, "POST", decisions, J{"summary": "Answered the reviewer; nothing else to do."})
-				Eq(t, r.Status, 200, r.Text)
-				Eq(t, r.JSON.Get("task_id"), decided)
-				Eq(t, r.JSON.Get("notification_id"), nil)
-				True(t, r.JSON.Get("created_at").Num() > 1_600_000_000_000, "epoch milliseconds, not the row's seconds")
-
-				// A decision IS a verdict — without this the banner keeps a stale one.
-				got := Get(t, tasksPath(decided))
-				Eq(t, got.Get("judge_last_source"), "manager")
-				Eq(t, got.Get("judge_last_reason"), "Answered the reviewer; nothing else to do.")
-				Eq(t, got.Get("judge_last_column"), "awaiting_feedback", "the CURRENT column, not a move")
-				Eq(t, got.Get("column_id"), "awaiting_feedback", "logging a decision does not move the lane")
-
-				// The log is readable as its own collection, not only off the write.
-				log := Get(t, decisions).Get("items")
-				Eq(t, log.Len(), 1)
-				Eq(t, log.Get(0, "id"), r.JSON.Get("id"))
-			})
-
-			t.Run("lists newest first", func(t *testing.T) {
-				Do(t, "POST", decisions, J{"summary": "And then this."})
-				summaries := []string{}
-				for _, d := range Get(t, decisions).Get("items").Arr() {
-					summaries = append(summaries, d.Get("summary").Str())
-				}
-				Eq(t, summaries, A{"And then this.", "Answered the reviewer; nothing else to do."})
-			})
-
-			t.Run("rejects an empty summary", func(t *testing.T) {
-				r := Do(t, "POST", decisions, J{"summary": "  "})
-				Eq(t, r.Status, 400)
-				True(t, tasksDetailsName(r.JSON, "summary"))
 			})
 		})
 

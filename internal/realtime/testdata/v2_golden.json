@@ -616,40 +616,6 @@
   "v2": []
  },
  {
-  "event": "manager.assigned",
-  "payload": {
-   "managerId": 2,
-   "notificationId": 8,
-   "notificationTitle": "n",
-   "freshSpawn": false
-  },
-  "legacy": "event: manager.assigned\ndata: {\"managerId\":2,\"notificationId\":8,\"notificationTitle\":\"n\",\"freshSpawn\":false}\n\n",
-  "v2": [
-   "event: manager_session\ndata: {\"resource\":\"manager_session\",\"id\":2,\"change\":\"updated\",\"project_id\":null,\"event\":\"manager.assigned\",\"data\":{\"managerId\":2,\"notificationId\":8,\"notificationTitle\":\"n\",\"freshSpawn\":false}}\n\n"
-  ]
- },
- {
-  "event": "manager.pool_changed",
-  "payload": {
-   "busy": 1
-  },
-  "legacy": "event: manager.pool_changed\ndata: {\"busy\":1}\n\n",
-  "v2": [
-   "event: manager_session\ndata: {\"resource\":\"manager_session\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"manager.pool_changed\",\"data\":{\"busy\":1}}\n\n"
-  ]
- },
- {
-  "event": "manager.task_active",
-  "payload": {
-   "taskId": 3,
-   "active": true
-  },
-  "legacy": "event: manager.task_active\ndata: {\"taskId\":3,\"active\":true}\n\n",
-  "v2": [
-   "event: card\ndata: {\"resource\":\"card\",\"id\":3,\"change\":\"updated\",\"project_id\":2,\"event\":\"manager.task_active\",\"data\":{\"taskId\":3,\"active\":true}}\n\n"
-  ]
- },
- {
   "event": "run.compacted",
   "payload": {
    "runId": 5,
@@ -763,12 +729,11 @@
   "event": "notification.resolved",
   "payload": {
    "ids": [],
-   "unread": 0,
-   "source": "manager"
+   "unread": 0
   },
-  "legacy": "event: notification.resolved\ndata: {\"ids\":[],\"unread\":0,\"source\":\"manager\"}\n\n",
+  "legacy": "event: notification.resolved\ndata: {\"ids\":[],\"unread\":0}\n\n",
   "v2": [
-   "event: notification\ndata: {\"resource\":\"notification\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"notification.resolved\",\"data\":{\"ids\":[],\"unread\":0,\"source\":\"manager\"}}\n\n"
+   "event: notification\ndata: {\"resource\":\"notification\",\"id\":null,\"change\":\"updated\",\"project_id\":null,\"event\":\"notification.resolved\",\"data\":{\"ids\":[],\"unread\":0}}\n\n"
   ]
  },
  {
@@ -793,54 +758,6 @@
   "legacy": "event: notification.resurfaced\ndata: {\"id\":11,\"unread\":2}\n\n",
   "v2": [
    "event: notification\ndata: {\"resource\":\"notification\",\"id\":11,\"change\":\"updated\",\"project_id\":null,\"event\":\"notification.resurfaced\",\"data\":{\"id\":11,\"unread\":2}}\n\n"
-  ]
- },
- {
-  "event": "manager.decision",
-  "payload": {
-   "taskId": 3,
-   "decision": {
-    "id": 1,
-    "task_id": 3,
-    "notification_id": null,
-    "summary": "s",
-    "manager_session_id": null,
-    "created_at": 1767225600
-   }
-  },
-  "legacy": "event: manager.decision\ndata: {\"taskId\":3,\"decision\":{\"id\":1,\"task_id\":3,\"notification_id\":null,\"summary\":\"s\",\"manager_session_id\":null,\"created_at\":1767225600}}\n\n",
-  "v2": [
-   "event: card\ndata: {\"resource\":\"card\",\"id\":3,\"change\":\"updated\",\"project_id\":2,\"event\":\"manager.decision\",\"data\":{\"taskId\":3,\"decision\":{\"id\":1,\"task_id\":3,\"notification_id\":null,\"summary\":\"s\",\"manager_session_id\":null,\"created_at\":1767225600}}}\n\n"
-  ]
- },
- {
-  "event": "manager.decisions_cleared",
-  "payload": {
-   "taskId": 1
-  },
-  "legacy": "event: manager.decisions_cleared\ndata: {\"taskId\":1}\n\n",
-  "v2": [
-   "event: task\ndata: {\"resource\":\"task\",\"id\":1,\"change\":\"updated\",\"project_id\":null,\"event\":\"manager.decisions_cleared\",\"data\":{\"taskId\":1}}\n\n"
-  ]
- },
- {
-  "event": "manager.decisions_changed",
-  "payload": {
-   "taskId": 1,
-   "decisions": [
-    {
-     "id": 2,
-     "task_id": 1,
-     "notification_id": 4,
-     "summary": "kept",
-     "manager_session_id": "m-1",
-     "created_at": 1767225601
-    }
-   ]
-  },
-  "legacy": "event: manager.decisions_changed\ndata: {\"taskId\":1,\"decisions\":[{\"id\":2,\"task_id\":1,\"notification_id\":4,\"summary\":\"kept\",\"manager_session_id\":\"m-1\",\"created_at\":1767225601}]}\n\n",
-  "v2": [
-   "event: task\ndata: {\"resource\":\"task\",\"id\":1,\"change\":\"updated\",\"project_id\":null,\"event\":\"manager.decisions_changed\",\"data\":{\"taskId\":1,\"decisions\":[{\"id\":2,\"task_id\":1,\"notification_id\":4,\"summary\":\"kept\",\"manager_session_id\":\"m-1\",\"created_at\":1767225601}]}}\n\n"
   ]
  },
  {

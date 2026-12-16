@@ -495,7 +495,7 @@ func TestPrCommentQueue(t *testing.T) {
 				}
 			})
 
-			t.Run("the guard route answers the same for a session with no task (Manager / aux / chat)", func(t *testing.T) {
+			t.Run("the guard route answers the same for a session with no task (aux / chat)", func(t *testing.T) {
 				guard := func(body J) V { return Do(t, "POST", "/api/agent-hooks/PreToolUse?guard=1", body).JSON }
 				bash := func(command string) V { return guard(J{"tool_name": "Bash", "tool_input": J{"command": command}}) }
 				Eq(t, bash("gh pr comment 5 --body 'ship it'").Get("hookSpecificOutput", "permissionDecision"), "deny")

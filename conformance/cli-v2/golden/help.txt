@@ -38,8 +38,9 @@ TASK
                                      show/set the task's column (settable:
                                      awaiting_feedback, in_review, pending_done,
                                      awaiting_user_action, blocked, in_testing;
-                                     no column → show current; reason shows as
-                                     "Manager: …", and on blocked it is also
+                                     no column → show current; the reason is
+                                     kept as the card's verdict when an agent
+                                     gives it, or on blocked, where it is also
                                      commented on the Jira ticket)
   task inject <id> <prompt…> [--stdin] [--inject-only]
                                      queue a prompt (auto-sends when idle;
@@ -48,9 +49,6 @@ TASK
                                      answer a pending AskUserQuestion — one
                                      token per question (comma-list N,N for
                                      multi-select; no N/text → just show it)
-  task decision <id> <summary…> [--notif N]
-                                     log a manager decision on the task (no
-                                     summary → list them)
 
 TRIAGE
   triage [list]                      the Action Items rows BBot has not triaged,

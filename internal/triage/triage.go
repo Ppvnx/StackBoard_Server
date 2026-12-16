@@ -592,7 +592,9 @@ func ExecSelf(ctx context.Context, argv []string) (string, error) {
 		return "", err
 	}
 	cmd := exec.CommandContext(ctx, self, argv...)
-	cmd.Env = append(os.Environ(), "NO_COLOR=1")
+	// STACKBOARD_TRIAGE_ACT: the move is BBot's, so its reason lands on the card as an agent's verdict,
+	// not the user's, and Blocked stays the user's lane.
+	cmd.Env = append(os.Environ(), "NO_COLOR=1", "STACKBOARD_TRIAGE_ACT=1")
 	if base := os.Getenv("STACKBOARD_HOOK_URL"); base != "" {
 		cmd.Env = append(cmd.Env, "STACKBOARD_URL="+base)
 	}

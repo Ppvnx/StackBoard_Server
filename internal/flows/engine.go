@@ -71,9 +71,6 @@ type Engine struct {
 	// rendered from inputs, one model call, the declared outputs parsed (no outputs ⇒ the raw answer
 	// as `text`). An error is a failed step. nil fails every oneshot step.
 	RunOneshotAgent func(ctx context.Context, a agents.Agent, inputs Values, flowID string, taskID int64) (Values, error)
-	// RunManagerSession is lib/auto_start runManagerSession (agent-driver): hand the rendered prompt
-	// to the Manager pool, taking the notification over. nil fails every session step.
-	RunManagerSession func(prompt string, notificationID int64, notificationTitle string, taskID int64) bool
 	// MarkPrLastReviewHandled is lib/poller markPrLastReviewHandled (github): advance the review
 	// dedup mark once the pr_review builtin completed.
 	MarkPrLastReviewHandled func(prURL, through string)
@@ -276,15 +273,9 @@ func (e *Engine) runStep(ctx context.Context, st agents.Step, c *flowCtx, flowID
 			}
 			return stepResult{ok: true, output: out}
 		}
-		prompt := tidy(RenderTemplate(a.SystemPrompt, inputs))
-		notif := atoiOr(inputs["notification_id"], -1)
-		if notif < 0 {
-			log.Printf("[flows] session agent %s: no notification id mapped", a.ID)
-			return stepResult{}
-		}
-		ok := e.RunManagerSession != nil &&
-			e.RunManagerSession(prompt, notif, inputs["notification_title"], atoiOr(inputs["task_id"], 0))
-		return stepResult{ok: ok, output: Values{}}
+		// A session agent is not a step: a session belongs to a card (start_task, wake_task) or a page.
+		log.Printf("[flows] agent %s is a session agent and cannot run as a flow step", a.ID)
+		return stepResult{}
 	}
 
 	// event: re-run the flows bound to ref.event (chaining); session.stopped is adapter-only.
@@ -388,20 +379,6 @@ func (e *Engine) RunBuiltin(ctx context.Context, builtin string, taskID int64, v
 
 // passes is passesConditions.
 func (e *Engine) passes(ctx context.Context, f agents.Flow, taskID int64, values Values, notifType string) bool {
-	if f.Builtin == "manager_notifications" {
-		if notifType == "session_stopped" || e.Tasks == nil {
-			return false
-		}
-		var t *tasks.Task
-		if taskID != 0 {
-			if t, _ = e.Tasks.Get(ctx, taskID); t == nil {
-				return false
-			}
-		}
-		if !e.Tasks.ManagerHandlesNotification(ctx, t, notifType) {
-			return false
-		}
-	}
 	c := f.Conditions
 	if c == nil {
 		return true
@@ -599,9 +576,8 @@ type SessionStop struct {
 	Launcher              string
 	TranscriptPath        string
 	RemoteHost            string
-	ManagerWantsStop      bool
 	HasLiveBackgroundTask bool
-	// The session_stopped notification the Manager triages; zero when muted.
+	// The session_stopped notification the stop filed; zero when muted.
 	NotificationID    int64
 	NotificationType  string
 	NotificationTitle string
@@ -622,7 +598,7 @@ func (e *Engine) RunSessionStop(ctx context.Context, s SessionStop) {
 	}
 	_, steps := e.RunResolved(ctx, *f, s.TaskID, Values{
 		"task_id": itoa(s.TaskID), "cwd": s.Cwd, "launcher": s.Launcher, "transcript_path": s.TranscriptPath,
-		"remote_host": s.RemoteHost, "manager_enabled": strconv.FormatBool(s.ManagerWantsStop),
+		"remote_host":              s.RemoteHost,
 		"has_live_background_task": strconv.FormatBool(s.HasLiveBackgroundTask),
 		"notification_id":          notifID, "notification_type": s.NotificationType, "notification_title": s.NotificationTitle,
 	})
@@ -634,7 +610,4 @@ func (e *Engine) RunSessionStop(ctx context.Context, s SessionStop) {
 		why = steps["extract"]["error"]
 	}
 	s.Log(map[string]any{"event": "Stop", "taskId": s.TaskID, "transition": "in_progress → " + steps["lane"]["final_column"], "judgeReason": why})
-	if steps["lane"]["hands_to_manager"] == "true" {
-		s.Log(map[string]any{"event": "Stop", "taskId": s.TaskID, "note": "judge: manager-resolvable → emit judge.manager_resolvable"})
-	}
 }

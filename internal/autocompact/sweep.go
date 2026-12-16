@@ -112,7 +112,7 @@ type Sweeper struct {
 	// Wake is lib/auto_start wake() (agent-driver's autostart); true when the prompt was delivered or
 	// staged. nil: the inject rules act on nothing.
 	Wake func(WakeOpts) bool
-	// AutoStartBusy is isAutoStartBusy: a Manager is driving this task. nil: never.
+	// AutoStartBusy is isAutoStartBusy: another wake has this task. nil: never.
 	AutoStartBusy func(taskID int64) bool
 }
 

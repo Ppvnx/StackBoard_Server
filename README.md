@@ -46,7 +46,7 @@ outside a checkout or a bundle keeps its hooks, logs and certs beside the binary
 
 `stackboard help` lists every verb: the host's lifecycle (`start`, `stop`, `restart`, `rebuild`, `logs`,
 `update`), onboarding (`setup`), tokens for clients on other machines, and the task and notification verbs
-the Manager agents triage the board through. `--json` on any non-interactive command is machine-readable.
+the board's agents (BBot, a task's own session) drive it through. `--json` on any non-interactive command is machine-readable.
 
 ### The packaged app's CLI
 

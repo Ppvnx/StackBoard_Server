@@ -238,9 +238,9 @@ func (o *Orchestrator) updateChild(id int64, patch func(*ChildMeta)) {
 	o.writeChild(id, c)
 }
 
-func (o *Orchestrator) setJudgeManagerOff(id int64) {
-	if _, err := o.d.DB.Exec(`UPDATE task SET judge_enabled = 0, manager_enabled = 0 WHERE id = ?`, id); err != nil {
-		log.Printf("[orchestrator] judge/manager off for task %d: %v", id, err)
+func (o *Orchestrator) setJudgeOff(id int64) {
+	if _, err := o.d.DB.Exec(`UPDATE task SET judge_enabled = 0 WHERE id = ?`, id); err != nil {
+		log.Printf("[orchestrator] judge off for task %d: %v", id, err)
 	}
 	o.d.Tasks.InvalidateCache()
 }

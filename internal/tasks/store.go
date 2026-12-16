@@ -47,7 +47,6 @@ type Task struct {
 	MCPOverrides          *string
 	LastLaunchedMCP       *string
 	ExtraOverrides        *string
-	ManagerEnabled        int64
 	AutoCompactEnabled    int64
 	SlackPermalink        *string
 	Pastebin              *string
@@ -83,7 +82,7 @@ const taskCols = `t.id, t.title, t.description, t.column_id, t.jira_key, t.creat
   t.judge_last_reason, t.judge_last_at, t.judge_last_source, t.first_in_progress_at, t.done_at,
   t.blocked_at, t.launcher_name, t.last_launched_with, t.auto_resume_suppressed, t.idle_closed,
   t.last_user_prompt, t.queued_messages, t.mcp_overrides, t.last_launched_mcp, t.extra_overrides,
-  t.manager_enabled, t.auto_compact_enabled, t.slack_permalink, t.pastebin, t.github_label,
+  t.auto_compact_enabled, t.slack_permalink, t.pastebin, t.github_label,
   t.integration_branch, t.archived, t.folder_id, t.orchestrator, t.seen_at`
 
 func scanTask(sc interface{ Scan(...any) error }) (*Task, error) {
@@ -94,7 +93,7 @@ func scanTask(sc interface{ Scan(...any) error }) (*Task, error) {
 		&t.JudgeLastReason, &t.JudgeLastAt, &t.JudgeLastSource, &t.FirstInProgressAt, &t.DoneAt,
 		&t.BlockedAt, &t.LauncherName, &t.LastLaunchedWith, &t.AutoResumeSuppressed, &t.IdleClosed,
 		&t.LastUserPrompt, &t.QueuedMessages, &t.MCPOverrides, &t.LastLaunchedMCP, &t.ExtraOverrides,
-		&t.ManagerEnabled, &t.AutoCompactEnabled, &t.SlackPermalink, &t.Pastebin, &t.GithubLabel,
+		&t.AutoCompactEnabled, &t.SlackPermalink, &t.Pastebin, &t.GithubLabel,
 		&t.IntegrationBranch, &t.Archived, &t.FolderID, &t.Orchestrator, &t.SeenAt)
 	if err != nil {
 		return nil, err
@@ -490,9 +489,9 @@ func (s *Service) Duplicate(ctx context.Context, taskID int64) (*Task, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.DB.ExecContext(ctx, `UPDATE task SET judge_enabled = ?, manager_enabled = ?, auto_compact_enabled = ?,
+	if _, err := s.DB.ExecContext(ctx, `UPDATE task SET judge_enabled = ?, auto_compact_enabled = ?,
          launcher_name = ?, mcp_overrides = ?, extra_overrides = ?, folder_id = ?, updated_at = unixepoch()
-       WHERE id = ?`, src.JudgeEnabled, src.ManagerEnabled, src.AutoCompactEnabled, src.LauncherName,
+       WHERE id = ?`, src.JudgeEnabled, src.AutoCompactEnabled, src.LauncherName,
 		src.MCPOverrides, src.ExtraOverrides, src.FolderID, cp.ID); err != nil {
 		return nil, err
 	}
@@ -522,10 +521,10 @@ func (s *Service) Delete(ctx context.Context, taskID int64) (bool, error) {
 
 // resetDeletes are the rows a task's sessions produced, gone on a Reset as a Delete's cascade drops
 // them; resetUnlinks are the ones a Delete detaches (ON DELETE SET NULL, or a plain task_id) instead.
-// The audit trails (tool_call, manager_run, oneshot_run) are left alone, as a Delete leaves them.
+// The audit trails (tool_call, oneshot_run) are left alone, as a Delete leaves them.
 var (
 	resetDeletes = []string{"agent_run", "aux_session", "task_pr", "task_tracking_pr", "task_workflow_run",
-		"task_document", "user_prompt", "injected_prompt", "notification", "manager_decision", "jira_update",
+		"task_document", "user_prompt", "injected_prompt", "notification", "jira_update",
 		"scheduled_message", "background_task", "subagent"}
 	resetUnlinks = []string{"action_item", "slack_sent", "pr_comment", "gmail_sent", "review_file"}
 )
@@ -719,9 +718,9 @@ func EncodeMode(mode string) int64 {
 	return 1
 }
 
-var modeColumns = map[string]string{"judge": "judge_enabled", "manager": "manager_enabled", "auto_compact": "auto_compact_enabled"}
+var modeColumns = map[string]string{"judge": "judge_enabled", "auto_compact": "auto_compact_enabled"}
 
-// SetMode is setJudgeMode / setManagerMode / setAutoCompactMode (which = judge|manager|auto_compact).
+// SetMode is setJudgeMode / setAutoCompactMode (which = judge|auto_compact).
 func (s *Service) SetMode(ctx context.Context, taskID int64, which, mode string) error {
 	col, ok := modeColumns[which]
 	if !ok {
@@ -747,11 +746,6 @@ func (s *Service) RecordVerdict(ctx context.Context, taskID int64, column, reaso
 	s.invalidate()
 	s.emit(bus.TaskJudgeUpdated, bus.TaskJudgeUpdatedPayload{TaskID: taskID, Column: &column, Reason: &reason, Source: &source, At: &at})
 	return nil
-}
-
-// ClearManagerVerdict drops a verdict only a Manager stamped (the user preempted it).
-func (s *Service) ClearManagerVerdict(ctx context.Context, taskID int64) error {
-	return s.clearVerdict(ctx, taskID, `judge_last_source = 'manager'`)
 }
 
 // ClearVerdict drops any verdict (`/clear` wiped the conversation it described).

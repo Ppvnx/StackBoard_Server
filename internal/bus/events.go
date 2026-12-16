@@ -44,9 +44,6 @@ const (
 	AuxActivityChanged         = "aux.activity_changed"
 	RunMetaChanged             = "run.meta_changed"
 	RunIdle                    = "run.idle"
-	ManagerAssigned            = "manager.assigned"
-	ManagerPoolChanged         = "manager.pool_changed"
-	ManagerTaskActive          = "manager.task_active"
 	RunCompacted               = "run.compacted"
 	RunInputLocked             = "run.input_locked"
 	CISnapshotChanged          = "ci.snapshot_changed"
@@ -54,9 +51,6 @@ const (
 	NotificationResolved       = "notification.resolved"
 	NotificationRead           = "notification.read"
 	NotificationResurfaced     = "notification.resurfaced"
-	ManagerDecision            = "manager.decision"
-	ManagerDecisionsCleared    = "manager.decisions_cleared"
-	ManagerDecisionsChanged    = "manager.decisions_changed"
 	OneshotRunCreated          = "oneshot_run.created"
 	NotificationSilenced       = "notification.silenced"
 	NagState                   = "nag.state"
@@ -108,9 +102,6 @@ var Events = []struct {
 	{AuxActivityChanged, AuxActivityChangedPayload{}},
 	{RunMetaChanged, RunRef{}},
 	{RunIdle, RunRef{}},
-	{ManagerAssigned, ManagerAssignedPayload{}},
-	{ManagerPoolChanged, ManagerPoolChangedPayload{}},
-	{ManagerTaskActive, ManagerTaskActivePayload{}},
 	{RunCompacted, RunRef{}},
 	{RunInputLocked, RunInputLockedPayload{}},
 	{CISnapshotChanged, CISnapshotChangedPayload{}},
@@ -118,9 +109,6 @@ var Events = []struct {
 	{NotificationResolved, NotificationResolvedPayload{}},
 	{NotificationRead, NotificationReadPayload{}},
 	{NotificationResurfaced, NotificationResurfacedPayload{}},
-	{ManagerDecision, ManagerDecisionPayload{}},
-	{ManagerDecisionsCleared, TaskRef{}},
-	{ManagerDecisionsChanged, ManagerDecisionsChangedPayload{}},
 	{OneshotRunCreated, OneshotRunCreatedPayload{}},
 	{NotificationSilenced, NotificationSilencedPayload{}},
 	{NagState, NagStatePayload{}},
@@ -195,7 +183,7 @@ type TaskJudgeUpdatedPayload struct {
 	TaskID int64   `json:"taskId"`
 	Column *string `json:"column"`
 	Reason *string `json:"reason"`
-	Source *string `json:"source"` // "judge" | "agent" | "auto" | "manager" | "user"
+	Source *string `json:"source"` // "judge" | "agent" | "auto" | "user"
 	At     *int64  `json:"at"`
 }
 
@@ -265,22 +253,6 @@ type AuxActivityChangedPayload struct {
 	Activity string `json:"activity"` // "working" | "idle" | "needs_input"
 }
 
-type ManagerAssignedPayload struct {
-	ManagerID         int64  `json:"managerId"`
-	NotificationID    int64  `json:"notificationId"`
-	NotificationTitle string `json:"notificationTitle"`
-	FreshSpawn        bool   `json:"freshSpawn"`
-}
-
-type ManagerPoolChangedPayload struct {
-	Busy int64 `json:"busy"`
-}
-
-type ManagerTaskActivePayload struct {
-	TaskID int64 `json:"taskId"`
-	Active bool  `json:"active"`
-}
-
 type RunInputLockedPayload struct {
 	RunID  int64  `json:"runId"`
 	TaskID int64  `json:"taskId"`
@@ -315,7 +287,6 @@ type NotificationCreatedPayload struct {
 type NotificationResolvedPayload struct {
 	IDs    []int64 `json:"ids"`
 	Unread int64   `json:"unread"`
-	Source string  `json:"source,omitempty"` // "manager", or absent
 }
 
 func (p NotificationResolvedPayload) MarshalJSON() ([]byte, error) {
@@ -338,32 +309,6 @@ func (p NotificationReadPayload) MarshalJSON() ([]byte, error) {
 type NotificationResurfacedPayload struct {
 	ID     int64 `json:"id"`
 	Unread int64 `json:"unread"`
-}
-
-// Decision is one Manager decision row as the bus carries it (created_at in unix seconds).
-type Decision struct {
-	ID               int64   `json:"id"`
-	TaskID           int64   `json:"task_id"`
-	NotificationID   *int64  `json:"notification_id"`
-	Summary          string  `json:"summary"`
-	ManagerSessionID *string `json:"manager_session_id"`
-	CreatedAt        int64   `json:"created_at"`
-}
-
-type ManagerDecisionPayload struct {
-	TaskID   int64    `json:"taskId"`
-	Decision Decision `json:"decision"`
-}
-
-type ManagerDecisionsChangedPayload struct {
-	TaskID    int64      `json:"taskId"`
-	Decisions []Decision `json:"decisions"`
-}
-
-func (p ManagerDecisionsChangedPayload) MarshalJSON() ([]byte, error) {
-	type plain ManagerDecisionsChangedPayload
-	p.Decisions = list(p.Decisions)
-	return json.Marshal(plain(p))
 }
 
 type OneshotRunCreatedPayload struct {

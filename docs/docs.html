@@ -322,7 +322,7 @@ const PAGES = [
       <div class="shot-body"><img src="docs-assets/shot-board.png" alt="The StackBoard kanban board" loading="lazy"></div>
       <div class="shot-cap"><b>The board.</b> Each card is a task with its own live agent session; lanes are color-coded by status and mirror to Jira. Hooks, the judge, and Auto Start slide cards across without you touching them.</div>
     </div>
-    <p>The board doesn't just <em>show</em> the work — it <strong>runs</strong> it. Lifecycle hooks move cards as agents progress, a judge model classifies what each stopped agent needs, and a pool of manager sessions acts on that verdict for you. Cards mirror to <strong>Jira</strong>, PR events feed <strong>Auto Start</strong>, and <strong>Slack</strong> is where work begins and where your team watches it.</p>
+    <p>The board doesn't just <em>show</em> the work — it <strong>runs</strong> it. Lifecycle hooks move cards as agents progress, a judge model classifies what each stopped agent needs, and BBot can propose the next step for whatever is left waiting on you. Cards mirror to <strong>Jira</strong>, PR events feed <strong>Auto Start</strong>, and <strong>Slack</strong> is where work begins and where your team watches it.</p>
 
     <div class="banner"><div class="bt">⚡ Quickstart</div>
       <p>On an Apple Silicon Mac, one line installs the app — it carries and supervises its own host:</p>
@@ -338,7 +338,7 @@ go build ./cmd/stackboard
     <ul>
       <li><strong>A card = a session.</strong> Open it for the live terminal, token by token.</li>
       <li><strong>It's your agent, not a fork.</strong> Every plugin, skill, MCP server, hook and setting from your own <code>claude</code> install works unchanged — it launches the real thing, a true terminal session, not headless <code>-p</code>. The same goes for Codex, agy and pi.</li>
-      <li><strong>The board moves itself.</strong> Hooks + a judge + a manager pool route cards without you babysitting them.</li>
+      <li><strong>The board moves itself.</strong> Hooks + a judge route cards without you babysitting them.</li>
       <li><strong>Each task is isolated.</strong> Its own git worktree on its own branch, so parallel agents never collide.</li>
       <li><strong>Nothing leaves without you.</strong> A Slack post, a PR comment or merge, a Jira update or an email an agent writes waits in <a href="#focus">Approvals</a> until you approve it.</li>
       <li><strong>It reaches you, not the other way around.</strong> <a href="#focus">Focus</a> is one ranked list of what needs you — on desktop or your phone.</li>
@@ -349,7 +349,7 @@ go build ./cmd/stackboard
     <div class="arch">
       <div class="arch-layer" style="border-left-color:var(--accent)"><div class="al-t">You — the native app on desktop &amp; phone</div><div class="al-d">One Flutter client for macOS, iOS, Android and Windows: the board, Focus, the terminals, voice control, and the macOS menu-bar host controls. Most of the time you only touch the few sessions that surface.</div></div>
       <div class="arch-layer" style="border-left-color:var(--violet)"><div class="al-t">The board — kanban · sessions · PRs · Slack · Email · stats</div><div class="al-d">Every card is a window onto a live session. Board changes arrive on one event stream; each terminal has its own WebSocket.</div></div>
-      <div class="arch-layer" style="border-left-color:var(--magenta)"><div class="al-t">Orchestration — hooks · judge · manager · flows</div><div class="al-d">Hooks move cards as agents work; a judge classifies stopped agents; a manager pool acts on the verdict; flows (including the Auto Start rules) wake the right agent on GitHub events.</div></div>
+      <div class="arch-layer" style="border-left-color:var(--magenta)"><div class="al-t">Orchestration — hooks · judge · flows</div><div class="al-d">Hooks move cards as agents work; a judge classifies stopped agents; flows (including the Auto Start rules) wake the right agent on GitHub events.</div></div>
       <div class="arch-layer" style="border-left-color:var(--cyan)"><div class="al-t">Agents — four harnesses in a PTY daemon</div><div class="al-d">Each card runs a real <code>claude</code>, <code>codex</code>, <code>agy</code> or <code>pi</code> session in a detached PTY daemon, so a server restart never drops it. Launchers are selectable per spawn.</div></div>
       <div class="arch-layer" style="border-left-color:var(--teal)"><div class="al-t">Workspaces — one git worktree &amp; branch per task</div><div class="al-d">Isolated worktrees keep parallel agents from colliding; worktrees of the same repo share one auto-memory.</div></div>
       <div class="arch-layer" style="border-left-color:var(--green)"><div class="al-t">Integrations — Jira · GitHub · Slack · Gmail · Meet</div><div class="al-d">Jira mirrors both ways, GitHub PR/CI events wake agents, Slack threads and emails become action items. Each integration is a bundled <a href="#extensions">extension</a> you can switch off.</div></div>
@@ -379,7 +379,7 @@ go build ./cmd/stackboard
       <div class="tabmap-item"><b>PRs</b><span class="r">/prs</span><span>PR dashboard auto-sorted by review state, with self-LGTM. <a href="#prs">→</a></span></div>
       <div class="tabmap-item"><b>Slack · Email</b><span class="r">/slack · /emails</span><span>Your Slack activity and Gmail inbox, turned into tasks and action items. <a href="#slack">→</a></span></div>
       <div class="tabmap-item"><b>Orchestrator</b><span class="r">/orchestrator</span><span>Whole projects, from an outcome contract to one merge. <a href="#orchestrator">→</a></span></div>
-      <div class="tabmap-item"><b>Manager · Agents</b><span class="r">/manager · /agents</span><span>The manager pool's decisions; agent definitions, flows on a canvas, and every run. <a href="#flows">→</a></span></div>
+      <div class="tabmap-item"><b>Agents</b><span class="r">/agents</span><span>Agent definitions, flows on a canvas, and every run. <a href="#flows">→</a></span></div>
       <div class="tabmap-item"><b>BBot</b><span class="r">/bbot</span><span>Chat with the board bot, and Meetings: the Google Meet copilot's live transcript and suggestions. <a href="#meet">→</a></span></div>
       <div class="tabmap-item"><b>Cron · Stats</b><span class="r">/cron · /stats</span><span>Scheduled jobs and Morning Warm; throughput and concurrency. <a href="#crons">→</a></span></div>
       <div class="tabmap-item"><b>Toolbox</b><span class="r">/toolbox</span><span>Terminal, Scheduled, Status, Activity Monitor, Costs, Tool calls, Extensions, Logs and more — by default.</span></div>
@@ -515,9 +515,9 @@ go build ./cmd/stackboard      # the host + the CLI: one binary, Go only
   `
 },
 {
-  id:'self-moving', group:'Core features', title:'Self-moving board — hooks, judge & manager', tag:'Core', tagColor:C.violet,
-  subtitle:'Lifecycle hooks shuffle cards; a judge classifies stopped agents; a manager pool acts on the verdict.',
-  files:['server: internal/hooks','server: internal/judge','server: internal/manager','server: internal/bus','server: internal/transitions'],
+  id:'self-moving', group:'Core features', title:'Self-moving board — hooks, judge & BBot triage', tag:'Core', tagColor:C.violet,
+  subtitle:'Lifecycle hooks shuffle cards; a judge classifies stopped agents; BBot proposes what to do about the rest.',
+  files:['server: internal/hooks','server: internal/judge','server: internal/triage','server: internal/bus','server: internal/transitions'],
   body:`
     <h2>Overview</h2>
     <p>The board reorganizes itself as agents work. Three mechanisms stack into one pipeline that ends at you only when it has to:</p>
@@ -526,7 +526,7 @@ go build ./cmd/stackboard      # the host + the CLI: one binary, Go only
       <div class="flow-arrow">→</div>
       <div class="flow-node" style="border-top-color:var(--magenta)"><div class="fn-k">on stop</div><div class="fn-t">Judge classifies</div><div class="fn-d">A fast model reads the transcript and picks a lane: In Review, In Testing, Awaiting Feedback, Awaiting User Action, or Pending Done.</div></div>
       <div class="flow-arrow">→</div>
-      <div class="flow-node" style="border-top-color:var(--violet)"><div class="fn-k">on verdict</div><div class="fn-t">Manager acts</div><div class="fn-d">A pool session nudges, answers, or escalates on your behalf.</div></div>
+      <div class="flow-node" style="border-top-color:var(--violet)"><div class="fn-k">what is waiting</div><div class="fn-t">BBot proposes</div><div class="fn-d">Opt-in: the next step for each pending row, for you to approve or reject.</div></div>
       <div class="flow-arrow">→</div>
       <div class="flow-node" style="border-top-color:var(--red)"><div class="fn-k">last resort</div><div class="fn-t">You</div><div class="fn-d">Only the cards that genuinely need a human raise a notification.</div></div>
     </div>
@@ -534,8 +534,8 @@ go build ./cmd/stackboard      # the host + the CLI: one binary, Go only
     <p>Claude Code lifecycle hooks fire as the agent runs commands. Configurable command/tool patterns trigger state changes — e.g. running <code>gh pr create</code> moves the card to <strong>In Review</strong>, running tests moves it to <strong>In Testing</strong>. See <a href="#state-transitions">State transitions</a>.</p>
     <h3>2. A judge classifies</h3>
     <p>When an agent stops, a lightweight, configurable judge model reads the transcript and routes the card to one of five lanes — <em>In Review</em>, <em>In Testing</em>, <em>Awaiting Feedback</em>, <em>Awaiting User Action</em>, or <em>Pending Done</em> (never In Progress, and only humans move a card to Done). The judge runs on the <code>oneshot_medium</code> launcher role — <code>api-sonnet</code> by default, which a team preset can repoint — and must stay an API launcher: a one-shot on a CLI launcher cold-boots <code>claude -p</code> and blows its budget.</p>
-    <h3>3. A manager acts</h3>
-    <p>A pool of <strong>manager</strong> sessions then acts on the verdict for you — nudging a stuck agent, answering a question it can handle, or escalating to you only when it genuinely can't. The Manager is an agent like any other: its pool size, launcher and kickoff prompt are edited on the <strong>Agents</strong> page, and its decisions are listed on the <strong>Manager</strong> page.</p>
+    <h3>3. BBot triages what is waiting</h3>
+    <p>Switch on <strong>BBot → Triage</strong> and BBot's second session reads every pending Action Items row and proposes what to do about it — a reply, a move, a merge — as the exact <code>stackboard</code> commands it would run, with its reason. <strong>Supervised</strong> (the default) waits for your Approve or Reject, on the Triage tab or on the queue row itself; unsupervised carries the proposal out. It is off until you switch it on.</p>
     <div class="callout"><div class="ctitle">Why it matters</div>This is what makes a fleet of ten agents legible without babysitting all ten. You watch the few that surface; the rest route themselves.</div>
   `
 },
@@ -564,8 +564,8 @@ go build ./cmd/stackboard      # the host + the CLI: one binary, Go only
 },
 {
   id:'auto-start', group:'Core features', title:'Auto Start — close the loop without you', tag:'Core', tagColor:C.green,
-  subtitle:'GitHub events wake the task\'s own agent with the right prompt; the manager pool drives it to done.',
-  files:['server: internal/autostart','server: internal/github/poller.go','server: internal/manager','server: internal/github/selfreview.go','server: internal/agents'],
+  subtitle:'GitHub events wake the task\'s own agent with the right prompt.',
+  files:['server: internal/autostart','server: internal/github/poller.go','server: internal/github/selfreview.go','server: internal/agents'],
   body:`
     <h2>Overview</h2>
     <p>Auto Start is event-driven rules that resume <strong>the task's own agent</strong> — the one that built the change, with its worktree, memory and full context, not a fresh agent — and inject the right prompt so you don't have to.</p>
@@ -575,8 +575,6 @@ go build ./cmd/stackboard      # the host + the CLI: one binary, Go only
       <div class="flow-node" style="border-top-color:var(--cyan)"><div class="fn-k">poller</div><div class="fn-t">Surfaces it</div><div class="fn-d">One GraphQL tick diffs PR/CI state (paused while Away).</div></div>
       <div class="flow-arrow">→</div>
       <div class="flow-node" style="border-top-color:var(--accent)"><div class="fn-k">auto start</div><div class="fn-t">Wakes its own agent</div><div class="fn-d">Resumes that task's session and injects the matching prompt.</div></div>
-      <div class="flow-arrow">→</div>
-      <div class="flow-node" style="border-top-color:var(--violet)"><div class="fn-k">manager</div><div class="fn-t">Drives to done</div><div class="fn-d">…surfacing a question only when it truly needs your call.</div></div>
     </div>
     <h2>What triggers it</h2>
     <p>The poller surfaces a GitHub event and Auto Start hands the agent the matching prompt:</p>
@@ -585,7 +583,7 @@ go build ./cmd/stackboard      # the host + the CLI: one binary, Go only
       <li><strong>A reviewer left feedback</strong> → "address the review"</li>
       <li><strong>A PR can't merge</strong> (conflicts / behind base) → "rebase and resolve"</li>
     </ul>
-    <p>The manager pool then drives the agent toward done on your behalf — while still surfacing a question when it genuinely needs your call. Each rule is a built-in <a href="#flows">flow</a> you can switch off or edit on <strong>Agents → Flows</strong> (enable, auto-restart the PTY, inject-only vs auto-send, notify, prompt template). The PR-review rule runs a triage step first, so a review comment that asks for nothing doesn't wake the agent. See <a href="#auto-start-rules">Auto Start rules</a> for every knob.</p>
+    <p>Each rule is a built-in <a href="#flows">flow</a> you can switch off or edit on <strong>Agents → Flows</strong> (enable, auto-restart the PTY, inject-only vs auto-send, notify, prompt template). The PR-review rule runs a triage step first, so a review comment that asks for nothing doesn't wake the agent. See <a href="#auto-start-rules">Auto Start rules</a> for every knob.</p>
     <div class="callout"><div class="ctitle">The leap</div>This is the jump from <em>watching</em> agents to agents that finish and hand off.</div>
   `
 },
@@ -801,8 +799,8 @@ go build ./cmd/stackboard      # the host + the CLI: one binary, Go only
 },
 {
   id:'sessions-grid', group:'Core features', title:'Sessions at a glance', tag:'Core', tagColor:C.amber,
-  subtitle:'Every session\'s state in one view — favourite the ones you care about, see PRs, CI and manager decisions per card.',
-  files:['flutter_client/lib/screens/sessions.dart','server: internal/manager/runlog.go','server: internal/github/ci.go'],
+  subtitle:'Every session\'s state in one view — favourite the ones you care about, see PRs and CI per card.',
+  files:['flutter_client/lib/screens/sessions.dart','server: internal/github/ci.go'],
   body:`
     <h2>Overview</h2>
     <p>The Sessions grid is the fleet overview that tells you what needs you without opening each card. See every session's state at a glance, <strong>favourite</strong> the ones you care about, and jump back to where you left off.</p>
@@ -812,7 +810,7 @@ go build ./cmd/stackboard      # the host + the CLI: one binary, Go only
       <div class="shot-cap"><b>The fleet at a glance.</b> Repo tabs (plus Favourites) up top; each tile is a live, scrollable terminal with its own statusline, the last prompt you sent, a favourite heart, and tools / restart / expand controls. A context-window or cache-expiry warning surfaces on a tile when it applies.</div>
     </div>
     <h2>Per-session signals</h2>
-    <p>Each tile is a live, scrollable terminal — hover-scroll forwards the wheel straight to the running TUI. The tile also carries the session's <strong>favourite</strong> toggle, its task title / #id / Jira key, a status-color glow, and (toggle in Settings → Harness) the <strong>most recent prompt</strong>; a context-warning banner appears when the conversation gets large. For a session's <strong>tracked PRs, CI status, and manager decisions</strong>, open its task detail page.</p>
+    <p>Each tile is a live, scrollable terminal — hover-scroll forwards the wheel straight to the running TUI. The tile also carries the session's <strong>favourite</strong> toggle, its task title / #id / Jira key, a status-color glow, and (toggle in Settings → Harness) the <strong>most recent prompt</strong>; a context-warning banner appears when the conversation gets large. For a session's <strong>tracked PRs and CI status</strong>, open its task detail page.</p>
     <p>Tiles auto-resume when scrolled into view, so the grid stays cheap until you actually look at a session.</p>
   `
 },
@@ -1027,13 +1025,13 @@ go build ./cmd/stackboard      # the host + the CLI: one binary, Go only
       <tr><td><strong>Hooks</strong></td><td>Switch individual StackBoard hooks off (most are load-bearing). See <a href="#hooks">Lifecycle hooks</a>.</td></tr>
       <tr><td><strong>Navigation</strong></td><td>Where each page goes — sidebar, Toolbox or hidden — its order, and the phone's bottom bar.</td></tr>
     </table>
-    <p>Wake rules and the Manager pool are no longer a Settings tab: they are <a href="#flows">flows</a> and agents on the <strong>Agents</strong> page. How you arranged the board — lane order, folders, card order, favourites — is stored on the host, so every client connected to it shows the same board.</p>
+    <p>Wake rules are not a Settings tab: they are <a href="#flows">flows</a> on the <strong>Agents</strong> page. How you arranged the board — lane order, folders, card order, favourites — is stored on the host, so every client connected to it shows the same board.</p>
     <h2>Theme</h2>
     <p>Pick a <strong>dark</strong> or <strong>light</strong> preset, then override any individual token — neutrals (bg, panel, border, text), the brand accent/violet, and the lane/status hues. Only tokens you actually change are stored; everything else keeps tracking the preset, and the whole app re-themes instantly.</p>
     <h2>Custom tabs</h2>
     <p>Add any URL as a page of its own via <strong>+ Add tab</strong>: give it a label, a URL and an icon. It is a page like the rest — place it on the sidebar or in the Toolbox and drag it into order. The app has no embedded browser, so a custom tab hands the URL off to your browser.</p>
     <h2>Templates everywhere</h2>
-    <p>Prompt templates (Auto Start, manager kickoff, Slack messages, Jira comments) all support placeholders like <code>{pr_url}</code>, <code>{jira_key}</code>, <code>{feedback}</code>, <code>{slack_conversation}</code> — leaving a template empty usually disables that feature.</p>
+    <p>Prompt templates (Auto Start, Slack messages, Jira comments) all support placeholders like <code>{pr_url}</code>, <code>{jira_key}</code>, <code>{feedback}</code>, <code>{slack_conversation}</code> — leaving a template empty usually disables that feature.</p>
   `
 },
 {
@@ -1164,7 +1162,7 @@ go build ./cmd/stackboard      # the host + the CLI: one binary, Go only
     <h2>What Away pauses</h2>
     <ul>
       <li><strong>GitHub polling</strong> — no PR/CI <code>gh</code> calls (and Slack activity fetch).</li>
-      <li><strong>Auto Start &amp; the Manager pool</strong> — wake rules don't fire, and the manager won't take over any notification while you're away.</li>
+      <li><strong>Auto Start</strong> — wake rules don't fire while you're away.</li>
       <li><strong>Notification sound</strong> — the one-shot ring and the looping nag both stay silent (toasts and hub rows still appear).</li>
       <li><strong>Voice "Listening"</strong> — the always-on wake mic stops.</li>
     </ul>
@@ -1185,7 +1183,6 @@ go build ./cmd/stackboard      # the host + the CLI: one binary, Go only
       <li><strong>You</strong> edit it in the task detail page; your edits show up for the agent.</li>
       <li><strong>The agent</strong> reads and writes it via the <code>read_from_stack_clipboard</code> and <code>write_to_stack_clipboard</code> MCP tools (from the built-in <code>stackboard</code> server), and its writes appear in the app live.</li>
     </ul>
-    <p>The manager pool can also pull the scratchpad into its kickoff context, so notes you leave here inform how a stuck agent gets nudged.</p>
     <div class="callout warn"><div class="ctitle">Gotcha</div><code>write_to_stack_clipboard</code> <em>replaces</em> the whole contents — to append, the agent must read, combine, then write back. There's no version history, so overwrites are permanent.</div>
   `
 },
@@ -1370,7 +1367,7 @@ stackboard token revoke &lt;id&gt;</code></pre>
   files:['server: internal/costs','server: internal/ledger/activity.go','flutter_client/lib/screens/costs.dart','flutter_client/lib/screens/activity_monitor.dart'],
   body:`
     <h2>Costs</h2>
-    <p>The <strong>Costs</strong> page (Toolbox) reads every billed turn from the session's own Claude Code transcript — so it covers sub-agents and works retroactively on everything you've already run — while headless one-shots report the usage from the API response. Spend is broken down by kind (task agents, Manager, one-shots), by task, by repo, by model and by one-shot agent, over Today / 7d / 30d / all time.</p>
+    <p>The <strong>Costs</strong> page (Toolbox) reads every billed turn from the session's own Claude Code transcript — so it covers sub-agents and works retroactively on everything you've already run — while headless one-shots report the usage from the API response. Spend is broken down by kind (task agents, one-shots), by task, by repo, by model and by one-shot agent, over Today / 7d / 30d / all time.</p>
     <div class="shot">
       <div class="shot-bar"><i></i><i></i><i></i><span>Toolbox → Costs</span></div>
       <div class="shot-body"><img src="docs-assets/shot-costs.png" alt="The Costs page" loading="lazy"></div>
@@ -1378,7 +1375,7 @@ stackboard token revoke &lt;id&gt;</code></pre>
     </div>
     <div class="callout"><div class="ctitle">List price, not a bill</div>Tokens are what's stored; dollars are computed at list price on read. On a subscription seat nothing was charged per token, and a model with no published rate is reported as unpriced rather than free. For Gemini spend, see the Google AI Studio gauge on the <a href="#status">Status page</a>.</div>
     <h2>Activity Monitor</h2>
-    <p>The <strong>Activity Monitor</strong> page (Toolbox) is macOS's, asked only about StackBoard: the host and its server, the PTY daemon with every agent session under it, the app, and everything those spawned — an MCP server, a <code>git</code> that never returned — each with its CPU share and memory, drawn as the tree it is. Terminal-page chats, login shells and Manager sessions are listed by name under the server that holds them.</p>
+    <p>The <strong>Activity Monitor</strong> page (Toolbox) is macOS's, asked only about StackBoard: the host and its server, the PTY daemon with every agent session under it, the app, and everything those spawned — an MCP server, a <code>git</code> that never returned — each with its CPU share and memory, drawn as the tree it is. Terminal-page chats and login shells are listed by name under the server that holds them.</p>
     <p>The page re-reads every two seconds while it is open, and the CPU figure is the CPU time each process used <em>since the last read</em> — a current rate. macOS's own <code>ps</code> percentage is a lifetime average, which reads flat forever on a host that has been up for a day; the cost is that a process seen for the first time shows no percentage until the next read. Leaving the page stops the sampling. A <code>claude</code> you started in your own terminal is not StackBoard's and isn't listed.</p>
   `
 },
@@ -1426,7 +1423,7 @@ stackboard token revoke &lt;id&gt;</code></pre>
     <div class="shot">
       <div class="shot-bar"><i></i><i></i><i></i><span>Agents → Flows</span></div>
       <div class="shot-body"><img src="docs-assets/shot-flows.png" alt="The Flows canvas" loading="lazy"></div>
-      <div class="shot-cap"><b>The session-stop group.</b> A stopped session runs extract → judge → resolve lane; the violet edge is the judge handing a resolvable stop to the Manager flow below it. Tap any node to edit it in the inspector on the right.</div>
+      <div class="shot-cap"><b>The session-stop group.</b> A stopped session runs extract → judge → resolve lane. Tap any node to edit it in the inspector on the right.</div>
     </div>
     <h2>What's a flow</h2>
     <ul>
@@ -1506,7 +1503,7 @@ stackboard token revoke &lt;id&gt;</code></pre>
       <tr><th>Role</th><th>Used by</th><th>Default</th></tr>
       <tr><td><code>oneshot_easy</code></td><td>trivial classification — a title, a link guess</td><td><code>api-haiku</code></td></tr>
       <tr><td><code>oneshot_medium</code></td><td>headless judgement — the judge, action items, the groomer</td><td><code>api-sonnet</code></td></tr>
-      <tr><td><code>interactive_medium</code></td><td>the Manager, the keeper, the auditor</td><td><code>waterfall-opus</code></td></tr>
+      <tr><td><code>interactive_medium</code></td><td>the keeper, the auditor</td><td><code>waterfall-opus</code></td></tr>
       <tr><td><code>interactive_hard</code></td><td>discovery, planning, design, PRD review</td><td><code>waterfall-fable</code></td></tr>
     </table>
     <p>Moving a whole class of agents onto a new model is one setting; a pin on an individual agent still wins. The one-shot roles must name API launchers and the interactive roles CLI launchers — a one-shot on a CLI launcher cold-boots <code>claude -p</code> and hangs past its budget. A team preset repoints roles by name.</p>
@@ -1514,11 +1511,11 @@ stackboard token revoke &lt;id&gt;</code></pre>
 },
 {
   id:'auto-start-rules', group:'Reference', title:'Auto Start rules reference', tag:'Reference', tagColor:C.slate,
-  subtitle:'Every Auto Start rule and the manager pool — what each triggers on, and the knobs.',
-  files:['server: internal/agents','server: internal/flows','server: internal/autostart','server: internal/manager'],
+  subtitle:'Every Auto Start rule — what each triggers on, and the knobs.',
+  files:['server: internal/agents','server: internal/flows','server: internal/autostart'],
   body:`
     <h2>Where they live now</h2>
-    <p>The three GitHub wake rules — <strong>CI failure</strong>, <strong>PR review feedback</strong> and <strong>branch conflicts</strong> — are built-in <a href="#flows">flows</a>: each is a <em>wake task</em> step whose knobs live in the step's config, edited on <strong>Agents → Flows</strong>. The PR-review flow runs a <code>pr_feedback_triage</code> one-shot first and only wakes the agent if the feedback is actionable; a triage that times out or is switched off still wakes it. The Manager pool is configured on the <strong>Agents</strong> page.</p>
+    <p>The three GitHub wake rules — <strong>CI failure</strong>, <strong>PR review feedback</strong> and <strong>branch conflicts</strong> — are built-in <a href="#flows">flows</a>: each is a <em>wake task</em> step whose knobs live in the step's config, edited on <strong>Agents → Flows</strong>. The PR-review flow runs a <code>pr_feedback_triage</code> one-shot first and only wakes the agent if the feedback is actionable; a triage that times out or is switched off still wakes it.</p>
     <h2>Common knobs</h2>
     <p>Every event rule shares: <strong>enabled</strong>, <strong>auto-restart PTY</strong> (spawn a fresh session if none is alive), <strong>inject-only</strong> (paste unsent vs auto-send), <strong>notify</strong>, and a <strong>prompt template</strong>.</p>
     <table>
@@ -1528,8 +1525,6 @@ stackboard token revoke &lt;id&gt;</code></pre>
       <tr><td>Branch conflicts</td><td>PR is dirty or behind base</td><td><code>{pr_url}</code> <code>{jira_key}</code> <code>{reason}</code></td></tr>
       <tr><td>Slack task</td><td>"Create task" from a thread</td><td><code>{slack_conversation}</code></td></tr>
     </table>
-    <h2>The manager pool</h2>
-    <p>The Manager rule (opt-in — it auto-spawns sessions) handles notifications for you. Configure <strong>max concurrent</strong> managers (notifications fan out across free ones, excess queue), which <strong>launcher</strong> they run as, and which <strong>notification types</strong> wake them (default: a session going idle; its own kickoff notification is always ignored). The kickoff prompt can inline task context — summary, description, scratchpad, transcript tail, pending question, decisions — each capped by a configurable char budget.</p>
   `
 },
 {

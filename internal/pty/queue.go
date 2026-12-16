@@ -176,7 +176,7 @@ func (q *Queue) Flush(taskID, runID int64) {
 }
 
 // DeliverKickoffNow sends a just-enqueued kickoff once the session is past its rename fence. Unless
-// markKickoff is false (a Manager inject), the run's next UserPromptSubmit is marked as the
+// markKickoff is false, the run's next UserPromptSubmit is marked as the
 // programmatic kickoff so the hooks skip the → in_progress move.
 func (q *Queue) DeliverKickoffNow(taskID, runID int64, markKickoff bool) {
 	q.deliverWhen(taskID, runID, func() bool { return q.canSendKickoffNow(runID) }, func() {

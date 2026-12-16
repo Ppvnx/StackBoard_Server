@@ -26,7 +26,7 @@ func TestMain(m *testing.M) {
 type goldenCase struct {
 	name string
 	args []string
-	env  map[string]string // added to the run's env (STACKBOARD_MANAGER_ID, …)
+	env  map[string]string // added to the run's env (STACKBOARD_RUN_ID, …)
 	off  []string          // extensions the host reports off
 }
 
@@ -86,15 +86,11 @@ var goldenCases = []goldenCase{
 	{name: "task-status-show-json", args: []string{"task", "status", "7", "--json"}},
 	{name: "task-status-done", args: []string{"task", "status", "7", "done"}},
 	{name: "task-status-bogus", args: []string{"task", "move", "7", "bogus"}},
-	{name: "task-status-blocked", args: []string{"task", "status", "7", "blocked", "waiting", "on", "review"}, env: map[string]string{"STACKBOARD_MANAGER_ID": "5"}},
+	{name: "task-status-blocked", args: []string{"task", "status", "7", "blocked", "waiting", "on", "review"}},
 	{name: "task-status-plain", args: []string{"task", "status", "7", "pending_done"}},
 	{name: "task-inject", args: []string{"task", "inject", "7", "hello", "there"}},
 	{name: "task-inject-json", args: []string{"task", "inject", "7", "hi", "--inject-only", "--json"}},
 	{name: "task-inject-empty", args: []string{"task", "inject", "7"}},
-	{name: "task-decision-list", args: []string{"task", "decision", "7"}},
-	{name: "task-decision-list-json", args: []string{"task", "dec", "7", "--json"}},
-	{name: "task-decision", args: []string{"task", "decision", "7", "did", "it", "--notif", "11"}},
-	{name: "task-decision-json", args: []string{"task", "decision", "7", "did", "it", "--json"}},
 	{name: "task-answer-show", args: []string{"task", "answer", "7"}},
 	{name: "task-answer-show-json", args: []string{"task", "ans", "7", "--json"}},
 	{name: "task-answer-range", args: []string{"task", "answer", "7", "9"}},
@@ -183,33 +179,26 @@ func TestHelpMatchesConformanceGolden(t *testing.T) {
 	}
 }
 
-// What a Manager session sends: its id on every api() call (never on the soft ones), and
 // STACKBOARD_INJECT_ONLY turns a queue into an unsent paste.
-func TestManagerHeaderAndInjectOnly(t *testing.T) {
+func TestInjectOnlyEnv(t *testing.T) {
 	host := newFakeHost(t)
-	env := map[string]string{"STACKBOARD_MANAGER_ID": "77", "STACKBOARD_INJECT_ONLY": "1"}
+	env := map[string]string{"STACKBOARD_INJECT_ONLY": "1"}
 	if _, se, code := runGo(t, host.URL, []string{"task", "inject", "7", "hi"}, env); code != 0 {
 		t.Fatalf("inject failed: %s", se)
 	}
 	reqs := host.requests()
-	if len(reqs) != 1 || !strings.HasPrefix(reqs[0], "POST /api/v2/tasks/7/queue ") || host.mgrs[0] != "77" {
-		t.Fatalf("requests = %v, manager headers = %v", reqs, host.mgrs)
+	if len(reqs) != 1 || !strings.HasPrefix(reqs[0], "POST /api/v2/tasks/7/queue ") {
+		t.Fatalf("requests = %v", reqs)
 	}
 	if !strings.Contains(reqs[0], `"inject_only":true`) {
 		t.Errorf("STACKBOARD_INJECT_ONLY did not set inject_only: %s", reqs[0])
-	}
-	// The soft calls (setup's verify steps) never carry it.
-	c := newCLI([]string{"--url", host.URL}, strings.NewReader(""), &bytes.Buffer{}, &bytes.Buffer{}, func(k string) string { return env[k] })
-	c.apiSoft("GET", "/api/v2/settings", nil)
-	if m := host.mgrs[len(host.mgrs)-1]; m != "" {
-		t.Errorf("apiSoft sent the Manager header %q", m)
 	}
 }
 
 // Inside a task's, an aux pane's or a chat's PTY, every api() call says it is an agent session, so the
 // host keeps `blocked` for the user (#4820); a plain terminal and the soft calls never do.
 func TestSessionHeader(t *testing.T) {
-	for _, k := range []string{"", "STACKBOARD_RUN_ID", "STACKBOARD_AUX_ID", "STACKBOARD_CHAT_ID"} {
+	for _, k := range []string{"", "STACKBOARD_RUN_ID", "STACKBOARD_AUX_ID", "STACKBOARD_CHAT_ID", "STACKBOARD_TRIAGE_ACT"} {
 		host := newFakeHost(t)
 		env := map[string]string{}
 		if k != "" {

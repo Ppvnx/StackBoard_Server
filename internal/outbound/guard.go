@@ -11,7 +11,7 @@ import (
 
 // The outbound guard (lib/outbound_guard.ts): the ONE decision for which Bash commands are direct
 // outbound paths around the four review buffers. Shared by the agent-hooks PreToolUse handler (task
-// sessions) and `POST /api/agent-hooks/PreToolUse?guard=1` (Manager, aux, chat). Pure: the caller
+// sessions) and `POST /api/agent-hooks/PreToolUse?guard=1` (aux, chat). Pure: the caller
 // passes which destinations are still guarded.
 //
 // Reads always pass: a write is marked by a method or a data flag. The PR half is DERIVED from

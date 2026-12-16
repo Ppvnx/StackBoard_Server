@@ -2,11 +2,12 @@
 
 // Package cliv2 drives the REAL `stackboard` CLI as a child process against an isolated host.
 //
-// The CLI is not a convenience path: the Manager pool spawns sessions that triage the notification
-// hub through it, so a broken CLI silently breaks an unattended flow. Two claims:
+// The CLI is not a convenience path: the board's agents drive it (BBot, a task's own session, and
+// the host carrying out a BBot Triage proposal), so a broken CLI silently breaks an unattended flow.
+// Two claims:
 //
 //  1. The output is byte-for-byte the goldens under golden/ (re-record with UPDATE_CLI_GOLDENS=1).
-//  2. The Manager semantics (the x-stackboard-manager branches of the v2 task routes) hold.
+//  2. What a caller's kind changes (the x-stackboard-session branches of the v2 task routes) holds.
 //
 // `stackboard restart` and `stackboard config` are deliberately not driven end to end: both reach the
 // developer's machine before the server (config runs `gh api user` and `git config`; restart bounces
@@ -44,9 +45,9 @@ type cliOut struct {
 	stdout, stderr string
 }
 
-// cli runs `stackboard <args> --url <url>` (H.BaseURL when url is "") with stdin closed. manager > 0
-// runs it as that Manager (STACKBOARD_MANAGER_ID).
-func cli(t *testing.T, args []string, manager int, expectFail bool, url string) cliOut {
+// cli runs `stackboard <args> --url <url>` (H.BaseURL when url is "") with stdin closed. agent runs it
+// as the host does for a BBot Triage proposal (STACKBOARD_TRIAGE_ACT) — an agent's call, not the user's.
+func cli(t *testing.T, args []string, agent, expectFail bool, url string) cliOut {
 	t.Helper()
 	if url == "" {
 		url = H.BaseURL
@@ -54,13 +55,14 @@ func cli(t *testing.T, args []string, manager int, expectFail bool, url string) 
 	env := []string{"NO_COLOR=1"}
 	for _, kv := range os.Environ() {
 		switch k, _, _ := strings.Cut(kv, "="); k {
-		case "STACKBOARD_URL", "STACKBOARD_INJECT_ONLY", "STACKBOARD_MANAGER_ID", "NO_COLOR":
+		case "STACKBOARD_URL", "STACKBOARD_INJECT_ONLY", "STACKBOARD_TRIAGE_ACT", "STACKBOARD_RUN_ID",
+			"STACKBOARD_AUX_ID", "STACKBOARD_CHAT_ID", "NO_COLOR":
 		default:
 			env = append(env, kv)
 		}
 	}
-	if manager > 0 {
-		env = append(env, fmt.Sprintf("STACKBOARD_MANAGER_ID=%d", manager))
+	if agent {
+		env = append(env, "STACKBOARD_TRIAGE_ACT=1")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -137,7 +139,7 @@ var normalizers = []rewrite{
 	{regexp.MustCompile(`(?i)\S*/sbfix[a-z0-9]+\b`), "<branch>"},
 	{regexp.MustCompile(`(?i)\bSBFIX[A-Z0-9]+\b`), "<fixture-key>"},
 	// Ids inside the commands the CLI suggests next ("set with: …").
-	{regexp.MustCompile(`\b(task (?:status|show|conversation|pr|ci|inject|answer|decision)) \d+`), "${1} <id>"},
+	{regexp.MustCompile(`\b(task (?:status|show|conversation|pr|ci|inject|answer)) \d+`), "${1} <id>"},
 	// Absolute dates (`notifications show` prints toLocaleString()).
 	{regexp.MustCompile(`\b\d{1,2}/\d{1,2}/\d{4}, \d{1,2}:\d{2}:\d{2}[\s\x{00A0}\x{202F}]?[AP]M\b`), "<date>"},
 }
@@ -196,42 +198,42 @@ func TestCLI(t *testing.T) {
 		t.Run("--help renders the whole command surface", func(t *testing.T) {
 			// No host (a port nothing listens on) reads every extension as on, so the WHOLE surface
 			// prints. Help wraps to the terminal's width, which a pipe does not have: 80.
-			assertGolden(t, "help", normalize(cli(t, []string{"--help"}, 0, false, "http://127.0.0.1:9").stdout))
+			assertGolden(t, "help", normalize(cli(t, []string{"--help"}, false, false, "http://127.0.0.1:9").stdout))
 		})
 
 		t.Run("task list renders the board grouped by column", func(t *testing.T) {
 			// Filter on the RAW text — the row ids the other rows are dropped by are exactly what
 			// normalize tokenises away.
-			out := cli(t, []string{"task", "list", "--all"}, 0, false, "")
+			out := cli(t, []string{"task", "list", "--all"}, false, false, "")
 			assertGolden(t, "task-list", normalize(keepStructureAnd(out.stdout, goldenKey)))
 		})
 
 		t.Run("task show renders a task with no session", func(t *testing.T) {
-			assertGolden(t, "task-show", normalize(cli(t, []string{"task", "show", gid}, 0, false, "").stdout))
+			assertGolden(t, "task-show", normalize(cli(t, []string{"task", "show", gid}, false, false, "").stdout))
 		})
 
 		t.Run("task show renders a task with a worktree and a live run", func(t *testing.T) {
-			assertGolden(t, "task-show-live", normalize(cli(t, []string{"task", "show", liveID}, 0, false, "").stdout))
+			assertGolden(t, "task-show-live", normalize(cli(t, []string{"task", "show", liveID}, false, false, "").stdout))
 		})
 
 		t.Run("task create makes a task", func(t *testing.T) {
-			assertGolden(t, "task-create", normalize(cli(t, []string{"task", "create", "A task the CLI made"}, 0, false, "").stdout))
+			assertGolden(t, "task-create", normalize(cli(t, []string{"task", "create", "A task the CLI made"}, false, false, "").stdout))
 		})
 
 		t.Run("task status shows the current column, then moves it", func(t *testing.T) {
-			assertGolden(t, "task-status-show", normalize(cli(t, []string{"task", "status", gid}, 0, false, "").stdout))
-			moved := cli(t, []string{"task", "status", gid, "in_review", "the", "CLI", "said", "so"}, 0, false, "")
+			assertGolden(t, "task-status-show", normalize(cli(t, []string{"task", "status", gid}, false, false, "").stdout))
+			moved := cli(t, []string{"task", "status", gid, "in_review", "the", "CLI", "said", "so"}, false, false, "")
 			assertGolden(t, "task-status-move", normalize(moved.stdout))
 			Eq(t, Get(t, fmt.Sprintf("/api/v2/tasks/%s", gid)).Get("column_id"), "in_review")
 		})
 
 		t.Run("task inject queues a prompt", func(t *testing.T) {
-			assertGolden(t, "task-inject", normalize(cli(t, []string{"task", "inject", gid, "look at this"}, 0, false, "").stdout))
+			assertGolden(t, "task-inject", normalize(cli(t, []string{"task", "inject", gid, "look at this"}, false, false, "").stdout))
 			Eq(t, Get(t, fmt.Sprintf("/api/v2/tasks/%s/queue", gid)).Get("messages"), A{"look at this"})
 		})
 
 		t.Run("notifications list renders the hub", func(t *testing.T) {
-			out := cli(t, []string{"notifications", "list", "--limit", "50"}, 0, false, "").stdout
+			out := cli(t, []string{"notifications", "list", "--limit", "50"}, false, false, "").stdout
 			mark := fmt.Sprintf("[%d]", notification.Get("id").Int())
 			// The hub is capped at 50 rows server-side: say so plainly if the fixture row aged out.
 			True(t, strings.Contains(out, mark), fmt.Sprintf("notification #%d is no longer in the 50-row hub", notification.Get("id").Int()))
@@ -241,7 +243,7 @@ func TestCLI(t *testing.T) {
 		t.Run("notifications read marks one read", func(t *testing.T) {
 			// A row of this test's own (see SeedNotification: the test route's title is deduped).
 			id, _ := SeedNotification(t, 0, 0)
-			assertGolden(t, "notifications-read", normalize(cli(t, []string{"notifications", "read", fmt.Sprint(id)}, 0, false, "").stdout))
+			assertGolden(t, "notifications-read", normalize(cli(t, []string{"notifications", "read", fmt.Sprint(id)}, false, false, "").stdout))
 			row := Get(t, "/api/v2/notifications?limit=500").Get("items").ByID(id)
 			True(t, !row.Get("read_at").Null(), "the notification is still unread")
 		})
@@ -251,7 +253,7 @@ func TestCLI(t *testing.T) {
 		parse := func(s string) V { return Parse([]byte(s)) }
 
 		t.Run("task show --json is { task, latestRun, cacheExpired }", func(t *testing.T) {
-			p := parse(cli(t, []string{"task", "show", gid, "--json"}, 0, false, "").stdout)
+			p := parse(cli(t, []string{"task", "show", gid, "--json"}, false, false, "").stdout)
 			Eq(t, p.Keys(), A{"cacheExpired", "latestRun", "task"})
 			Eq(t, p.Get("task", "id"), golden.Get("id"))
 			Eq(t, p.Get("task", "jira_key"), goldenKey)
@@ -264,14 +266,14 @@ func TestCLI(t *testing.T) {
 		})
 
 		t.Run("task show --json carries the latest run for a live session", func(t *testing.T) {
-			run := parse(cli(t, []string{"task", "show", liveID, "--json"}, 0, false, "").stdout).Get("latestRun")
+			run := parse(cli(t, []string{"task", "show", liveID, "--json"}, false, false, "").stdout).Get("latestRun")
 			Eq(t, run.Get("id"), live.RunID)
 			Eq(t, run.Get("status"), "running")
 			True(t, run.Get("started_at").Num() < 1e11, "started_at is not unix seconds")
 		})
 
 		t.Run("task list --json is the lean projection", func(t *testing.T) {
-			p := parse(cli(t, []string{"task", "list", "--all", "--json"}, 0, false, "").stdout)
+			p := parse(cli(t, []string{"task", "list", "--all", "--json"}, false, false, "").stdout)
 			Eq(t, p.Keys(), A{"count", "filter", "scope", "tasks"})
 			Eq(t, p.Get("scope"), "all")
 			row := p.Get("tasks").Find(func(r V) bool { return r.Get("jiraKey").Str() == goldenKey })
@@ -280,7 +282,7 @@ func TestCLI(t *testing.T) {
 		})
 
 		t.Run("notifications list --json is { notifications, unread }", func(t *testing.T) {
-			p := parse(cli(t, []string{"notifications", "list", "--limit", "500", "--json"}, 0, false, "").stdout)
+			p := parse(cli(t, []string{"notifications", "list", "--limit", "500", "--json"}, false, false, "").stdout)
 			Eq(t, p.Keys(), A{"notifications", "unread"})
 			row := p.Get("notifications").ByID(notification.Get("id"))
 			Eq(t, row.Keys(), A{"created_at", "id", "orchestratorProjectId", "read_at", "run_id", "task_id", "title", "type"})
@@ -288,9 +290,9 @@ func TestCLI(t *testing.T) {
 		})
 
 		t.Run("task status --json and task inject --json keep their acks", func(t *testing.T) {
-			Eq(t, parse(cli(t, []string{"task", "status", gid, "pending_done", "--json"}, 0, false, "").stdout), J{"ok": true})
+			Eq(t, parse(cli(t, []string{"task", "status", gid, "pending_done", "--json"}, false, false, "").stdout), J{"ok": true})
 			API(t, "DELETE", fmt.Sprintf("/api/v2/tasks/%s/queue", gid), nil)
-			inject := parse(cli(t, []string{"task", "inject", gid, "and", "this", "--json"}, 0, false, "").stdout)
+			inject := parse(cli(t, []string{"task", "inject", gid, "and", "this", "--json"}, false, false, "").stdout)
 			// `injected` is present only when the paste landed — the queued ack is `{ ok, messages }`.
 			Eq(t, inject.Keys(), A{"messages", "ok"})
 			Eq(t, inject.Get("messages"), A{"and this"})
@@ -298,107 +300,79 @@ func TestCLI(t *testing.T) {
 		})
 	})
 
-	t.Run("stackboard CLI — the Manager branches survived the move to v2", func(t *testing.T) {
-		// A Manager id no pool session holds: the same shape a finished Manager's would be.
-		const manager = 987654
+	t.Run("stackboard CLI — who is calling decides what a move means", func(t *testing.T) {
 		get := func(id V) V { return Get(t, fmt.Sprintf("/api/v2/tasks/%d", id.Int())) }
 
-		t.Run("a Manager's `task status` stamps the verdict banner", func(t *testing.T) {
-			tk := task(t, "Manager lane change").Get("id")
-			cli(t, []string{"task", "status", fmt.Sprint(tk.Int()), "in_review", "handed", "to", "review"}, manager, false, "")
+		t.Run("an agent's `task status` reason is the card's verdict", func(t *testing.T) {
+			tk := task(t, "Agent lane change").Get("id")
+			cli(t, []string{"task", "status", fmt.Sprint(tk.Int()), "in_review", "handed", "to", "review"}, true, false, "")
 			after := get(tk)
 			Eq(t, after.Get("column_id"), "in_review")
-			Eq(t, after.Get("judge_last_source"), "manager")
+			Eq(t, after.Get("judge_last_source"), "agent")
 			Eq(t, after.Get("judge_last_reason"), "handed to review")
 			Eq(t, after.Get("judge_last_column"), "in_review")
 		})
 
-		t.Run("a reason-less Manager move still stamps, so no stale verdict is stranded", func(t *testing.T) {
-			tk := task(t, "Manager lane change, no reason").Get("id")
-			cli(t, []string{"task", "status", fmt.Sprint(tk.Int()), "awaiting_user_action"}, manager, false, "")
+		t.Run("a move with no reason stamps nothing", func(t *testing.T) {
+			tk := task(t, "Lane change, no reason").Get("id")
+			cli(t, []string{"task", "status", fmt.Sprint(tk.Int()), "awaiting_user_action"}, true, false, "")
 			after := get(tk)
-			Eq(t, after.Get("judge_last_source"), "manager")
-			Eq(t, after.Get("judge_last_reason"), "lane set by manager")
+			Eq(t, after.Get("column_id"), "awaiting_user_action")
+			Eq(t, after.Get("judge_last_source"), nil)
 		})
 
-		t.Run("a human move records no Manager verdict", func(t *testing.T) {
+		t.Run("a human move records no verdict", func(t *testing.T) {
 			tk := task(t, "Human lane change").Get("id")
-			cli(t, []string{"task", "status", fmt.Sprint(tk.Int()), "in_review", "because", "I", "said"}, 0, false, "")
+			cli(t, []string{"task", "status", fmt.Sprint(tk.Int()), "in_review", "because", "I", "said"}, false, false, "")
 			after := get(tk)
 			Eq(t, after.Get("column_id"), "in_review")
 			Eq(t, after.Get("judge_last_source"), nil)
 		})
 
-		t.Run("a Manager may not park a card in in_testing without a live background task", func(t *testing.T) {
-			tk := task(t, "No background task here").Get("id")
-			out := cli(t, []string{"task", "status", fmt.Sprint(tk.Int()), "in_testing"}, manager, true, "")
+		t.Run("Blocked is the user's lane: an agent's move there is refused", func(t *testing.T) {
+			tk := task(t, "Agent tries to block").Get("id")
+			out := cli(t, []string{"task", "status", fmt.Sprint(tk.Int()), "blocked", "waiting", "on", "infra"}, true, true, "")
 			Eq(t, out.code, 1)
-			Match(t, out.stderr, `in_testing requires a live background task`)
-			Ne(t, get(tk).Get("column_id"), "in_testing")
-			// A human drag is exempt — same task, same absent background task.
-			cli(t, []string{"task", "status", fmt.Sprint(tk.Int()), "in_testing"}, 0, false, "")
-			Eq(t, get(tk).Get("column_id"), "in_testing")
-		})
-
-		t.Run("a Manager's decision links to its run and lands in the verdict banner", func(t *testing.T) {
-			tk := task(t, "Manager decision").Get("id")
-			cli(t, []string{"task", "decision", fmt.Sprint(tk.Int()), "left", "it", "for", "the", "user"}, manager, false, "")
-			items := Get(t, fmt.Sprintf("/api/v2/tasks/%d/decisions", tk.Int())).Get("items")
-			Eq(t, items.Len(), 1)
-			Eq(t, items.Get(0, "summary"), "left it for the user")
-			// No live Manager run behind this id, so the link is null rather than wrong.
-			Eq(t, items.Get(0, "manager_session_id"), nil)
-			after := get(tk)
-			Eq(t, after.Get("judge_last_source"), "manager")
-			Eq(t, after.Get("judge_last_reason"), "left it for the user")
+			Match(t, out.stderr, `awaiting_user_action`)
+			Ne(t, get(tk).Get("column_id"), "blocked")
 		})
 
 		t.Run("--inject-only reports whether it reached the live composer", func(t *testing.T) {
 			// The fixture's live session HAS a PTY, so the paste lands.
-			out := cli(t, []string{"task", "inject", liveID, "--inject-only", "typed, not sent"}, manager, false, "")
+			out := cli(t, []string{"task", "inject", liveID, "--inject-only", "typed, not sent"}, false, false, "")
 			Match(t, out.stdout, `(?m)^injected into task #\d+ —`)
 			// A task with no session falls back to the queue, and says so.
 			parked := task(t, "No session to paste into").Get("id")
-			queued := cli(t, []string{"task", "inject", fmt.Sprint(parked.Int()), "--inject-only", "queued instead"}, manager, false, "")
+			queued := cli(t, []string{"task", "inject", fmt.Sprint(parked.Int()), "--inject-only", "queued instead"}, false, false, "")
 			Match(t, queued.stdout, `(?m)^queued for task #\d+ —`)
-			fellBack := Get(t, fmt.Sprintf("/api/v2/tasks/%d/queue", parked.Int())).Get("messages", 0).Str()
-			True(t, strings.HasPrefix(fellBack, "[Injected by a StackBoard Manager"))
-			True(t, strings.HasSuffix(fellBack, "queued instead"))
+			Eq(t, Get(t, fmt.Sprintf("/api/v2/tasks/%d/queue", parked.Int())).Get("messages", 0), "queued instead")
 		})
 	})
 
-	t.Run("stackboard CLI — a Manager-style triage, end to end", func(t *testing.T) {
-		const manager = 987655
-
-		// The flow the Manager pool actually runs, driven entirely through the CLI: a notification
-		// arrives, the Manager reads the hub, opens the task behind it, replies to its agent, sets the
-		// lane with a rationale, logs the decision and marks the notification read.
-		t.Run("notification → task → inject → lane → decision → read", func(t *testing.T) {
+	t.Run("stackboard CLI — a triage, end to end", func(t *testing.T) {
+		// What a BBot Triage proposal amounts to, driven entirely through the CLI: a notification
+		// arrives, the hub is read, the task behind it opened, its agent answered, the lane set with a
+		// rationale and the notification marked read.
+		t.Run("notification → task → inject → lane → read", func(t *testing.T) {
 			tk := task(t, "Triage me").Get("id").Int()
 			id := fmt.Sprint(tk)
 			nid, _ := SeedNotification(t, 0, 0)
 
-			hub := Parse([]byte(cli(t, []string{"notifications", "list", "--limit", "500", "--json"}, manager, false, "").stdout))
+			hub := Parse([]byte(cli(t, []string{"notifications", "list", "--limit", "500", "--json"}, true, false, "").stdout))
 			True(t, !hub.Get("notifications").ByID(nid).Null(), "the seeded notification is not in the hub the CLI printed")
 
-			Match(t, cli(t, []string{"task", "show", id}, manager, false, "").stdout, `column:\s+backlog`)
+			Match(t, cli(t, []string{"task", "show", id}, true, false, "").stdout, `column:\s+backlog`)
 
-			cli(t, []string{"task", "inject", id, "here", "is", "the", "answer"}, manager, false, "")
-			// A Manager's message is labelled as automated triage before it reaches the agent.
-			injected := Get(t, fmt.Sprintf("/api/v2/tasks/%d/queue", tk)).Get("messages", 0).Str()
-			Match(t, injected, `(?s)^\[Injected by a StackBoard Manager — .*followed exactly\.\]\n\n`)
-			True(t, strings.HasSuffix(injected, "here is the answer"))
+			cli(t, []string{"task", "inject", id, "here", "is", "the", "answer"}, true, false, "")
+			Eq(t, Get(t, fmt.Sprintf("/api/v2/tasks/%d/queue", tk)).Get("messages", 0), "here is the answer")
 
-			cli(t, []string{"task", "status", id, "awaiting_feedback", "waiting", "on", "the", "agent"}, manager, false, "")
-			cli(t, []string{"task", "decision", id, "replied", "and", "parked", "it"}, manager, false, "")
-			cli(t, []string{"notifications", "read", fmt.Sprint(nid)}, manager, false, "")
+			cli(t, []string{"task", "status", id, "awaiting_feedback", "waiting", "on", "the", "agent"}, true, false, "")
+			cli(t, []string{"notifications", "read", fmt.Sprint(nid)}, true, false, "")
 
 			after := Get(t, fmt.Sprintf("/api/v2/tasks/%d", tk))
 			Eq(t, after.Get("column_id"), "awaiting_feedback")
-			Eq(t, after.Get("judge_last_source"), "manager")
-			// The decision is the LAST verdict recorded, so it wins the banner.
-			Eq(t, after.Get("judge_last_reason"), "replied and parked it")
-			Eq(t, Get(t, fmt.Sprintf("/api/v2/tasks/%d/decisions", tk)).Get("items").Len(), 1)
+			Eq(t, after.Get("judge_last_source"), "agent")
+			Eq(t, after.Get("judge_last_reason"), "waiting on the agent")
 			True(t, !Get(t, "/api/v2/notifications?limit=500").Get("items").ByID(nid).Get("read_at").Null())
 		})
 	})

@@ -63,8 +63,6 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/langfuse"
 	"github.com/Ppvnx/StackBoard_Server/internal/lanhttps"
 	"github.com/Ppvnx/StackBoard_Server/internal/ledger"
-	"github.com/Ppvnx/StackBoard_Server/internal/manager"
-	"github.com/Ppvnx/StackBoard_Server/internal/managerctx"
 	"github.com/Ppvnx/StackBoard_Server/internal/mcp"
 	"github.com/Ppvnx/StackBoard_Server/internal/meet"
 	"github.com/Ppvnx/StackBoard_Server/internal/mermaid"
@@ -95,6 +93,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/ssh"
 	"github.com/Ppvnx/StackBoard_Server/internal/status"
 	"github.com/Ppvnx/StackBoard_Server/internal/supervisor"
+	"github.com/Ppvnx/StackBoard_Server/internal/taskctx"
 	"github.com/Ppvnx/StackBoard_Server/internal/tasks"
 	"github.com/Ppvnx/StackBoard_Server/internal/terminal"
 	"github.com/Ppvnx/StackBoard_Server/internal/terminal/host"
@@ -254,8 +253,6 @@ func New(cfg Config) (http.Handler, error) {
 	// node runner. ext.Use makes the package gates (Enabled, OwnedEnabled, APIWithdrawn, …) read it.
 	wd, _ := os.Getwd()
 	var usageSvc *usage.Service // the usage snapshot, built with the rest of Monitoring below
-	// BBot Triage, built beside the queue it works on below.
-	var triageSvc *triage.Service
 	refreshUsage := func() {
 		if usageSvc != nil {
 			go usageSvc.Refresh(context.Background(), false)
@@ -331,7 +328,7 @@ func New(cfg Config) (http.Handler, error) {
 	}
 
 	// The generated --settings files (hooks, statusline, reset env) and the pane harness: the hooks
-	// family for chats, aux panes and the Manager pool, plus agy's and pi's unmanaged launch parts.
+	// family for chats and aux panes, plus agy's and pi's unmanaged launch parts.
 	exe, _ := os.Executable()
 	// The scripts sessions exec from disk (statusline, pi's extension, Langfuse's hook), out of the
 	// binary, before anything can spawn — the boot re-attach included.
@@ -344,7 +341,7 @@ func New(cfg Config) (http.Handler, error) {
 	lfSender := &langfuse.Sender{Settings: store.Get, TaskTags: langfuse.TaskTagsDB(sqlDB)}
 	lfTurns := &langfuse.Turns{Sender: lfSender}
 	lfEnv := func() map[string]string { return langfuse.EnvMap(store.Get()) }
-	resolveMcp := mcpByID(store.Get) // toResolvedMcpServer by id: chats, panes, the Manager pool, codex/agy/pi
+	resolveMcp := mcpByID(store.Get) // toResolvedMcpServer by id: chats, panes, codex/agy/pi
 	harness := launch.Unmanaged(&pty.Harness{HooksConfig: hookWriter.PaneHooksConfig, ResolveMcp: resolveMcp})
 	sd := startDeps(ts, runStore)
 	sd.SpawnSnapshot = spawn.Snapshot
@@ -359,11 +356,6 @@ func New(cfg Config) (http.Handler, error) {
 		idle := autocompact.IdleCompactBlockReason(sqlDB, s, role, enabled) == ""
 		return hookWriter.Session(s, hooks.BuildResetEnv(l), idle)
 	}
-
-	// The Manager pool: in-process PTYs, served on the terminal WebSocket as the "manager" family.
-	pool := manager.New(manager.Deps{DB: sqlDB, Bus: bus.Default, Settings: store.Get, Harness: harness,
-		MarkUnread:          func(id int64) { hub.MarkUnread(context.Background(), id) },
-		ClearManagerVerdict: func(taskID int64) { _ = ts.ClearManagerVerdict(context.Background(), taskID) }})
 
 	// The live-terminal subsystem: the PTY manager is constructed ONCE, here. Standalone, Go owns
 	// session lifecycle — Mount runs db.ColdStartSweep once, then the boot re-attach. The orchestrator
@@ -388,7 +380,6 @@ func New(cfg Config) (http.Handler, error) {
 		Notify: func(n pty.Notification) {
 			notify.Create(context.Background(), notify.Opts{Category: n.Type, TaskID: deref(n.TaskID), RunID: deref(n.RunID), Title: n.Title})
 		},
-		ManagerPool:   pool.Source(),
 		AfterReattach: func() { <-orchReady; orch.AfterReattach() },
 		SetIdleClosed: func(taskID int64, closed bool) {
 			_ = ts.SetIdleClosed(context.Background(), taskID, closed)
@@ -411,12 +402,11 @@ func New(cfg Config) (http.Handler, error) {
 		h.BgTasks.Reconcile(taskID, nil, "")
 		h.Subagents.Settle(taskID)
 	}
-	ledger.Register(mux, ledger.Deps{Local: func() []ledger.LocalSession { return append(h.Local(), pool.Activity()...) },
-		DaemonPID: h.Daemon.DaemonPID})
+	ledger.Register(mux, ledger.Deps{Local: h.Local, DaemonPID: h.Daemon.DaemonPID})
 
-	// Auto Start: wake a task's session with a prompt; the Manager pool's dispatch.
-	as := autostart.New(autostart.Deps{Bus: bus.Default, Settings: store.Get, Tasks: ts, Runs: runStore,
-		Sessions: h.Runs, Queue: h.Queue, Pool: pool,
+	// Auto Start: wake a task's session with a prompt.
+	as := autostart.New(autostart.Deps{Tasks: ts, Runs: runStore,
+		Sessions: h.Runs, Queue: h.Queue,
 		Working: func(runID int64) bool { return slices.Contains(ts.WorkingRunIDs(), runID) },
 		CascadeManaged: func(t *tasks.Task) bool {
 			return orch != nil && orch.IsCascadeManagedCard(t.Orchestrator, t.JiraParentKey)
@@ -424,8 +414,6 @@ func New(cfg Config) (http.Handler, error) {
 		Notify: func(ctx context.Context, n pty.Notification) {
 			notify.Create(ctx, notify.Opts{Category: n.Type, TaskID: deref(n.TaskID), RunID: deref(n.RunID), Title: n.Title})
 		},
-		MarkRead:    func(id int64) { hub.MarkRead(context.Background(), id) },
-		UnreadCount: func() int64 { return hub.UnreadCount(context.Background()) },
 	})
 	actionWake := func(ctx context.Context, taskID int64, prompt, reason string) error {
 		as.Wake(ctx, autostart.WakeOpts{Rule: "action_item", TaskID: taskID, AutoRestartPty: true, Prompt: prompt, Reason: reason})
@@ -462,11 +450,9 @@ func New(cfg Config) (http.Handler, error) {
 			}
 			return pushDropped(host, cwd, fs)
 		},
-		ManagerVoided: pool.IsVoidedRequest,
-		ManagerActed:  pool.MarkActed,
-		AdoptModel:    swapper.MaybeAdoptModelLauncher,
-		Invalidate:    ts.InvalidateCache,
-		NudgeRunMeta:  cache.NudgeRunMeta,
+		AdoptModel:   swapper.MaybeAdoptModelLauncher,
+		Invalidate:   ts.InvalidateCache,
+		NudgeRunMeta: cache.NudgeRunMeta,
 	})
 	terminal.PushDroppedFiles = func(host, cwd string, files []terminal.DroppedFile) ([]string, error) {
 		fs := make([]remote.File, len(files))
@@ -483,10 +469,6 @@ func New(cfg Config) (http.Handler, error) {
 		FlushQueue:          h.Queue.Flush,
 		DeliverKickoffNow:   func(taskID, runID int64) { h.Queue.DeliverKickoffNow(taskID, runID, true) },
 		MarkInjectedPending: func(runID int64) { _ = runStore.MarkInjectedPending(runID) },
-		ManagerVoided:       pool.IsVoidedRequest,
-		ManagerActed:        pool.MarkActed,
-		ManagerSessionID:    pool.SessionID,
-		PreemptManagers:     pool.PreemptForUserAction,
 		WakeScheduled:       as.WakeScheduled,
 		JiraMe:              jiraSvc.JiraMe,
 		FetchJiraIssue:      jiraSvc.FetchJiraIssue,
@@ -543,9 +525,6 @@ func New(cfg Config) (http.Handler, error) {
 	judge.ReadRemoteTail = ssh.ReadRemoteFileTail
 	oneshot.Register(mux, sqlDB)
 	mcp.RegisterRoutes(mux, mcp.RouteDeps{Tasks: ts, Runs: runStore, Slack: slackSvc.MCP()})
-	if standalone {
-		pool.Register(mux) // /api/v2/manager*, /api/v2/manager-runs*, POST /api/manager-hooks/{event}
-	}
 
 	// The notification hub's routes, the nag loop.
 	notify.Register(mux, hub)
@@ -624,20 +603,6 @@ func New(cfg Config) (http.Handler, error) {
 				return nil, errors.New(o.Reason)
 			}
 			return o.Outputs, nil
-		},
-		RunManagerSession: func(prompt string, notificationID int64, title string, taskID int64) bool {
-			// BBot Triage supersedes the Manager: with it on, a parked card is a queue row BBot
-			// proposes over, and two agents answering one question is worse than either.
-			if triageSvc != nil {
-				if on, _ := triageSvc.Mode(context.Background()); on {
-					return false
-				}
-			}
-			o := autostart.SessionOpts{Prompt: prompt, NotificationID: notificationID, NotificationTitle: title}
-			if taskID != 0 {
-				o.TaskID = &taskID
-			}
-			return as.RunManagerSession(o)
 		},
 		MarkPrLastReviewHandled: poller.MarkLastReviewHandled,
 	}
@@ -834,10 +799,10 @@ func New(cfg Config) (http.Handler, error) {
 	priority.Routes(mux, queue)
 	// BBot Triage: BBot proposes over the queue's pending rows; the user — or, unsupervised, the host —
 	// carries a proposal out by running its `stackboard` command lines.
-	triageSvc = &triage.Service{DB: sqlDB, Bus: bus.Default, Queue: queue.List,
+	triageSvc := &triage.Service{DB: sqlDB, Bus: bus.Default, Queue: queue.List,
 		Run: triage.ExecSelf,
 		Describe: func(ctx context.Context, r priority.Row) string {
-			return describeRow(ctx, r, managerctx.Deps{Tasks: ts, Runs: runStore, Buffers: h.Runs, Settings: store.Get}, outboundSvc)
+			return describeRow(ctx, r, taskctx.Deps{Tasks: ts, Runs: runStore, Buffers: h.Runs, Settings: store.Get}, outboundSvc)
 		},
 		Chat: func() (int64, int64, bool) {
 			for _, c := range h.Chats.List() {
@@ -889,7 +854,7 @@ func New(cfg Config) (http.Handler, error) {
 			TurnEdge: func(t *tasks.Task) { queue.NoteTurnEdge(context.Background(), t.ColumnID, t.Orchestrator) },
 			SessionStopFlow: func(ctx context.Context, f hooks.StopFlow) {
 				st := flows.SessionStop{TaskID: f.TaskID, Cwd: f.Cwd, Launcher: f.Launcher, TranscriptPath: f.TranscriptPath,
-					RemoteHost: f.RemoteHost, ManagerWantsStop: f.ManagerWantsStop, HasLiveBackgroundTask: f.HasLiveBackgroundTask}
+					RemoteHost: f.RemoteHost, HasLiveBackgroundTask: f.HasLiveBackgroundTask}
 				if f.ReadyNotif != nil {
 					st.NotificationID, st.NotificationType, st.NotificationTitle = f.ReadyNotif.ID, f.ReadyNotif.Type, f.ReadyNotif.Title
 				}
@@ -898,16 +863,14 @@ func New(cfg Config) (http.Handler, error) {
 				}
 				flowEng.RunSessionStop(ctx, st)
 			},
-			IsMeetingCopilot:           meetSvc.IsCopilotTask,
-			OnMeetingCopilotStop:       meetSvc.OnCopilotStop,
-			TraceTurns:                 lfTurns.TraceTurns,
-			ForceUsageRefresh:          func() { go usageSvc.Refresh(context.Background(), true) },
-			NoteTurnSucceeded:          orch.NoteTurnSucceeded,
-			RecoverFromStopFailure:     orch.RecoverFromStopFailure,
-			AdvanceIdleWorker:          orch.AdvanceIdleWorker,
-			LaunchReviewer:             orch.LaunchReviewer,
-			PreemptManagers:            pool.PreemptForUserAction,
-			KillManagersForClearedTask: pool.KillForClearedTask,
+			IsMeetingCopilot:       meetSvc.IsCopilotTask,
+			OnMeetingCopilotStop:   meetSvc.OnCopilotStop,
+			TraceTurns:             lfTurns.TraceTurns,
+			ForceUsageRefresh:      func() { go usageSvc.Refresh(context.Background(), true) },
+			NoteTurnSucceeded:      orch.NoteTurnSucceeded,
+			RecoverFromStopFailure: orch.RecoverFromStopFailure,
+			AdvanceIdleWorker:      orch.AdvanceIdleWorker,
+			LaunchReviewer:         orch.LaunchReviewer,
 			ResetTask: func(taskID int64) {
 				if views, err := h.Aux.ListForTask(taskID); err == nil {
 					for _, v := range views {
@@ -924,7 +887,7 @@ func New(cfg Config) (http.Handler, error) {
 	ext.Register(mux, extHost)
 	hooks.RegisterDescribe(mux, store.Get)
 	registerFlowActions(actionDeps{Tasks: ts, AutoStart: as, SurfaceStop: sink.SurfaceStop,
-		Context: managerctx.Deps{Tasks: ts, Runs: runStore, Buffers: h.Runs, Settings: store.Get}})
+		Context: taskctx.Deps{Tasks: ts, Runs: runStore, Buffers: h.Runs, Settings: store.Get}})
 
 	// The builtin cron bodies. Rows for every known builtin are seeded whether or not a body is here.
 	sweeper := &autocompact.Sweeper{Settings: store.Get, Tasks: ts, Runs: runStore, PTY: h.Runs, Queue: h.Queue, Cache: cache,
@@ -965,7 +928,6 @@ func New(cfg Config) (http.Handler, error) {
 	// Boot subscribers, listeners before the loops that feed them; the cron loop last.
 	boot.Add("built-in-transitions", (&transitions.Transitions{DB: sqlDB, Bus: bus.Default, Tasks: ts}).Install)
 	boot.Add("notifications", hub.Install)
-	boot.Add("auto-start", as.Install)
 	boot.Add("flow-engine", flowEng.Install)
 	boot.Add("orchestrator", orch.Install)
 	boot.Add("waterfall-failover", func(context.Context) func() { return swapper.InstallWaterfallFailover() })

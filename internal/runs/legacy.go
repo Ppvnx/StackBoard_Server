@@ -127,8 +127,7 @@ func jsNumberID(raw string) (int64, bool) {
 	return int64(f), true
 }
 
-// legacyFeedback forwards RAW keystrokes. A Manager the user preempted is refused before any write, so
-// it cannot drive the selector in the session the user just took over.
+// legacyFeedback forwards RAW keystrokes.
 func (s *Service) legacyFeedback(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Data any `json:"data"`
@@ -140,21 +139,10 @@ func (s *Service) legacyFeedback(w http.ResponseWriter, r *http.Request) {
 		legacyError(w, http.StatusBadRequest, "data required")
 		return
 	}
-	if s.d.ManagerVoided != nil && s.d.ManagerVoided(r) {
-		legacyError(w, http.StatusConflict, "manager preempted by user")
-		return
-	}
 	id, _ := jsNumberID(r.PathValue("id"))
 	if id == 0 || !s.d.Sessions.Write(id, data, true) {
 		legacyError(w, http.StatusConflict, "run not active")
 		return
-	}
-	// `task answer` is the only way a Manager reaches this route: mark its turn handled so the
-	// notification it just answered does not resurface.
-	if m := r.Header.Get("x-stackboard-manager"); digits.MatchString(m) && s.d.ManagerActed != nil {
-		if n, err := strconv.ParseInt(m, 10, 64); err == nil {
-			s.d.ManagerActed(n)
-		}
 	}
 	acked(w)
 }
