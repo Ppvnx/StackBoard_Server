@@ -309,6 +309,48 @@ func docKeysNamedBy(text string) map[string]bool {
 	return keys
 }
 
+var googleIDField = jsRe(`"(?:document|spreadsheet|presentation)_?[iI]d"\s*:\s*"([\w-]{20,})`)
+
+// targetKeys: the documents a doc-surface tool call WRITES, by its own id argument (documentId,
+// spreadsheetId, presentationId, pageId, contentId). A page it only LINKS — a `linkUrl`, a url in the
+// body — is not being edited. Empty when the call names no id; then every document it names counts.
+// ponytail: MCP tools only — a Bash line can chain curls, so it keeps every url it names.
+func targetKeys(toolName, text string) map[string]bool {
+	keys := map[string]bool{}
+	if !docToolRe.MatchString(toolName) {
+		return keys
+	}
+	for _, m := range googleIDField.FindAllStringSubmatch(text, -1) {
+		keys["google:"+m[1]] = true
+	}
+	for _, m := range confluenceIDField.FindAllStringSubmatch(text, -1) {
+		keys["confluence:"+m[1]] = true
+	}
+	return keys
+}
+
+// WrittenDocURLs: the documents a doc write CHANGED, off its input and its response — by the same
+// target rule as the deny, so a page the call only links is not recorded on the task.
+func WrittenDocURLs(toolName, input, answer string) []string {
+	urls := append(DocURLsIn(input+answer), GoogleDocURLs(input+answer)...)
+	urls = append(urls, ConfluenceWriteURL(input, answer))
+	t := targetKeys(toolName, input)
+	out := []string{}
+	for _, u := range urls {
+		if u == "" {
+			continue
+		}
+		hit := len(t) == 0
+		for _, k := range docKeys(u) {
+			hit = hit || t[k]
+		}
+		if hit {
+			out = append(out, u)
+		}
+	}
+	return out
+}
+
 var (
 	confluenceToolRe = regexp.MustCompile(`(?i)confluence|wiki`)
 	confluenceAPIRe  = regexp.MustCompile(`/wiki/(?:api/v2/pages|rest/api/content)`)
@@ -370,6 +412,9 @@ func (s *Service) DocWriteDenyReason(ctx context.Context, taskID int64, toolName
 		return "", nil
 	}
 	named := docKeysNamedBy(text)
+	if t := targetKeys(toolName, text); len(t) > 0 {
+		named = t
+	}
 	docs, err := s.Documents(ctx, taskID)
 	if err != nil {
 		return "", err

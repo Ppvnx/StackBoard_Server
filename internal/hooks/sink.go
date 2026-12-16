@@ -869,12 +869,8 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 		if answer == "" {
 			answer = jsonText(p.raw["tool_response"])
 		}
-		urls := append(tasks.DocURLsIn(input+answer), tasks.GoogleDocURLs(input+answer)...)
-		urls = append(urls, tasks.ConfluenceWriteURL(input, answer))
-		for _, u := range urls {
-			if u != "" {
-				_, _ = x.d.Tasks.RecordDocument(ctx, task.ID, u)
-			}
+		for _, u := range tasks.WrittenDocURLs(toolName, input, answer) {
+			_, _ = x.d.Tasks.RecordDocument(ctx, task.ID, u)
 		}
 	}
 
