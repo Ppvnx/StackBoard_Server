@@ -32,13 +32,15 @@ const (
 )
 
 // KeychainLoginArgs is keychainLoginArgs (lib/claude_oauth.ts): the ACCOUNT is part of the key — by
-// service alone `security` returns whichever item it finds first.
+// service alone `security` returns whichever item it finds first. The short name from the user record,
+// not $USER: an SSO login hands GUI-launched apps USER=<the email alias>, which matches no item.
 func KeychainLoginArgs() []string {
-	u := os.Getenv("USER")
+	u := ""
+	if cu, err := user.Current(); err == nil {
+		u = cu.Username
+	}
 	if u == "" {
-		if cu, err := user.Current(); err == nil {
-			u = cu.Username
-		}
+		u = os.Getenv("USER")
 	}
 	return []string{"find-generic-password", "-a", u, "-s", "Claude Code-credentials", "-w"}
 }
