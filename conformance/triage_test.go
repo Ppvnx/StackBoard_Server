@@ -2,9 +2,9 @@
 
 package conformance_test
 
-// BBot Triage end to end, on a real host: a proposal over a queue row waits for the user while
-// supervised — an approval RUNS its command (this binary's own CLI, against this host), a rejection
-// runs nothing — and, unsupervised, runs the moment it is made.
+// BBot Triage end to end, on a real host: BBot has only the KINDS of row the user handed it; a
+// proposal over one waits for the user while supervised — an approval RUNS its command (this binary's
+// own CLI, against this host), a rejection runs nothing — and, unsupervised, runs the moment it is made.
 
 import (
 	"fmt"
@@ -28,10 +28,20 @@ func TestTriage(t *testing.T) {
 	t.Run("supervised: a proposal waits, an approval runs it, a rejection does not", func(t *testing.T) {
 		s := state()
 		True(t, s.Get("supervised").Bool(), "supervised until the user says otherwise")
-		True(t, !s.Get("enabled").Bool(), "off until the user says so")
+		True(t, !s.Get("enabled").Bool(), "off until the user hands it a kind of row")
+		kind := func(s V, id string) V { return s.Get("kinds").Find(func(k V) bool { return k.Get("id").Is(id) }) }
+		True(t, !kind(s, "item_other").Get("bbot").Bool() && kind(s, "needs_lgtm").Get("reason").Str() != "",
+			"every kind of row is listed, and the user has them all")
 
 		yes, _ := SeedActionItem(t, "other")
 		no, _ := SeedActionItem(t, "other")
+		True(t, !state().Get("untriaged").Some(isRef(yes)), "a kind the user kept is not BBot's to triage")
+		Eq(t, Do(t, "POST", "/api/v2/triage", dismiss(yes)).Status, 400, "nor to propose over")
+		Eq(t, Do(t, "PATCH", "/api/v2/triage", J{"kinds": J{"no_such_kind": true}}).Status, 400)
+
+		s = API(t, "PATCH", "/api/v2/triage", J{"kinds": J{"item_other": true}})
+		True(t, s.Get("enabled").Bool() && kind(s, "item_other").Get("bbot").Bool() && !kind(s, "item_reply").Get("bbot").Bool(),
+			"handing over one kind switches Triage on, for that kind")
 		True(t, state().Get("untriaged").Some(isRef(yes)), "a pending row nobody has spoken on is untriaged")
 
 		detail := Get(t, "/api/v2/triage/rows/"+ref(yes))

@@ -124,6 +124,9 @@ type Service struct {
 	Notify   *notify.Service
 	Tasks    *tasks.Service
 	Deps     Deps
+	// Triaged: is this KIND of item handed to BBot Triage? Then it is not auto-resolved — BBot's
+	// proposal is what happens to it. nil = never.
+	Triaged func(ctx context.Context, kind string) bool
 
 	alertKeyCol sync.Once // db.EnsureActionItemAlertKey, on first use
 }
@@ -449,7 +452,7 @@ func (s *Service) autoResolve(ctx context.Context, rows []*Item) {
 	}
 	for i, r := range rows {
 		action := table[r.Kind]
-		if action == "" {
+		if action == "" || (s.Triaged != nil && s.Triaged(ctx, r.Kind)) {
 			continue
 		}
 		var err error

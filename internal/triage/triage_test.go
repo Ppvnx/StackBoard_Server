@@ -40,6 +40,7 @@ func newFake(t *testing.T) *fake {
 	f := &fake{}
 	f.Service = &Service{DB: db,
 		Queue: func(context.Context) ([]priority.Row, error) { return f.rows, nil },
+		Rules: func() []priority.RuleWire { return rules },
 		Run: func(_ context.Context, argv []string) (string, error) {
 			f.ran = append(f.ran, argv)
 			if f.fail {
@@ -57,7 +58,25 @@ func newFake(t *testing.T) *fake {
 			return true
 		},
 	}
+	// Every kind handed to BBot — what the one switch used to mean; a test about kinds takes them back.
+	if err := f.SetKinds(context.Background(), all(true)); err != nil {
+		t.Fatal(err)
+	}
 	return f
+}
+
+var rules = []priority.RuleWire{{ID: "awaiting_feedback", Reason: "the agent is waiting on your answer"},
+	{ID: "ci_failure", Reason: "CI is failing on its PR"}, {ID: "needs_lgtm"}, {ID: "session_idle"}, {ID: "item_task"},
+	{ID: "notification"}, {ID: "backlog", Reason: "waiting in the backlog"}, {ID: "unread_bonus"}}
+
+func all(on bool) map[string]bool {
+	out := map[string]bool{}
+	for _, r := range rules {
+		if !notRows[r.ID] {
+			out[r.ID] = on
+		}
+	}
+	return out
 }
 
 var inject = [][]string{{"task", "inject", "42", "rebase onto main"}}
@@ -101,8 +120,7 @@ func TestUnsupervisedRunsAtOnceAndAFailureIsRecorded(t *testing.T) {
 	ctx := context.Background()
 	f := newFake(t)
 	f.rows = []priority.Row{row("task", 42, "ci_failure", 100), row("task", 43, "ci_failure", 100)}
-	no := false
-	if err := f.SetMode(ctx, nil, &no); err != nil {
+	if err := f.SetSupervised(ctx, false); err != nil {
 		t.Fatal(err)
 	}
 	p, err := f.Propose(ctx, ProposeInput{Ref: "task:42", Summary: "Tell it CI is red", Commands: inject})
@@ -164,12 +182,12 @@ func TestTickStartsNudgesAndExpires(t *testing.T) {
 	f.rows = []priority.Row{row("task", 42, "awaiting_feedback", 100)}
 	now := time.Now()
 
+	_ = f.SetKinds(ctx, all(false))
 	f.Tick(ctx, now)
 	if f.start != 0 || len(f.typed) != 0 {
-		t.Fatal("switched off, the tick does nothing")
+		t.Fatal("with no kind handed to BBot, the tick does nothing")
 	}
-	on := true
-	_ = f.SetMode(ctx, &on, nil)
+	_ = f.SetKinds(ctx, map[string]bool{"awaiting_feedback": true})
 	f.Tick(ctx, now)
 	f.Tick(ctx, now.Add(time.Minute))
 	if f.start != 1 {
@@ -241,5 +259,60 @@ func TestApproveRunsOnce(t *testing.T) {
 	}
 	if n := ran.Load(); n != 1 {
 		t.Fatalf("commands ran %d times, want 1", n)
+	}
+}
+
+func TestOnlyTheKindsHandedToBBotAreTriaged(t *testing.T) {
+	ctx := context.Background()
+	f := newFake(t)
+	f.rows = []priority.Row{row("task", 42, "awaiting_feedback", 100), row("task", 43, "ci_failure", 100)}
+	_ = f.SetKinds(ctx, all(false))
+	if on, supervised := f.Mode(ctx); on || !supervised {
+		t.Fatalf("with nothing handed over Triage is off, and supervised: %v %v", on, supervised)
+	}
+	if left, _ := f.Untriaged(ctx); len(left) != 0 {
+		t.Fatalf("no kind handed over ⇒ nothing to triage, got %v", left)
+	}
+	if err := f.SetKinds(ctx, map[string]bool{"ci_failure": true}); err != nil {
+		t.Fatal(err)
+	}
+	left, _ := f.Untriaged(ctx)
+	if on, _ := f.Mode(ctx); !on || len(left) != 1 || left[0].Signal != "ci_failure" {
+		t.Fatalf("only the handed kind's rows, got %v", left)
+	}
+	// The kinds are the rules a pending row can carry, in table order — never backlog or the bonus.
+	var ids, bbot []string
+	for _, k := range f.Kinds(ctx) {
+		ids = append(ids, k.ID)
+		if k.BBot {
+			bbot = append(bbot, k.ID)
+		}
+	}
+	if strings.Join(ids, ",") != "awaiting_feedback,ci_failure,needs_lgtm,item_task,notification" || strings.Join(bbot, ",") != "ci_failure" {
+		t.Fatalf("kinds %v, BBot's %v", ids, bbot)
+	}
+	if err := f.SetKinds(ctx, map[string]bool{"backlog": true}); err == nil {
+		t.Fatal("a kind no pending row carries cannot be handed over")
+	}
+}
+
+// v1.0.63's one switch: a host that had it on keeps every kind, and the column goes.
+func TestTheOldSwitchBecomesEveryKind(t *testing.T) {
+	ctx := context.Background()
+	f := newFake(t)
+	for _, q := range []string{`DROP TABLE bbot_triage_kind`, `DROP TABLE bbot_triage_mode`,
+		`CREATE TABLE bbot_triage_mode (id INTEGER PRIMARY KEY CHECK (id = 1), enabled INTEGER NOT NULL DEFAULT 0, supervised INTEGER NOT NULL DEFAULT 1)`,
+		`INSERT INTO bbot_triage_mode (id, enabled, supervised) VALUES (1, 1, 0)`} {
+		if _, err := f.DB.ExecContext(ctx, q); err != nil {
+			t.Fatal(q, err)
+		}
+	}
+	f.Service = &Service{DB: f.DB, Rules: f.Rules}
+	on, supervised := f.Mode(ctx)
+	if !on || supervised || len(f.Handed(ctx)) != len(all(true)) {
+		t.Fatalf("on=%v supervised=%v handed=%v", on, supervised, f.Handed(ctx))
+	}
+	if _, err := f.DB.ExecContext(ctx, `SELECT enabled FROM bbot_triage_mode`); err == nil {
+		t.Fatal("the old column is still there")
 	}
 }

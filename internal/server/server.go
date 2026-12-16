@@ -803,7 +803,7 @@ func New(cfg Config) (http.Handler, error) {
 	priority.Routes(mux, queue)
 	// BBot Triage: BBot proposes over the queue's pending rows; the user — or, unsupervised, the host —
 	// carries a proposal out by running its `stackboard` command lines.
-	triageSvc := &triage.Service{DB: sqlDB, Bus: bus.Default, Queue: queue.List,
+	triageSvc := &triage.Service{DB: sqlDB, Bus: bus.Default, Queue: queue.List, Rules: queue.Rules,
 		Run: triage.ExecSelf,
 		Describe: func(ctx context.Context, r priority.Row) string {
 			return describeRow(ctx, r, taskctx.Deps{Tasks: ts, Runs: runStore, Buffers: h.Runs, Settings: store.Get}, outboundSvc)
@@ -819,6 +819,9 @@ func New(cfg Config) (http.Handler, error) {
 		Start: func() error { _, err := h.Chats.Start(nil, chat.Opts{Agent: triage.Agent}); return err },
 		Write: h.Chats.WriteTo,
 	}
+	// An action item's kind is its row's signal (priority's itemRules), so a kind handed to BBot is
+	// one `priority.auto_resolve` leaves alone.
+	items.Triaged = func(ctx context.Context, kind string) bool { return triageSvc.Handed(ctx)["item_"+kind] }
 	triage.Routes(mux, triageSvc, items)
 	boot.Add("bbot-triage", triageSvc.Install)
 	warm := &morningwarm.Service{Settings: store.Get, Patch: flowDeps.Patch,

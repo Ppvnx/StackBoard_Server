@@ -153,20 +153,25 @@ func Routes(mux *http.ServeMux, s *Service, items *actionitems.Service) {
 			untriaged[i] = wireOf(row)
 		}
 		enabled, supervised := s.Mode(r.Context())
-		return map[string]any{"enabled": enabled, "supervised": supervised, "untriaged": untriaged,
-			"items": s.List(r.Context()), "stats": s.Stats(r.Context())}, nil
+		return map[string]any{"enabled": enabled, "supervised": supervised, "kinds": s.Kinds(r.Context()),
+			"untriaged": untriaged, "items": s.List(r.Context()), "stats": s.Stats(r.Context())}, nil
 	}
 	mux.HandleFunc("GET /api/v2/triage", api.Handle(state))
 	mux.HandleFunc("PATCH /api/v2/triage", api.Handle(func(r *http.Request) (any, error) {
 		var b struct {
-			Enabled    *bool `json:"enabled"`
-			Supervised *bool `json:"supervised"`
+			Supervised *bool           `json:"supervised"`
+			Kinds      map[string]bool `json:"kinds"`
 		}
 		if err := api.ReadJSON(r, &b); err != nil {
 			return nil, err
 		}
-		if err := s.SetMode(r.Context(), b.Enabled, b.Supervised); err != nil {
-			return nil, err
+		if err := s.SetKinds(r.Context(), b.Kinds); err != nil {
+			return nil, api.Invalid(err.Error(), nil)
+		}
+		if b.Supervised != nil {
+			if err := s.SetSupervised(r.Context(), *b.Supervised); err != nil {
+				return nil, err
+			}
 		}
 		return state(r)
 	}))

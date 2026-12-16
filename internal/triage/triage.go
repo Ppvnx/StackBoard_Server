@@ -8,10 +8,12 @@
 // <path> [json]`, which reaches every route the app itself calls — so nothing in this package knows
 // what a kind of row is FOR: `Actions` only spells the usual moves out, with the ids filled in.
 //
-// Supervised (the default) a proposal WAITS: the user approves or rejects it and only an approval
-// runs. Unsupervised it runs as it is made. Either way it is a row in bbot_proposal — the log the
-// user judges BBot by. The two switches are this package's own row (bbot_triage_mode) and not
-// settings: nothing a proposal or BBot's settings PATCH can reach, so BBot cannot unsupervise itself. BBot never acts itself: its session carries
+// WHICH rows is the user's, kind by kind: a KIND is a row's signal — the priority rule that put it on
+// the queue — and BBot triages only the kinds handed to it (bbot_triage_kind). None, how it ships, is
+// Triage off. Supervised (the default) a proposal WAITS: the user approves or rejects it and only an
+// approval runs. Unsupervised it runs as it is made. Either way it is a row in bbot_proposal — the log
+// the user judges BBot by. Both are this package's own tables and not settings: nothing a proposal
+// or BBot's settings PATCH can reach, so BBot can neither widen its remit nor unsupervise itself. BBot never acts itself: its session carries
 // STACKBOARD_TRIAGE, under which the CLI refuses every verb that changes anything except `triage`
 // (cli.triageGuard) — a guard against a slip, not against an agent set on getting round it.
 //
@@ -72,6 +74,8 @@ type Service struct {
 	Bus *bus.Bus // nil = bus.Default
 	// Queue is priority.Service.List.
 	Queue func(ctx context.Context) ([]priority.Row, error)
+	// Rules is priority.Service.Rules — the kinds of row there are. nil = none to hand over.
+	Rules func() []priority.RuleWire
 	// Describe is what BBot reads about a row before deciding (the card's transcript, the item's
 	// brief, the queued message); nil = the row alone.
 	Describe func(ctx context.Context, r priority.Row) string
@@ -107,30 +111,123 @@ func (s *Service) ensure(ctx context.Context) {
     )`, `CREATE INDEX IF NOT EXISTS bbot_proposal_ref ON bbot_proposal(ref, signal)`,
 			`CREATE TABLE IF NOT EXISTS bbot_triage_mode (
       id INTEGER PRIMARY KEY CHECK (id = 1),
-      enabled INTEGER NOT NULL DEFAULT 0,
       supervised INTEGER NOT NULL DEFAULT 1
-    )`, `INSERT OR IGNORE INTO bbot_triage_mode (id) VALUES (1)`} {
+    )`, `INSERT OR IGNORE INTO bbot_triage_mode (id) VALUES (1)`,
+			`CREATE TABLE IF NOT EXISTS bbot_triage_kind (signal TEXT PRIMARY KEY)`} {
 			if _, err := s.DB.ExecContext(ctx, q); err != nil {
 				log.Printf("[triage] bbot_proposal: %v", err)
+			}
+		}
+		// v1.0.63 had ONE switch for every kind (bbot_triage_mode.enabled): a host that had it on
+		// keeps all of them, and the column goes.
+		var on bool
+		if s.DB.QueryRowContext(ctx, `SELECT enabled FROM bbot_triage_mode WHERE id = 1`).Scan(&on) == nil {
+			for _, k := range s.kinds() {
+				if on {
+					_, _ = s.DB.ExecContext(ctx, `INSERT OR IGNORE INTO bbot_triage_kind (signal) VALUES (?)`, k.ID)
+				}
+			}
+			if _, err := s.DB.ExecContext(ctx, `ALTER TABLE bbot_triage_mode DROP COLUMN enabled`); err != nil {
+				log.Printf("[triage] bbot_triage_mode: %v", err)
 			}
 		}
 	})
 }
 
-// Mode is the two switches: is BBot triaging at all (off until the user says so), and does a
-// proposal wait for the user (yes until they say otherwise).
+// Kind is one kind of queue row — a priority rule, by its id — and whether BBot triages it.
+type Kind struct {
+	ID     string `json:"id"`
+	Reason string `json:"reason"`
+	BBot   bool   `json:"bbot"`
+}
+
+// notRows are the rules no PENDING row carries as its signal: the three Pending leaves out, and the
+// bonus that is only ever added to another rule's score.
+var notRows = map[string]bool{"idle": true, "session_idle": true, "backlog": true, "unread_bonus": true}
+
+func (s *Service) kinds() []Kind {
+	out := []Kind{}
+	if s.Rules != nil {
+		for _, r := range s.Rules() {
+			if !notRows[r.ID] {
+				out = append(out, Kind{ID: r.ID, Reason: r.Reason})
+			}
+		}
+	}
+	return out
+}
+
+// Handed is the kinds the user handed to BBot, by signal.
+func (s *Service) Handed(ctx context.Context) map[string]bool {
+	s.ensure(ctx)
+	out := map[string]bool{}
+	rows, err := s.DB.QueryContext(ctx, `SELECT signal FROM bbot_triage_kind`)
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var signal string
+		if rows.Scan(&signal) == nil {
+			out[signal] = true
+		}
+	}
+	return out
+}
+
+// Kinds is every kind of row the queue can hold, in the rule table's order, and who has each.
+func (s *Service) Kinds(ctx context.Context) []Kind {
+	handed := s.Handed(ctx)
+	out := s.kinds()
+	for i := range out {
+		out[i].BBot = handed[out[i].ID]
+	}
+	return out
+}
+
+// SetKinds hands kinds to BBot (true) or back to the user (false); a kind it does not name stays
+// with whoever has it.
+func (s *Service) SetKinds(ctx context.Context, kinds map[string]bool) error {
+	if len(kinds) == 0 {
+		return nil
+	}
+	s.ensure(ctx)
+	known := map[string]bool{}
+	for _, k := range s.kinds() {
+		known[k.ID] = true
+	}
+	for id := range kinds {
+		if !known[id] {
+			return fmt.Errorf("no kind of row is called %q", id)
+		}
+	}
+	for id, on := range kinds {
+		q := `DELETE FROM bbot_triage_kind WHERE signal = ?`
+		if on {
+			q = `INSERT OR IGNORE INTO bbot_triage_kind (signal) VALUES (?)`
+		}
+		if _, err := s.DB.ExecContext(ctx, q, id); err != nil {
+			return err
+		}
+	}
+	s.changed()
+	return nil
+}
+
+// Mode: is BBot triaging at all (some kind is handed to it — none until the user says so), and does
+// a proposal wait for the user (yes until they say otherwise).
 func (s *Service) Mode(ctx context.Context) (enabled, supervised bool) {
 	s.ensure(ctx)
 	supervised = true
-	_ = s.DB.QueryRowContext(ctx, `SELECT enabled, supervised FROM bbot_triage_mode WHERE id = 1`).Scan(&enabled, &supervised)
+	_ = s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM bbot_triage_kind), supervised
+       FROM bbot_triage_mode WHERE id = 1`).Scan(&enabled, &supervised)
 	return enabled, supervised
 }
 
-// SetMode flips either switch; nil leaves one as it is.
-func (s *Service) SetMode(ctx context.Context, enabled, supervised *bool) error {
+// SetSupervised flips whether a proposal waits for the user.
+func (s *Service) SetSupervised(ctx context.Context, supervised bool) error {
 	s.ensure(ctx)
-	_, err := s.DB.ExecContext(ctx, `UPDATE bbot_triage_mode SET enabled = COALESCE(?, enabled),
-       supervised = COALESCE(?, supervised) WHERE id = 1`, enabled, supervised)
+	_, err := s.DB.ExecContext(ctx, `UPDATE bbot_triage_mode SET supervised = ? WHERE id = 1`, supervised)
 	s.changed()
 	return err
 }
@@ -256,7 +353,7 @@ func (s *Service) covered(ctx context.Context) map[string]covered {
 	return out
 }
 
-// Untriaged is the PENDING rows BBot has not spoken on this episode.
+// Untriaged is the PENDING rows of a kind handed to BBot that it has not spoken on this episode.
 func (s *Service) Untriaged(ctx context.Context) ([]priority.Row, error) {
 	rows, err := s.Queue(ctx)
 	if err != nil {
@@ -266,10 +363,10 @@ func (s *Service) Untriaged(ctx context.Context) ([]priority.Row, error) {
 }
 
 func (s *Service) untriaged(ctx context.Context, rows []priority.Row) []priority.Row {
-	seen := s.covered(ctx)
+	seen, handed := s.covered(ctx), s.Handed(ctx)
 	out := []priority.Row{}
 	for _, r := range rows {
-		if !Pending(r) {
+		if !Pending(r) || !handed[r.Signal] {
 			continue
 		}
 		// Settled at or after the row's `since` ⇒ this episode is spoken for. resolved_at and not
@@ -343,6 +440,9 @@ func (s *Service) Propose(ctx context.Context, in ProposeInput) (*Proposal, erro
 	row := s.Row(ctx, in.Ref)
 	if row == nil {
 		return nil, fmt.Errorf("%s is not on the queue — `stackboard triage list` shows what is", in.Ref)
+	}
+	if !s.Handed(ctx)[row.Signal] {
+		return nil, fmt.Errorf("%s is a kind of row the user keeps for themselves (%s) — `stackboard triage list` shows what is yours", in.Ref, row.Signal)
 	}
 	summary := strings.TrimSpace(in.Summary)
 	if summary == "" {

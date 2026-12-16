@@ -1,14 +1,40 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "triageKindSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "bbot": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "reason",
+        "bbot"
+      ],
+      "additionalProperties": false
+    },
     "triageModeBody": {
       "type": "object",
       "properties": {
-        "enabled": {
-          "type": "boolean"
-        },
         "supervised": {
           "type": "boolean"
+        },
+        "kinds": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
         }
       },
       "required": [],
@@ -17,11 +43,17 @@
     "triageModeBody.input": {
       "type": "object",
       "properties": {
-        "enabled": {
-          "type": "boolean"
-        },
         "supervised": {
           "type": "boolean"
+        },
+        "kinds": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
         }
       },
       "required": []
@@ -203,6 +235,29 @@
         },
         "supervised": {
           "type": "boolean"
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "bbot": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "reason",
+              "bbot"
+            ],
+            "additionalProperties": false
+          }
         },
         "untriaged": {
           "type": "array",
@@ -408,6 +463,7 @@
       "required": [
         "enabled",
         "supervised",
+        "kinds",
         "untriaged",
         "items",
         "stats"
