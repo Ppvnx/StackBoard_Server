@@ -520,6 +520,54 @@ func (s *Service) Delete(ctx context.Context, taskID int64) (bool, error) {
 	return true, nil
 }
 
+// resetDeletes are the rows a task's sessions produced, gone on a Reset as a Delete's cascade drops
+// them; resetUnlinks are the ones a Delete detaches (ON DELETE SET NULL, or a plain task_id) instead.
+// The audit trails (tool_call, manager_run, oneshot_run) are left alone, as a Delete leaves them.
+var (
+	resetDeletes = []string{"agent_run", "aux_session", "task_pr", "task_tracking_pr", "task_workflow_run",
+		"task_document", "user_prompt", "injected_prompt", "notification", "manager_decision", "jira_update",
+		"scheduled_message", "background_task", "subagent"}
+	resetUnlinks = []string{"action_item", "slack_sent", "pr_comment", "gmail_sent", "review_file"}
+)
+
+// Reset is /stackboard_clear: the task as if deleted and created anew under the same row. Its id,
+// key, title, description, repos (worktrees untouched), dependencies, folder, launcher, toggles and
+// orchestrator blob stay; everything its sessions produced goes. Stopping the sessions and moving the
+// card are the caller's job.
+func (s *Service) Reset(ctx context.Context, taskID int64) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, t := range resetDeletes {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM `+t+` WHERE task_id = ?`, taskID); err != nil {
+			return err
+		}
+	}
+	for _, t := range resetUnlinks {
+		if _, err := tx.ExecContext(ctx, `UPDATE `+t+` SET task_id = NULL WHERE task_id = ?`, taskID); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE task SET claude_session_id = NULL, judge_last_column = NULL,
+         judge_last_reason = NULL, judge_last_at = NULL, judge_last_source = NULL, first_in_progress_at = NULL,
+         done_at = NULL, blocked_at = NULL, last_launched_with = NULL, last_launched_mcp = NULL,
+         auto_resume_suppressed = 0, idle_closed = 0, last_user_prompt = NULL, queued_messages = NULL,
+         pastebin = NULL, archived = 0, created_at = unixepoch(), updated_at = unixepoch()
+       WHERE id = ?`, taskID); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	s.invalidate()
+	s.emit(bus.TaskChanged, bus.TaskRef{TaskID: taskID})
+	s.emit(bus.ActionItemChanged, bus.Pending{})
+	s.emit(bus.ScheduledChanged, bus.Empty{})
+	return nil
+}
+
 // ── field setters ─────────────────────────────────────────────────────────
 
 func (s *Service) exec(ctx context.Context, query string, args ...any) (int64, error) {

@@ -100,6 +100,9 @@ type Seams struct {
 	// The Manager pool (lib/manager_preempt).
 	PreemptManagers            func(taskID int64)
 	KillManagersForClearedTask func(taskID int64)
+	// ResetTask is /stackboard_clear's reach beyond the sink: the task's aux panes removed and its
+	// unread notifications read (badge and push follow), before tasks.Reset drops the rows.
+	ResetTask func(taskID int64)
 	// github: applyPrLabel, retargetChildPr (fire-and-forget).
 	ApplyPRLabel    func(prURL, label string)
 	RetargetChildPR func(prURL, repoPath, branch, base string)
@@ -584,6 +587,11 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 			x.d.Subagents.Record(task.ID, id, typ, event == "SubagentStop", path)
 		}
 		return okOnly
+	}
+
+	// /stackboard_clear: blocked before anything records it as a prompt, so the model never sees it.
+	if event == "UserPromptSubmit" && stackboardClear.MatchString(strings.TrimSpace(p.str("prompt"))) {
+		return x.resetTask()
 	}
 
 	x.backend = x.resolveBackend()
@@ -1218,6 +1226,54 @@ func (x *hook) lifecycleTail(s settings.Settings, codexCleared bool) {
 	if event == "SessionEnd" && p.str("reason") == "clear" {
 		x.archiveClearedTranscript()
 	}
+}
+
+// stackboardClear is the command as typed and as the TUI submits the shipped plugin's
+// (`/stackboard:stackboard_clear`, assets/hooks/stackboard).
+var stackboardClear = regexp.MustCompile(`^/(stackboard:)?stackboard_clear$`)
+
+// resetTask is /stackboard_clear: the card as if deleted and created anew — its Managers and aux panes
+// gone, everything its sessions made dropped (tasks.Reset), back in Backlog, and a FRESH session under
+// the same title. The worktree stays: uncommitted work is not the board's to drop.
+func (x *hook) resetTask() []byte {
+	task := x.task
+	if task.Orchestrator != nil && *task.Orchestrator != "" {
+		return blockJSON("/stackboard_clear is not available on an orchestrator card: its dispatcher owns the card.")
+	}
+	title := x.claudeSessionID()
+	if title == "" {
+		title = tasks.SessionTitleFor(task)
+	}
+	if x.d.KillManagersForClearedTask != nil {
+		x.d.KillManagersForClearedTask(task.ID)
+	}
+	if x.d.ResetTask != nil {
+		x.d.ResetTask(task.ID)
+	}
+	x.transition("backlog", "")
+	if err := x.d.Tasks.Reset(x.ctx, task.ID); err != nil {
+		x.log.write("event", x.event, "taskId", task.ID, "miss", "reset failed", "err", err.Error())
+		return blockJSON("/stackboard_clear failed: " + err.Error())
+	}
+	x.log.write("event", x.event, "taskId", task.ID, "note", "/stackboard_clear — task reset")
+	pool := ""
+	if tp := x.p.str("transcript_path"); tp != "" && (len(task.Workspaces) == 0 || task.Workspaces[0].RepoSSHHost == nil) {
+		pool = dirOf(tp)
+	}
+	if runID := x.runID; runID != 0 && x.d.PTY != nil {
+		go func() {
+			if _, err := x.d.PTY.Restart(runID, title); err != nil {
+				log.Printf("[agent-hooks] /stackboard_clear task %d: restart: %v", task.ID, err)
+			}
+			// The old TUI is gone: archive every transcript still holding the title (a keep no file
+			// matches), so the fresh session's /rename owns it rather than losing it to the old talk.
+			// ponytail: a remote task's pool is on its host and is not swept.
+			if pool != "" {
+				pty.SweepTitles(pool, title, "-")
+			}
+		}()
+	}
+	return blockJSON("Task cleared: a fresh session is starting.")
 }
 
 // clearConversation is a /clear's cleanup bundle: everything scoped to the wiped conversation, and

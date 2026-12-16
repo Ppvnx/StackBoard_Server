@@ -345,6 +345,41 @@ func TestClearBundle(t *testing.T) {
 	}
 }
 
+// /stackboard_clear, typed or as the TUI submits the plugin's: blocked (the model never sees it), the
+// card reset to Backlog with its work dropped; an orchestrator card is refused untouched.
+func TestStackboardClearResetsTheCard(t *testing.T) {
+	f := newFixture(t, `{}`)
+	var reset []int64
+	f.sink.d.ResetTask = func(id int64) { reset = append(reset, id) }
+	for _, prompt := range []string{"/stackboard_clear", " /stackboard:stackboard_clear\n"} {
+		task, run := f.card("in_progress")
+		_, _ = f.db.Exec(`INSERT INTO task_document (task_id, url) VALUES (?, 'https://x/doc')`, task)
+		out := f.hook("UserPromptSubmit", run, fmt.Sprintf(`{"prompt":%q}`, prompt))
+		if !strings.Contains(out, `"decision":"block"`) {
+			t.Fatalf("%q not blocked: %s", prompt, out)
+		}
+		if c := f.task(task).ColumnID; c != "backlog" {
+			t.Errorf("%q left the card in %s", prompt, c)
+		}
+		if f.scalar(`SELECT COUNT(*) FROM task_document WHERE task_id = ?`, task) != int64(0) ||
+			f.scalar(`SELECT COUNT(*) FROM user_prompt WHERE task_id = ?`, task) != int64(0) {
+			t.Errorf("%q kept the card's work, or recorded itself as a prompt", prompt)
+		}
+		if !slices.Contains(reset, task) {
+			t.Errorf("%q skipped the ResetTask seam", prompt)
+		}
+	}
+	task, run := f.card("in_progress")
+	if out := f.hook("UserPromptSubmit", run, `{"prompt":"/stackboard_clear please"}`); strings.Contains(out, "block") {
+		t.Errorf("an ordinary prompt was blocked: %s", out)
+	}
+	_, _ = f.db.Exec(`UPDATE task SET orchestrator = '{"kind":"child"}' WHERE id = ?`, task)
+	out := f.hook("UserPromptSubmit", run, `{"prompt":"/stackboard_clear"}`)
+	if !strings.Contains(out, "orchestrator") || f.task(task).ColumnID != "in_progress" {
+		t.Errorf("an orchestrator card: %s, %s", out, f.task(task).ColumnID)
+	}
+}
+
 // liveRuns reports runs as having a PTY up; the rest of tasks.Sessions is unused here.
 type liveRuns struct {
 	tasks.Sessions

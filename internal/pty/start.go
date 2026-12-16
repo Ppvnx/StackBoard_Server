@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/Ppvnx/StackBoard_Server/internal/agents"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
+	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
@@ -557,6 +559,12 @@ func (m *Manager) Start(taskID int64, o StartOpts) (int64, error) {
 			}
 		}
 		c.ResumeTitle = resume
+		// The hooks dir ships the stackboard plugin (/stackboard_clear) beside the hooks.
+		plugin := filepath.Join(paths.HooksDir(paths.Root()), "stackboard")
+		if remoteHost != "" {
+			plugin = rt.HooksDir + "/stackboard"
+		}
+		c.PluginDirs = append(c.PluginDirs, plugin)
 		args = ClaudeArgs(c, s, exports) // --remote-control first, STACKBOARD_REMOTE_CONTROL exported
 		if remoteHost != "" {
 			args = claudeArgsRemote(args, mcp, rt)

@@ -118,6 +118,51 @@ func TestDuplicateTitleNumbering(t *testing.T) {
 	}
 }
 
+// Reset wipes what the sessions made and keeps what the card IS; a second task's rows are untouched.
+func TestResetKeepsTheCardAndDropsItsWork(t *testing.T) {
+	s := testService(t, "{}")
+	ctx := context.Background()
+	a, _ := s.Create(ctx, CreateInput{Title: "a", Description: "keep me"})
+	b, _ := s.Create(ctx, CreateInput{Title: "b"})
+	for _, q := range []string{
+		`INSERT INTO agent_run (task_id, status) VALUES (?, 'running')`,
+		`INSERT INTO task_document (task_id, url) VALUES (?, 'https://x/doc')`,
+		`INSERT INTO subagent (task_id, agent_id) VALUES (?, 'sa')`,
+		`INSERT INTO action_item (kind, title, source, source_ref, task_id) VALUES ('k', 't', 's', 'r', ?)`,
+	} {
+		for _, id := range []int64{a.ID, b.ID} {
+			if _, err := s.DB.Exec(q, id); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	s.DB.Exec(`INSERT INTO task_dependency (task_id, depends_on_task_id) VALUES (?, ?)`, a.ID, b.ID)
+	s.DB.Exec(`UPDATE task SET pastebin = 'p', claude_session_id = 'sb-1-a', judge_enabled = 0 WHERE id = ?`, a.ID)
+	if err := s.Reset(ctx, a.ID); err != nil {
+		t.Fatal(err)
+	}
+	count := func(q string, args ...any) (n int) { s.DB.QueryRow(q, args...).Scan(&n); return }
+	for _, tbl := range []string{"agent_run", "task_document", "subagent", "action_item"} {
+		if n := count(`SELECT COUNT(*) FROM `+tbl+` WHERE task_id = ?`, a.ID); n != 0 {
+			t.Errorf("%s kept %d rows", tbl, n)
+		}
+		if n := count(`SELECT COUNT(*) FROM `+tbl+` WHERE task_id = ?`, b.ID); n != 1 {
+			t.Errorf("%s: the other task lost its row", tbl)
+		}
+	}
+	if n := count(`SELECT COUNT(*) FROM action_item WHERE task_id IS NULL`); n != 1 {
+		t.Errorf("the action item is detached, not deleted: %d", n)
+	}
+	if n := count(`SELECT COUNT(*) FROM task_dependency WHERE task_id = ?`, a.ID); n != 1 {
+		t.Error("the dependency is the card's, not its work's")
+	}
+	got, _ := s.Get(ctx, a.ID)
+	if got.JiraKey != a.JiraKey || got.Description != "keep me" || got.JudgeEnabled != 0 ||
+		got.Pastebin != nil || got.ClaudeSessionID != nil {
+		t.Errorf("reset task: %+v", got)
+	}
+}
+
 func TestQueueIsASet(t *testing.T) {
 	s := testService(t, "{}")
 	s.Bus = bus.New()

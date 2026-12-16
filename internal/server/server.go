@@ -872,8 +872,16 @@ func New(cfg Config) (http.Handler, error) {
 			LaunchReviewer:             orch.LaunchReviewer,
 			PreemptManagers:            pool.PreemptForUserAction,
 			KillManagersForClearedTask: pool.KillForClearedTask,
-			ApplyPRLabel:               func(url, label string) { github.ApplyLabel(url, label) },
-			RetargetChildPR:            func(url, repo, branch, base string) { orchestrator.RetargetChildPR(url, repo, branch, base) },
+			ResetTask: func(taskID int64) {
+				if views, err := h.Aux.ListForTask(taskID); err == nil {
+					for _, v := range views {
+						h.Aux.Remove(v.ID)
+					}
+				}
+				hub.MarkTaskNotificationsRead(context.Background(), taskID)
+			},
+			ApplyPRLabel:    func(url, label string) { github.ApplyLabel(url, label) },
+			RetargetChildPR: func(url, repo, branch, base string) { orchestrator.RetargetChildPR(url, repo, branch, base) },
 		},
 	})
 	sink.Register(mux)
