@@ -31,7 +31,8 @@ func row(kind string, id int64, signal string, since int64) priority.Row {
 
 func newFake(t *testing.T) *fake {
 	t.Helper()
-	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "t.db"))
+	// busy_timeout as the host's own connections carry it (internal/db): two writers wait, not fail.
+	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "t.db")+"?_pragma=busy_timeout(5000)")
 	if err != nil {
 		t.Fatal(err)
 	}

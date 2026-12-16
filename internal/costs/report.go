@@ -24,7 +24,7 @@ var roleLabels = map[string]string{
 }
 
 var kindLabels = map[string]string{
-	"session": "Task agents", "service": "Service agents", "aux": "Extra panes", "manager": "Manager",
+	"session": "Task agents", "service": "Service agents", "aux": "Extra panes",
 	"oneshot": "One-shots", "local": "Your own sessions", "other": "Unattributed",
 }
 
@@ -88,16 +88,12 @@ type ownerIndex struct {
 	byTaskKey    map[string]int64
 	repoPaths    []pathName // insertion order: the first containing repo wins in ownerOf
 	worktreeRepo map[string]string
-	managerCwd   string
 	worktrees    string
 }
 
 func buildOwnerIndex(ctx context.Context, db *sql.DB) ownerIndex {
 	idx := ownerIndex{bySession: map[string]owner{}, byCwd: map[string]owner{}, byTaskKey: map[string]int64{},
-		worktreeRepo: map[string]string{},
-		// The Manager pool is gone (2026-12-16); what it spent is still in its transcripts and its
-		// manager_run rows, and a report over those weeks still says whose spend it was.
-		managerCwd: filepath.Join(paths.Dir(), "manager-cwd"), worktrees: paths.Worktrees()}
+		worktreeRepo: map[string]string{}, worktrees: paths.Worktrees()}
 	each := func(q string, fn func(*sql.Rows)) {
 		rows, err := db.QueryContext(ctx, q)
 		if err != nil {
@@ -128,13 +124,6 @@ func buildOwnerIndex(ctx context.Context, db *sql.DB) ownerIndex {
 		var task int64
 		if r.Scan(&sid, &task, &label) == nil {
 			idx.bySession[sid] = owner{kind: "aux", taskID: &task, label: label}
-		}
-	})
-	each(`SELECT claude_session_id, task_id FROM manager_run WHERE claude_session_id IS NOT NULL`, func(r *sql.Rows) {
-		var sid string
-		var task *int64
-		if r.Scan(&sid, &task) == nil {
-			idx.bySession[sid] = owner{kind: "manager", taskID: task, label: "Manager"}
 		}
 	})
 	each(`SELECT w.task_id, w.worktree_path, r.name FROM workspace w JOIN repo r ON r.id = w.repo_id
@@ -197,9 +186,6 @@ func (idx ownerIndex) ownerOf(sid string, cwd *string) owner {
 	if o, ok := idx.byCwd[c]; ok {
 		return o
 	}
-	if c == idx.managerCwd {
-		return owner{kind: "manager", label: "Manager"}
-	}
 	if r, ok := rel(idx.worktrees, c); ok && r != "" && !strings.HasPrefix(r, "..") {
 		if id, ok := idx.byTaskKey[strings.Split(r, string(filepath.Separator))[0]]; ok && id != 0 {
 			return owner{kind: "session", taskID: &id, label: "agent"}
@@ -227,9 +213,6 @@ func (idx ownerIndex) repoOf(cwd *string) string {
 		if parts := strings.Split(r, string(filepath.Separator)); len(parts) > 1 && parts[1] != "" {
 			return parts[1]
 		}
-	}
-	if c == idx.managerCwd {
-		return "(manager pool)"
 	}
 	best, bestName := "", ""
 	for _, p := range idx.repoPaths {

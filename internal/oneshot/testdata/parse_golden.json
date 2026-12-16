@@ -29,7 +29,7 @@
     "default": "judge: no reason"
    },
    {
-    "key": "manager_can_resolve",
+    "key": "can_resolve",
     "type": "boolean",
     "optional": true
    }
@@ -63,18 +63,18 @@
     "default": "judge: no reason"
    },
    {
-    "key": "manager_can_resolve",
+    "key": "can_resolve",
     "type": "boolean",
     "optional": true
    }
   ],
-  "raw": "```json\n{\"column\":\"pending_done\",\"reason\":\"\",\"manager_can_resolve\":true}\n```",
+  "raw": "```json\n{\"column\":\"pending_done\",\"reason\":\"\",\"can_resolve\":true}\n```",
   "want": {
    "ok": true,
    "outputs": {
     "column": "pending_done",
     "reason": "judge: no reason",
-    "manager_can_resolve": "true"
+    "can_resolve": "true"
    }
   }
  },
@@ -98,18 +98,18 @@
     "default": "judge: no reason"
    },
    {
-    "key": "manager_can_resolve",
+    "key": "can_resolve",
     "type": "boolean",
     "optional": true
    }
   ],
-  "raw": "<think>hmm let me see</think>\n{\"column\":\"in_review\",\"reason\":\"x\",\"manager_can_resolve\":\"yes\"}",
+  "raw": "<think>hmm let me see</think>\n{\"column\":\"in_review\",\"reason\":\"x\",\"can_resolve\":\"yes\"}",
   "want": {
    "ok": true,
    "outputs": {
     "column": "in_review",
     "reason": "x",
-    "manager_can_resolve": "false"
+    "can_resolve": "false"
    }
   }
  },
@@ -133,7 +133,7 @@
     "default": "judge: no reason"
    },
    {
-    "key": "manager_can_resolve",
+    "key": "can_resolve",
     "type": "boolean",
     "optional": true
    }
@@ -164,7 +164,7 @@
     "default": "judge: no reason"
    },
    {
-    "key": "manager_can_resolve",
+    "key": "can_resolve",
     "type": "boolean",
     "optional": true
    }
@@ -195,7 +195,7 @@
     "default": "judge: no reason"
    },
    {
-    "key": "manager_can_resolve",
+    "key": "can_resolve",
     "type": "boolean",
     "optional": true
    }
@@ -226,7 +226,7 @@
     "default": "judge: no reason"
    },
    {
-    "key": "manager_can_resolve",
+    "key": "can_resolve",
     "type": "boolean",
     "optional": true
    }
@@ -353,7 +353,7 @@
     "default": "judge: no reason"
    },
    {
-    "key": "manager_can_resolve",
+    "key": "can_resolve",
     "type": "boolean",
     "optional": true
    }

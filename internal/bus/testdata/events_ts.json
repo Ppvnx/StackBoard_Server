@@ -145,7 +145,7 @@
    },
    "source": {
     "optional": false,
-    "type": "\"judge\" | \"agent\" | \"auto\" | \"manager\" | \"user\" | null"
+    "type": "\"judge\" | \"agent\" | \"auto\" | \"user\" | null"
    },
    "at": {
     "optional": false,

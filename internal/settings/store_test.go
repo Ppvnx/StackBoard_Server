@@ -107,3 +107,25 @@ func TestPatchKeepsUnknownKeysAndSecrets(t *testing.T) {
 		t.Error("ExtensionEnabled")
 	}
 }
+
+// A file that still stores the Manager is rewritten once the registry's normalisers have dropped it.
+func TestManagerLeftoversLeaveTheDisk(t *testing.T) {
+	doc := `{"agents":[{"id":"manager","builtin":"manager"},{"id":"x"}],"flows":[{"id":"manager_notifications"}],"nav_placement":{"/manager":"toolbox","/cron":"hidden"},"providers":[{"id":"p","label":"P","type":"codex","env":{}}]}`
+	s := testStore(t, &doc)
+	s.SetAgentHooks(AgentHooks{
+		NormalizeAgents: func([]byte) []byte { return []byte(`[{"id":"x"}]`) },
+		NormalizeFlows:  func([]byte) []byte { return []byte(`[]`) },
+	})
+	s.Get()
+	text, _ := os.ReadFile(s.Path())
+	if strings.Contains(string(text), "manager") || !strings.Contains(string(text), `"id": "x"`) || !strings.Contains(string(text), `"/cron": "hidden"`) {
+		t.Errorf("the file still stores the Manager, or lost an agent:\n%s", text)
+	}
+	// A file with nothing of the Manager's is left as it is.
+	plain := `{"agents":[{"id":"x"}],"providers":[{"id":"p","label":"P","type":"codex","env":{}}]}`
+	s = testStore(t, &plain)
+	s.Get()
+	if text, _ := os.ReadFile(s.Path()); string(text) != plain {
+		t.Errorf("a file with no Manager in it was rewritten:\n%s", text)
+	}
+}

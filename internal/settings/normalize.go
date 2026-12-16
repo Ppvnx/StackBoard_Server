@@ -268,6 +268,11 @@ func normalize(parsed any, d *Obj, h AgentHooks) (*Obj, []byte, error) {
 	if !truthy(P("providers")) {
 		writeBack = Stringify(m, "  ")
 	}
+	// The Manager is gone (2026-12-16). The registry's normalisers above already drop what a file stores
+	// for it; a file that still names it is rewritten once, so it leaves the disk too.
+	if writeBack == nil && managerLeftover(P("agents"), or(P("flows"), P("triggers")), P("nav_placement")) && !managerLeftover(agents, flows) {
+		writeBack = Stringify(m, "  ")
+	}
 	m.Delete("judge")
 	m.Delete("auto_start")
 	m.Delete("ire")
@@ -1171,4 +1176,17 @@ func replaceFirst(re interface {
 		return s
 	}
 	return s[:loc[0]] + repl + s[loc[1]:]
+}
+
+// managerLeftover: does a stored value still carry the Manager — its agent, its two flows, a step
+// that woke it, a mapping, input or output that fed it, or where its page was placed?
+var managerLeftoverRE = regexp.MustCompile(`"/manager":|"(?:builtin|id|agentId)":"manager"|"manager_(?:notifications|session_handoff|enabled|addendum|can_resolve)"|judge\.manager_resolvable|\{manager_addendum\}`)
+
+func managerLeftover(vs ...any) bool {
+	for _, v := range vs {
+		if managerLeftoverRE.Match(rawJSON(v)) {
+			return true
+		}
+	}
+	return false
 }

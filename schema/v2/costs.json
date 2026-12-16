@@ -119,7 +119,6 @@
         "session",
         "service",
         "aux",
-        "manager",
         "oneshot",
         "local",
         "other"
@@ -134,7 +133,6 @@
             "session",
             "service",
             "aux",
-            "manager",
             "oneshot",
             "local",
             "other"
@@ -200,7 +198,6 @@
             "session",
             "service",
             "aux",
-            "manager",
             "oneshot",
             "local",
             "other"
@@ -370,7 +367,6 @@
                   "session",
                   "service",
                   "aux",
-                  "manager",
                   "oneshot",
                   "local",
                   "other"
@@ -506,7 +502,6 @@
                   "session",
                   "service",
                   "aux",
-                  "manager",
                   "oneshot",
                   "local",
                   "other"
@@ -775,7 +770,6 @@
                   "session",
                   "service",
                   "aux",
-                  "manager",
                   "oneshot",
                   "local",
                   "other"
@@ -1091,7 +1085,6 @@
                         "session",
                         "service",
                         "aux",
-                        "manager",
                         "oneshot",
                         "local",
                         "other"
@@ -1394,7 +1387,6 @@
                   "session",
                   "service",
                   "aux",
-                  "manager",
                   "oneshot",
                   "local",
                   "other"
@@ -1701,7 +1693,6 @@
                         "session",
                         "service",
                         "aux",
-                        "manager",
                         "oneshot",
                         "local",
                         "other"

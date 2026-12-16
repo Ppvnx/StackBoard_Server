@@ -216,6 +216,10 @@ func New(cfg Config) (http.Handler, error) {
 		if err := store.PruneLegacy(); err != nil {
 			log.Printf("[settings] prune legacy: %v", err)
 		}
+		// The Manager is gone (2026-12-16): the hook settings its pool wrote and its working directory
+		// are nobody's now. os.Remove takes the directory only if it is empty.
+		_ = os.Remove(filepath.Join(paths.Dir(), "manager-hooks-settings.json"))
+		_ = os.Remove(filepath.Join(paths.Dir(), "manager-cwd"))
 	}
 	tokens := auth.NewTokens(paths.AuthTokens())
 

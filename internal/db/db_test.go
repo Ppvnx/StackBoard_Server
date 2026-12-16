@@ -15,6 +15,8 @@ import (
 )
 
 // The goldens in testdata/ are databases the TypeScript host migrated, recorded before that host was retired.
+// The Manager went after it (2026-12-16): its two tables and task.manager_enabled were dropped from each
+// golden with the statements the migration now runs, so the rest still reads as the TS host left it.
 
 func TestFreshSchemaMatchesTS(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "nested", "db.sqlite") // Open creates the directory
@@ -58,7 +60,6 @@ func TestOpenDoesNotSweep(t *testing.T) {
 	db := mustOpen(t, path)
 	mustExec(t, db, `INSERT INTO task (id, title, jira_key) VALUES (1, 't', 'SB-1')`)
 	mustExec(t, db, `INSERT INTO agent_run (task_id, status) VALUES (1, 'running'), (1, 'paused'), (1, 'completed')`)
-	mustExec(t, db, `INSERT INTO manager_run (status) VALUES ('running')`)
 	db.Close()
 
 	db = mustOpen(t, path)
@@ -74,9 +75,6 @@ func TestOpenDoesNotSweep(t *testing.T) {
 	}
 	if n := count(t, db, `SELECT count(*) FROM agent_run WHERE status = 'completed' AND ended_at IS NULL`); n != 1 {
 		t.Errorf("sweep touched a finished run")
-	}
-	if n := count(t, db, `SELECT count(*) FROM manager_run WHERE status = 'killed' AND ended_at IS NOT NULL`); n != 1 {
-		t.Errorf("sweep killed %d manager_run rows, want 1", n)
 	}
 }
 

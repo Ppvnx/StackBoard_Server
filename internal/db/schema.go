@@ -76,9 +76,6 @@ func migrateSchema(ctx context.Context, conn *sql.Conn) error {
 		m.add(auxCols, "last_user_prompt", `ALTER TABLE aux_session ADD COLUMN last_user_prompt TEXT`)
 	}
 
-	mdCols := m.cols("manager_decision")
-	m.add(mdCols, "manager_session_id", `ALTER TABLE manager_decision ADD COLUMN manager_session_id TEXT`)
-
 	m.exec(taskDependencySQL)
 	m.exec(orchestratorEventSQL)
 
@@ -98,9 +95,10 @@ func migrateSchema(ctx context.Context, conn *sql.Conn) error {
 	// Retire the old 'judge_manager' verdict source (every boot; a no-op once none remain).
 	m.exec(`UPDATE task SET judge_last_source = 'judge' WHERE judge_last_source = 'judge_manager'`)
 	// The Manager is gone (2026-12-16): a verdict it stamped stays on its card, under the source an
-	// automation's verdict carries. Its manager_run / manager_decision tables and task.manager_enabled
-	// are left where they are, unread — nothing here drops what a user's database holds.
+	// automation's verdict carries; its run log, its decisions and the per-task switch (below) are dropped.
 	m.exec(`UPDATE task SET judge_last_source = 'auto' WHERE judge_last_source = 'manager'`)
+	m.exec(`DROP TABLE IF EXISTS manager_decision`)
+	m.exec(`DROP TABLE IF EXISTS manager_run`)
 	if !have.has("first_in_progress_at") {
 		m.exec(`ALTER TABLE task ADD COLUMN first_in_progress_at INTEGER`)
 		m.exec(backfillFirstInProgressSQL)
@@ -125,7 +123,9 @@ func migrateSchema(ctx context.Context, conn *sql.Conn) error {
 	if have.has("hidden_from_board") {
 		m.tryExec(`ALTER TABLE task DROP COLUMN hidden_from_board`)
 	}
-	m.add(have, "manager_enabled", `ALTER TABLE task ADD COLUMN manager_enabled INTEGER NOT NULL DEFAULT 1`)
+	if have.has("manager_enabled") {
+		m.tryExec(`ALTER TABLE task DROP COLUMN manager_enabled`)
+	}
 	m.add(have, "auto_compact_enabled", `ALTER TABLE task ADD COLUMN auto_compact_enabled INTEGER NOT NULL DEFAULT 1`)
 	m.add(have, "slack_permalink", `ALTER TABLE task ADD COLUMN slack_permalink TEXT`)
 	m.add(have, "pastebin", `ALTER TABLE task ADD COLUMN pastebin TEXT`)

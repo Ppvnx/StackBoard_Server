@@ -72,12 +72,6 @@ func ColdStartSweep(ctx context.Context, db *sql.DB) error {
      WHERE status IN ('running', 'paused')`); err != nil {
 		return fmt.Errorf("db: sweep agent_run: %w", err)
 	}
-	// The Manager pool is gone, its history is not: a run the last host that had one left 'running'
-	// ended with that host.
-	if _, err := db.ExecContext(ctx, `UPDATE manager_run SET status = 'killed', ended_at = COALESCE(ended_at, unixepoch())
-      WHERE status = 'running'`); err != nil {
-		return fmt.Errorf("db: sweep manager_run: %w", err)
-	}
 	return nil
 }
 

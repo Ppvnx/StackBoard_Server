@@ -227,25 +227,6 @@ const initSQL = `
       action_item_id INTEGER
     );
 
-    -- Manager decisions. When a Manager session (lib/manager) acts on a
-    -- notification about a task — injecting a reply, answering a question, or
-    -- choosing to do nothing — it logs a one-line summary here via
-    -- 'stackboard task decision'. Surfaced on the task's detail page so you can
-    -- see what the Manager did on your behalf. notification_id links the row
-    -- back to the notification that prompted it (NULL if recorded standalone).
-    CREATE TABLE IF NOT EXISTS manager_decision (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      task_id INTEGER NOT NULL REFERENCES task(id) ON DELETE CASCADE,
-      notification_id INTEGER,
-      summary TEXT NOT NULL,
-      -- Claude session id of the Manager run that logged this decision (NULL for
-      -- decisions recorded before this was tracked, or outside a Manager). The
-      -- run's transcript persists as <id>.jsonl under the Manager project dir,
-      -- so the task page can deep-link the decision to the run that made it.
-      manager_session_id TEXT,
-      created_at INTEGER NOT NULL DEFAULT (unixepoch())
-    );
-
     -- Slack activity feed — what the /slack page renders. The builtin cron
     -- 'slack-activity' pulls the user's recent mentions + DMs (search.messages)
     -- plus thread context (conversations.replies), upserting one row per Slack
@@ -644,23 +625,6 @@ const initSQL = `
       command TEXT
     );
 
-    -- Manager runs: one row per Manager the pool spawns (lib/manager_run_log),
-    -- from spawn to exit — the durable record the in-memory pool never kept.
-    -- claude_session_id is stamped by its first hook and names the transcript
-    -- (<id>.jsonl under the Manager project dir, lib/manager_runs); task_id /
-    -- notification_id are the last ones it was fed. Capped at 500 rows, pruned
-    -- on insert, a pruned row's transcript deleted with it.
-    CREATE TABLE IF NOT EXISTS manager_run (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      claude_session_id TEXT,
-      launcher TEXT,
-      started_at INTEGER NOT NULL DEFAULT (unixepoch()),
-      ended_at INTEGER,
-      status TEXT NOT NULL DEFAULT 'running',  -- 'running' | 'completed' | 'failed' | 'killed'
-      task_id INTEGER,
-      notification_id INTEGER
-    );
-
     -- One-shot agent calls (the Judge, slack_suggest/title/link/actions, the
     -- research synthesisers): a flow step rendering a prompt, calling the LLM
     -- once and parsing the declared outputs. Nothing used to remember these —
@@ -687,7 +651,7 @@ const initSQL = `
     -- One row per ~/.claude/projects/<encoded-cwd>/<session id>.jsonl, which
     -- is the authoritative local record of a session's billed usage — far more
     -- so than anything the terminal could be scraped for. Keyed by the session
-    -- id because that is what an agent_run / aux_session / manager_run row
+    -- id because that is what an agent_run / aux_session row
     -- carries; cwd is the fallback owner lookup for a session whose row is
     -- gone (a /clear leg, a GC'd run).
     --
@@ -761,7 +725,6 @@ const initSQL = `
     CREATE INDEX IF NOT EXISTS idx_agent_run_task ON agent_run(task_id);
     CREATE INDEX IF NOT EXISTS idx_user_prompt_created ON user_prompt(created_at);
     CREATE INDEX IF NOT EXISTS idx_injected_prompt_created ON injected_prompt(created_at);
-    CREATE INDEX IF NOT EXISTS idx_manager_decision_task ON manager_decision(task_id);
     -- Stats / dashboard hot path: range scans on time columns.
     CREATE INDEX IF NOT EXISTS idx_task_pr_created_at ON task_pr(created_at);
     CREATE INDEX IF NOT EXISTS idx_task_workflow_run_created_at ON task_workflow_run(created_at);

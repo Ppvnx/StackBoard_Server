@@ -269,7 +269,8 @@ func normalizeNavPlacement(parsed any) *Obj {
 	out := NewObj()
 	if raw := get(parsed, "nav_placement"); isPlainObject(raw) {
 		for _, e := range entries(raw) {
-			if s, ok := e.v.(string); ok && oneOf(s, navPlacements, "") != "" {
+			// "/manager": the Manager's page is gone (2026-12-16), and so is where it was put.
+			if s, ok := e.v.(string); ok && oneOf(s, navPlacements, "") != "" && e.k != "/manager" {
 				out.Set(e.k, s)
 			}
 		}
