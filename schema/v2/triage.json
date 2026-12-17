@@ -35,6 +35,11 @@
           "additionalProperties": {
             "type": "boolean"
           }
+        },
+        "max_streak": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
         }
       },
       "required": [],
@@ -54,6 +59,11 @@
           "additionalProperties": {
             "type": "boolean"
           }
+        },
+        "max_streak": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
         }
       },
       "required": []
@@ -235,6 +245,11 @@
         },
         "supervised": {
           "type": "boolean"
+        },
+        "max_streak": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
         },
         "kinds": {
           "type": "array",
@@ -463,6 +478,7 @@
       "required": [
         "enabled",
         "supervised",
+        "max_streak",
         "kinds",
         "untriaged",
         "items",

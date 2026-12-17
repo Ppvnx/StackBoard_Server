@@ -153,7 +153,8 @@ func Routes(mux *http.ServeMux, s *Service, items *actionitems.Service) {
 			untriaged[i] = wireOf(row)
 		}
 		enabled, supervised := s.Mode(r.Context())
-		return map[string]any{"enabled": enabled, "supervised": supervised, "kinds": s.Kinds(r.Context()),
+		return map[string]any{"enabled": enabled, "supervised": supervised, "max_streak": s.MaxStreak(r.Context()),
+			"kinds":     s.Kinds(r.Context()),
 			"untriaged": untriaged, "items": s.List(r.Context()), "stats": s.Stats(r.Context())}, nil
 	}
 	mux.HandleFunc("GET /api/v2/triage", api.Handle(state))
@@ -161,12 +162,18 @@ func Routes(mux *http.ServeMux, s *Service, items *actionitems.Service) {
 		var b struct {
 			Supervised *bool           `json:"supervised"`
 			Kinds      map[string]bool `json:"kinds"`
+			MaxStreak  *int            `json:"max_streak"`
 		}
 		if err := api.ReadJSON(r, &b); err != nil {
 			return nil, err
 		}
 		if err := s.SetKinds(r.Context(), b.Kinds); err != nil {
 			return nil, api.Invalid(err.Error(), nil)
+		}
+		if b.MaxStreak != nil {
+			if err := s.SetMaxStreak(r.Context(), *b.MaxStreak); err != nil {
+				return nil, api.Invalid(err.Error(), nil)
+			}
 		}
 		if b.Supervised != nil {
 			if err := s.SetSupervised(r.Context(), *b.Supervised); err != nil {

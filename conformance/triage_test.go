@@ -64,6 +64,13 @@ func TestTriage(t *testing.T) {
 		Eq(t, Do(t, "POST", fmt.Sprintf("/api/v2/triage/%d/approve", p.Get("id").Int()), nil).Status, 409)
 	})
 
+	t.Run("the streak limit is the user's, 1 to 10", func(t *testing.T) {
+		Eq(t, state().Get("max_streak"), 3, "three in a row until the user says otherwise")
+		Eq(t, API(t, "PATCH", "/api/v2/triage", J{"max_streak": 5}).Get("max_streak"), 5)
+		t.Cleanup(func() { API(t, "PATCH", "/api/v2/triage", J{"max_streak": 3}) })
+		Eq(t, Do(t, "PATCH", "/api/v2/triage", J{"max_streak": 0}).Status, 400)
+	})
+
 	t.Run("a proposal cannot approve itself, and names a row that is on the queue", func(t *testing.T) {
 		id, _ := SeedActionItem(t, "other")
 		Eq(t, Do(t, "POST", "/api/v2/triage", J{"ref": ref(id), "summary": "x",

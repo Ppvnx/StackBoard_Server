@@ -816,7 +816,7 @@ func New(cfg Config) (http.Handler, error) {
 	// BBot Triage: BBot proposes over the queue's pending rows; the user — or, unsupervised, the host —
 	// carries a proposal out by running its `stackboard` command lines.
 	triageSvc := &triage.Service{DB: sqlDB, Bus: bus.Default, Queue: queue.List, Rules: queue.Rules,
-		Run: triage.ExecSelf,
+		Run: triage.ExecSelf, Prompts: ts.PromptsSince,
 		Describe: func(ctx context.Context, r priority.Row) string {
 			return describeRow(ctx, r, taskctx.Deps{Tasks: ts, Runs: runStore, Buffers: h.Runs, Settings: store.Get}, outboundSvc)
 		},

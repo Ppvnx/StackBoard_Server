@@ -95,6 +95,25 @@ func (s *Service) RecordInjectedPrompt(ctx context.Context, taskID int64, source
 	return err
 }
 
+// PromptsSince is the text of every prompt counted as the user's on taskID at or after since (unix
+// s) — BBot Triage's sign that the user stepped in (triage.Service.Prompts).
+func (s *Service) PromptsSince(ctx context.Context, taskID, since int64) []string {
+	out := []string{}
+	rows, err := s.DB.QueryContext(ctx, `SELECT prompt_text FROM user_prompt
+         WHERE task_id = ? AND created_at >= ? AND prompt_text IS NOT NULL`, taskID, since)
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var text string
+		if rows.Scan(&text) == nil {
+			out = append(out, text)
+		}
+	}
+	return out
+}
+
 // ClearLastUserPrompt is clearLastUserPrompt (`/clear` wiped the conversation).
 func (s *Service) ClearLastUserPrompt(ctx context.Context, taskID int64) error {
 	_, err := s.exec(ctx, `UPDATE task SET last_user_prompt = NULL WHERE id = ?`, taskID)

@@ -148,19 +148,88 @@ func TestPassEpisodeAndCap(t *testing.T) {
 	if left, _ := f.Untriaged(ctx); len(left) != 1 {
 		t.Fatal("a row whose `since` moved past the proposal is untriaged again")
 	}
-	for i := 0; i < maxPerDay-1; i++ {
+	for i := 0; i < 2; i++ { // the default limit is 3 in a row
 		if _, err := f.Propose(ctx, ProposeInput{Ref: "action_item:5", Summary: "again"}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if left, _ := f.Untriaged(ctx); len(left) != 0 {
-		t.Fatal("past the daily cap a row is the user's, whatever its `since`")
+		t.Fatal("past the streak limit a row is the user's, whatever its `since`")
 	}
 	if _, err := f.Propose(ctx, ProposeInput{Ref: "action_item:5", Summary: "once more"}); err == nil {
-		t.Fatal("the cap refuses another proposal")
+		t.Fatal("the limit refuses another proposal")
+	}
+	if err := f.SetMaxStreak(ctx, 4); err != nil || f.MaxStreak(ctx) != 4 {
+		t.Fatalf("the limit is the user's to set: %v", err)
+	}
+	if _, err := f.Propose(ctx, ProposeInput{Ref: "action_item:5", Summary: "a fourth"}); err != nil {
+		t.Fatal("a higher limit lets BBot go on:", err)
+	}
+	for _, bad := range []int{0, streakMax + 1} {
+		if f.SetMaxStreak(ctx, bad) == nil {
+			t.Fatalf("a limit of %d is refused", bad)
+		}
 	}
 	if _, err := f.Propose(ctx, ProposeInput{Ref: "task:999", Summary: "x"}); err == nil {
 		t.Fatal("a ref that is not on the queue is refused")
+	}
+}
+
+// The streak resets when the user steps in — an Approve or Reject, or a prompt of their own to the
+// card's agent — and not when the prompt is one BBot's proposal injected.
+func TestStreakResetsWhenTheUserStepsIn(t *testing.T) {
+	ctx := context.Background()
+	f := newFake(t)
+	var prompts []string
+	f.Prompts = func(_ context.Context, taskID, _ int64) []string {
+		if taskID == 9 {
+			return prompts
+		}
+		return nil
+	}
+	f.rows = []priority.Row{row("task", 9, "awaiting_feedback", 1)}
+	if err := f.SetSupervised(ctx, false); err != nil {
+		t.Fatal(err)
+	}
+	inject := [][]string{{"task", "inject", "9", "carry", "on"}}
+	streak := func(n int) {
+		t.Helper()
+		for i := 0; i < n; i++ {
+			if _, err := f.Propose(ctx, ProposeInput{Ref: "task:9", Summary: "carry on", Commands: inject}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	streak(3)
+	prompts = []string{"carry on"} // BBot's own inject, echoed back through the prompt log
+	if !f.Capped(ctx, f.rows[0]) {
+		t.Fatal("three in a row with nothing from the user caps the card — BBot's own prompt is not the user's")
+	}
+	prompts = []string{"carry on", "use the other branch"}
+	if f.Capped(ctx, f.rows[0]) {
+		t.Fatal("a prompt of the user's own resets the streak")
+	}
+
+	// Supervised, on another card: a proposal still waiting counts, and a Reject resets.
+	if err := f.SetSupervised(ctx, true); err != nil {
+		t.Fatal(err)
+	}
+	f.rows = append(f.rows, row("task", 10, "awaiting_feedback", 1))
+	var p *Proposal
+	for i := 0; i < 3; i++ {
+		p, _ = f.Propose(ctx, ProposeInput{Ref: "task:10", Summary: "carry on", Commands: inject})
+	}
+	if p == nil || !f.Capped(ctx, f.rows[1]) {
+		t.Fatal("proposals nobody answered are a streak, the one still waiting included")
+	}
+	if _, err := f.Reject(ctx, p.ID, "not yet"); err != nil {
+		t.Fatal(err)
+	}
+	if f.Capped(ctx, f.rows[1]) {
+		t.Fatal("a Reject is the user stepping in")
+	}
+	if got := injected([]string{"api", "POST", "/api/v2/tasks/9/queue", `{"message":" hi "}`}); got != "hi" {
+		t.Fatalf("the queue route's message is BBot's prompt too, got %q", got)
 	}
 }
 

@@ -19,7 +19,8 @@
 //
 // A row is triaged ONCE PER EPISODE: a proposal for its (ref, signal) settled at or after the row's
 // `since` covers it, so a card that asks a second question is looked at again and one that merely sits
-// there is not. maxPerDay caps the rounds a row gets — what stops an unsupervised loop.
+// there is not. The streak limit (max_streak, the user's) caps the proposals BBot makes on one row
+// with nothing from the user in between — what stops an unsupervised loop.
 package triage
 
 import (
@@ -47,7 +48,7 @@ const (
 	bootGrace  = 20 * time.Second // a chat younger than this is still drawing its TUI
 	renudge    = 10 * time.Minute // a row still untriaged this long after its nudge is announced again
 	restartGap = 5 * time.Minute  // a triage chat that keeps dying is not respawned in a loop
-	maxPerDay  = 3                // proposals one (ref, signal) gets in 24h
+	streakMax  = 10               // the highest limit the user can set (SetMaxStreak)
 	runTimeout = 2 * time.Minute
 	kept       = 50 // settled proposals GET /api/v2/triage carries
 )
@@ -79,6 +80,9 @@ type Service struct {
 	// Describe is what BBot reads about a row before deciding (the card's transcript, the item's
 	// brief, the queued message); nil = the row alone.
 	Describe func(ctx context.Context, r priority.Row) string
+	// Prompts is the user's own prompts to a card's agent since `since` (unix s) — what resets BBot's
+	// streak there. BBot's own `task inject` arrives in the same log; Capped tells them apart. nil = none.
+	Prompts func(ctx context.Context, taskID, since int64) []string
 	// Run executes one `stackboard` command line (argv past the program name) and answers its output.
 	Run func(ctx context.Context, argv []string) (string, error)
 	// Chat is the live triage chat: its id and when it started (ms).
@@ -118,6 +122,8 @@ func (s *Service) ensure(ctx context.Context) {
 				log.Printf("[triage] bbot_proposal: %v", err)
 			}
 		}
+		// ponytail: fails "duplicate column" on every boot after the first — that is the check.
+		_, _ = s.DB.ExecContext(ctx, `ALTER TABLE bbot_triage_mode ADD COLUMN max_streak INTEGER NOT NULL DEFAULT 3`)
 		// v1.0.63 had ONE switch for every kind (bbot_triage_mode.enabled): a host that had it on
 		// keeps all of them, and the column goes.
 		var on bool
@@ -232,6 +238,79 @@ func (s *Service) SetSupervised(ctx context.Context, supervised bool) error {
 	return err
 }
 
+// MaxStreak is how many proposals in a row BBot makes on one row before it leaves it to the user.
+func (s *Service) MaxStreak(ctx context.Context) int {
+	s.ensure(ctx)
+	n := 3
+	_ = s.DB.QueryRowContext(ctx, `SELECT max_streak FROM bbot_triage_mode WHERE id = 1`).Scan(&n)
+	return n
+}
+
+// SetMaxStreak sets it: 1 to streakMax.
+func (s *Service) SetMaxStreak(ctx context.Context, n int) error {
+	if n < 1 || n > streakMax {
+		return fmt.Errorf("max_streak is 1 to %d, not %d", streakMax, n)
+	}
+	s.ensure(ctx)
+	_, err := s.DB.ExecContext(ctx, `UPDATE bbot_triage_mode SET max_streak = ? WHERE id = 1`, n)
+	s.changed()
+	return err
+}
+
+// Capped: BBot has made MaxStreak proposals in a row on ref with nothing from the user in between, so
+// the row is the user's. The user steps in by Approving or Rejecting one of them, or — on a card — by
+// sending its agent a prompt of their own (one BBot's proposals did not inject). No clock: it stays
+// the user's until they do.
+func (s *Service) Capped(ctx context.Context, r priority.Row) bool {
+	limit := s.MaxStreak(ctx)
+	last := s.query(ctx, `SELECT `+cols+` FROM bbot_proposal WHERE ref = ? ORDER BY id DESC LIMIT ?`, RefOf(r), limit)
+	if len(last) < limit {
+		return false
+	}
+	sent := map[string]bool{}
+	for _, p := range last {
+		if p.Status == "approved" || p.Status == "rejected" {
+			return false
+		}
+		for _, argv := range p.Commands {
+			if text := injected(argv); text != "" {
+				sent[text] = true
+			}
+		}
+	}
+	if r.Kind == "task" && s.Prompts != nil {
+		// ponytail: an exact match — a prompt over 2000 chars is stored clipped and would read as the user's.
+		for _, text := range s.Prompts(ctx, r.RefID, last[len(last)-1].CreatedAt/1000) {
+			if !sent[strings.TrimSpace(text)] {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// injected is the prompt a command queues for a card's agent — `task inject <id> <words…>`, or the
+// queue route `api POST /api/v2/tasks/<id>/queue {"message": …}` — else "".
+func injected(argv []string) string {
+	switch {
+	case len(argv) > 3 && (argv[0] == "task" || argv[0] == "t") && argv[1] == "inject":
+		words := []string{}
+		for _, a := range argv[3:] {
+			if !strings.HasPrefix(a, "--") {
+				words = append(words, a)
+			}
+		}
+		return strings.TrimSpace(strings.Join(words, " ")) // cmdTaskInject's own join
+	case len(argv) > 3 && argv[0] == "api" && strings.HasSuffix(argv[2], "/queue"):
+		var body struct {
+			Message string `json:"message"`
+		}
+		_ = json.Unmarshal([]byte(argv[3]), &body)
+		return strings.TrimSpace(body.Message)
+	}
+	return ""
+}
+
 func (s *Service) changed() {
 	b := s.Bus
 	if b == nil {
@@ -327,27 +406,21 @@ func (s *Service) Stats(ctx context.Context) map[string]int64 {
 	return out
 }
 
-// covered is, per (ref, signal): when its newest proposal settled (unix seconds) and how many it
-// has had in the last day.
-type covered struct {
-	at    int64
-	today int
-}
-
-func (s *Service) covered(ctx context.Context) map[string]covered {
+// covered is, per (ref, signal), when its newest proposal settled (unix seconds).
+func (s *Service) covered(ctx context.Context) map[string]int64 {
 	s.ensure(ctx)
-	out := map[string]covered{}
-	rows, err := s.DB.QueryContext(ctx, `SELECT ref, signal, MAX(COALESCE(resolved_at, created_at)),
-         SUM(created_at > unixepoch() - 86400) FROM bbot_proposal GROUP BY ref, signal`)
+	out := map[string]int64{}
+	rows, err := s.DB.QueryContext(ctx, `SELECT ref, signal, MAX(COALESCE(resolved_at, created_at))
+         FROM bbot_proposal GROUP BY ref, signal`)
 	if err != nil {
 		return out
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var ref, signal string
-		var c covered
-		if rows.Scan(&ref, &signal, &c.at, &c.today) == nil {
-			out[key(ref, signal)] = c
+		var at int64
+		if rows.Scan(&ref, &signal, &at) == nil {
+			out[key(ref, signal)] = at
 		}
 	}
 	return out
@@ -371,7 +444,7 @@ func (s *Service) untriaged(ctx context.Context, rows []priority.Row) []priority
 		}
 		// Settled at or after the row's `since` ⇒ this episode is spoken for. resolved_at and not
 		// created_at, so the bump an approved command gives its own card does not reopen it.
-		if c, ok := seen[key(RefOf(r), r.Signal)]; ok && (c.at >= r.Since || c.today >= maxPerDay) {
+		if at, ok := seen[key(RefOf(r), r.Signal)]; (ok && at >= r.Since) || s.Capped(ctx, r) {
 			continue
 		}
 		out = append(out, r)
@@ -448,8 +521,9 @@ func (s *Service) Propose(ctx context.Context, in ProposeInput) (*Proposal, erro
 	if summary == "" {
 		return nil, errors.New("say in one line what you would do (`summary`)")
 	}
-	if c := s.covered(ctx)[key(in.Ref, row.Signal)]; c.today >= maxPerDay {
-		return nil, fmt.Errorf("%s has had %d proposals today — it is the user's now", in.Ref, c.today)
+	if s.Capped(ctx, *row) {
+		return nil, fmt.Errorf("%s has had %d proposals in a row with nothing from the user — it is the user's now",
+			in.Ref, s.MaxStreak(ctx))
 	}
 	commands, _ := json.Marshal(in.Commands)
 	if in.Commands == nil {
