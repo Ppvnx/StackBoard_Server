@@ -915,23 +915,32 @@ func (m *Manager) WriteAndSubmit(runID int64, text string) bool {
 	if !m.Write(runID, PasteWrap(text), false) {
 		return false
 	}
-	flat := collapseWS(text)
-	head, tail := daemon.Head16(flat, 60), daemon.Tail16(flat, 60)
-	shortHead, shortTail := daemon.Head16(flat, 16), daemon.Tail16(flat, 16)
-	placeholder := regexp.MustCompile(`\[Pastedtext#\d+`)
+	echo := EchoOf(text)
 	go func() {
-		echoed := m.waitForBuffer(runID, wroteAt, func(fresh string) bool {
-			seen := collapseWS(StripAnsiForScan(fresh))
-			return strings.Contains(seen, head) || strings.Contains(seen, tail) ||
-				(daemon.Len16(shortHead) >= 8 && strings.Contains(seen, shortHead)) ||
-				(daemon.Len16(shortTail) >= 8 && strings.Contains(seen, shortTail)) || placeholder.MatchString(seen)
-		}, renameEchoTimeout)
+		echoed := m.waitForBuffer(runID, wroteAt, echo, renameEchoTimeout)
 		if !echoed {
 			log.Printf("[pty] message echo timed out run=%d; submitting blind", runID)
 		}
 		m.Write(runID, "\r", false)
 	}()
 	return true
+}
+
+var pastedPlaceholder = regexp.MustCompile(`\[Pastedtext#\d+`)
+
+// EchoOf tests output written after text for text having reached the composer: its
+// whitespace-collapsed head or tail, or a "[Pasted text #N" placeholder. Enter is sent only once it
+// matches — in the same read as the text, Claude Code takes it as a newline and submits nothing.
+func EchoOf(text string) func(fresh string) bool {
+	flat := collapseWS(text)
+	head, tail := daemon.Head16(flat, 60), daemon.Tail16(flat, 60)
+	shortHead, shortTail := daemon.Head16(flat, 16), daemon.Tail16(flat, 16)
+	return func(fresh string) bool {
+		seen := collapseWS(StripAnsiForScan(fresh))
+		return strings.Contains(seen, head) || strings.Contains(seen, tail) ||
+			(daemon.Len16(shortHead) >= 8 && strings.Contains(seen, shortHead)) ||
+			(daemon.Len16(shortTail) >= 8 && strings.Contains(seen, shortTail)) || pastedPlaceholder.MatchString(seen)
+	}
 }
 
 // waitForBuffer polls (250 ms) until test matches output appended AFTER since; false on timeout or

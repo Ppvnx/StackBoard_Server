@@ -828,8 +828,8 @@ func New(cfg Config) (http.Handler, error) {
 			}
 			return 0, 0, false
 		},
-		Start: func() error { _, err := h.Chats.Start(nil, chat.Opts{Agent: triage.Agent}); return err },
-		Write: h.Chats.WriteTo,
+		Start:  func() error { _, err := h.Chats.Start(nil, chat.Opts{Agent: triage.Agent}); return err },
+		Submit: h.Chats.SubmitTo,
 	}
 	// An action item's kind is its row's signal (priority's itemRules), so a kind handed to BBot is
 	// one `priority.auto_resolve` leaves alone.

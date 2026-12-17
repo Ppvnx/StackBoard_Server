@@ -381,6 +381,32 @@ func (m *Manager) WriteTo(id int64, data string) bool {
 	return true
 }
 
+// submitEchoTimeout is how long SubmitTo waits for the pane to echo the text before it presses
+// Enter blind; a var so a test can shorten it.
+var submitEchoTimeout = 10 * time.Second
+
+// SubmitTo types text (pty.PasteWrap) and presses Enter once the pane has echoed it (pty.EchoOf),
+// blind after submitEchoTimeout; false when not live. Enter written straight after the text lands
+// in the same read, and Claude Code takes it as a newline in the composer: nothing is sent.
+func (m *Manager) SubmitTo(id int64, text string) bool {
+	s := m.get(id)
+	if s == nil {
+		return false
+	}
+	_, since := s.local.State()
+	s.local.Write(pty.PasteWrap(text))
+	echoed := pty.EchoOf(text)
+	go func() {
+		for deadline := time.Now().Add(submitEchoTimeout); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+			if buf, total := s.local.State(); total > since && echoed(daemon.Tail16(buf, int(total-since))) {
+				break
+			}
+		}
+		s.local.Write("\r")
+	}()
+	return true
+}
+
 // ResizeTo clamps to 20x8; false when not live.
 func (m *Manager) ResizeTo(id int64, cols, rows int) bool {
 	s := m.get(id)

@@ -68,7 +68,7 @@ type Proposal struct {
 	ResolvedAt *int64     `json:"resolved_at"`
 }
 
-// Service is BBot Triage. Queue and Run are required; a nil Chat/Start/Write is a host with no
+// Service is BBot Triage. Queue and Run are required; a nil Chat/Start/Submit is a host with no
 // triage session to nudge.
 type Service struct {
 	DB  *sql.DB
@@ -88,7 +88,8 @@ type Service struct {
 	// Chat is the live triage chat: its id and when it started (ms).
 	Chat  func() (id, startedAt int64, ok bool)
 	Start func() error
-	Write func(id int64, text string) bool
+	// Submit types a line into the chat and presses Enter once it has landed (chat.Manager.SubmitTo).
+	Submit func(id int64, text string) bool
 
 	table sync.Once
 
@@ -655,12 +656,11 @@ func (s *Service) Reject(ctx context.Context, id int64, note string) (*Proposal,
 
 // tell types one line into the triage chat, when one is up.
 func (s *Service) tell(text string) {
-	if s.Chat == nil || s.Write == nil {
+	if s.Chat == nil || s.Submit == nil {
 		return
 	}
 	if id, _, ok := s.Chat(); ok {
-		s.Write(id, strings.Join(strings.Fields(text), " "))
-		s.Write(id, "\r")
+		s.Submit(id, strings.Join(strings.Fields(text), " "))
 	}
 }
 
@@ -709,7 +709,7 @@ func (s *Service) Tick(ctx context.Context, now time.Time) {
 			fresh = append(fresh, RefOf(r))
 		}
 	}
-	if len(fresh) == 0 || s.Chat == nil || s.Write == nil {
+	if len(fresh) == 0 || s.Chat == nil || s.Submit == nil {
 		return
 	}
 	id, startedAt, ok := s.Chat()
@@ -725,9 +725,8 @@ func (s *Service) Tick(ctx context.Context, now time.Time) {
 	if now.Sub(time.UnixMilli(startedAt)) < bootGrace {
 		return
 	}
-	s.Write(id, "Action Items has rows waiting on triage: "+strings.Join(fresh, ", ")+
+	s.Submit(id, "Action Items has rows waiting on triage: "+strings.Join(fresh, ", ")+
 		". Run `stackboard triage list` and work through every row it shows.")
-	s.Write(id, "\r")
 	// The nudge sends BBot to the whole list, so it covers every row on it.
 	for _, r := range todo {
 		s.nudged[key(RefOf(r), r.Signal)] = now

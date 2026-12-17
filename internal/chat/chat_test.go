@@ -119,3 +119,33 @@ func TestChatStopEscalates(t *testing.T) {
 		t.Fatalf("a SIGTERM-trapping chat went in %v — before the grace", el)
 	}
 }
+
+// BBot Triage's nudge sat in the composer, unsent: the text and its Enter arrived in one read, and
+// Claude Code took the Enter as a newline. SubmitTo holds Enter until the pane has echoed the text.
+func TestSubmitToWaitsForTheEcho(t *testing.T) {
+	m, _, repo := rig(t, `sh -c 'stty -echo; echo ARMED; read -r a; echo "GOT $a"; stty echo; echo READY; exec cat'`)
+	s, err := m.Start(&repo, Opts{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := func() string { d, _ := m.get(s.id).local.State(); return d }
+	waitFor(t, "echo off", func() bool { return strings.Contains(out(), "ARMED") })
+
+	defer func(d time.Duration) { submitEchoTimeout = d }(submitEchoTimeout)
+	submitEchoTimeout = 600 * time.Millisecond
+	m.SubmitTo(s.id, "first line here")
+	time.Sleep(300 * time.Millisecond)
+	if strings.Contains(out(), "GOT") {
+		t.Fatal("no echo yet, so no Enter yet")
+	}
+	waitFor(t, "the blind Enter", func() bool { return strings.Contains(out(), "GOT first line here") })
+	waitFor(t, "echo on", func() bool { return strings.Contains(out(), "READY") })
+
+	submitEchoTimeout = time.Minute
+	start := time.Now()
+	m.SubmitTo(s.id, "second line here")
+	waitFor(t, "echo, then the line", func() bool { return strings.Count(out(), "second line here") == 2 })
+	if time.Since(start) > 5*time.Second {
+		t.Fatal("Enter waited for the timeout, not the echo")
+	}
+}

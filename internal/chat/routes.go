@@ -68,11 +68,12 @@ func (m *Manager) Register(mux *http.ServeMux) {
 		if err != nil {
 			return nil, err
 		}
-		if !m.WriteTo(id, body.Text) {
-			return nil, api.Conflict(fmt.Sprintf("chat %d is not active", id))
+		write := m.SubmitTo
+		if body.Submit != nil && !*body.Submit {
+			write = m.WriteTo
 		}
-		if body.Submit == nil || *body.Submit {
-			m.WriteTo(id, "\r")
+		if !write(id, body.Text) {
+			return nil, api.Conflict(fmt.Sprintf("chat %d is not active", id))
 		}
 		return terminal.OK, nil
 	}))

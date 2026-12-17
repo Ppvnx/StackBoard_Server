@@ -53,7 +53,7 @@ func newFake(t *testing.T) *fake {
 			f.start++
 			return nil
 		},
-		Write: func(_ int64, text string) bool {
+		Submit: func(_ int64, text string) bool {
 			f.typed = append(f.typed, text)
 			return true
 		},
@@ -265,7 +265,7 @@ func TestTickStartsNudgesAndExpires(t *testing.T) {
 	f.chat = true
 	f.Tick(ctx, now.Add(2*time.Minute))
 	f.Tick(ctx, now.Add(3*time.Minute))
-	if len(f.typed) != 2 || !strings.Contains(f.typed[0], "task:42") { // the line, then Enter
+	if len(f.typed) != 1 || !strings.Contains(f.typed[0], "task:42") { // Submit presses Enter itself
 		t.Fatalf("one nudge per row, got %q", f.typed)
 	}
 
