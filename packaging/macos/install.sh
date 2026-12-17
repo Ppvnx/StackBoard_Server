@@ -40,13 +40,16 @@ hdiutil attach -quiet -nobrowse -readonly -mountpoint "$TMP/mnt" "$TMP/StackBoar
 # An update: quit the app, then stop the host it bundles before its files are replaced —
 # the stop → replace → start `stackboard rebuild` does (the client is generated from the
 # host's schemas, so an old host must not serve a new app). Task sessions live in the
-# PTY daemon and survive the stop; the new app starts its own host on launch. The host
-# binary is the one the bundle's bundle.json names as `exec` (scripts/install-cli.sh
-# reads it the same way).
+# PTY daemon and survive the stop. A host that was running is started again from the new
+# bundle below, before the app opens: the app starts one at launch only when its window shows
+# THIS Mac's host, and the selection it reopens on may be another Mac's. The host binary is
+# the one the bundle's bundle.json names as `exec` (scripts/install-cli.sh reads it the same way).
 osascript -e 'quit app "StackBoard"' 2>/dev/null || true
 HOST="$APP/Contents/Resources/host"
 EXEC=$(sed -n 's/^[[:space:]]*"exec"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$HOST/bundle.json" 2>/dev/null | head -1)
+WAS_UP=
 if [ -n "$EXEC" ] && [ -x "$HOST/$EXEC" ]; then
+  curl -s -m 3 -o /dev/null http://localhost:8442/api/v2/version && WAS_UP=1
   "$HOST/$EXEC" stop >/dev/null 2>&1 || true
 fi
 rm -rf "$APP"
@@ -92,5 +95,10 @@ if ! grep -qs '\.local/bin' "$HOME/.zprofile" "$HOME/.zshrc"; then
   echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.zprofile"
 fi
 
+# ponytail: the old bundle's exec name, which has never changed; a new one that does just
+# fails here and the app starts its host at launch, as before.
+if [ -n "$WAS_UP" ]; then
+  "$HOST/$EXEC" start --https >/dev/null 2>&1 || echo "The host did not start again — the app will try at launch."
+fi
 open "$APP"
 echo "StackBoard is open. Sign in once, in a NEW terminal window: gh auth login, then claude."

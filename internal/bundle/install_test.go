@@ -184,3 +184,62 @@ func TestInstallScript(t *testing.T) {
 		t.Fatalf("the update path reads exec %q from bundle.json (%v), want %q", got, err, m.Exec)
 	}
 }
+
+// An update stops this Mac's host; the relaunched app starts one only when its window shows THIS
+// Mac's host, and the one selection every window shares may be another Mac's — so the installer
+// starts a host it stopped again, from the new bundle, before the app opens (2026-12-16: twice the
+// host stayed down after an update). The whole script runs in a sandbox HOME; every command that
+// would reach the network, a disk image, the running app or the real host is a stub on PATH.
+func TestInstallScriptRestartsTheHostItStopped(t *testing.T) {
+	if runtime.GOOS != "darwin" || runtime.GOARCH != "arm64" {
+		t.Skip("install.sh runs on an Apple Silicon Mac only")
+	}
+	script := repoFile(t, "packaging/macos/install.sh")
+	// Never /Applications: the sandbox's ~/Applications holds the app being updated.
+	script = strings.NewReplacer("=/Applications", `="$HOME/Applications`+`"`, " /Applications", ` "$HOME/Applications"`).Replace(script)
+	if strings.Contains(code(script), "=/Applications") {
+		t.Fatal("the sandboxed script still names /Applications")
+	}
+	m := BuildManifest("darwin", "arm64", "c", "t", "/src")
+	for _, up := range []bool{true, false} {
+		home := t.TempDir()
+		log := filepath.Join(home, "calls.log")
+		app := func(dir, who string) {
+			host := filepath.Join(dir, "StackBoard.app", "Contents", "Resources", "host")
+			_ = os.MkdirAll(filepath.Dir(filepath.Join(host, m.Exec)), 0o755)
+			_ = os.WriteFile(filepath.Join(host, "bundle.json"), m.JSON(), 0o644)
+			_ = os.WriteFile(filepath.Join(host, m.Exec), []byte("#!/bin/sh\necho \""+who+" $*\" >> \""+log+"\"\n"), 0o755)
+		}
+		app(filepath.Join(home, "Applications"), "old")
+		app(filepath.Join(home, "dmg"), "new")
+		stubs := filepath.Join(home, "stubs")
+		_ = os.MkdirAll(stubs, 0o755)
+		probe := "7" // curl: couldn't connect
+		if up {
+			probe = "0"
+		}
+		for name, body := range map[string]string{
+			"curl":         `case "$*" in *localhost:8442*) exit ` + probe + ` ;; esac`,
+			"hdiutil":      `[ "$1" = attach ] || exit 0; while [ "$1" != -mountpoint ]; do shift; done; mkdir -p "$2"; cp -R "` + filepath.Join(home, "dmg", "StackBoard.app") + `" "$2/"`,
+			"osascript":    `:`,
+			"xcode-select": `:`,
+			"gh":           `:`, "jq": `:`, "claude": `:`,
+			"open": `echo "open $*" >> "` + log + `"`,
+		} {
+			_ = os.WriteFile(filepath.Join(stubs, name), []byte("#!/bin/sh\n"+body+"\n"), 0o755)
+		}
+		cmd := exec.Command("sh", "-c", script)
+		cmd.Env = append(os.Environ(), "HOME="+home, "PATH="+stubs+":/usr/bin:/bin")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("up=%v: install.sh: %v\n%s", up, err, out)
+		}
+		b, _ := os.ReadFile(log)
+		want := "old stop\nopen " + filepath.Join(home, "Applications", "StackBoard.app") + "\n"
+		if up {
+			want = "old stop\nnew start --https\nopen " + filepath.Join(home, "Applications", "StackBoard.app") + "\n"
+		}
+		if string(b) != want {
+			t.Errorf("host up before the update = %v: calls\n%s\nwant\n%s", up, b, want)
+		}
+	}
+}
