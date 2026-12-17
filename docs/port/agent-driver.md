@@ -433,7 +433,7 @@ All reads are fresh `getSettings()` calls. **This subsystem writes no settings.*
 
 | Area | Paths |
 |---|---|
-| Session settings files | `disabled_hooks`, `theme`, `token_saving.clear_context_on_plan_accept`, `token_saving.auto_continue_at_usage_limit` |
+| Session settings files | `disabled_hooks`, `theme`, `token_saving.clear_context_on_plan_accept`, `token_saving.auto_continue_at_usage_limit`, `token_saving.cross_session_messaging` (off = `crossSessionInbound: "refuse"` + a `ListAgents` deny) |
 | Hooks route | `token_saving.auto_compact.notification`, `detect.review_command_patterns`, `detect.testing_command_patterns`, `tool_logging.command_whitelist` |
 | Concurrency and Manager heartbeat | `concurrency.working_heartbeat_sec` (default 90) |
 | Codex profile | `codex.web_search`, `codex.reasoning_summary`, `mcp.strict` |

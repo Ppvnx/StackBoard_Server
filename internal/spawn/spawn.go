@@ -42,6 +42,7 @@ var settingsList = []spawnSetting{
 	ss("token_saving.cache_1h", "1-hour prompt cache", "claude"),
 	ss("token_saving.clear_context_on_plan_accept", "Clear context on plan accept", "claude"),
 	ss("token_saving.auto_continue_at_usage_limit", "Auto-continue at usage limit", "claude"),
+	ss("token_saving.cross_session_messaging", "Cross-session messaging", "claude"),
 	ss("token_saving.afk_timeout_sec", "AskUserQuestion wait", "claude"),
 	ss("codex.web_search", "Web search", "codex"),
 	ss("codex.reasoning_summary", "Reasoning summaries", "codex"),

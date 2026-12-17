@@ -156,6 +156,7 @@
     "cache_1h": false,
     "clear_context_on_plan_accept": true,
     "auto_continue_at_usage_limit": false,
+    "cross_session_messaging": false,
     "claude_diff_panel": false,
     "afk_timeout_sec": 270,
     "auto_compact": {

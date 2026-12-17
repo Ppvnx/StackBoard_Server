@@ -325,6 +325,7 @@ type fileOpts struct {
 	disabled                      []string
 	theme                         string
 	clearOnPlanAccept, noAutoCont bool
+	crossSession                  bool
 	idleCompaction                *bool
 }
 
@@ -382,6 +383,10 @@ func (w *Writer) write(family, out string, o fileOpts) (string, error) {
 	if o.noAutoCont {
 		merged.Set("autoContinueAtUsageLimit", false)
 	}
+	if !o.crossSession { // off (the default): no peer can reach a board session, nor it find one
+		merged.Set("crossSessionInbound", "refuse").
+			Set("permissions", settings.NewObj("deny", []any{"ListAgents"}))
+	}
 	if o.idleCompaction != nil { // task sessions only, written both ways
 		merged.Set("idleCompaction", *o.idleCompaction)
 	}
@@ -412,7 +417,8 @@ func sessionOpts(s settings.Settings, resetEnv *settings.Obj) fileOpts {
 	theme, _ := s.Lookup("theme").(string)
 	clear, _ := s.Lookup("token_saving", "clear_context_on_plan_accept").(bool)
 	cont, isBool := s.Lookup("token_saving", "auto_continue_at_usage_limit").(bool)
-	return fileOpts{resetEnv: resetEnv, theme: theme, clearOnPlanAccept: clear, noAutoCont: isBool && !cont}
+	cross, _ := s.Lookup("token_saving", "cross_session_messaging").(bool)
+	return fileOpts{resetEnv: resetEnv, theme: theme, clearOnPlanAccept: clear, noAutoCont: isBool && !cont, crossSession: cross}
 }
 
 // Session is resolveSessionHooksConfigPath: a task session's file, the disabled hooks filtered out.

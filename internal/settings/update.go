@@ -40,6 +40,7 @@ func mergeUpdate(current, patch, d *Obj, h AgentHooks) *Obj {
 			"cache_1h", f("cache_1h"),
 			"clear_context_on_plan_accept", f("clear_context_on_plan_accept"),
 			"auto_continue_at_usage_limit", f("auto_continue_at_usage_limit"),
+			"cross_session_messaging", f("cross_session_messaging"),
 			"claude_diff_panel", f("claude_diff_panel"),
 			"afk_timeout_sec", f("afk_timeout_sec"),
 			"auto_compact", merged(C("token_saving", "auto_compact"), or(get(ts, "auto_compact"), NewObj())),

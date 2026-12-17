@@ -508,6 +508,7 @@ func normalizeTokenSaving(raw, globalInjectOnly any, dt *Obj) *Obj {
 		"cache_1h", boolOr(R("cache_1h"), D("cache_1h").(bool)),
 		"clear_context_on_plan_accept", boolOr(R("clear_context_on_plan_accept"), D("clear_context_on_plan_accept").(bool)),
 		"auto_continue_at_usage_limit", boolOr(R("auto_continue_at_usage_limit"), D("auto_continue_at_usage_limit").(bool)),
+		"cross_session_messaging", boolOr(R("cross_session_messaging"), D("cross_session_messaging").(bool)),
 		"claude_diff_panel", boolOr(R("claude_diff_panel"), D("claude_diff_panel").(bool)),
 		"afk_timeout_sec", afk,
 		"auto_compact", NewObj(

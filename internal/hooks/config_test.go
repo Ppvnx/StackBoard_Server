@@ -162,12 +162,12 @@ func TestSettingsFilesMatchTS(t *testing.T) {
 	dir := t.TempDir()
 	w := &Writer{Dir: dir, Exe: "/EXE", HooksDir: "/HOOKS", GOOS: "darwin"}
 	reset := settings.NewObj("CLAUDE_CODE_USE_BEDROCK", "", "ANTHROPIC_MODEL", "x")
-	s1 := testSettings(t, `{"disabled_hooks":["subagent-stop","status-line"],"theme":"dark","token_saving":{"clear_context_on_plan_accept":true,"auto_continue_at_usage_limit":false}}`)
-	s2 := testSettings(t, `{"disabled_hooks":[],"theme":"light","token_saving":{"clear_context_on_plan_accept":false,"auto_continue_at_usage_limit":true}}`)
+	s1 := testSettings(t, `{"disabled_hooks":["subagent-stop","status-line"],"theme":"dark","token_saving":{"clear_context_on_plan_accept":true,"auto_continue_at_usage_limit":false,"cross_session_messaging":true}}`)
+	s2 := testSettings(t, `{"disabled_hooks":[],"theme":"light","token_saving":{"clear_context_on_plan_accept":false,"auto_continue_at_usage_limit":true,"cross_session_messaging":true}}`)
 	cases := []struct{ name, path string }{
 		{"session_noidle", w.Session(s1, reset, false)},
 		{"session_idle", w.Session(s2, nil, true)},
-		{"chat", w.Family("chat", testSettings(t, `{"theme":"dark","token_saving":{"clear_context_on_plan_accept":false,"auto_continue_at_usage_limit":true}}`), nil)},
+		{"chat", w.Family("chat", testSettings(t, `{"theme":"dark","token_saving":{"clear_context_on_plan_accept":false,"auto_continue_at_usage_limit":true,"cross_session_messaging":true}}`), nil)},
 	}
 	for _, c := range cases {
 		if filepath.Dir(c.path) != dir {
@@ -180,6 +180,30 @@ func TestSettingsFilesMatchTS(t *testing.T) {
 	}
 	if a, b := cases[0].path, cases[1].path; a == b {
 		t.Error("idle and no-idle task files share a path: concurrent spawns would race")
+	}
+}
+
+// Cross-session messaging off (the default) refuses every peer message and denies ListAgents; on
+// leaves both to the user's own Claude settings (the TS goldens above run with it on).
+func TestCrossSessionMessaging(t *testing.T) {
+	w := &Writer{Dir: t.TempDir(), Exe: "/EXE", HooksDir: "/HOOKS", GOOS: "darwin"}
+	for _, on := range []bool{false, true} {
+		doc := `{}`
+		if on {
+			doc = `{"token_saving":{"cross_session_messaging":true}}`
+		}
+		b, _ := os.ReadFile(w.Family("chat", testSettings(t, doc), nil))
+		var got map[string]any
+		if err := json.Unmarshal(b, &got); err != nil {
+			t.Fatal(err)
+		}
+		inbound, deny := got["crossSessionInbound"], mustJSON(got["permissions"])
+		if on && (inbound != nil || deny != "null") {
+			t.Errorf("on: want both keys unset, got %v %s", inbound, deny)
+		}
+		if !on && (inbound != "refuse" || deny != `{"deny":["ListAgents"]}`) {
+			t.Errorf("off: got %v %s", inbound, deny)
+		}
 	}
 }
 
