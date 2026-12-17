@@ -115,10 +115,9 @@ const (
 	judgeDefaultLauncher = "api-sonnet"
 	judgeDefaultTimeout  = 30
 	// build_task_context's default caps (chars).
-	contextTailChars     = 6000
-	contextDescChars     = 2000
-	contextScratchChars  = 1500
-	prReviewMinBodyChars = 10
+	contextTailChars    = 6000
+	contextDescChars    = 2000
+	contextScratchChars = 1500
 )
 
 // PRReviewBotAllowlist: GitHub logins that are bots but whose review feedback IS injected (the poller's

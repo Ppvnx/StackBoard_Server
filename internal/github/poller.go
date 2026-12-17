@@ -84,6 +84,14 @@ type Poller struct {
 	IsAutoStartBusy func(taskID int64) bool
 	// SweepReviewedItems is action_items' sweepReviewedPrItems (resolved count); nil skips it.
 	SweepReviewedItems func(ctx context.Context) int
+	// Wake queues prompt to the card's agent (autostart.Wake, kind as its rule) and answers whether it
+	// was delivered; nil wakes nothing.
+	Wake func(ctx context.Context, taskID int64, kind, prompt, reason string) bool
+	// Triaged: the user handed this kind of row to BBot Triage; nil = never.
+	Triaged func(ctx context.Context, kind string) bool
+	// Actionable is the PR feedback noise filter (the pr_feedback_triage agent): false = nothing in the
+	// feedback needs doing. nil, the agent switched off or a failed run read as actionable (fail open).
+	Actionable func(ctx context.Context, taskID int64, prURL, feedback string) bool
 
 	mu          sync.Mutex // one PR tick at a time: two would double every emit
 	loginsMu    sync.Mutex
@@ -779,10 +787,9 @@ func (p *Poller) TickPRs(ctx context.Context, logf func(string)) error {
 	}
 	logf(fmt.Sprintf("%d PR(s) changed state.", changed))
 	claimed := map[int64]bool{}
-	flows := p.flows()
-	p.fireMergeBlocked(ctx, flows, blocked, blockedOrder, claimed)
-	p.fireCIFailures(ctx, flows, red, redOrder, claimed)
-	p.fireReviewAlerts(ctx, flows, reviewed, reviewedOrder, claimed)
+	p.fireMergeBlocked(ctx, blocked, blockedOrder, claimed)
+	p.fireCIFailures(ctx, red, redOrder, claimed)
+	p.fireReviewAlerts(ctx, reviewed, reviewedOrder, claimed)
 	return nil
 }
 
@@ -982,11 +989,19 @@ func (p *Poller) lastHandled(url string) *string {
 	return &v.String
 }
 
-// MarkLastReviewHandled is markPrLastReviewHandled: the flow engine advances the review high-water
-// mark to handledThrough only after a wake was delivered (a failed wake re-fires next tick).
+// MarkLastReviewHandled is markPrLastReviewHandled: the review high-water mark, advanced past feedback
+// once it is handled — woken onto the agent (only after delivery: a failed wake re-fires next tick),
+// handed to the queue, or found to need nothing.
 func (p *Poller) MarkLastReviewHandled(url, iso string) {
 	if _, err := p.DB.Exec(`UPDATE pr_snapshot SET last_review_handled_at = ? WHERE url = ?`, iso, url); err != nil {
 		log.Printf("[poller] last_review_handled_at %s: %v", url, err)
+	}
+}
+
+// setReviewFeedback hands the PR's newest feedback (at, unix s) to the queue: its pr_review row.
+func (p *Poller) setReviewFeedback(url string, at int64) {
+	if _, err := p.DB.Exec(`UPDATE pr_snapshot SET review_feedback_at = ? WHERE url = ?`, at, url); err != nil {
+		log.Printf("[poller] review_feedback_at %s: %v", url, err)
 	}
 }
 
@@ -995,33 +1010,45 @@ func isoMillis(ms float64) string {
 	return time.UnixMilli(int64(ms)).UTC().Format("2006-01-02T15:04:05.000Z")
 }
 
-// ── Auto Start arms ──────────────────────────────────────────────────────────
+// ── CI failure, PR review, branch conflicts ─────────────────────────────────
+//
+// Each is a row on its card in the queue (priority's ci_failure / pr_review / branch_conflicts). The
+// poller only DETECTS an episode — once, behind its mark — and the user's choice for that kind decides
+// who handles it: BBot Triage (handed to BBot), Off (`priority.auto_resolve.<kind>: "off"`, the row
+// waits for the user) or, unset as each ships, Wake the agent with the prompt below. They were flows
+// that woke the agent unasked until 2026-12-17, beside a queue row that knew nothing of them.
 
-type prFlows struct {
-	ciFailure, prReview, branchConflicts *agents.Flow
+// The wake prompts (the old Auto-Start rules' templates) and the review filter's floor.
+const (
+	ciFailurePrompt       = "CI failed on %s — please fix it."
+	prReviewPrompt        = "New review feedback on %s from %s — read the comments and address them. Fix change requests in code; reply only where a reply is needed. Ask me if anything's ambiguous — don't guess."
+	branchConflictsPrompt = "%s can't merge: %s.\nRebase onto the base branch and resolve any conflicts, then push. If a conflict resolution is ambiguous, ask me — don't guess."
+	reviewMinBodyChars    = 10 // a shorter comment is noise; a change request is exempt
+)
+
+// wakes: the user leaves kind to the card's agent — not handed to BBot, not set Off.
+func (p *Poller) wakes(ctx context.Context, kind string) bool {
+	if p.Triaged != nil && p.Triaged(ctx, kind) {
+		return false
+	}
+	if p.Settings == nil {
+		return true
+	}
+	v, _ := p.Settings().Lookup("priority", "auto_resolve", kind).(string)
+	return v != "off"
 }
 
-func (p *Poller) flows() prFlows {
-	var f prFlows
-	if p.Settings == nil {
-		return f
+// wake queues prompt to the card's agent off the tick (a PTY spawn settles for seconds first), then —
+// once delivered — runs done.
+func (p *Poller) wake(taskID int64, kind, prompt, reason string, done func()) {
+	if p.Wake == nil {
+		return
 	}
-	as, err := agents.ParseSettings(settings.Stringify(p.Settings().Doc(), ""))
-	if err != nil {
-		return f
-	}
-	for _, fl := range agents.ResolveFlows(as) {
-		fl := fl
-		switch fl.Builtin {
-		case "ci_failure":
-			f.ciFailure = &fl
-		case "pr_review":
-			f.prReview = &fl
-		case "branch_conflicts":
-			f.branchConflicts = &fl
+	go func() {
+		if p.Wake(context.Background(), taskID, kind, prompt, reason) && done != nil {
+			done()
 		}
-	}
-	return f
+	}()
 }
 
 // autoStartBlockedColumns: the user parked the task to wait on something (or it is shipped); waking it
@@ -1076,31 +1103,44 @@ func (p *Poller) logins(ctx context.Context) []string {
 	return p.selfLogins
 }
 
-func (p *Poller) fireMergeBlocked(ctx context.Context, f prFlows, m map[int64]*armed, order []int64, claimed map[int64]bool) {
-	if f.branchConflicts == nil || !f.branchConflicts.Enabled {
-		return
-	}
+func (p *Poller) fireMergeBlocked(ctx context.Context, m map[int64]*armed, order []int64, claimed map[int64]bool) {
+	wake := p.wakes(ctx, "branch_conflicts")
 	for _, taskID := range order {
 		e := m[taskID]
-		if len(e.prs) == 0 || p.blockedByColumn(taskID) || p.busy(taskID) {
+		if len(e.prs) == 0 || (wake && (p.blockedByColumn(taskID) || p.busy(taskID))) {
 			continue
 		}
 		for _, c := range e.prs {
-			if p.taskCount(c.url) > 1 {
+			if wake && p.taskCount(c.url) > 1 {
 				continue
 			}
 			p.bus().Emit(bus.PRMergeBlocked, bus.PRMergeBlockedPayload{TaskID: taskID, PRURL: c.url,
 				PRTitle: &e.row.TaskTitle, JiraKey: e.row.JiraKey, Reason: c.reason})
 			p.setMark(c.url, "conflict_notified_at", true)
+			if !wake {
+				continue // the row is the queue's own: DIRTY/BEHIND on an open PR
+			}
+			reason := "branch is behind base and blocking the merge"
+			if c.reason == "conflicts" {
+				reason = "branch has merge conflicts"
+			}
+			p.wake(taskID, "branch_conflicts", fmt.Sprintf(branchConflictsPrompt, c.url, reason), reason, nil)
 			claimed[taskID] = true
 			break
 		}
 	}
 }
 
-func (p *Poller) fireCIFailures(ctx context.Context, f prFlows, m map[int64]*armed, order []int64, claimed map[int64]bool) {
-	// Rule off: do NOT advance the marks — enabling it later must not skip what went red meanwhile.
-	if f.ciFailure == nil || !f.ciFailure.Enabled {
+func (p *Poller) fireCIFailures(ctx context.Context, m map[int64]*armed, order []int64, claimed map[int64]bool) {
+	if !p.wakes(ctx, "ci_failure") {
+		// The row is the queue's own (red checks on an open PR): say it happened, once per episode.
+		for _, taskID := range order {
+			e := m[taskID]
+			for _, c := range e.prs {
+				p.emitCIFailed(taskID, e, c.url)
+				p.setMark(c.url, "failure_notified_at", true)
+			}
+		}
 		return
 	}
 	var logins []string
@@ -1141,12 +1181,17 @@ func (p *Poller) fireCIFailures(ctx context.Context, f prFlows, m map[int64]*arm
 		if chosen == nil {
 			continue
 		}
-		runURL, workflow := p.latestFailedRun(taskID)
-		p.bus().Emit(bus.CIFailedOnPR, bus.CIFailedOnPRPayload{RunURL: runURL, WorkflowName: workflow, TaskID: taskID,
-			PRURL: &chosen.url, PRTitle: &e.row.TaskTitle, JiraKey: e.row.JiraKey})
+		p.emitCIFailed(taskID, e, chosen.url)
 		p.setMark(chosen.url, "failure_notified_at", true)
+		p.wake(taskID, "ci_failure", fmt.Sprintf(ciFailurePrompt, chosen.url), "CI failed", nil)
 		claimed[taskID] = true
 	}
+}
+
+func (p *Poller) emitCIFailed(taskID int64, e *armed, url string) {
+	runURL, workflow := p.latestFailedRun(taskID)
+	p.bus().Emit(bus.CIFailedOnPR, bus.CIFailedOnPRPayload{RunURL: runURL, WorkflowName: workflow, TaskID: taskID,
+		PRURL: &url, PRTitle: &e.row.TaskTitle, JiraKey: e.row.JiraKey})
 }
 
 func (p *Poller) selfReviewWords() []string {
@@ -1223,26 +1268,14 @@ type feedbackItem struct {
 	at                 float64
 }
 
-func (p *Poller) fireReviewAlerts(ctx context.Context, f prFlows, m map[int64]*armed, order []int64, claimed map[int64]bool) {
-	if f.prReview == nil || !f.prReview.Enabled {
-		return
-	}
-	minBody := 0
-	var allow []string
-	if c := f.prReview.Conditions; c != nil {
-		if c.MinBodyChars != nil {
-			minBody = *c.MinBodyChars
-		}
-		allow = c.BotAllowlist
-	}
-	if len(allow) == 0 {
-		allow = agents.PRReviewBotAllowlist
-	}
+func (p *Poller) fireReviewAlerts(ctx context.Context, m map[int64]*armed, order []int64, claimed map[int64]bool) {
+	wake := p.wakes(ctx, "pr_review")
+	minBody, allow := reviewMinBodyChars, agents.PRReviewBotAllowlist
 	var logins []string
 	resolved := false
 	for _, taskID := range order {
 		e := m[taskID]
-		if len(e.prs) == 0 || p.blockedByColumn(taskID) || p.parked(taskID) || claimed[taskID] || p.busy(taskID) {
+		if len(e.prs) == 0 || (wake && (p.blockedByColumn(taskID) || p.parked(taskID) || claimed[taskID] || p.busy(taskID))) {
 			continue
 		}
 		if !resolved {
@@ -1253,7 +1286,7 @@ func (p *Poller) fireReviewAlerts(ctx context.Context, f prFlows, m map[int64]*a
 			return
 		}
 		for _, c := range e.prs {
-			if p.taskCount(c.url) > 1 {
+			if wake && p.taskCount(c.url) > 1 {
 				continue
 			}
 			since := math.Inf(-1) // ponytail: an unparseable mark reads as "never handled" (TS would throw)
@@ -1325,11 +1358,22 @@ func (p *Poller) fireReviewAlerts(ctx context.Context, f prFlows, m map[int64]*a
 				}
 				feedback = append(feedback, "@"+it.author+" ["+it.kind+"]: "+truncate(it.body, 600))
 			}
-			// The mark is NOT advanced here: the flow advances it to handledThrough once the wake is
-			// delivered, so a failed wake re-fires next tick.
-			p.bus().Emit(bus.PRReviewReceived, bus.PRReviewReceivedPayload{TaskID: taskID, PRURL: c.url, PRTitle: &e.row.TaskTitle,
-				JiraKey: e.row.JiraKey, Feedback: strings.Join(feedback, "\n\n"), Reviewers: strings.Join(reviewers, ", "),
-				HandledThrough: isoMillis(high)})
+			url, through, text, who := c.url, isoMillis(high), strings.Join(feedback, "\n\n"), strings.Join(reviewers, ", ")
+			if p.Actionable != nil && !p.Actionable(ctx, taskID, url, text) {
+				p.MarkLastReviewHandled(url, through) // nothing in it needs doing
+				break
+			}
+			p.bus().Emit(bus.PRReviewReceived, bus.PRReviewReceivedPayload{TaskID: taskID, PRURL: url, PRTitle: &e.row.TaskTitle,
+				JiraKey: e.row.JiraKey, Feedback: text, Reviewers: who, HandledThrough: through})
+			if wake {
+				// The mark moves once the wake is delivered, so a failed wake re-fires next tick.
+				p.wake(taskID, "pr_review", fmt.Sprintf(prReviewPrompt, url, who), "new PR feedback from "+who,
+					func() { p.MarkLastReviewHandled(url, through) })
+				claimed[taskID] = true
+			} else {
+				p.MarkLastReviewHandled(url, through)
+				p.setReviewFeedback(url, int64(high/1000))
+			}
 			break // one PR per task per tick
 		}
 	}

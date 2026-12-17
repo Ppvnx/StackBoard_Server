@@ -551,13 +551,16 @@ func seedFlow(id string) *Flow {
 
 // The Manager is gone (2026-12-16). What a stored settings file still says about it is dropped on read:
 // its agent override, its two flows, the steps that woke it and the mappings that fed it.
+// The PR poller's three wake flows went the same way (2026-12-17): CI failure, PR review and branch
+// conflicts are queue rows now, and a stored override of one must not live on as a user flow that wakes.
 const (
 	retiredAgent = "manager"
 	retiredEvent = "judge.manager_resolvable"
 )
 
 var (
-	retiredFlows    = map[string]bool{"pr_merged": true, "manager_notifications": true, "manager_session_handoff": true}
+	retiredFlows = map[string]bool{"pr_merged": true, "manager_notifications": true, "manager_session_handoff": true,
+		"ci_failure": true, "pr_review": true, "branch_conflicts": true}
 	retiredMappings = []string{"manager_enabled", "manager_addendum", "manager_can_resolve"}
 )
 
@@ -566,8 +569,8 @@ func retiredStep(s Step) bool {
 }
 
 // NormalizeFlows sanitises a settings.flows array (lib/agents.ts normalizeFlows): drops the removed
-// builtins (pr_merged, the Manager's two), flows with an unknown event or no steps; migrates the legacy
-// trigger shape to one step; and self-heals old session_stop / pr_review overrides onto today's chains.
+// builtins (pr_merged, the Manager's two, the PR poller's three), flows with an unknown event or no
+// steps; migrates the legacy trigger shape to one step; and self-heals an old session_stop override.
 func NormalizeFlows(raw any) []Flow {
 	out := []Flow{}
 	arr, ok := raw.([]any)
@@ -664,17 +667,6 @@ func NormalizeFlows(raw any) []Flow {
 				}
 				ss.Steps[i].Mapping = m
 			}
-		}
-	}
-	if pr := find("pr_review"); pr != nil &&
-		!slices.ContainsFunc(pr.Steps, func(s Step) bool { return s.Ref.Kind == "agent" && s.Ref.AgentID == "pr_feedback_triage" }) {
-		seed := seedFlow("pr_review")
-		if i := slices.IndexFunc(pr.Steps, func(s Step) bool { return s.Ref.Kind == "action" && s.Ref.ActionID == "wake_task" }); i >= 0 {
-			if pr.Steps[i].Gate == nil {
-				g := *seed.Steps[1].Gate
-				pr.Steps[i].Gate = &g
-			}
-			pr.Steps = append([]Step{seed.Steps[0]}, pr.Steps...)
 		}
 	}
 	return out

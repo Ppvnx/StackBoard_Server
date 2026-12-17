@@ -994,4 +994,34 @@ func TestPriority(t *testing.T) {
 			Eq(t, row.Get("signal"), "ci_failure")
 		})
 	})
+
+	// A conflicted branch and review feedback are rows on the card the same way (2026-12-17): the poller
+	// hands each to the queue, and only the user's choice for that kind wakes the agent.
+	t.Run("GET /api/v2/priority — a conflicted PR and unanswered review feedback", func(t *testing.T) {
+		snapshot := func(url, merge string, feedbackAt int64) {
+			Exec(t, `INSERT INTO pr_snapshot (url, state, merge_state_status, checks_failed, checks_pending,
+			         review_feedback_at, last_commit_at) VALUES (?, 'OPEN', ?, 0, 0, NULLIF(?, 0), '2026-01-01T00:00:00Z')`,
+				url, merge, feedbackAt)
+		}
+		conflicted := SeedTask(t, "Priority: conflicted PR")
+		reviewed := SeedTask(t, "Priority: review feedback")
+		answered := SeedTask(t, "Priority: review feedback, then a commit")
+		snapshot(priorityPR(9303), "DIRTY", 0)
+		snapshot(priorityPR(9304), "CLEAN", 1790000000) // after the last commit
+		snapshot(priorityPR(9305), "CLEAN", 1760000000) // before it
+		priorityAttach(t, conflicted.Get("id"), priorityPR(9303))
+		priorityAttach(t, reviewed.Get("id"), priorityPR(9304))
+		priorityAttach(t, answered.Get("id"), priorityPR(9305))
+		items := priorityQueue(t).Get("items")
+
+		t.Run("says a DIRTY branch needs a rebase", func(t *testing.T) {
+			Eq(t, priorityFind(items, "task", conflicted.Get("id")).Get("signal"), "branch_conflicts")
+		})
+		t.Run("says feedback nothing has answered is waiting", func(t *testing.T) {
+			Eq(t, priorityFind(items, "task", reviewed.Get("id")).Get("signal"), "pr_review")
+		})
+		t.Run("drops it once a commit came after the feedback", func(t *testing.T) {
+			True(t, priorityFind(items, "task", answered.Get("id")).Get("signal").Str() != "pr_review")
+		})
+	})
 }

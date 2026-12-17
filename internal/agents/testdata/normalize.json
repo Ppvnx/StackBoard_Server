@@ -848,60 +848,6 @@
       }
     ],
     "agents": [],
-    "flows": [
-      {
-        "id": "pr_review",
-        "name": "pr_review",
-        "enabled": false,
-        "event": "pr.review_received",
-        "steps": [
-          {
-            "id": "triage",
-            "ref": {
-              "kind": "agent",
-              "agentId": "pr_feedback_triage"
-            },
-            "mapping": {
-              "pr_url": "event.pr_url",
-              "feedback": "event.feedback"
-            },
-            "optional": true,
-            "skip_if_disabled": true
-          },
-          {
-            "ref": {
-              "kind": "action",
-              "actionId": "wake_task"
-            },
-            "mapping": {
-              "task_id": "event.task_id",
-              "prompt": "template:x"
-            },
-            "gate": {
-              "key": "actionable",
-              "not_equals": "false"
-            }
-          }
-        ]
-      },
-      {
-        "id": "pr_review2",
-        "name": "pr_review2",
-        "enabled": true,
-        "event": "pr.review_received",
-        "steps": [
-          {
-            "ref": {
-              "kind": "action",
-              "actionId": "wake_task"
-            },
-            "gate": {
-              "key": "mine"
-            }
-          }
-        ],
-        "builtin": "pr_review"
-      }
-    ]
+    "flows": []
   }
 ]

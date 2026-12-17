@@ -440,7 +440,9 @@ func normalizePriority(raw any, dp *Obj) *Obj {
 	if v := get(raw, "auto_resolve"); objectLike(v) {
 		out := NewObj()
 		for _, e := range entries(v) {
-			if e.v == "accept" || e.v == "dismiss" {
+			// "off" is kept: unset means Wake for the PR poller's kinds (ci_failure, pr_review,
+			// branch_conflicts), so only an explicit "off" leaves their row to the user.
+			if e.v == "accept" || e.v == "dismiss" || e.v == "off" {
 				out.Set(e.k, e.v)
 			}
 		}

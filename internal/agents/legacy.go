@@ -166,13 +166,13 @@ func allowlistFrom(enabled bool, repoDefaults map[string]bool) (on bool, repoIDs
 
 // LegacyMigrationOverrides turns the old settings.judge / settings.auto_start.* sections into
 // full-object overrides keyed onto the code builtins (only those that DIFFER from the builtin). Reads the
-// raw parsed JSON; a no-op once those keys are gone from disk.
+// raw parsed JSON; a no-op once those keys are gone from disk. The auto_start rules themselves fed the PR
+// poller's wake flows, which are gone (2026-12-17): only the Judge half still migrates.
 func LegacyMigrationOverrides(parsed map[string]any) ([]Agent, []Flow) {
 	if !truthy(field(parsed, "judge")) && !truthy(field(parsed, "auto_start")) {
 		return nil, nil
 	}
-	rawJudge, rawAuto := obj(parsed["judge"]), obj(parsed["auto_start"])
-	rawRule := func(k string) map[string]any { return obj(rawAuto[k]) }
+	rawJudge := obj(parsed["judge"])
 	var agents []Agent
 	var flows []Flow
 
@@ -203,38 +203,6 @@ func LegacyMigrationOverrides(parsed map[string]any) ([]Agent, []Flow) {
 		flows = append(flows, sso)
 	}
 
-	// The rule flows. Their prompt is step[0]'s `prompt` mapping, the wake knobs its config. For pr_review
-	// step[0] is the triage step now, so the rebuilt single step is a triage-shaped wake: a TS quirk the
-	// pr_review self-heal in NormalizeFlows repairs on the next read, kept for conformance.
-	ruleOverride := func(id string, extra *Conditions) {
-		b := flowByID(id)
-		raw := rawRule(id)
-		base := b.Steps[0]
-		baseTpl := strings.TrimPrefix(base.Mapping["prompt"], "template:")
-		step := base
-		step.Mapping = map[string]string{"task_id": "event.task_id", "prompt": "template:" + str(raw["prompt_template"], baseTpl)}
-		cfgBool := func(k string) bool { v, _ := base.Config[k].(bool); return v }
-		step.Config = map[string]any{
-			"inject_only":      boolOr(raw["inject_only"], cfgBool("inject_only")),
-			"auto_restart_pty": boolOr(raw["auto_restart_pty"], cfgBool("auto_restart_pty")),
-			"notification":     boolOr(raw["notification"], cfgBool("notification")),
-		}
-		o := flowByID(id)
-		o.Enabled = boolOr(raw["enabled"], b.Enabled)
-		if extra != nil {
-			o.Conditions = extra
-		}
-		o.Steps = []Step{step}
-		if !sameJSON(o, b) {
-			flows = append(flows, o)
-		}
-	}
-	ruleOverride("ci_failure", nil)
-	ruleOverride("pr_review", &Conditions{
-		MinBodyChars: ptr(clampInt(field(rawRule("pr_review"), "min_body_chars"), prReviewMinBodyChars, 0, 100000)),
-		BotAllowlist: append([]string{}, PRReviewBotAllowlist...),
-	})
-	ruleOverride("branch_conflicts", nil)
 	return agents, flows
 }
 

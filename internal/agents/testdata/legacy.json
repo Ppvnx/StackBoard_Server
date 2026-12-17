@@ -68,39 +68,7 @@
           "builtin": "judge"
         }
       ],
-      "flows": [
-        {
-          "id": "pr_review",
-          "name": "PR review",
-          "enabled": true,
-          "event": "pr.review_received",
-          "conditions": {
-            "minBodyChars": 10,
-            "botAllowlist": []
-          },
-          "steps": [
-            {
-              "id": "triage",
-              "ref": {
-                "kind": "agent",
-                "agentId": "pr_feedback_triage"
-              },
-              "mapping": {
-                "task_id": "event.task_id",
-                "prompt": "template:"
-              },
-              "optional": true,
-              "skip_if_disabled": true,
-              "config": {
-                "inject_only": false,
-                "auto_restart_pty": false,
-                "notification": false
-              }
-            }
-          ],
-          "builtin": "pr_review"
-        }
-      ]
+      "flows": []
     },
     "feature": [],
     "stored_agents": [
@@ -150,39 +118,7 @@
         "builtin": "judge"
       }
     ],
-    "stored_flows": [
-      {
-        "id": "pr_review",
-        "name": "PR review",
-        "enabled": true,
-        "event": "pr.review_received",
-        "conditions": {
-          "minBodyChars": 10,
-          "botAllowlist": []
-        },
-        "steps": [
-          {
-            "id": "triage",
-            "ref": {
-              "kind": "agent",
-              "agentId": "pr_feedback_triage"
-            },
-            "mapping": {
-              "task_id": "event.task_id",
-              "prompt": "template:"
-            },
-            "optional": true,
-            "skip_if_disabled": true,
-            "config": {
-              "inject_only": false,
-              "auto_restart_pty": false,
-              "notification": false
-            }
-          }
-        ],
-        "builtin": "pr_review"
-      }
-    ]
+    "stored_flows": []
   },
   {
     "name": "judge + manager customised",
@@ -342,61 +278,6 @@
               3
             ]
           }
-        },
-        {
-          "id": "ci_failure",
-          "name": "CI failure",
-          "enabled": false,
-          "event": "ci.failed_on_pr",
-          "steps": [
-            {
-              "ref": {
-                "kind": "action",
-                "actionId": "wake_task"
-              },
-              "mapping": {
-                "task_id": "event.task_id",
-                "prompt": "template:CI broke"
-              },
-              "config": {
-                "inject_only": true,
-                "auto_restart_pty": true,
-                "notification": false
-              }
-            }
-          ],
-          "builtin": "ci_failure"
-        },
-        {
-          "id": "pr_review",
-          "name": "PR review",
-          "enabled": true,
-          "event": "pr.review_received",
-          "conditions": {
-            "minBodyChars": 50,
-            "botAllowlist": []
-          },
-          "steps": [
-            {
-              "id": "triage",
-              "ref": {
-                "kind": "agent",
-                "agentId": "pr_feedback_triage"
-              },
-              "mapping": {
-                "task_id": "event.task_id",
-                "prompt": "template:"
-              },
-              "optional": true,
-              "skip_if_disabled": true,
-              "config": {
-                "inject_only": false,
-                "auto_restart_pty": false,
-                "notification": false
-              }
-            }
-          ],
-          "builtin": "pr_review"
         }
       ]
     },
@@ -516,61 +397,6 @@
             3
           ]
         }
-      },
-      {
-        "id": "ci_failure",
-        "name": "CI failure",
-        "enabled": false,
-        "event": "ci.failed_on_pr",
-        "steps": [
-          {
-            "ref": {
-              "kind": "action",
-              "actionId": "wake_task"
-            },
-            "mapping": {
-              "task_id": "event.task_id",
-              "prompt": "template:CI broke"
-            },
-            "config": {
-              "inject_only": true,
-              "auto_restart_pty": true,
-              "notification": false
-            }
-          }
-        ],
-        "builtin": "ci_failure"
-      },
-      {
-        "id": "pr_review",
-        "name": "PR review",
-        "enabled": true,
-        "event": "pr.review_received",
-        "conditions": {
-          "minBodyChars": 50,
-          "botAllowlist": []
-        },
-        "steps": [
-          {
-            "id": "triage",
-            "ref": {
-              "kind": "agent",
-              "agentId": "pr_feedback_triage"
-            },
-            "mapping": {
-              "task_id": "event.task_id",
-              "prompt": "template:"
-            },
-            "optional": true,
-            "skip_if_disabled": true,
-            "config": {
-              "inject_only": false,
-              "auto_restart_pty": false,
-              "notification": false
-            }
-          }
-        ],
-        "builtin": "pr_review"
       }
     ]
   },
@@ -631,39 +457,7 @@
           "builtin": "judge"
         }
       ],
-      "flows": [
-        {
-          "id": "pr_review",
-          "name": "PR review",
-          "enabled": true,
-          "event": "pr.review_received",
-          "conditions": {
-            "minBodyChars": 10,
-            "botAllowlist": []
-          },
-          "steps": [
-            {
-              "id": "triage",
-              "ref": {
-                "kind": "agent",
-                "agentId": "pr_feedback_triage"
-              },
-              "mapping": {
-                "task_id": "event.task_id",
-                "prompt": "template:"
-              },
-              "optional": true,
-              "skip_if_disabled": true,
-              "config": {
-                "inject_only": false,
-                "auto_restart_pty": false,
-                "notification": false
-              }
-            }
-          ],
-          "builtin": "pr_review"
-        }
-      ]
+      "flows": []
     },
     "feature": [],
     "stored_agents": [
@@ -713,39 +507,7 @@
         "builtin": "judge"
       }
     ],
-    "stored_flows": [
-      {
-        "id": "pr_review",
-        "name": "PR review",
-        "enabled": true,
-        "event": "pr.review_received",
-        "conditions": {
-          "minBodyChars": 10,
-          "botAllowlist": []
-        },
-        "steps": [
-          {
-            "id": "triage",
-            "ref": {
-              "kind": "agent",
-              "agentId": "pr_feedback_triage"
-            },
-            "mapping": {
-              "task_id": "event.task_id",
-              "prompt": "template:"
-            },
-            "optional": true,
-            "skip_if_disabled": true,
-            "config": {
-              "inject_only": false,
-              "auto_restart_pty": false,
-              "notification": false
-            }
-          }
-        ],
-        "builtin": "pr_review"
-      }
-    ]
+    "stored_flows": []
   },
   {
     "name": "feature launchers",
@@ -1245,37 +1007,6 @@
             }
           ],
           "builtin": "session_stop"
-        },
-        {
-          "id": "pr_review",
-          "name": "PR review",
-          "enabled": true,
-          "event": "pr.review_received",
-          "conditions": {
-            "minBodyChars": 10,
-            "botAllowlist": []
-          },
-          "steps": [
-            {
-              "id": "triage",
-              "ref": {
-                "kind": "agent",
-                "agentId": "pr_feedback_triage"
-              },
-              "mapping": {
-                "task_id": "event.task_id",
-                "prompt": "template:"
-              },
-              "optional": true,
-              "skip_if_disabled": true,
-              "config": {
-                "inject_only": false,
-                "auto_restart_pty": false,
-                "notification": false
-              }
-            }
-          ],
-          "builtin": "pr_review"
         }
       ]
     },
@@ -1404,37 +1135,6 @@
           }
         ],
         "builtin": "session_stop"
-      },
-      {
-        "id": "pr_review",
-        "name": "PR review",
-        "enabled": true,
-        "event": "pr.review_received",
-        "conditions": {
-          "minBodyChars": 10,
-          "botAllowlist": []
-        },
-        "steps": [
-          {
-            "id": "triage",
-            "ref": {
-              "kind": "agent",
-              "agentId": "pr_feedback_triage"
-            },
-            "mapping": {
-              "task_id": "event.task_id",
-              "prompt": "template:"
-            },
-            "optional": true,
-            "skip_if_disabled": true,
-            "config": {
-              "inject_only": false,
-              "auto_restart_pty": false,
-              "notification": false
-            }
-          }
-        ],
-        "builtin": "pr_review"
       }
     ]
   }

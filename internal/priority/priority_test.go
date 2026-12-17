@@ -43,6 +43,10 @@ func TestRuleTable(t *testing.T) {
 		{signals{column: "pending_done", idle: true}, "idle"},
 		{signals{column: "blocked"}, "recheck_blocked"},
 		{signals{column: "in_progress", sessionIdle: func() *int64 { n := int64(3600); return &n }()}, "session_forgotten"},
+		// A conflict outranks the approval it blocks; review feedback outranks asking for a review.
+		{signals{column: "in_review", pr: open("APPROVED", "DIRTY", 0, 0), conflicts: true, selfLGTM: &yes}, "branch_conflicts"},
+		{signals{column: "in_review", pr: open("REVIEW_REQUIRED", "CLEAN", 0, 0), review: true}, "pr_review"},
+		{signals{column: "in_review", ci: true, conflicts: true, review: true}, "ci_failure"},
 	}
 	for _, c := range cases {
 		if got := pick(c.sg, nil); got.ID != c.want {

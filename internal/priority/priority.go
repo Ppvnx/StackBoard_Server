@@ -178,7 +178,7 @@ func (s *Service) Candidates(ctx context.Context) ([]Candidate, error) {
 	// Every PR each task OWNS, oldest first.
 	prs := map[int64][]*pr{}
 	rows, err := s.DB.QueryContext(ctx, `SELECT tp.task_id, tp.url, s.state, s.review_decision, s.merged_at,
-              s.merge_state_status, s.checks_failed, s.checks_pending
+              s.merge_state_status, s.checks_failed, s.checks_pending, s.review_feedback_at, s.last_commit_at
          FROM task_pr tp LEFT JOIN pr_snapshot s ON s.url = tp.url ORDER BY tp.id ASC`)
 	if err != nil {
 		return nil, err
@@ -188,7 +188,8 @@ func (s *Service) Candidates(ctx context.Context) ([]Candidate, error) {
 		var p pr
 		var mergedAt *string
 		var failed, pending *int64
-		if err := rows.Scan(&taskID, &p.url, &p.state, &p.reviewDecision, &mergedAt, &p.mergeStateStatus, &failed, &pending); err != nil {
+		if err := rows.Scan(&taskID, &p.url, &p.state, &p.reviewDecision, &mergedAt, &p.mergeStateStatus, &failed, &pending,
+			&p.reviewFeedbackAt, &p.lastCommitAt); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -384,6 +385,8 @@ func (s *Service) Candidates(ctx context.Context) ([]Candidate, error) {
 				if x.checksFailed > 0 {
 					sg.ci = true
 				}
+				sg.conflicts = sg.conflicts || conflicted(x)
+				sg.review = sg.review || s.unanswered(ctx, t.ID, x)
 			}
 			if x.merged {
 				sg.mergedPR++
@@ -492,6 +495,22 @@ func (s *Service) each(ctx context.Context, q string, fn func(scan func(...any) 
 	for rows.Next() {
 		fn(rows.Scan)
 	}
+}
+
+// unanswered: feedback the poller handed to the queue on p that neither a commit on the PR nor a prompt
+// to the card's agent (the user's, BBot's or a wake's) has come after.
+func (s *Service) unanswered(ctx context.Context, taskID int64, p *pr) bool {
+	if p.reviewFeedbackAt == nil {
+		return false
+	}
+	at := *p.reviewFeedbackAt
+	if p.lastCommitAt != nil {
+		if c, err := time.Parse(time.RFC3339, *p.lastCommitAt); err == nil && c.Unix() > at {
+			return false
+		}
+	}
+	var one int
+	return s.DB.QueryRowContext(ctx, `SELECT 1 FROM user_prompt WHERE created_at > ? AND task_id = ? LIMIT 1`, at, taskID).Scan(&one) != nil
 }
 
 // actionablePR is the PR a card's row is about: an approved one GitHub will take, else one still

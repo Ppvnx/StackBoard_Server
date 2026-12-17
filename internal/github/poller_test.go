@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -246,17 +247,63 @@ func TestBotAuthoredOwnedPRIsDemotedToTracked(t *testing.T) {
 	}
 }
 
-func TestCIFailureGates(t *testing.T) {
-	f := newPoller(t, `{"flows":[{"id":"ci_failure","name":"CI failure","enabled":false,"event":"ci.failed_on_pr","steps":[{"ref":{"kind":"event","event":"x"}}]}]}`)
+// wakes records every wake the poller hands the agent (it runs off the tick) and answers delivered.
+func (f *pollFixture) wakes() chan string {
+	ch := make(chan string, 8)
+	f.p.Wake = func(_ context.Context, taskID int64, kind, prompt, _ string) bool {
+		ch <- fmt.Sprintf("%d %s: %s", taskID, kind, prompt)
+		return true
+	}
+	return ch
+}
+
+func waitWake(t *testing.T, ch chan string) string {
+	t.Helper()
+	select {
+	case w := <-ch:
+		return w
+	case <-time.After(5 * time.Second):
+		t.Fatal("no wake")
+		return ""
+	}
+}
+
+// CI failure is a queue row; the poller wakes the agent only when the user leaves the kind to it.
+func TestCIFailureWakesUnlessLeftToTheUser(t *testing.T) {
+	f := newPoller(t, "{}")
+	ch := f.wakes()
 	f.d.Exec(`INSERT INTO task_pr (task_id, url) VALUES (1, ?)`, owned)
 	f.answer(t, pr("OPEN", "CLEAN", red, ""))
-	if ev := f.tick(t); has(ev, "ci.failed_on_pr") != 0 {
-		t.Fatalf("rule off: %v", ev)
+	if ev := f.tick(t); has(ev, "ci.failed_on_pr") != 1 {
+		t.Fatalf("unset = wake: %v", ev)
 	}
-	var mark sql.NullInt64
-	f.d.QueryRow(`SELECT failure_notified_at FROM pr_snapshot WHERE url = ?`, owned).Scan(&mark)
-	if mark.Valid {
-		t.Error("rule off must not advance the mark")
+	if w := waitWake(t, ch); w != "1 ci_failure: CI failed on "+owned+" — please fix it." {
+		t.Errorf("wake %q", w)
+	}
+
+	for _, who := range []string{"off", "bbot"} {
+		t.Run(who, func(t *testing.T) {
+			f := newPoller(t, `{"priority":{"auto_resolve":{"ci_failure":"off"}}}`)
+			if who == "bbot" {
+				f = newPoller(t, "{}")
+				f.p.Triaged = func(_ context.Context, kind string) bool { return kind == "ci_failure" }
+			}
+			ch := f.wakes()
+			f.d.Exec(`INSERT INTO task_pr (task_id, url) VALUES (1, ?)`, owned)
+			f.answer(t, pr("OPEN", "CLEAN", red, ""))
+			// Said once — the self-LGTM and busy gates are the wake's, not the row's — and marked.
+			if ev := f.tick(t); has(ev, "ci.failed_on_pr") != 1 {
+				t.Fatalf("%s: %v", who, ev)
+			}
+			if ev := f.tick(t); has(ev, "ci.failed_on_pr") != 0 {
+				t.Errorf("%s re-fired: %v", who, ev)
+			}
+			select {
+			case w := <-ch:
+				t.Errorf("%s woke the agent: %s", who, w)
+			case <-time.After(100 * time.Millisecond):
+			}
+		})
 	}
 }
 
@@ -296,7 +343,7 @@ func TestMergeBlockedArmsAndOutranksCI(t *testing.T) {
 }
 
 func TestReviewAlertFiltersAndMarks(t *testing.T) {
-	f := newPoller(t, `{"flows":[{"id":"pr_review","name":"PR review","enabled":true,"event":"pr.review_received","conditions":{"minBodyChars":5,"botAllowlist":["Helper[bot]"]},"steps":[{"ref":{"kind":"event","event":"x"}}]}]}`)
+	f := newPoller(t, "{}")
 	f.d.Exec(`INSERT INTO task_pr (task_id, url) VALUES (1, ?)`, owned)
 	reviews := `"reviews":{"nodes":[
 	  {"author":{"__typename":"User","login":"dana"},"state":"APPROVED","body":"","submittedAt":"2026-10-03T00:00:00Z"},
@@ -317,16 +364,17 @@ func TestReviewAlertFiltersAndMarks(t *testing.T) {
 	if got == nil {
 		t.Fatalf("no review alert: %v", ev)
 	}
-	want := "@lee [comment on a.go]: rename this var\n\n@helper [commented]: consider a helper\n\n@dana [changes requested]: no"
-	if got.Feedback != want || got.Reviewers != "lee, helper, dana" || got.HandledThrough != "2026-10-06T00:00:00.000Z" {
+	// A bot and a comment under 10 characters are noise; a change request is never too short.
+	want := "@lee [comment on a.go]: rename this var\n\n@dana [changes requested]: no"
+	if got.Feedback != want || got.Reviewers != "lee, dana" || got.HandledThrough != "2026-10-06T00:00:00.000Z" {
 		t.Errorf("feedback %q reviewers %q through %q", got.Feedback, got.Reviewers, got.HandledThrough)
 	}
 	var mark sql.NullString
 	f.d.QueryRow(`SELECT last_review_handled_at FROM pr_snapshot WHERE url = ?`, owned).Scan(&mark)
 	if mark.Valid {
-		t.Error("an emit does not advance the mark (the flow does, on delivery)")
+		t.Error("an emit does not advance the mark (a delivered wake does)")
 	}
-	// Once the flow handled it, only self/bot noise newer than the mark: the mark advances, no emit.
+	// Once handled, only self/bot noise newer than the mark: the mark advances, no emit.
 	f.p.MarkLastReviewHandled(owned, got.HandledThrough)
 	f.answer(t, pr("OPEN", "CLEAN", green, `"comments":{"nodes":[{"author":{"__typename":"User","login":"me"},"body":"self note here","createdAt":"2026-10-07T00:00:00Z"}]},`))
 	if ev := f.tick(t); has(ev, "pr.review_received") != 0 {
@@ -335,6 +383,48 @@ func TestReviewAlertFiltersAndMarks(t *testing.T) {
 	f.d.QueryRow(`SELECT last_review_handled_at FROM pr_snapshot WHERE url = ?`, owned).Scan(&mark)
 	if mark.String != "2026-10-07T00:00:00.000Z" {
 		t.Errorf("mark: %q", mark.String)
+	}
+}
+
+// Left to the user (or BBot), review feedback becomes the card's pr_review row: the mark moves now and
+// the feedback's time is kept for the queue. Feedback the filter finds nothing in makes no row at all.
+func TestReviewFeedbackLeftToTheUserIsARow(t *testing.T) {
+	feedback := `"comments":{"nodes":[{"author":{"__typename":"User","login":"lee"},"body":"please rename this","createdAt":"2026-10-06T00:00:00Z"}]},`
+	f := newPoller(t, `{"priority":{"auto_resolve":{"pr_review":"off"}}}`)
+	ch := f.wakes()
+	f.d.Exec(`INSERT INTO task_pr (task_id, url) VALUES (1, ?)`, owned)
+	f.answer(t, pr("OPEN", "CLEAN", green, feedback))
+	if ev := f.tick(t); has(ev, "pr.review_received") != 1 {
+		t.Fatalf("no review alert: %v", ev)
+	}
+	var mark sql.NullString
+	var at sql.NullInt64
+	f.d.QueryRow(`SELECT last_review_handled_at, review_feedback_at FROM pr_snapshot WHERE url = ?`, owned).Scan(&mark, &at)
+	if mark.String != "2026-10-06T00:00:00.000Z" || at.Int64 != 1791244800 {
+		t.Errorf("mark %q feedback_at %d", mark.String, at.Int64)
+	}
+	select {
+	case w := <-ch:
+		t.Errorf("woke the agent: %s", w)
+	case <-time.After(100 * time.Millisecond):
+	}
+
+	f = newPoller(t, "{}")
+	ch = f.wakes()
+	f.p.Actionable = func(context.Context, int64, string, string) bool { return false }
+	f.d.Exec(`INSERT INTO task_pr (task_id, url) VALUES (1, ?)`, owned)
+	f.answer(t, pr("OPEN", "CLEAN", green, feedback))
+	if ev := f.tick(t); has(ev, "pr.review_received") != 0 {
+		t.Errorf("filtered feedback alerted: %v", ev)
+	}
+	f.d.QueryRow(`SELECT last_review_handled_at, review_feedback_at FROM pr_snapshot WHERE url = ?`, owned).Scan(&mark, &at)
+	if mark.String != "2026-10-06T00:00:00.000Z" || at.Valid {
+		t.Errorf("filtered: mark %q feedback_at %v", mark.String, at)
+	}
+	select {
+	case w := <-ch:
+		t.Errorf("filtered feedback woke the agent: %s", w)
+	case <-time.After(100 * time.Millisecond):
 	}
 }
 

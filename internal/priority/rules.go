@@ -11,6 +11,14 @@ type pr struct {
 	state, reviewDecision, mergeStateStatus *string
 	checksFailed, checksPending             int64
 	merged                                  bool
+	reviewFeedbackAt                        *int64 // feedback the poller handed to the queue (unix s)
+	lastCommitAt                            *string
+}
+
+// conflicted: GitHub says the branch has conflicts or is behind its base — a rebase, not a check.
+func conflicted(p *pr) bool {
+	s := upper(p.mergeStateStatus)
+	return p.is("OPEN") && (s == "DIRTY" || s == "BEHIND")
 }
 
 func (p *pr) is(state string) bool { return p != nil && p.state != nil && *p.state == state }
@@ -63,6 +71,8 @@ func undecided(p *pr) bool {
 type signals struct {
 	column            string
 	ci                bool
+	conflicts         bool // an open PR is DIRTY/BEHIND
+	review            bool // review feedback nothing has answered yet (no commit, no prompt since)
 	pr                *pr
 	openPRs, mergedPR int
 	askedAt           *int64
@@ -112,6 +122,8 @@ var taskRules = []Rule{
 	{ID: "awaiting_feedback", Score: 100, Reason: "the agent is waiting on your answer", when: func(s signals) bool { return s.column == "awaiting_feedback" }},
 	{ID: "awaiting_user_action", Score: 95, Reason: "StackBoard parked this and needs you", when: func(s signals) bool { return s.column == "awaiting_user_action" }},
 	{ID: "ci_failure", Score: 90, Reason: "CI is failing on its PR", when: func(s signals) bool { return s.ci }},
+	{ID: "branch_conflicts", Score: 88, Reason: "its PR has conflicts or is behind its base", when: func(s signals) bool { return s.conflicts }},
+	{ID: "pr_review", Score: 85, Reason: "a reviewer left feedback on its PR", when: func(s signals) bool { return s.review }},
 	{ID: "pr_approved", Score: 80, Reason: "its PR is approved and ready to merge", when: func(s signals) bool { return approved(s.pr) && !mergeBlocked(s.pr) }},
 	{ID: "merge_checks", Score: 78, Reason: "approved — a required check is still pending", when: func(s signals) bool { return approved(s.pr) && waitingOnChecks(s.pr) }},
 	{ID: "merge_blocked", Score: 65, Reason: "approved, but GitHub will not merge it yet",

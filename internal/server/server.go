@@ -608,9 +608,21 @@ func New(cfg Config) (http.Handler, error) {
 			}
 			return o.Outputs, nil
 		},
-		MarkPrLastReviewHandled: poller.MarkLastReviewHandled,
 	}
 	flows.Use(flowEng)
+	// CI failure, PR review and branch conflicts: queue rows the poller raises, which wake the card's
+	// agent only when the user leaves that kind to it (github.Poller.wakes).
+	poller.Wake = func(ctx context.Context, taskID int64, kind, prompt, reason string) bool {
+		return as.Wake(ctx, autostart.WakeOpts{Rule: kind, TaskID: taskID, AutoRestartPty: true, Prompt: prompt, Reason: reason})
+	}
+	poller.Actionable = func(ctx context.Context, taskID int64, prURL, feedback string) bool {
+		a := flowEng.Agent("pr_feedback_triage")
+		if a == nil || !a.Enabled {
+			return true
+		}
+		out, err := flowEng.RunOneshotAgent(ctx, *a, flows.Values{"pr_url": prURL, "feedback": feedback}, "", taskID)
+		return err != nil || out["actionable"] != "false"
+	}
 	flows.RegisterAction("start_task", flowEng.StartTask(flows.Sessions{
 		LiveRunIDForTask: h.Runs.LiveRunIDForTask, Start: h.Runs.Start,
 		DeliverKickoffNow: func(taskID, runID int64) { h.Queue.DeliverKickoffNow(taskID, runID, true) },
@@ -822,6 +834,7 @@ func New(cfg Config) (http.Handler, error) {
 	// An action item's kind is its row's signal (priority's itemRules), so a kind handed to BBot is
 	// one `priority.auto_resolve` leaves alone.
 	items.Triaged = func(ctx context.Context, kind string) bool { return triageSvc.Handed(ctx)["item_"+kind] }
+	poller.Triaged = func(ctx context.Context, kind string) bool { return triageSvc.Handed(ctx)[kind] }
 	triage.Routes(mux, triageSvc, items)
 	boot.Add("bbot-triage", triageSvc.Install)
 	warm := &morningwarm.Service{Settings: store.Get, Patch: flowDeps.Patch,

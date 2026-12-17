@@ -71,9 +71,6 @@ type Engine struct {
 	// rendered from inputs, one model call, the declared outputs parsed (no outputs ⇒ the raw answer
 	// as `text`). An error is a failed step. nil fails every oneshot step.
 	RunOneshotAgent func(ctx context.Context, a agents.Agent, inputs Values, flowID string, taskID int64) (Values, error)
-	// MarkPrLastReviewHandled is lib/poller markPrLastReviewHandled (github): advance the review
-	// dedup mark once the pr_review builtin completed.
-	MarkPrLastReviewHandled func(prURL, through string)
 }
 
 var (
@@ -126,6 +123,9 @@ func (e *Engine) agentSettings() *agents.Settings {
 
 // Flows is the resolved registry (code builtins ⊕ settings.flows).
 func (e *Engine) Flows() []agents.Flow { return agents.ResolveFlows(e.agentSettings()) }
+
+// Agent is the resolved agent named id (code builtins ⊕ settings), or nil.
+func (e *Engine) Agent(id string) *agents.Agent { return e.agent(id) }
 
 func (e *Engine) agent(id string) *agents.Agent {
 	for _, a := range agents.ResolveAgents(e.agentSettings()) {
@@ -517,16 +517,8 @@ func (e *Engine) Install(context.Context) (stop func()) {
 			if ev.Reviewers != "" {
 				reason = "new PR feedback from " + ev.Reviewers
 			}
-			go func() {
-				res := e.runMatching(ctx, "pr.review_received", ev.TaskID, Values{"task_id": itoa(ev.TaskID), "pr_url": ev.PRURL,
-					"jira_key": ev.JiraKey, "reviewers": ev.Reviewers, "feedback": ev.Feedback}, "", reason, 0)
-				// Only the pr_review BUILTIN completing (a triage gate stop included) advances the mark.
-				for _, r := range res {
-					if r.ID == "pr_review" && r.OK && e.MarkPrLastReviewHandled != nil {
-						e.MarkPrLastReviewHandled(ev.PRURL, ev.HandledThrough)
-					}
-				}
-			}()
+			go e.runMatching(ctx, "pr.review_received", ev.TaskID, Values{"task_id": itoa(ev.TaskID), "pr_url": ev.PRURL,
+				"jira_key": ev.JiraKey, "reviewers": ev.Reviewers, "feedback": ev.Feedback}, "", reason, 0)
 		}),
 		b.On(bus.PRMergeBlocked, func(p any) {
 			ev, ok := p.(bus.PRMergeBlockedPayload)

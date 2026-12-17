@@ -180,26 +180,14 @@ var BuiltinActions = []ActionDef{
 		Inputs: req("code"), Outputs: outs("boolean", "started")},
 }
 
-func wakeStep(prompt string, injectOnly, autoRestart, notify bool) Step {
-	return Step{Ref: StepRef{Kind: "action", ActionID: "wake_task"},
-		Mapping: map[string]string{"task_id": "event.task_id", "prompt": "template:" + prompt},
-		Config:  map[string]any{"inject_only": injectOnly, "auto_restart_pty": autoRestart, "notification": notify}}
-}
-
 func agentStep(id, agentID string, mapping map[string]string) Step {
 	return Step{ID: id, Ref: StepRef{Kind: "agent", AgentID: agentID}, Mapping: mapping}
 }
 
-// The three Auto-Start rule prompts (lib/agents.ts *_DEFAULTS.prompt_template).
-const (
-	ciFailurePrompt       = "CI failed on {pr_url} — please fix it."
-	prReviewPrompt        = "New review feedback on {pr_url} from {reviewers} — read the comments and address them. Fix change requests in code; reply only where a reply is needed. Ask me if anything's ambiguous — don't guess."
-	branchConflictsPrompt = "{pr_url} can't merge: {reason}.\nRebase onto the base branch and resolve any conflicts, then push. If a conflict resolution is ambiguous, ask me — don't guess."
-)
-
 // BuiltinFlows returns the code-seeded flows, fresh on every call. session_stop is dispatched off the
-// bus by the Stop hook; the Auto-Start rules are wake_task flows; pr_review runs its noise filter as a
-// fail-OPEN first step.
+// bus by the Stop hook. CI failure, PR review and branch conflicts are NOT flows (2026-12-17): the PR
+// poller raises each as a queue row, and the user's choice for that kind (priority.auto_resolve, BBot
+// Triage) decides whether it wakes the card's agent.
 func BuiltinFlows() []Flow {
 	return []Flow{
 		{ID: "session_stop", Name: "Session stop → Judge", Enabled: true, Event: "session.stopped", Builtin: "session_stop", Steps: []Step{
@@ -214,21 +202,6 @@ func BuiltinFlows() []Flow {
 				Mapping: map[string]string{"task_id": "event.task_id", "column": "judge.column", "reason": "judge.reason",
 					"fallback_reason": "extract.transcript_error", "has_live_background_task": "event.has_live_background_task"}},
 		}},
-		{ID: "ci_failure", Name: "CI failure", Enabled: true, Event: "ci.failed_on_pr",
-			Steps: []Step{wakeStep(ciFailurePrompt, false, true, false)}, Builtin: "ci_failure"},
-		{ID: "pr_review", Name: "PR review", Enabled: true, Event: "pr.review_received",
-			Conditions: &Conditions{MinBodyChars: ptr(prReviewMinBodyChars), BotAllowlist: append([]string{}, PRReviewBotAllowlist...)},
-			Steps: []Step{
-				{ID: "triage", Ref: StepRef{Kind: "agent", AgentID: "pr_feedback_triage"},
-					Mapping: map[string]string{"pr_url": "event.pr_url", "feedback": "event.feedback"}, Optional: true, SkipIfDisabled: true},
-				func() Step {
-					s := wakeStep(prReviewPrompt, false, true, false)
-					s.ID, s.Gate = "wake", &Gate{Key: "actionable", NotEquals: ptr("false")}
-					return s
-				}(),
-			}, Builtin: "pr_review"},
-		{ID: "branch_conflicts", Name: "Branch conflicts", Enabled: true, Event: "pr.merge_blocked",
-			Steps: []Step{wakeStep(branchConflictsPrompt, false, true, false)}, Builtin: "branch_conflicts"},
 		{ID: "slack_actions", Name: "Slack: action items", Enabled: true, Event: "slack.conversation_seen", Builtin: "slack_actions",
 			Steps: []Step{agentStep("propose", "slack_actions", map[string]string{"kind": "event.kind", "slack_conversation": "event.slack_conversation", "repos": "event.repos"})}},
 		{ID: "gmail_actions", Name: "Email: action items", Enabled: true, Event: "gmail.thread_seen", Builtin: "gmail_actions",

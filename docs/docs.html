@@ -583,7 +583,7 @@ go build ./cmd/stackboard      # the host + the CLI: one binary, Go only
       <li><strong>A reviewer left feedback</strong> → "address the review"</li>
       <li><strong>A PR can't merge</strong> (conflicts / behind base) → "rebase and resolve"</li>
     </ul>
-    <p>Each rule is a built-in <a href="#flows">flow</a> you can switch off or edit on <strong>Agents → Flows</strong> (enable, auto-restart the PTY, inject-only vs auto-send, notify, prompt template). The PR-review rule runs a triage step first, so a review comment that asks for nothing doesn't wake the agent. See <a href="#auto-start-rules">Auto Start rules</a> for every knob.</p>
+    <p>Each one is a row on its card in <strong>Action Items</strong>, and the Action Items settings decide who handles each kind: <strong>Wake the agent</strong> (how they ship), <strong>BBot Triage</strong>, or <strong>Off — ask me</strong>. While the woken agent works, the row stays out of your way; if it stops with the problem still there, the row comes back to you. A review comment that asks for nothing is filtered out first, so it wakes no one. See <a href="#auto-start-rules">Auto Start rules</a>.</p>
     <div class="callout"><div class="ctitle">The leap</div>This is the jump from <em>watching</em> agents to agents that finish and hand off.</div>
   `
 },
@@ -1515,16 +1515,15 @@ stackboard token revoke &lt;id&gt;</code></pre>
   files:['server: internal/agents','server: internal/flows','server: internal/autostart'],
   body:`
     <h2>Where they live now</h2>
-    <p>The three GitHub wake rules — <strong>CI failure</strong>, <strong>PR review feedback</strong> and <strong>branch conflicts</strong> — are built-in <a href="#flows">flows</a>: each is a <em>wake task</em> step whose knobs live in the step's config, edited on <strong>Agents → Flows</strong>. The PR-review flow runs a <code>pr_feedback_triage</code> one-shot first and only wakes the agent if the feedback is actionable; a triage that times out or is switched off still wakes it.</p>
-    <h2>Common knobs</h2>
-    <p>Every event rule shares: <strong>enabled</strong>, <strong>auto-restart PTY</strong> (spawn a fresh session if none is alive), <strong>inject-only</strong> (paste unsent vs auto-send), <strong>notify</strong>, and a <strong>prompt template</strong>.</p>
+    <p>The three GitHub wake rules — <strong>CI failure</strong>, <strong>PR review feedback</strong> and <strong>branch conflicts</strong> — are rows on the card in <strong>Action Items</strong>, not flows. The poller notices each once per episode; the kind's choice in the Action Items settings decides what happens: <strong>Wake the agent</strong> (the default) queues the prompt below into the card's own session, <strong>BBot Triage</strong> hands the row to BBot, and <strong>Off — ask me</strong> leaves it to you. The PR-review rule runs the <code>pr_feedback_triage</code> one-shot first; feedback it finds nothing in makes no row and wakes no one, and a triage that times out or is switched off lets it through.</p>
     <table>
-      <tr><th>Rule</th><th>Fires on</th><th>Template placeholders</th></tr>
-      <tr><td>CI failure</td><td>a failed workflow on your PR</td><td><code>{run_url}</code> <code>{workflow_name}</code> <code>{pr_url}</code> <code>{jira_key}</code></td></tr>
-      <tr><td>PR review feedback</td><td>a review/comment (min length filter; CHANGES_REQUESTED always counts)</td><td><code>{pr_url}</code> <code>{jira_key}</code> <code>{reviewers}</code> <code>{feedback}</code></td></tr>
-      <tr><td>Branch conflicts</td><td>PR is dirty or behind base</td><td><code>{pr_url}</code> <code>{jira_key}</code> <code>{reason}</code></td></tr>
-      <tr><td>Slack task</td><td>"Create task" from a thread</td><td><code>{slack_conversation}</code></td></tr>
+      <tr><th>Row</th><th>Shows while</th><th>Wake prompt</th></tr>
+      <tr><td>CI failure</td><td>an open PR has a failed check</td><td>"CI failed on {pr} — please fix it."</td></tr>
+      <tr><td>PR review feedback</td><td>a reviewer's comment (10+ characters; a change request always counts) has no commit and no prompt to the agent after it</td><td>"New review feedback on {pr} from {reviewers} — read the comments and address them…"</td></tr>
+      <tr><td>Branch conflicts</td><td>the PR is dirty or behind its base</td><td>"{pr} can't merge: {reason}. Rebase onto the base branch and resolve any conflicts, then push…"</td></tr>
     </table>
+    <p>A woken agent is left alone in a parked lane (awaiting feedback, blocked, done), while you have unsent text in its composer, on a PR two cards share, and — for CI — once you have LGTM'd the PR yourself. The row is still there for you in each case. Which checks count as CI failing is per repo: <strong>Settings → Repos → Ignore CI checks</strong>.</p>
+    <p>One more rule wakes an agent: <strong>Slack task</strong> — "Create task" from a thread, its prompt filled from <code>{slack_conversation}</code>.</p>
   `
 },
 {

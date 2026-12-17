@@ -452,8 +452,8 @@ func (s *Service) autoResolve(ctx context.Context, rows []*Item) {
 	}
 	for i, r := range rows {
 		action := table[r.Kind]
-		if action == "" || (s.Triaged != nil && s.Triaged(ctx, r.Kind)) {
-			continue
+		if (action != "accept" && action != "dismiss") || (s.Triaged != nil && s.Triaged(ctx, r.Kind)) {
+			continue // "off" (or unset): ask the user
 		}
 		var err error
 		if action == "accept" {

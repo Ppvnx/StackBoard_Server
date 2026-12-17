@@ -275,6 +275,9 @@ func migrateSchema(ctx context.Context, conn *sql.Conn) error {
 	m.add(prSnapHave, "last_commit_at", `ALTER TABLE pr_snapshot ADD COLUMN last_commit_at TEXT`)
 	m.add(prSnapHave, "labels_json", `ALTER TABLE pr_snapshot ADD COLUMN labels_json TEXT`)
 	m.add(prSnapHave, "closed_at", `ALTER TABLE pr_snapshot ADD COLUMN closed_at TEXT`)
+	// Review feedback the poller handed to the queue instead of waking the agent (unix s of the newest
+	// comment): the pr_review row lasts until a commit or a prompt to the card's agent comes after it.
+	m.add(prSnapHave, "review_feedback_at", `ALTER TABLE pr_snapshot ADD COLUMN review_feedback_at INTEGER`)
 	runSnapHave := m.cols("run_snapshot")
 	m.add(runSnapHave, "name", `ALTER TABLE run_snapshot ADD COLUMN name TEXT`)
 	m.add(runSnapHave, "workflow_name", `ALTER TABLE run_snapshot ADD COLUMN workflow_name TEXT`)
