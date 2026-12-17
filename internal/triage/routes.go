@@ -115,6 +115,7 @@ type Detail struct {
 	Context  string     `json:"context"`
 	Actions  []Action   `json:"actions"`
 	Previous []Proposal `json:"previous"`
+	Notes    []Proposal `json:"notes"` // the user's rejection notes on every row: standing rules
 }
 
 // Show is a row's detail, or nil when the ref names nothing on the queue.
@@ -132,7 +133,7 @@ func (s *Service) Show(ctx context.Context, ref string, items *actionitems.Servi
 	} else if s.Describe != nil {
 		text = s.Describe(ctx, *row)
 	}
-	return &Detail{wireOf(*row), text, Actions(*row, item), s.On(ctx, ref)}
+	return &Detail{wireOf(*row), text, Actions(*row, item), s.On(ctx, ref), s.Notes(ctx)}
 }
 
 // Routes serves /api/v2/triage. items is what an action item's row is read from (nil: the row alone).

@@ -19,7 +19,9 @@
 //
 // A row is triaged ONCE PER EPISODE: a proposal for its (ref, signal) settled at or after the row's
 // `since` covers it, so a card that asks a second question is looked at again and one that merely sits
-// there is not. The streak limit (max_streak, the user's) caps the proposals BBot makes on one row
+// there is not. And ONE ROW PER CONVERSATION: the host `/clear`s BBot's chat and hands it the next row
+// only once it has spoken on the last, so nothing one row said leaks into the next; what must outlast
+// a row — the user's rejection notes — is in every `triage show` instead. The streak limit (max_streak, the user's) caps the proposals BBot makes on one row
 // with nothing from the user in between — what stops an unsupervised loop.
 package triage
 
@@ -46,12 +48,17 @@ const Agent = "bbot_triage"
 const (
 	tickEvery  = 30 * time.Second
 	bootGrace  = 20 * time.Second // a chat younger than this is still drawing its TUI
-	renudge    = 10 * time.Minute // a row still untriaged this long after its nudge is announced again
+	rowTimeout = 15 * time.Minute // BBot silent on its row this long: let it go and hand over the next
+	renudge    = 30 * time.Minute // a row let go (rowTimeout) is handed over again after this
 	restartGap = 5 * time.Minute  // a triage chat that keeps dying is not respawned in a loop
 	streakMax  = 10               // the highest limit the user can set (SetMaxStreak)
 	runTimeout = 2 * time.Minute
 	kept       = 50 // settled proposals GET /api/v2/triage carries
 )
+
+// clearSettle: /clear is typed, then the row once its Enter has surely landed — longer than chat's
+// submitEchoTimeout, so the row's text can never join /clear in the composer.
+const clearSettle = 12 * time.Second
 
 // Proposal is one bbot_proposal row. Timestamps are epoch MS on the wire.
 type Proposal struct {
@@ -90,11 +97,13 @@ type Service struct {
 	Start func() error
 	// Submit types a line into the chat and presses Enter once it has landed (chat.Manager.SubmitTo).
 	Submit func(id int64, text string) bool
+	later  func(d time.Duration, f func()) // nil = time.AfterFunc
 
 	table sync.Once
 
 	mu        sync.Mutex
-	nudged    map[string]time.Time // ref|signal → when BBot was last told
+	nudged    map[string]time.Time // ref|signal → when BBot was handed it
+	current   string               // ref|signal BBot is on now ("" = none)
 	lastStart time.Time
 }
 
@@ -386,6 +395,13 @@ func (s *Service) On(ctx context.Context, ref string) []Proposal {
 	return s.query(ctx, `SELECT `+cols+` FROM bbot_proposal WHERE ref = ? ORDER BY id DESC LIMIT 3`, ref)
 }
 
+// Notes is the user's rejection notes on any row, newest first — the standing rules a fresh
+// conversation would otherwise not know (`triage show` prints them with every row).
+func (s *Service) Notes(ctx context.Context) []Proposal {
+	return s.query(ctx, `SELECT `+cols+` FROM bbot_proposal WHERE status = 'rejected' AND COALESCE(result, '') != ''
+       ORDER BY id DESC LIMIT 20`)
+}
+
 // Stats is how many proposals ended each way — BBot's record.
 func (s *Service) Stats(ctx context.Context) map[string]int64 {
 	s.ensure(ctx)
@@ -587,9 +603,6 @@ func (s *Service) carryOut(ctx context.Context, id int64, commands [][]string, d
 		done, failure, id); err != nil {
 		log.Printf("[triage] proposal %d: %v", id, err)
 	}
-	if failure != nil {
-		s.tell(fmt.Sprintf("Proposal #%d failed and nothing after the failing command ran — %s", id, *failure))
-	}
 	return true
 }
 
@@ -628,8 +641,7 @@ func (s *Service) Approve(ctx context.Context, id int64) (*Proposal, error) {
 
 // Reject is the user's no. Nothing runs, and BBot is told — the note is how it learns.
 func (s *Service) Reject(ctx context.Context, id int64, note string) (*Proposal, error) {
-	p, err := s.waiting(ctx, id)
-	if err != nil {
+	if _, err := s.waiting(ctx, id); err != nil {
 		return nil, err
 	}
 	note = strings.TrimSpace(note)
@@ -645,23 +657,10 @@ func (s *Service) Reject(ctx context.Context, id int64, note string) (*Proposal,
 	if n, _ := res.RowsAffected(); n != 1 {
 		return nil, fmt.Errorf("proposal %d is no longer waiting on you", id)
 	}
-	msg := fmt.Sprintf("The user REJECTED proposal #%d on %s (%q).", id, p.Ref, p.Summary)
-	if note != "" {
-		msg += " Their note: " + note
-	}
-	s.tell(msg + " Take it as guidance for rows like it; leave this one to them unless they ask.")
+	// BBot is not told here — it is on another row by now, in another conversation. The note reaches
+	// it in every `triage show` (Notes), which is what makes it guidance for rows like this one.
 	s.changed()
 	return s.Get(ctx, id), nil
-}
-
-// tell types one line into the triage chat, when one is up.
-func (s *Service) tell(text string) {
-	if s.Chat == nil || s.Submit == nil {
-		return
-	}
-	if id, _, ok := s.Chat(); ok {
-		s.Submit(id, strings.Join(strings.Fields(text), " "))
-	}
 }
 
 // Install starts the loop that hands new rows to BBot (internal/boot's install signature).
@@ -684,8 +683,9 @@ func (s *Service) Install(ctx context.Context) (stop func()) {
 	return cancel
 }
 
-// Tick is one pass: drop the proposals whose row has moved on, and tell BBot about rows nobody has
-// told it about — starting its session when there is none.
+// Tick is one pass: drop the proposals whose row has moved on, and — once BBot has spoken on the row
+// it is on (or the row left, or rowTimeout passed) — clear its conversation and hand it the next one,
+// starting its session when there is none.
 func (s *Service) Tick(ctx context.Context, now time.Time) {
 	enabled, _ := s.Mode(ctx)
 	if !enabled {
@@ -703,13 +703,22 @@ func (s *Service) Tick(ctx context.Context, now time.Time) {
 		s.nudged = map[string]time.Time{}
 	}
 	todo := s.untriaged(ctx, rows)
-	var fresh []string
-	for _, r := range todo {
+	if s.current != "" {
+		for _, r := range todo {
+			if key(RefOf(r), r.Signal) == s.current && now.Sub(s.nudged[s.current]) < rowTimeout {
+				return // still on it
+			}
+		}
+		s.current = "" // spoken on, gone from the queue, or let go
+	}
+	var next *priority.Row
+	for i, r := range todo {
 		if at, ok := s.nudged[key(RefOf(r), r.Signal)]; !ok || now.Sub(at) > renudge {
-			fresh = append(fresh, RefOf(r))
+			next = &todo[i]
+			break
 		}
 	}
-	if len(fresh) == 0 || s.Chat == nil || s.Submit == nil {
+	if next == nil || s.Chat == nil || s.Submit == nil {
 		return
 	}
 	id, startedAt, ok := s.Chat()
@@ -725,12 +734,24 @@ func (s *Service) Tick(ctx context.Context, now time.Time) {
 	if now.Sub(time.UnixMilli(startedAt)) < bootGrace {
 		return
 	}
-	s.Submit(id, "Action Items has rows waiting on triage: "+strings.Join(fresh, ", ")+
-		". Run `stackboard triage list` and work through every row it shows.")
-	// The nudge sends BBot to the whole list, so it covers every row on it.
-	for _, r := range todo {
-		s.nudged[key(RefOf(r), r.Signal)] = now
+	ref := RefOf(*next)
+	s.current = key(ref, next.Signal)
+	s.nudged[s.current] = now
+	line := "Triage " + ref + " (" + strings.Join(strings.Fields(next.Title), " ") + "): run `stackboard triage show " + ref +
+		"`, then propose or pass on it — this row only."
+	submit := s.Submit
+	submit(id, "/clear")
+	// ponytail: a timer, not "the pane went quiet" — chat has no idle signal for a Claude pane yet.
+	s.after(clearSettle, func() { submit(id, line) })
+}
+
+// after runs f once d has passed (time.AfterFunc; a test runs it at once).
+func (s *Service) after(d time.Duration, f func()) {
+	if s.later != nil {
+		s.later(d, f)
+		return
 	}
+	time.AfterFunc(d, f)
 }
 
 // expire settles the waiting proposals whose row left the queue or changed its signal: what they

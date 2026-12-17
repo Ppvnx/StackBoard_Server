@@ -140,6 +140,12 @@ func (c *cli) cmdTriageShow(ref string) {
 			c.log(line)
 		}
 	}
+	if notes := items(get(d, "notes")); len(notes) > 0 {
+		c.log("\n── The user's notes when they rejected your proposals (any row) — standing rules ──")
+		for _, p := range notes {
+			c.log("  " + jsStr(get(p, "ref")) + " " + c.dim("\""+jsStr(get(p, "summary"))+"\"") + " — " + jsStr(get(p, "result")))
+		}
+	}
 }
 
 // cmdTriagePropose reads the proposal as JSON on stdin — a command line carries a JSON body, and

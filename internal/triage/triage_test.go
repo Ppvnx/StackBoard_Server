@@ -57,6 +57,7 @@ func newFake(t *testing.T) *fake {
 			f.typed = append(f.typed, text)
 			return true
 		},
+		later: func(_ time.Duration, run func()) { run() },
 	}
 	// Every kind handed to BBot — what the one switch used to mean; a test about kinds takes them back.
 	if err := f.SetKinds(context.Background(), all(true)); err != nil {
@@ -101,18 +102,23 @@ func TestSupervisedWaitsForTheUser(t *testing.T) {
 	}
 }
 
-func TestRejectRunsNothingAndTellsBBot(t *testing.T) {
+func TestRejectRunsNothingAndTheNoteIsAStandingRule(t *testing.T) {
 	ctx := context.Background()
 	f := newFake(t)
 	f.chat = true
-	f.rows = []priority.Row{row("task", 42, "needs_lgtm", 100)}
+	f.rows = []priority.Row{row("task", 42, "needs_lgtm", 100), row("task", 43, "needs_lgtm", 100)}
 	p, _ := f.Propose(ctx, ProposeInput{Ref: "task:42", Summary: "Post LGTM", Commands: inject})
 	p, err := f.Reject(ctx, p.ID, "never LGTM a PR over 500 lines")
 	if err != nil || p.Status != "rejected" || len(f.ran) != 0 {
 		t.Fatalf("reject: %+v %v ran=%v", p, err, f.ran)
 	}
-	if len(f.typed) == 0 || !strings.Contains(f.typed[0], "never LGTM a PR over 500 lines") {
-		t.Fatalf("BBot must hear the note, got %q", f.typed)
+	if len(f.typed) != 0 {
+		t.Fatalf("nothing is typed into a conversation that is on another row by now, got %q", f.typed)
+	}
+	// The next row's fresh conversation reads it in `triage show`.
+	d := f.Show(ctx, "task:43", nil)
+	if d == nil || len(d.Notes) != 1 || d.Notes[0].Result == nil || *d.Notes[0].Result != "never LGTM a PR over 500 lines" {
+		t.Fatalf("every row shows the user's rejection notes, got %+v", d)
 	}
 }
 
@@ -265,8 +271,8 @@ func TestTickStartsNudgesAndExpires(t *testing.T) {
 	f.chat = true
 	f.Tick(ctx, now.Add(2*time.Minute))
 	f.Tick(ctx, now.Add(3*time.Minute))
-	if len(f.typed) != 1 || !strings.Contains(f.typed[0], "task:42") { // Submit presses Enter itself
-		t.Fatalf("one nudge per row, got %q", f.typed)
+	if len(f.typed) != 2 || f.typed[0] != "/clear" || !strings.Contains(f.typed[1], "Triage task:42") {
+		t.Fatalf("a fresh conversation, then the row — once, got %q", f.typed)
 	}
 
 	p, _ := f.Propose(ctx, ProposeInput{Ref: "task:42", Summary: "Answer 1", Commands: inject})
@@ -274,6 +280,43 @@ func TestTickStartsNudgesAndExpires(t *testing.T) {
 	f.Tick(ctx, now.Add(4*time.Minute))
 	if got := f.Get(ctx, p.ID); got.Status != "expired" {
 		t.Fatalf("a proposal whose row left the queue expires, got %s", got.Status)
+	}
+}
+
+func TestTickHandsOverOneRowPerConversation(t *testing.T) {
+	ctx := context.Background()
+	f := newFake(t)
+	f.chat = true
+	f.rows = []priority.Row{row("task", 42, "awaiting_feedback", 100), row("task", 43, "awaiting_feedback", 100),
+		row("task", 44, "awaiting_feedback", 100)}
+	now := time.Now()
+	handed := func() (out []string) {
+		for _, t := range f.typed {
+			if strings.HasPrefix(t, "Triage ") {
+				out = append(out, strings.Fields(t)[1])
+			}
+		}
+		return
+	}
+
+	f.Tick(ctx, now)
+	f.Tick(ctx, now.Add(time.Minute))
+	if got := handed(); len(got) != 1 || got[0] != "task:42" {
+		t.Fatalf("one row, and nothing more until BBot speaks on it: %v", got)
+	}
+
+	if _, err := f.Propose(ctx, ProposeInput{Ref: "task:42", Summary: "a product call — yours"}); err != nil {
+		t.Fatal(err)
+	}
+	f.Tick(ctx, now.Add(2*time.Minute))
+	if got := handed(); len(got) != 2 || got[1] != "task:43" || f.typed[2] != "/clear" {
+		t.Fatalf("spoken on ⇒ clear, then the next row: %q", f.typed)
+	}
+
+	// Silent on task:43 past the timeout: let it go, and hand over task:44 rather than stall.
+	f.Tick(ctx, now.Add(2*time.Minute+rowTimeout))
+	if got := handed(); len(got) != 3 || got[2] != "task:44" {
+		t.Fatalf("a row BBot is stuck on is let go: %v", got)
 	}
 }
 
