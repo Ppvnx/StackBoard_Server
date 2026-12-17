@@ -161,6 +161,10 @@ func TestPriority(t *testing.T) {
 			Eq(t, row.Get("score"), 100)
 			Match(t, row.Get("reason").Str(), `the ask says it is urgent`)
 			True(t, row.Get("score").Num() > priorityFind(items, "action_item", routine).Get("score").Num())
+			// A tag on the item's own row, never a signal of its own: it is still a review request.
+			True(t, row.Get("urgent").Bool())
+			Eq(t, row.Get("signal"), "item_review_pr")
+			True(t, !priorityFind(items, "action_item", routine).Get("urgent").Bool())
 		})
 	})
 
@@ -189,11 +193,15 @@ func TestPriority(t *testing.T) {
 				rule := priorityRule(q.Get("rules"), signal)
 				// The unread bonus is ADDED to a task row, so only the sentence is pinned there;
 				// everything else must be the rule's own number. `includes` rather than equality: the
-				// urgent escalation composes the item's own sentence with the rule's ("…, and the ask
-				// says it is urgent"), which is the one row carrying two.
+				// urgent tag composes the item's own sentence with ", and the ask says it is urgent" and
+				// takes the urgent rule's score.
 				True(t, strings.Contains(row.Get("reason").Str(), rule.Get("reason").Str()), `%s: "%s"`, signal, row.Get("reason").Str())
 				if row.Get("unread").Num() == 0 {
-					Eq(t, row.Get("score"), rule.Get("score"), signal)
+					want := rule.Get("score")
+					if row.Get("urgent").Bool() {
+						want = priorityRule(q.Get("rules"), "urgent").Get("score")
+					}
+					Eq(t, row.Get("score"), want, signal)
 				}
 			}
 		})
@@ -422,9 +430,10 @@ func TestPriority(t *testing.T) {
 	// A branch protected by CODEOWNERS wants a *specific* approval, a base that moved on wants a
 	// rebase, a conflict wants a human — and GitHub says so in `mergeStateStatus`, which the poller
 	// already stores. Offering **Merge** on any of those produces a click that fails, which is worse
-	// than not offering one, so they get their own signal and their own sentence.
+	// than not offering one. Each reason it cannot merge that wants a move has its own row (CI red,
+	// conflicts, review feedback, a pending apply); the rest is no merge row at all.
 	t.Run("GET /api/v2/priority — approved, and GitHub still says no", func(t *testing.T) {
-		approved := func(url, mergeState, viewer string, failed, pending int) {
+		approved := func(url, mergeState, viewer string, failed, pending, applying int) {
 			// Your own LGTM is already on it, so `needs_lgtm` is out of the way and the merge gate is
 			// the only thing left to decide the row. Keyed to whoever `gh` is HERE: with no account
 			// resolved the host answers "cannot tell", which keeps that rule out of the way just the
@@ -434,25 +443,30 @@ func TestPriority(t *testing.T) {
 				comments = A{J{"author": J{"login": viewer}, "body": "LGTM", "createdAt": "2026-10-22T09:00:00Z"}}
 			}
 			Exec(t, `INSERT INTO pr_snapshot
-				(url, state, review_decision, merge_state_status, comments_json, checks_failed, checks_pending)
-				VALUES (?, 'OPEN', 'APPROVED', ?, ?, ?, ?)`, url, mergeState, Of(comments).String(), failed, pending)
+				(url, state, review_decision, merge_state_status, comments_json, checks_failed, checks_pending, checks_pending_apply)
+				VALUES (?, 'OPEN', 'APPROVED', ?, ?, ?, ?, ?)`, url, mergeState, Of(comments).String(), failed, pending, applying)
 		}
 
 		viewer := Get(t, "/api/v2/github/viewer").Get("login").Str()
 		clean := SeedTask(t, "Priority: approved and clean")
 		blocked := SeedTask(t, "Priority: approved and blocked")
 		gated := SeedTask(t, "Priority: approved, apply pending")
+		running := SeedTask(t, "Priority: approved, CI still running")
 		MoveTask(t, clean.Get("id").Int(), "in_review")
 		MoveTask(t, blocked.Get("id").Int(), "in_review")
 		MoveTask(t, gated.Get("id").Int(), "in_review")
-		approved(priorityPR(9101), "CLEAN", viewer, 0, 0)
-		approved(priorityPR(9102), "BLOCKED", viewer, 0, 0)
+		MoveTask(t, running.Get("id").Int(), "in_review")
+		approved(priorityPR(9101), "CLEAN", viewer, 0, 0, 0)
+		approved(priorityPR(9102), "BLOCKED", viewer, 0, 0, 0)
 		// Same BLOCKED, and nothing wrong with it: an apply-before-merge gate (Terrateam, Atlantis)
 		// holding a required check open until the comment that runs it lands.
-		approved(priorityPR(9103), "BLOCKED", viewer, 0, 2)
+		approved(priorityPR(9103), "BLOCKED", viewer, 0, 2, 2)
+		// Same BLOCKED, and only CI still running: nothing for anyone to do but wait.
+		approved(priorityPR(9104), "BLOCKED", viewer, 0, 2, 0)
 		priorityAttach(t, clean.Get("id"), priorityPR(9101))
 		priorityAttach(t, blocked.Get("id"), priorityPR(9102))
 		priorityAttach(t, gated.Get("id"), priorityPR(9103))
+		priorityAttach(t, running.Get("id"), priorityPR(9104))
 
 		t.Run("offers the merge when every gate is green", func(t *testing.T) {
 			row := priorityFind(priorityQueue(t).Get("items"), "task", clean.Get("id"))
@@ -461,12 +475,11 @@ func TestPriority(t *testing.T) {
 			Match(t, row.Get("reason").Str(), `ready to merge`)
 		})
 
-		t.Run("says so instead when a required approval or a rebase is missing", func(t *testing.T) {
-			row := priorityFind(priorityQueue(t).Get("items"), "task", blocked.Get("id"))
-			True(t, !row.Null())
-			Eq(t, row.Get("signal"), "merge_blocked")
-			Match(t, row.Get("reason").Str(), `will not merge it yet`)
-			True(t, row.Get("score").Num() < 80, "and it ranks under one that can actually be landed")
+		// Nothing for you to do on either, so no row at all (In Review alone is not a move).
+		t.Run("offers no row when GitHub refuses for no reason with a move", func(t *testing.T) {
+			for _, task := range []V{blocked, running} {
+				True(t, priorityFind(priorityQueue(t).Get("items"), "task", task.Get("id")).Null())
+			}
 		})
 
 		// The same BLOCKED, and the opposite move. Nobody has to approve anything and nothing has to
@@ -477,9 +490,8 @@ func TestPriority(t *testing.T) {
 			row := priorityFind(priorityQueue(t).Get("items"), "task", gated.Get("id"))
 			True(t, !row.Null())
 			Eq(t, row.Get("signal"), "merge_checks")
-			Match(t, row.Get("reason").Str(), `still pending`)
-			True(t, row.Get("score").Num() > 65, "it outranks the rows that really are blocked")
-			True(t, row.Get("score").Num() < 80, "and sits under the one GitHub will take right now")
+			Match(t, row.Get("reason").Str(), `post the apply`)
+			True(t, row.Get("score").Num() < 80, "it sits under the one GitHub will take right now")
 		})
 	})
 
@@ -514,8 +526,8 @@ func TestPriority(t *testing.T) {
 
 		savedPriority := Get(t, "/api/v2/settings").Get("priority")
 		t.Cleanup(func() { API(t, "PATCH", "/api/v2/settings", J{"priority": savedPriority}) })
-		// The self-review wait can only be seen when the host can tell the LGTM is YOURS — no `gh`
-		// login here means `self_lgtm` is "cannot tell".
+		// Keyed to whoever `gh` is HERE; with none, `self_lgtm` is "cannot tell", which keeps
+		// `needs_lgtm` out of the way just the same.
 		viewer := Get(t, "/api/v2/github/viewer").Get("login").Str()
 		unasked := SeedTask(t, "Priority: nobody asked")
 		waiting := SeedTask(t, "Priority: signed off two hours ago")
@@ -536,18 +548,16 @@ func TestPriority(t *testing.T) {
 		priorityAttach(t, fresh.Get("id"), priorityPR(9202))
 		priorityAttach(t, stale.Get("id"), priorityPR(9203))
 
-		t.Run("asks you to ask, when nobody has been asked and the sign-off is a day old", func(t *testing.T) {
+		t.Run("asks you to ask, when nobody has been asked", func(t *testing.T) {
 			row := priorityFind(priorityQueue(t).Get("items"), "task", unasked.Get("id"))
 			True(t, !row.Null(), "REVIEW_REQUIRED is 'undecided', not a decision")
 			Eq(t, row.Get("signal"), "ask_review")
 			Match(t, row.Get("reason").Str(), `nobody has been asked`)
 		})
 
-		t.Run("holds a PR you signed off today off the list until the window runs out", func(t *testing.T) {
-			if viewer == "" {
-				t.Skip("no gh login on this host — a self-LGTM cannot be told")
-			}
-			True(t, priorityFind(priorityQueue(t).Get("items"), "task", waiting.Get("id")).Null())
+		// The window is for a nudge, never the first ask: signed off two hours ago is ask_review now.
+		t.Run("asks you to ask as soon as you have signed it off", func(t *testing.T) {
+			Eq(t, priorityFind(priorityQueue(t).Get("items"), "task", waiting.Get("id")).Get("signal"), "ask_review")
 		})
 
 		t.Run("leaves the queue once the ask is out", func(t *testing.T) {
@@ -566,24 +576,16 @@ func TestPriority(t *testing.T) {
 			// A week-long window: two days is no longer stale.
 			prioritySetPriority(t, savedPriority, J{"review_stale_hours": 168})
 			True(t, priorityFind(priorityQueue(t).Get("items"), "task", stale.Get("id")).Null())
-			if viewer != "" {
-				True(t, priorityFind(priorityQueue(t).Get("items"), "task", unasked.Get("id")).Null(),
-					"the same window holds a two-day-old sign-off back from asking")
-			}
+			Eq(t, priorityFind(priorityQueue(t).Get("items"), "task", unasked.Get("id")).Get("signal"), "ask_review",
+				"the window never holds back the first ask")
 
 			// …and zero turns the nudge off entirely rather than making everything stale.
 			prioritySetPriority(t, savedPriority, J{"review_stale_hours": 0})
 			True(t, priorityFind(priorityQueue(t).Get("items"), "task", stale.Get("id")).Null())
-			if viewer != "" {
-				True(t, priorityFind(priorityQueue(t).Get("items"), "task", unasked.Get("id")).Null(),
-					"0 never nudges: a signed-off PR stays quiet until you ask")
-			}
+			Eq(t, priorityFind(priorityQueue(t).Get("items"), "task", unasked.Get("id")).Get("signal"), "ask_review")
 
 			prioritySetPriority(t, savedPriority, J{"review_stale_hours": 1})
 			Eq(t, priorityFind(priorityQueue(t).Get("items"), "task", fresh.Get("id")).Get("signal"), "review_stale")
-			if viewer != "" {
-				Eq(t, priorityFind(priorityQueue(t).Get("items"), "task", waiting.Get("id")).Get("signal"), "ask_review")
-			}
 		})
 	})
 

@@ -497,3 +497,17 @@ func TestTickRuns(t *testing.T) {
 		t.Error("a terminal run is not re-fetched")
 	}
 }
+
+func TestRollupCountsPendingApplies(t *testing.T) {
+	_, _, pending, applying := rollup([]ghCheck{
+		{Context: strp("terrateam apply"), State: strp("PENDING")},
+		{Context: strp("terrateam apply: terraform/x default"), State: strp("PENDING")},
+		{Context: strp("atlantis/apply"), State: strp("PENDING")},
+		{Name: strp("terrateam-apply-approval / terrateam-apply-approval"), Status: strp("IN_PROGRESS")}, // a workflow, not the apply
+		{Name: strp("build"), Status: strp("IN_PROGRESS")},
+		{Context: strp("terrateam apply"), State: strp("SUCCESS")}, // done: not pending at all
+	})
+	if pending != 5 || applying != 3 {
+		t.Fatalf("pending=%d applying=%d, want 5 and 3", pending, applying)
+	}
+}

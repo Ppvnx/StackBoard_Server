@@ -10,6 +10,7 @@ type pr struct {
 	url                                     string
 	state, reviewDecision, mergeStateStatus *string
 	checksFailed, checksPending             int64
+	checksPendingApply                      int64 // of checksPending, Terrateam/Atlantis apply checks
 	merged                                  bool
 	reviewFeedbackAt                        *int64 // feedback the poller handed to the queue (unix s)
 	lastCommitAt                            *string
@@ -46,16 +47,17 @@ func (p *pr) mergeStateStatusOrNil() *string {
 	return p.mergeStateStatus
 }
 
-// waitingOnChecks: blocked only by a CHECK — nothing red, something pending, the branch itself
-// mergeable (DIRTY/BEHIND want a rebase no check will produce).
-func waitingOnChecks(p *pr) bool {
+// waitingOnApply: blocked only by an APPLY — nothing red, and every pending check is a Terrateam or
+// Atlantis apply, so the apply comment is the merge. The branch itself is mergeable (DIRTY/BEHIND want
+// a rebase no check will produce). CI that is merely still running is not a row: nothing to do but wait.
+func waitingOnApply(p *pr) bool {
 	if p == nil || !mergeBlocked(p) {
 		return false
 	}
 	if s := upper(p.mergeStateStatus); s == "DIRTY" || s == "BEHIND" {
 		return false
 	}
-	return p.checksFailed == 0 && p.checksPending > 0
+	return p.checksFailed == 0 && p.checksPending > 0 && p.checksPending == p.checksPendingApply
 }
 
 func approved(p *pr) bool {
@@ -79,24 +81,12 @@ type signals struct {
 	staleAfterHours   float64
 	now               int64
 	selfLGTM          *bool // nil = cannot tell (no gh login)
-	selfLGTMAt        *int64
 	idle              bool
 	sessionIdle       *int64
 	unread            int64
 }
 
 func (s signals) lgtm(v bool) bool { return s.selfLGTM != nil && *s.selfLGTM == v }
-
-// inReviewWait: signed off, nobody asked, the clock has not run out — nothing to do yet.
-func inReviewWait(s signals) bool {
-	if !undecided(s.pr) || s.askedAt != nil || !s.lgtm(true) {
-		return false
-	}
-	if s.staleAfterHours <= 0 {
-		return true
-	}
-	return s.selfLGTMAt != nil && float64(s.now-*s.selfLGTMAt) <= s.staleAfterHours*3600
-}
 
 var working = map[string]bool{"in_progress": true, "in_testing": true}
 var finished = map[string]bool{"done": true, "obsolete": true}
@@ -125,9 +115,7 @@ var taskRules = []Rule{
 	{ID: "branch_conflicts", Score: 88, Reason: "its PR has conflicts or is behind its base", when: func(s signals) bool { return s.conflicts }},
 	{ID: "pr_review", Score: 85, Reason: "a reviewer left feedback on its PR", when: func(s signals) bool { return s.review }},
 	{ID: "pr_approved", Score: 80, Reason: "its PR is approved and ready to merge", when: func(s signals) bool { return approved(s.pr) && !mergeBlocked(s.pr) }},
-	{ID: "merge_checks", Score: 78, Reason: "approved — a required check is still pending", when: func(s signals) bool { return approved(s.pr) && waitingOnChecks(s.pr) }},
-	{ID: "merge_blocked", Score: 65, Reason: "approved, but GitHub will not merge it yet",
-		when: func(s signals) bool { return approved(s.pr) && mergeBlocked(s.pr) && !waitingOnChecks(s.pr) }},
+	{ID: "merge_checks", Score: 78, Reason: "approved — post the apply to merge it", when: func(s signals) bool { return approved(s.pr) && waitingOnApply(s.pr) }},
 	{ID: "needs_lgtm", Score: 75, Reason: "its PR is open and you have not LGTM'd it yourself", when: func(s signals) bool { return s.pr.is("OPEN") && s.lgtm(false) }},
 	{ID: "pending_done", Score: 70, Reason: "finished — it needs your sign-off", when: func(s signals) bool { return s.column == "pending_done" && !s.idle }},
 	{ID: "idle", Score: 20, Reason: "its session was cleared — idle in Pending Done", when: func(s signals) bool { return s.idle }},

@@ -23,6 +23,12 @@ func TestRuleTable(t *testing.T) {
 	open := func(decision, merge string, failed, pending int64) *pr {
 		return &pr{url: "u", state: sp("OPEN"), reviewDecision: sp(decision), mergeStateStatus: sp(merge), checksFailed: failed, checksPending: pending}
 	}
+	// Approved, two checks pending, `apply` of them a Terrateam/Atlantis apply.
+	applyGated := func(apply int64) *pr {
+		p := open("APPROVED", "BLOCKED", 0, 2)
+		p.checksPendingApply = apply
+		return p
+	}
 	yes, no := true, false
 	asked := int64(1000)
 	cases := []struct {
@@ -31,9 +37,11 @@ func TestRuleTable(t *testing.T) {
 	}{
 		{signals{column: "awaiting_feedback"}, "awaiting_feedback"},
 		{signals{column: "in_review", pr: open("APPROVED", "CLEAN", 0, 0), selfLGTM: &yes}, "pr_approved"},
-		{signals{column: "in_review", pr: open("APPROVED", "BLOCKED", 0, 2), selfLGTM: &yes}, "merge_checks"},
-		{signals{column: "in_review", pr: open("APPROVED", "BLOCKED", 0, 0), selfLGTM: &yes}, "merge_blocked"},
-		{signals{column: "in_review", pr: open("APPROVED", "UNKNOWN", 0, 0)}, "pr_approved"}, // UNKNOWN is not blocked
+		{signals{column: "in_review", pr: applyGated(2), selfLGTM: &yes}, "merge_checks"},
+		{signals{column: "in_review", pr: applyGated(1), selfLGTM: &yes}, "in_review"},                     // CI still running beside the apply: wait
+		{signals{column: "in_review", pr: open("APPROVED", "BLOCKED", 0, 2), selfLGTM: &yes}, "in_review"}, // only CI running: nothing to do
+		{signals{column: "in_review", pr: open("APPROVED", "BLOCKED", 0, 0), selfLGTM: &yes}, "in_review"}, // no catch-all "will not merge" row
+		{signals{column: "in_review", pr: open("APPROVED", "UNKNOWN", 0, 0)}, "pr_approved"},               // UNKNOWN is not blocked
 		{signals{column: "in_review", pr: open("REVIEW_REQUIRED", "CLEAN", 0, 0), selfLGTM: &no}, "needs_lgtm"},
 		{signals{column: "in_review", pr: open("REVIEW_REQUIRED", "CLEAN", 0, 0)}, "ask_review"}, // cannot tell ⇒ neither LGTM rule
 		{signals{column: "in_review", pr: open("REVIEW_REQUIRED", "CLEAN", 0, 0), askedAt: &asked, now: 2000, staleAfterHours: 24}, "peer_review"},

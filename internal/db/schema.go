@@ -278,6 +278,8 @@ func migrateSchema(ctx context.Context, conn *sql.Conn) error {
 	// Review feedback the poller handed to the queue instead of waking the agent (unix s of the newest
 	// comment): the pr_review row lasts until a commit or a prompt to the card's agent comes after it.
 	m.add(prSnapHave, "review_feedback_at", `ALTER TABLE pr_snapshot ADD COLUMN review_feedback_at INTEGER`)
+	// Of checks_pending, the Terrateam/Atlantis APPLY checks: only the apply comment finishes those.
+	m.add(prSnapHave, "checks_pending_apply", `ALTER TABLE pr_snapshot ADD COLUMN checks_pending_apply INTEGER`)
 	runSnapHave := m.cols("run_snapshot")
 	m.add(runSnapHave, "name", `ALTER TABLE run_snapshot ADD COLUMN name TEXT`)
 	m.add(runSnapHave, "workflow_name", `ALTER TABLE run_snapshot ADD COLUMN workflow_name TEXT`)

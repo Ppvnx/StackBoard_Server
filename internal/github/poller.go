@@ -283,7 +283,9 @@ func (r *rawPR) flatten(ignore map[string]bool) ghPR {
 
 // rollup counts checks: SUCCESS passed; FAILURE/TIMED_OUT/ACTION_REQUIRED/ERROR failed; everything else
 // (CANCELLED — concurrency cancels flooded wakes — NEUTRAL, SKIPPED, in flight) pending.
-func rollup(checks []ghCheck) (passed, failed, pending int64) {
+// rollup counts the checks by outcome; applying is the pending ones that are a Terrateam or Atlantis
+// APPLY, which in an apply-before-merge repo only the apply comment finishes.
+func rollup(checks []ghCheck) (passed, failed, pending, applying int64) {
 	for _, c := range checks {
 		v := c.Conclusion
 		if v == nil {
@@ -304,6 +306,9 @@ func rollup(checks []ghCheck) (passed, failed, pending int64) {
 			failed++
 		default:
 			pending++
+			if n := strings.ToLower(deref(c.Name) + deref(c.Context)); strings.HasPrefix(n, "terrateam apply") || strings.HasPrefix(n, "atlantis/apply") {
+				applying++
+			}
 		}
 	}
 	return
@@ -387,6 +392,7 @@ func (p *Poller) fetchPRs(ctx context.Context, urls []string, slim map[string]bo
 type snapshot struct {
 	State, ReviewDecision, MergedAt                 *string
 	ChecksPassed, ChecksFailed, ChecksPending       *int64
+	ChecksPendingApply                              *int64
 	MergeStateStatus, ClosedAt                      *string
 	PRNumber                                        *int64
 	Title, Mergeable, Author                        *string
@@ -395,7 +401,8 @@ type snapshot struct {
 }
 
 const snapCols = `state, review_decision, merged_at, checks_passed, checks_failed, checks_pending, merge_state_status,
-  closed_at, pr_number, title, mergeable, author, is_draft, reviews_json, comments_json, last_commit_at, labels_json`
+  closed_at, pr_number, title, mergeable, author, is_draft, reviews_json, comments_json, last_commit_at, labels_json,
+  checks_pending_apply`
 
 func (p *Poller) snapshots(urls []string) map[string]*snapshot {
 	out := map[string]*snapshot{}
@@ -414,7 +421,7 @@ func (p *Poller) snapshots(urls []string) map[string]*snapshot {
 			var s snapshot
 			if rows.Scan(&u, &s.State, &s.ReviewDecision, &s.MergedAt, &s.ChecksPassed, &s.ChecksFailed, &s.ChecksPending,
 				&s.MergeStateStatus, &s.ClosedAt, &s.PRNumber, &s.Title, &s.Mergeable, &s.Author, &s.IsDraft,
-				&s.ReviewsJSON, &s.CommentsJSON, &s.LastCommitAt, &s.Labels) == nil {
+				&s.ReviewsJSON, &s.CommentsJSON, &s.LastCommitAt, &s.Labels, &s.ChecksPendingApply) == nil {
 				out[u] = &s
 			}
 		}
@@ -519,7 +526,7 @@ func strp(s string) *string { return &s }
 // writeSnapshot records a fetch: pr_checked always; pr_snapshot only when its content differs from
 // before (the row as this tick loaded it).
 func (p *Poller) writeSnapshot(url string, pr ghPR, before *snapshot) {
-	passed, failed, pending := rollup(pr.Checks)
+	passed, failed, pending, applying := rollup(pr.Checks)
 	var draft *int64
 	if pr.IsDraft != nil {
 		draft = i64p(0)
@@ -528,8 +535,8 @@ func (p *Poller) writeSnapshot(url string, pr ghPR, before *snapshot) {
 		}
 	}
 	next := snapshot{State: pr.State, ReviewDecision: pr.ReviewDecision, MergedAt: pr.MergedAt,
-		ChecksPassed: &passed, ChecksFailed: &failed, ChecksPending: &pending, MergeStateStatus: pr.MergeStateStatus,
-		ClosedAt: pr.ClosedAt, PRNumber: pr.Number, Title: pr.Title, Mergeable: pr.Mergeable, Author: pr.Author,
+		ChecksPassed: &passed, ChecksFailed: &failed, ChecksPending: &pending, ChecksPendingApply: &applying,
+		MergeStateStatus: pr.MergeStateStatus, ClosedAt: pr.ClosedAt, PRNumber: pr.Number, Title: pr.Title, Mergeable: pr.Mergeable, Author: pr.Author,
 		IsDraft: draft, ReviewsJSON: strp(reviewsJSON(pr.Reviews)), CommentsJSON: strp(commentsJSON(pr.Comments)),
 		LastCommitAt: pr.LastCommitAt, Labels: strp(labelsJSON(pr.Labels))}
 	if _, err := p.DB.Exec(`INSERT INTO pr_checked (url, checked_at) VALUES (?, unixepoch())
@@ -544,8 +551,8 @@ func (p *Poller) writeSnapshot(url string, pr ghPR, before *snapshot) {
          pr_number, title, mergeable, merge_state_status,
          checks_passed, checks_failed, checks_pending,
          author, is_draft, reviews_json, comments_json, last_commit_at, labels_json,
-         closed_at)
-       VALUES (?, ?, ?, ?, unixepoch(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         closed_at, checks_pending_apply)
+       VALUES (?, ?, ?, ?, unixepoch(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(url) DO UPDATE SET
          state = excluded.state, review_decision = excluded.review_decision, merged_at = excluded.merged_at,
          checked_at = unixepoch(), pr_number = excluded.pr_number, title = excluded.title,
@@ -553,10 +560,11 @@ func (p *Poller) writeSnapshot(url string, pr ghPR, before *snapshot) {
          checks_passed = excluded.checks_passed, checks_failed = excluded.checks_failed,
          checks_pending = excluded.checks_pending, author = excluded.author, is_draft = excluded.is_draft,
          reviews_json = excluded.reviews_json, comments_json = excluded.comments_json,
-         last_commit_at = excluded.last_commit_at, labels_json = excluded.labels_json, closed_at = excluded.closed_at`,
+         last_commit_at = excluded.last_commit_at, labels_json = excluded.labels_json, closed_at = excluded.closed_at,
+         checks_pending_apply = excluded.checks_pending_apply`,
 		url, next.State, next.ReviewDecision, next.MergedAt, next.PRNumber, next.Title, next.Mergeable, next.MergeStateStatus,
 		next.ChecksPassed, next.ChecksFailed, next.ChecksPending, next.Author, next.IsDraft, next.ReviewsJSON,
-		next.CommentsJSON, next.LastCommitAt, next.Labels, next.ClosedAt)
+		next.CommentsJSON, next.LastCommitAt, next.Labels, next.ClosedAt, next.ChecksPendingApply)
 	if err != nil {
 		log.Printf("[poller] pr_snapshot %s: %v", url, err)
 	}
@@ -603,6 +611,7 @@ func (p *Poller) NoteComment(ctx context.Context, taskID int64, url, body string
 func sameSnapshot(a, b snapshot) bool {
 	return eqS(a.State, b.State) && eqS(a.ReviewDecision, b.ReviewDecision) && eqS(a.MergedAt, b.MergedAt) &&
 		eqI(a.ChecksPassed, b.ChecksPassed) && eqI(a.ChecksFailed, b.ChecksFailed) && eqI(a.ChecksPending, b.ChecksPending) &&
+		eqI(a.ChecksPendingApply, b.ChecksPendingApply) &&
 		eqS(a.MergeStateStatus, b.MergeStateStatus) && eqS(a.ClosedAt, b.ClosedAt) && eqI(a.PRNumber, b.PRNumber) &&
 		eqS(a.Title, b.Title) && eqS(a.Mergeable, b.Mergeable) && eqS(a.Author, b.Author) && eqI(a.IsDraft, b.IsDraft) &&
 		eqS(a.ReviewsJSON, b.ReviewsJSON) && eqS(a.CommentsJSON, b.CommentsJSON) && eqS(a.LastCommitAt, b.LastCommitAt) &&
@@ -741,7 +750,7 @@ func (p *Poller) TickPRs(ctx context.Context, logf func(string)) error {
 		}
 		p.writeSnapshot(row.URL, pr, snap)
 		p.diffMerged(row, snap, pr)
-		ap, af, ape := rollup(pr.Checks)
+		ap, af, ape, _ := rollup(pr.Checks)
 		// Reviews, comments and the last commit are what Focus's self-LGTM signal reads: an LGTM typed on
 		// GitHub must reach an open queue, not wait for some other field to move.
 		if !eqS(bState, pr.State) || !eqS(bDecision, pr.ReviewDecision) || !eqS(bMerged, pr.MergedAt) ||

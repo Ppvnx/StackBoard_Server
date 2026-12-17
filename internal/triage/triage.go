@@ -148,8 +148,8 @@ type Kind struct {
 }
 
 // notRows are the rules no PENDING row carries as its signal: the three Pending leaves out, and the
-// bonus that is only ever added to another rule's score.
-var notRows = map[string]bool{"idle": true, "session_idle": true, "backlog": true, "unread_bonus": true}
+// two that only ever raise another rule's score (urgent is a tag on the item's own row).
+var notRows = map[string]bool{"idle": true, "session_idle": true, "backlog": true, "unread_bonus": true, "urgent": true}
 
 func (s *Service) kinds() []Kind {
 	out := []Kind{}

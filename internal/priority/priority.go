@@ -86,6 +86,7 @@ type Candidate struct {
 	Since     int64
 	Unread    int64
 	Grouped   int64
+	Urgent    bool // an action item whose words matched priority.urgent_words: a tag, never its own signal
 }
 
 // Row is a candidate plus wherever the groomer put it.
@@ -178,7 +179,8 @@ func (s *Service) Candidates(ctx context.Context) ([]Candidate, error) {
 	// Every PR each task OWNS, oldest first.
 	prs := map[int64][]*pr{}
 	rows, err := s.DB.QueryContext(ctx, `SELECT tp.task_id, tp.url, s.state, s.review_decision, s.merged_at,
-              s.merge_state_status, s.checks_failed, s.checks_pending, s.review_feedback_at, s.last_commit_at
+              s.merge_state_status, s.checks_failed, s.checks_pending, s.review_feedback_at, s.last_commit_at,
+              s.checks_pending_apply
          FROM task_pr tp LEFT JOIN pr_snapshot s ON s.url = tp.url ORDER BY tp.id ASC`)
 	if err != nil {
 		return nil, err
@@ -187,9 +189,9 @@ func (s *Service) Candidates(ctx context.Context) ([]Candidate, error) {
 		var taskID int64
 		var p pr
 		var mergedAt *string
-		var failed, pending *int64
+		var failed, pending, applying *int64
 		if err := rows.Scan(&taskID, &p.url, &p.state, &p.reviewDecision, &mergedAt, &p.mergeStateStatus, &failed, &pending,
-			&p.reviewFeedbackAt, &p.lastCommitAt); err != nil {
+			&p.reviewFeedbackAt, &p.lastCommitAt, &applying); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -198,6 +200,9 @@ func (s *Service) Candidates(ctx context.Context) ([]Candidate, error) {
 		}
 		if pending != nil {
 			p.checksPending = *pending
+		}
+		if applying != nil {
+			p.checksPendingApply = *applying
 		}
 		p.merged = p.is("MERGED") || (mergedAt != nil && *mergedAt != "")
 		prs[taskID] = append(prs[taskID], &p)
@@ -210,7 +215,6 @@ func (s *Service) Candidates(ctx context.Context) ([]Candidate, error) {
 		logins = s.Deps.GhLogins()
 	}
 	selfLGTM := map[string]bool{}
-	selfLGTMAt := map[string]int64{}
 	lgtmOf := func(url string) *bool {
 		if len(logins) == 0 || s.Deps.SelfReviewedAt == nil {
 			return nil
@@ -228,9 +232,6 @@ func (s *Service) Candidates(ctx context.Context) ([]Candidate, error) {
 			}
 		}
 		selfLGTM[url] = at != nil
-		if at != nil {
-			selfLGTMAt[url] = *at / 1000
-		}
 		b := at != nil
 		return &b
 	}
@@ -397,11 +398,8 @@ func (s *Service) Candidates(ctx context.Context) ([]Candidate, error) {
 				sg.askedAt = &at
 			}
 			sg.selfLGTM = lgtmOf(p.url)
-			if at, ok := selfLGTMAt[p.url]; ok {
-				sg.selfLGTMAt = &at
-			}
 		}
-		parked := notMine || inReviewWait(sg)
+		parked := notMine
 		if parked && unreadN == 0 {
 			continue
 		}
@@ -417,9 +415,9 @@ func (s *Service) Candidates(ctx context.Context) ([]Candidate, error) {
 				}
 			}
 		}
-		// Asked and waiting on a teammate is not waiting on you: off the queue until review_stale
-		// brings it back (or anything above it — CI, an approval — fires).
-		if rule.ID == "peer_review" && unreadN == 0 {
+		// Waiting on a teammate (asked) or just sitting In Review is not waiting on you: off the queue
+		// until a rule with a move — CI, an approval, LGTM, ask, review_stale — brings it back.
+		if (rule.ID == "peer_review" || rule.ID == "in_review") && unreadN == 0 {
 			continue
 		}
 		score := scoreOf(scores, rule)
@@ -457,8 +455,10 @@ func (s *Service) Candidates(ctx context.Context) ([]Candidate, error) {
 			c := Candidate{Kind: "action_item", RefID: it.ID, Title: it.Title, TaskID: it.TaskID, PRURL: it.PRURL,
 				Detail: it.Detail, Reason: rule.Reason, Signal: rule.ID, Score: scoreOf(scores, rule), Since: it.CreatedAt,
 				Unread: itemUnread[it.ID]}
+			// Urgent is a TAG on the item's own row: the signal stays its kind, so BBot Triage and the
+			// pill still say what the work is; only the score and the sentence rise.
 			if isUrgent {
-				c.Reason, c.Signal, c.Score = rule.Reason+", and the ask says it is urgent", urgentRule.ID, scoreOf(scores, urgentRule)
+				c.Reason, c.Score, c.Urgent = rule.Reason+", and the ask says it is urgent", scoreOf(scores, urgentRule), true
 			}
 			if c.Unread > 0 && !fromNotif {
 				c.Score += scoreOf(scores, unreadBonusRule)
