@@ -171,11 +171,11 @@ func BuiltinAgents() []Agent {
 	bbotTriage := session("bbot_triage", "BBot Triage", RoleInteractiveMedium, Prompt("bbot_triage_system"), "")
 	bbotTriage.DisallowedTools = []string{"Edit", "Write", "NotebookEdit", "Bash(curl:*)", "Bash(wget:*)"}
 
-	verifier := session("verifier", "Orchestrator: PR Verifier", "", Prompt("verifier_system"), Prompt("verify_kickoff_template"))
+	verifier := session("verifier", "Orchestrator: PR Verifier", RoleInteractiveMedium, Prompt("verifier_system"), Prompt("verify_kickoff_template"))
 	verifier.MCP = map[string]bool{"playwright": true}
 	auditor := session("auditor", "Orchestrator: QA", RoleInteractiveMedium, Prompt("auditor_system"), Prompt("audit_kickoff_template"))
 	auditor.MCP = map[string]bool{"playwright": true}
-	prReview := session("pr_review", "PR Reviewer (read-only)", "", Prompt("pr_review_ro_system"), Prompt("pr_review_ro_kickoff_template"))
+	prReview := session("pr_review", "PR Reviewer (read-only)", RoleInteractiveMedium, Prompt("pr_review_ro_system"), Prompt("pr_review_ro_kickoff_template"))
 	prReview.CheckTemplate = Prompt("pr_review_ro_check_template")
 
 	jiraUpdate := oneshot("jira_update", "Jira: update from task", RoleOneshotMedium, Prompt("jira_update_system"),
@@ -196,18 +196,18 @@ func BuiltinAgents() []Agent {
 		session("reviewer", "Orchestrator: PRD Reviewer", RoleInteractiveHard, Prompt("reviewer_system"), Prompt("review_kickoff_template")),
 		session("designer", "Orchestrator: UI Designer", RoleInteractiveHard, Prompt("designer_system"), Prompt("design_kickoff_template")),
 		session("planner", "Orchestrator: Team Lead", RoleInteractiveHard, Prompt("planner_system"), Prompt("plan_kickoff_template")),
-		session("worker", "Orchestrator: Build Worker", "", "", Prompt("worker_kickoff_template")),
-		session("pr_reviewer", "Orchestrator: PR Reviewer", "", Prompt("pr_reviewer_system"), Prompt("pr_review_kickoff_template")),
+		session("worker", "Orchestrator: Build Worker", RoleInteractiveMedium, "", Prompt("worker_kickoff_template")),
+		session("pr_reviewer", "Orchestrator: PR Reviewer", RoleInteractiveMedium, Prompt("pr_reviewer_system"), Prompt("pr_review_kickoff_template")),
 		verifier,
 		auditor,
 		session("keeper", "Orchestrator: Keeper", RoleInteractiveMedium, Prompt("keeper_system"), Prompt("keeper_kickoff_template")),
-		session("researcher", "Researcher", "", Prompt("researcher_system"), ""),
+		session("researcher", "Researcher", RoleInteractiveMedium, Prompt("researcher_system"), ""),
 		prReview,
 		session("meeting", "Meeting copilot", RoleInteractiveMedium, Prompt("meeting_system"), Prompt("meeting_kickoff_template")),
 		session("bbot", "BBot Chat", RoleInteractiveMedium, Prompt("bbot_system"), ""),
 		bbotTriage,
-		session("slack_reply", "Slack: reply agent", "", Prompt("slack_reply_system"), Prompt("slack_reply_kickoff_template")),
-		session("email_reply", "Email: reply agent", "", Prompt("email_reply_system"), Prompt("email_reply_kickoff_template")),
+		session("slack_reply", "Slack: reply agent", RoleInteractiveMedium, Prompt("slack_reply_system"), Prompt("slack_reply_kickoff_template")),
+		session("email_reply", "Email: reply agent", RoleInteractiveMedium, Prompt("email_reply_system"), Prompt("email_reply_kickoff_template")),
 		oneshot("slack_suggest", "Slack: suggest reply", RoleOneshotMedium, Prompt("slack_suggest_system"), "{slack_context}", req("slack_context"), 0, 120),
 		oneshot("slack_title", "Slack: task title", RoleOneshotEasy, Prompt("slack_title_system"), "{slack_context}", req("slack_context"), 256, 30),
 		oneshot("slack_link", "Slack: AI link task", RoleOneshotEasy, Prompt("slack_link_system"), Prompt("slack_link_template"), req("slack_conversation", "tasks"), 256, 60),

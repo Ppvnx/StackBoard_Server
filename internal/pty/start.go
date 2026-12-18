@@ -1,6 +1,7 @@
 package pty
 
 import (
+	"cmp"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -133,7 +134,7 @@ type StartOpts struct {
 	// ExtraMcpIDs ("stackboard" or Settings → MCP ids) ride on top of the task's resolved servers.
 	ExtraMcpIDs []string
 	Role        string // the orchestrator stage role recorded on the run ("" = a standing role is kept)
-	// LauncherName overrides the task's launcher for THIS spawn only.
+	// LauncherName is the agent's launcher for THIS spawn only; a launcher picked for the task beats it.
 	LauncherName string
 }
 
@@ -382,10 +383,8 @@ func (m *Manager) Start(taskID int64, o StartOpts) (int64, error) {
 
 	s := m.settings()
 	as := agentSettings(s)
-	name := o.LauncherName
-	if name == "" {
-		name = t.launcherName
-	}
+	// A launcher picked for THIS task beats the agent's (its role's): the role is the agent's default.
+	name := cmp.Or(t.launcherName, o.LauncherName)
 	launcher, err := as.ResolveInteractiveLauncher(name)
 	if err != nil {
 		return 0, err

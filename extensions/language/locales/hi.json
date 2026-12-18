@@ -637,6 +637,7 @@
   "Currently set to: {who}": "वर्तमान में इस पर सेट है: {who}",
   "Cursor": "Cursor",
   "Cursor (CLI)": "Cursor (सीएलआई)",
+  "Custom": "रिवाज़",
   "Custom schedule {cron} (UTC) — edit it on claude.ai.": "कस्टम शेड्यूल {cron} (UTC) — इसे claude.ai पर संपादित करें।",
   "Custom…": "रिवाज़…",
   "Cyan": "सियान",

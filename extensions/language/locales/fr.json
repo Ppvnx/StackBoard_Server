@@ -637,6 +637,7 @@
   "Currently set to: {who}": "Actuellement défini sur : {who}",
   "Cursor": "Cursor",
   "Cursor (CLI)": "Cursor (CLI)",
+  "Custom": "Coutume",
   "Custom schedule {cron} (UTC) — edit it on claude.ai.": "Programme personnalisé {cron} (UTC) : modifiez-le sur claude.ai.",
   "Custom…": "Coutume…",
   "Cyan": "Cyan",

@@ -26,7 +26,8 @@ func TestStartBuildsTheClaudeSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	launchers := append(raw["launchers"].([]any), map[string]any{"name": "echo-argv", "provider": "claude-sub",
-		"cmd": `sh -c 'echo "ARGV $*"; echo "RUN=$STACKBOARD_RUN_ID NE=${NODE_ENV:-none}"; exec cat' argv`})
+		"cmd": `sh -c 'echo "ARGV $*"; echo "RUN=$STACKBOARD_RUN_ID NE=${NODE_ENV:-none}"; exec cat' argv`},
+		map[string]any{"name": "agent-argv", "provider": "claude-sub", "cmd": `sh -c 'echo "AGENT NE=x"; exec cat'`})
 	patch, _ := json.Marshal(map[string]any{"launchers": launchers})
 	if _, err := r.store.Patch(patch); err != nil {
 		t.Fatal(err)
@@ -44,7 +45,8 @@ func TestStartBuildsTheClaudeSession(t *testing.T) {
 	t.Setenv("NODE_ENV", "production")
 	m := r.manager(Deps{Start: StartDeps{HooksFile: func(agents.EffectiveLauncher, settings.Settings, int64, string) string { return "/hooks.json" }}})
 
-	run, err := m.Start(1, StartOpts{ResumeTitle: "no-such-session"})
+	// The agent's launcher (its role's) is only a default: the task's own pick wins.
+	run, err := m.Start(1, StartOpts{ResumeTitle: "no-such-session", LauncherName: "agent-argv"})
 	if err != nil {
 		t.Fatal(err)
 	}

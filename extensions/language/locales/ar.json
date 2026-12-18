@@ -637,6 +637,7 @@
   "Currently set to: {who}": "تم التعيين حاليًا على: {who}",
   "Cursor": "Cursor",
   "Cursor (CLI)": "Cursor (سطر الأوامر)",
+  "Custom": "مخصص",
   "Custom schedule {cron} (UTC) — edit it on claude.ai.": "جدول مخصص {cron} (UTC) — قم بتحريره على claude.ai.",
   "Custom…": "مخصص…",
   "Cyan": "سماوي",

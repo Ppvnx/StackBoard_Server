@@ -637,6 +637,7 @@
   "Currently set to: {who}": "当前设置为：{who}",
   "Cursor": "Cursor",
   "Cursor (CLI)": "Cursor（命令行界面）",
+  "Custom": "风俗",
   "Custom schedule {cron} (UTC) — edit it on claude.ai.": "自定义时间表 {cron} (UTC) — 在 claude.ai 上编辑。",
   "Custom…": "风俗…",
   "Cyan": "青色",
