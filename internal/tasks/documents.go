@@ -95,6 +95,19 @@ func DocURLsIn(text string) []string {
 	return out
 }
 
+// EnableGoogleDocsFor turns the built-in google-docs MCP server on for ONE task whose text (a
+// reply's thread) names a Google doc: it is off board-wide, so the agent could not open the doc it
+// was asked about. A task override, so a resumed session keeps it and the task's gear shows it.
+func (s *Service) EnableGoogleDocsFor(ctx context.Context, taskID int64, text string) error {
+	for _, u := range DocURLsIn(text) {
+		if strings.HasPrefix(u, "https://docs.google.com/") {
+			on := true
+			return s.SetMCPOverride(ctx, taskID, "google-docs", &on)
+		}
+	}
+	return nil
+}
+
 var (
 	confluencePage = regexp.MustCompile(`/wiki/(?:spaces/[^/]+/)?(?:pages|database|whiteboard|folder|embed)/(?:[^/]+/)?(\d+)`)
 	confluenceTiny = regexp.MustCompile(`/wiki/x/([A-Za-z0-9_-]+)$`)

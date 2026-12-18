@@ -94,6 +94,9 @@ func (s *Service) StartReply(ctx context.Context, in actionitems.ReplyInput) (in
 	if _, err := s.Tasks.Enqueue(ctx, t.ID, kickoff); err != nil {
 		return 0, err
 	}
+	if err := s.Tasks.EnableGoogleDocsFor(ctx, t.ID, kickoff); err != nil {
+		return 0, err
+	}
 	if repoID == nil || s.Start == nil {
 		return t.ID, nil
 	}

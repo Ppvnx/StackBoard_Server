@@ -3,6 +3,7 @@ package tasks
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
 )
 
@@ -71,5 +72,34 @@ func TestWrittenDocURLsSkipsLinks(t *testing.T) {
 	got = WrittenDocURLs("mcp__notion__notion-update-page", `{"url":"https://www.notion.so/Spec-999"}`, "")
 	if len(got) != 1 || got[0] != "https://www.notion.so/Spec-999" {
 		t.Errorf("url target: got %v", got)
+	}
+}
+
+func TestEnableGoogleDocsFor(t *testing.T) {
+	s := testService(t, "{}")
+	ctx := context.Background()
+	n := 0
+	overrides := func(text string) map[string]bool {
+		n++
+		res, err := s.DB.Exec(`INSERT INTO task (title, jira_key) VALUES ('reply', ?)`, fmt.Sprintf("SB-%d", n))
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, _ := res.LastInsertId()
+		if err := s.EnableGoogleDocsFor(ctx, id, text); err != nil {
+			t.Fatal(err)
+		}
+		var raw *string
+		if err := s.DB.QueryRow(`SELECT mcp_overrides FROM task WHERE id = ?`, id).Scan(&raw); err != nil {
+			t.Fatal(err)
+		}
+		return ParseMCPOverrides(raw)
+	}
+	// Slack wraps a link as <url|label>.
+	if got := overrides("see <https://docs.google.com/document/d/1AbC_x-9/edit|POC plan>"); !got["google-docs"] {
+		t.Errorf("a thread naming a Google doc: overrides %v, want google-docs on", got)
+	}
+	if got := overrides("see https://acme.atlassian.net/wiki/spaces/ENG/pages/123/Plan"); len(got) != 0 {
+		t.Errorf("no Google doc: overrides %v, want none", got)
 	}
 }
