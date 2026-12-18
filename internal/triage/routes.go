@@ -68,8 +68,15 @@ func Actions(r priority.Row, item *actionitems.Item) []Action {
 		}
 	case "action_item":
 		base := "/api/v2/action-items/" + id
-		add(`Accept — does it, by kind: review_pr starts the reviewer, reply puts an agent on the thread, task files a card and starts its agent, other ticks it off. {"repo_id": N} picks the repo`,
-			"api", "POST", base+"/accept", obj{})
+		accept := `Accept — does it, by kind: review_pr starts the reviewer, reply puts an agent on the thread, task files a card and starts its agent, other ticks it off. {"repo_id": N} picks the repo`
+		body := obj{}
+		// A reply or a task with no repo is filed and never started (a session needs a cwd), so the
+		// move carries the repo for BBot to fill — `{}` read as "the agent is on it" and stopped there.
+		if item != nil && item.RepoID == nil && (item.Kind == "reply" || item.Kind == "task") {
+			accept += ` — this row has NO repo, and without one the ` + item.Kind + ` is filed but never starts: pick the repo it is about (stackboard api GET /api/v2/repos)`
+			body = obj{"repo_id": "<repo id, a number>"}
+		}
+		add(accept, "api", "POST", base+"/accept", body)
 		if item != nil && item.SourceLink != nil && strings.HasPrefix(*item.SourceLink, "/api/") {
 			add("Run the item's own fix — the button its pane draws", "api", "POST", *item.SourceLink)
 		}
