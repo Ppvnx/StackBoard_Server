@@ -177,6 +177,17 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	// One live chat per agent. The Triage tab and the host's triage loop each start BBot Triage when
+	// they see none, and a second `--resume` of the same conversation takes its Remote Control from
+	// the first ("another connection took over this session", 4090). Checked under the lock the
+	// spawn below holds, so two starts landing together get the same chat.
+	if agent != nil {
+		for _, s := range m.sessions {
+			if s.agent != nil && *s.agent == o.Agent {
+				return s, nil
+			}
+		}
+	}
 	// Minted before the spawn: the hook URL carries it (?chat=$STACKBOARD_CHAT_ID).
 	id := m.nextID
 	m.nextID++

@@ -149,3 +149,19 @@ func TestSubmitToWaitsForTheEcho(t *testing.T) {
 		t.Fatal("Enter waited for the timeout, not the echo")
 	}
 }
+
+// Two BBot Triage chats resumed one conversation, and the second took the first's Remote Control.
+func TestAnAgentHasOneLiveChat(t *testing.T) {
+	m, _, _ := rig(t, `sh -c 'echo UP; exec cat' x`)
+	a, err := m.Start(nil, Opts{Agent: "bbot_triage"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := m.Start(nil, Opts{Agent: "bbot_triage"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a != b || len(m.List()) != 1 {
+		t.Fatalf("a second start of a live agent spawned another chat: %d live", len(m.List()))
+	}
+}
