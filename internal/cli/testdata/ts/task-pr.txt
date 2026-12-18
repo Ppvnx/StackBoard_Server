@@ -5,5 +5,8 @@
 (unpolled)  ?  review:—  merge:—  ✓0 ✗0 ⧖2
   
   https://example.invalid/pr/6
+#7  OPEN  review:REVIEW_REQUIRED  merge:—  ✓1 ✗0 ⧖0  tracking
+  Upstream fix
+  https://example.invalid/pr/7
 --- stderr ---
 --- exit 0

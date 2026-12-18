@@ -30,6 +30,23 @@
     "askReviewPosted": false,
     "askReviewSlackUrl": null,
     "askReviewChannel": null
+  },
+  {
+    "url": "https://example.invalid/pr/7",
+    "number": 7,
+    "title": "Upstream fix",
+    "state": "OPEN",
+    "reviewDecision": "REVIEW_REQUIRED",
+    "mergeable": null,
+    "checks": {
+      "passed": 1,
+      "failed": 0,
+      "pending": 0
+    },
+    "askReviewPosted": false,
+    "askReviewSlackUrl": null,
+    "askReviewChannel": null,
+    "tracking": true
   }
 ]
 --- stderr ---

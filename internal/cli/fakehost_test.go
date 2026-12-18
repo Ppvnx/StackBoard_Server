@@ -120,6 +120,9 @@ func newFakeHost(t *testing.T, off ...string) *fakeHost {
 		j(200, `{"items":[`+strings.Join(rows, ",")+`]}`)(w, r)
 	})
 	mux.HandleFunc("GET /api/v2/tasks/{id}/ci", j(200, ci))
+	mux.HandleFunc("GET /api/v2/tasks/{id}/tracking-prs", j(200, `{"items":[{"url":"https://example.invalid/pr/7","number":7,"title":"Upstream fix",`+
+		`"state":"OPEN","review_decision":"REVIEW_REQUIRED","mergeable":null,"checks":{"passed":1,"failed":0,"pending":0},`+
+		`"is_tracking":true,"ask_review":{"posted":false,"slack_url":null,"channel":null,"asked_at":null}}]}`))
 	mux.HandleFunc("POST /api/v2/repos", j(201, `{"id":3,"path":"/tmp/repo","name":"repo"}`))
 	mux.HandleFunc("POST /api/v2/tasks", j(201, task("42", `null`, "Hello world", "backlog", "")))
 	mux.HandleFunc("POST /api/v2/tasks/{id}/start", j(200, `{"id":99,"task_id":42,"status":"running"}`))

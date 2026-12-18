@@ -481,6 +481,23 @@ func (c *cli) cmdTaskPr(id string) {
 		c.fail("usage: stackboard task pr <id>")
 	}
 	ci := c.fetchCiStatus(id)
+	// …/ci is the PRs the task OWNS; the ones it TRACKS (the `pr` tool's `track`) are their own
+	// resource, and an agent or BBot asking "what are this task's PRs" means both.
+	for _, p := range items(get(c.api("GET", "/api/v2/tasks/"+id+"/tracking-prs", nil), "items")) {
+		ci.prs = append(ci.prs, obj(
+			"url", getU(p, "url"),
+			"number", getU(p, "number"),
+			"title", getU(p, "title"),
+			"state", getU(p, "state"),
+			"reviewDecision", getU(p, "review_decision"),
+			"mergeable", getU(p, "mergeable"),
+			"checks", getU(p, "checks"),
+			"askReviewPosted", get(p, "ask_review", "posted"),
+			"askReviewSlackUrl", get(p, "ask_review", "slack_url"),
+			"askReviewChannel", get(p, "ask_review", "channel"),
+			"tracking", true,
+		))
+	}
 	if c.jsonOut {
 		c.printJSON(orEmpty(ci.prs))
 		return
@@ -499,9 +516,13 @@ func (c *cli) cmdTaskPr(id string) {
 			state = c.stateColor(s)(s)
 		}
 		ch := get(p, "checks")
+		tag := ""
+		if truthy(get(p, "tracking")) {
+			tag = "  " + c.dim("tracking")
+		}
 		c.log(c.bold(n) + "  " + state + "  " + c.dim("review:") + jsStr(or(get(p, "reviewDecision"), "—")) + "  " +
 			c.dim("merge:") + jsStr(or(get(p, "mergeable"), "—")) + "  " +
-			c.checkCounts(num(get(ch, "passed")), num(get(ch, "failed")), num(get(ch, "pending"))))
+			c.checkCounts(num(get(ch, "passed")), num(get(ch, "failed")), num(get(ch, "pending"))) + tag)
 		c.log("  " + truncate(jsStr(or(get(p, "title"), "")), 70))
 		c.log("  " + c.dim(getU(p, "url")))
 		if truthy(get(p, "askReviewPosted")) {
