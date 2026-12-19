@@ -86,6 +86,32 @@ func TestBehindTheLatestRelease(t *testing.T) {
 	}
 }
 
+// The beta channel compares against the newest release, a beta (prerelease) included, where the
+// stable one keeps to GitHub's latest.
+func TestBetaChannel(t *testing.T) {
+	gh := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/repos/" + Repo + "/releases/latest":
+			_, _ = w.Write([]byte(`{"tag_name":"v1.0.90"}`))
+		case "/repos/" + Repo + "/releases":
+			_, _ = w.Write([]byte(`[{"tag_name":"v1.0.93","prerelease":true}]`))
+		case "/repos/" + Repo + "/compare/abc123...v1.0.90":
+			_, _ = w.Write([]byte(`{"ahead_by":0}`))
+		case "/repos/" + Repo + "/compare/abc123...v1.0.93":
+			_, _ = w.Write([]byte(`{"ahead_by":4}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer gh.Close()
+	if got := (&Checker{Commit: "abc123", API: gh.URL}).State(context.Background(), true); got != (State{0, "v1.0.90", true}) {
+		t.Fatalf("stable = %+v", got)
+	}
+	if got := (&Checker{Commit: "abc123", API: gh.URL, Beta: true}).State(context.Background(), true); got != (State{4, "v1.0.93", true}) {
+		t.Fatalf("beta = %+v", got)
+	}
+}
+
 func TestNotComparable(t *testing.T) {
 	plain := t.TempDir() // not a checkout at all
 	if got := (&Checker{Root: plain}).State(context.Background(), false); got != (State{0, "origin/main", false}) {

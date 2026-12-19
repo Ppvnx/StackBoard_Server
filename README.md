@@ -90,15 +90,22 @@ hands them to that checkout's own `cli/stackboard`, and `test`/`install` too fro
 
 ### Cutting a release
 
-**Deployment is ONE pipeline (from 2026-12-08): commit → push to `main` → `release.yml` cuts the
-release → the installed app picks it up through Help ▸ Check for Updates.** No hand-run
+**Deployment is ONE pipeline (from 2026-12-08): commit → push to `main` → `release.yml` cuts a
+beta → the installed app picks it up through Help ▸ Check for Updates ("Get beta updates" on).** No hand-run
 `stackboard package`, `restart --build` or local reinstall as a deploy step — those are dev-loop
 tools. The by-hand steps below are a fallback for when the workflow itself is broken.
 
-**Automatic:** every push to `main`, here or in the client, is a release. `.github/workflows/release.yml`
+**Automatic:** every push to `main`, here or in the client, is a beta. `.github/workflows/release.yml`
 (both repos) cuts the next `v1.0.N` tag and, on the tag's push, the Mac's `appstore` runner packages,
-notarizes and releases it, with the commits since the last release as the notes. The client's
-`scripts/macos-release.sh` holds the steps. `[skip ci]` in a commit skips it. By hand:
+notarizes and publishes it as a GitHub prerelease, with the commits since the last release as the notes.
+The client's `scripts/macos-release.sh` holds the steps. `[skip ci]` in a commit skips it.
+
+**A store release is by hand:** Actions ▸ Store release ▸ Run workflow (`.github/workflows/store.yml`;
+blank = the newest beta) builds the iOS app from that beta's client commit as the beta's version and
+submits it to App Review. Once Apple has it on sale, the workflow's hourly run makes the same tag the
+latest release, the one `install.sh` and Check for Updates install: one version on both stores.
+
+By hand, when the workflow itself is broken:
 
 1. In a client checkout: `stackboard package` → `dist/StackBoard.dmg`, signed and notarized, with this
    repository's host inside (it runs `stackboard bundle` here).

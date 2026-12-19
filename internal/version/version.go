@@ -56,6 +56,9 @@ type Checker struct {
 	Root   string
 	Commit string
 	API    string
+	// Beta compares against the newest release, betas included. Every push to main is a beta (a
+	// GitHub prerelease), which GitHub's "latest" skips; a store release promotes one to latest.
+	Beta bool
 
 	mu        sync.Mutex
 	lastFetch time.Time
@@ -141,7 +144,18 @@ func (c *Checker) latest(ctx context.Context) State {
 	var rel struct {
 		Tag string `json:"tag_name"`
 	}
-	if c.get(ctx, "/repos/"+Repo+"/releases/latest", &rel) != nil || rel.Tag == "" {
+	var err error
+	if c.Beta {
+		var rels []struct {
+			Tag string `json:"tag_name"`
+		}
+		if err = c.get(ctx, "/repos/"+Repo+"/releases?per_page=1", &rels); err == nil && len(rels) > 0 {
+			rel = rels[0]
+		}
+	} else {
+		err = c.get(ctx, "/repos/"+Repo+"/releases/latest", &rel)
+	}
+	if err != nil || rel.Tag == "" {
 		return State{0, "release", false}
 	}
 	var cmp struct {
@@ -171,15 +185,22 @@ func (c *Checker) get(ctx context.Context, path string, v any) error {
 }
 
 // Register mounts GET /api/v2/version, comparing root (the server's working directory). A root git
-// cannot read — the DMG's bundle, a Mac with no git yet — compares this build against the releases.
+// cannot read — the DMG's bundle, a Mac with no git yet — compares this build against the releases;
+// ?beta=1 against the newest of them, betas included. A checkout has no channel: it follows main.
 func Register(mux *http.ServeMux, root string) {
 	c := &Checker{Root: root}
+	beta := &Checker{Beta: true}
 	if _, err := c.git(context.Background(), countTimeout, "rev-parse", "--git-dir"); err != nil {
 		if commit := bundle.Self().Commit; commit != "unknown" {
 			c.Commit, c.API = commit, "https://api.github.com"
+			beta.Commit, beta.API = c.Commit, c.API
 		}
 	}
 	mux.HandleFunc("GET /api/v2/version", api.Handle(func(r *http.Request) (any, error) {
-		return c.State(r.Context(), r.URL.Query().Get("refresh") == "1"), nil
+		q := r.URL.Query()
+		if q.Get("beta") == "1" && beta.Commit != "" {
+			return beta.State(r.Context(), q.Get("refresh") == "1"), nil
+		}
+		return c.State(r.Context(), q.Get("refresh") == "1"), nil
 	}))
 }

@@ -1,0 +1,53 @@
+# A store release: the same version on the App Store and as the Mac's latest release. Every push to main
+# is only a BETA (release.yml: a GitHub prerelease, plus TestFlight from the client's own push); this
+# makes one of them the release, by hand, in two steps (the client's scripts/macos-release.sh):
+#
+#   submit   Actions ▸ Store release ▸ Run workflow (blank = the newest beta). Builds the iOS app from the
+#            beta's client commit AS the beta's version (v1.0.95 → 1.0.95) and submits it for App Review,
+#            released by Apple on approval.
+#   promote  Hourly: once that version is on sale, its Mac beta becomes the latest release, the one
+#            Help ▸ Check for Updates and install.sh install. A rejection leaves the Mac where it was.
+name: Store release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The beta to release (v1.0.N); blank = the newest'
+        required: false
+  schedule:
+    - cron: '23 * * * *'
+jobs:
+  submit:
+    if: github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner
+    runs-on: appstore
+    timeout-minutes: 60
+    concurrency: store-submit
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      # The runner starts over SSH with no locale; CocoaPods and Ruby need UTF-8.
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+    steps:
+      # Every tag and its history: the What's New is the commits since the last store release.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - run: |
+          rm -rf "${RUNNER_TEMP:?}/client"  # see release.yml's cut job
+          git clone -q --depth=1 git@github.com:Ppvnx/StackBoard_Client.git "$RUNNER_TEMP/client"
+          "$RUNNER_TEMP/client/scripts/macos-release.sh" submit "$TAG"
+
+  promote:
+    if: github.event_name == 'schedule'
+    runs-on: appstore
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          rm -rf "${RUNNER_TEMP:?}/client"
+          git clone -q --depth=1 git@github.com:Ppvnx/StackBoard_Client.git "$RUNNER_TEMP/client"
+          "$RUNNER_TEMP/client/scripts/macos-release.sh" promote
