@@ -135,3 +135,29 @@ func TestLearnPoolDir(t *testing.T) {
 		t.Fatalf("an agreeing report drops the entry: %v", learned.m)
 	}
 }
+
+func TestBackgroundHolders(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	cwd := "/work/sb.task"
+	pool := PoolDirForCwd(cwd)
+	_ = os.MkdirAll(pool, 0o755)
+	_ = os.WriteFile(filepath.Join(pool, "s-bg.jsonl"), []byte(`{"type":"custom-title","customTitle":"skycraft-1"}`+"\n"), 0o600)
+	// `claude agents --json` as it read on 12-19: the held one, an exited one (no pid), an interactive
+	// pane, and a same-named job in another project.
+	agents := []byte(`[
+		{"id":"62cc9577","pid":34558,"kind":"background","sessionId":"s-bg","name":"skycraft-1","state":"done"},
+		{"id":"4c0a59c8","kind":"background","sessionId":"s-bg","name":"skycraft-1","state":"blocked"},
+		{"pid":29028,"kind":"interactive","sessionId":"s-bg","name":"skycraft-1"},
+		{"id":"b715bc9e","pid":1,"kind":"background","sessionId":"s-elsewhere","name":"skycraft-1"}]`)
+	for _, title := range []string{"skycraft-1", "SkyCraft-1", "s-bg"} {
+		if got := backgroundHolders(agents, cwd, title); len(got) != 1 || got[0].ID != "62cc9577" || got[0].Pid != 34558 {
+			t.Fatalf("%s: %+v", title, got)
+		}
+	}
+	if got := backgroundHolders(agents, cwd, "other"); len(got) != 0 {
+		t.Fatalf("other title: %+v", got)
+	}
+	if got := backgroundHolders([]byte("not json"), cwd, "skycraft-1"); len(got) != 0 {
+		t.Fatalf("bad json: %+v", got)
+	}
+}

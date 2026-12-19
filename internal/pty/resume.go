@@ -7,12 +7,14 @@ import (
 	"io"
 	"log"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/ledger"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 )
 
@@ -87,13 +89,57 @@ func ResolveLocalResume(cwd, title string) string {
 	}
 	for _, e := range entries {
 		if e.Name() == title+".jsonl" {
+			releaseBackground(cwd, title)
 			return "resume"
 		}
 	}
 	if _, kept := SweepTitles(dir, title, ""); title != "" && kept == title {
+		releaseBackground(cwd, title)
 		return "resume"
 	}
 	return "fresh"
+}
+
+// A session sent to Claude's own background (backgrounded from its TUI, or `claude --bg`) keeps its
+// title in Claude's daemon even after its work is done, and `claude --resume <title>` refuses it —
+// `"<title>" is running in the background (<id>)`, exit 1 — so the task failed every start until
+// someone ran `claude stop` by hand (Deployment 1, 12-19). releaseBackground stops that job first;
+// Claude keeps its conversation and the resume carries it on here.
+func releaseBackground(cwd, title string) {
+	out, err := exec.Command("claude", "agents", "--json").Output()
+	if err != nil {
+		return
+	}
+	for _, j := range backgroundHolders(out, cwd, title) {
+		err := exec.Command("claude", "stop", j.ID).Run()
+		log.Printf("[pty] stopped Claude background job %s (pid %d) holding %q so it resumes here: err=%v", j.ID, j.Pid, title, err)
+		// `claude stop` returns before the process is gone; a resume in that window is refused again.
+		for end := time.Now().Add(3 * time.Second); time.Now().Before(end) && ledger.PidAlive(j.Pid); {
+			time.Sleep(100 * time.Millisecond)
+		}
+	}
+}
+
+type bgJob struct {
+	ID        string `json:"id"`
+	Kind      string `json:"kind"`
+	Name      string `json:"name"`
+	SessionID string `json:"sessionId"`
+	Pid       int    `json:"pid"`
+}
+
+// backgroundHolders are the live background jobs in `claude agents --json` running title (a name or a
+// session uuid) out of cwd's pool.
+func backgroundHolders(agentsJSON []byte, cwd, title string) []bgJob {
+	var jobs, held []bgJob
+	_ = json.Unmarshal(agentsJSON, &jobs)
+	for _, j := range jobs {
+		if j.Kind == "background" && j.ID != "" && j.Pid > 0 &&
+			(strings.EqualFold(j.Name, title) || j.SessionID == title) && TranscriptExists(cwd, j.SessionID) {
+			held = append(held, j)
+		}
+	}
+	return held
 }
 
 // Archived is a transcript SweepTitles re-titled.
