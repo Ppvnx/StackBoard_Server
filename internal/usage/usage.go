@@ -1,7 +1,7 @@
 // Package usage is the usage snapshot behind GET /api/v2/status/usage (lib/usage_snapshot.ts): Claude
 // seats (keychain / provider / remote-ssh OAuth tokens → Anthropic's OAuth usage + profile), LLM
 // gateway virtual-key budgets, MiniMax token-plan windows, agy quota, the Google AI Studio gauge,
-// Codex usage, Colab / Google Flow balances and Claude Platform spend.
+// Codex usage, Cursor plan usage, Colab / Google Flow balances and Claude Platform spend.
 //
 // ONE place reads upstream: Refresh, called by builtin:usage-refresh (every 10 min, never forced — the
 // OAuth endpoint rate-limits per ACCOUNT) and ?refresh=1|force. Every other read serves the in-memory
@@ -93,13 +93,14 @@ type Snapshot struct {
 	Minimax        []Seat    `json:"minimax"`
 	Antigravity    []Seat    `json:"antigravity"`
 	Gemini         []Seat    `json:"gemini"`
+	Cursor         []Seat    `json:"cursor"`
 	Colab          *Colab    `json:"colab"`
 	GoogleFlow     *Flow     `json:"google_flow"`
 	ClaudePlatform *Platform `json:"claude_platform"`
 }
 
 func empty() Snapshot {
-	return Snapshot{Seats: []Seat{}, Bifrost: []Gateway{}, Minimax: []Seat{}, Antigravity: []Seat{}, Gemini: []Seat{}}
+	return Snapshot{Seats: []Seat{}, Bifrost: []Gateway{}, Minimax: []Seat{}, Antigravity: []Seat{}, Gemini: []Seat{}, Cursor: []Seat{}}
 }
 
 // Service holds the snapshot and every per-vendor cache.
@@ -235,6 +236,7 @@ func (s *Service) compute(ctx context.Context) Snapshot {
 	run(func() { out.Antigravity = s.antigravity(ctx, st, v) })
 	run(func() { out.Gemini = s.geminiSeats(ctx) })
 	run(func() { out.Codex = s.codexUsage(ctx, st, v) })
+	run(func() { out.Cursor = s.cursorSeats(ctx, st) })
 	run(func() {
 		if s.Colab != nil {
 			out.Colab = s.Colab(ctx)
@@ -285,7 +287,7 @@ func (s *Service) CronRun(ctx context.Context, logf func(string)) error {
 		codex = "yes"
 	}
 	logf("seats=" + itoa(len(u.Seats)) + " bifrost=" + itoa(len(u.Bifrost)) + " minimax=" + itoa(len(u.Minimax)) +
-		" agy=" + itoa(len(u.Antigravity)) + " codex=" + codex)
+		" agy=" + itoa(len(u.Antigravity)) + " cursor=" + itoa(len(u.Cursor)) + " codex=" + codex)
 	return nil
 }
 

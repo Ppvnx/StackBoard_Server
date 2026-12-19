@@ -30,12 +30,13 @@ type cached[T any] struct {
 	expires int64
 }
 
-// vendorCaches: gateway + MiniMax per (url, key), agy one; each in-flight deduped.
+// vendorCaches: gateway + MiniMax per (url, key), agy and cursor one each; each in-flight deduped.
 type vendorCaches struct {
 	mu      sync.Mutex
 	gateway map[string]cached[gatewayResult]
 	minimax map[string]cached[usageResult]
 	agy     *cached[[]Seat]
+	cursor  *cached[[]Seat]
 	pending map[string]chan struct{}
 }
 

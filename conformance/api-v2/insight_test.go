@@ -287,14 +287,14 @@ func TestInsight(t *testing.T) {
 				res := Do(t, "GET", "/api/v2/status/usage", nil)
 				Eq(t, res.Status, 200, "expected 200, got %d: %s", res.Status, res.Text)
 				body := res.JSON
-				Eq(t, body.Keys(), A{"antigravity", "bifrost", "claude_platform", "codex", "colab", "gemini",
+				Eq(t, body.Keys(), A{"antigravity", "bifrost", "claude_platform", "codex", "colab", "cursor", "gemini",
 					"google_flow", "minimax", "seats", "snapshot_at"})
 				// The test host never connects Colab or has gflow, so there is no balance to read.
 				Eq(t, body.Get("colab"), nil)
 				Eq(t, body.Get("google_flow"), nil)
 				// claude-platform is off by default and has no Admin key here.
 				Eq(t, body.Get("claude_platform"), nil)
-				for _, key := range []string{"seats", "bifrost", "minimax", "antigravity", "gemini"} {
+				for _, key := range []string{"seats", "bifrost", "minimax", "antigravity", "gemini", "cursor"} {
 					Eq(t, body.Get(key).Type(), "array", "%s is always an array", key)
 				}
 				if body.Get("snapshot_at").Null() {

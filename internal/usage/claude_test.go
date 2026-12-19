@@ -142,7 +142,7 @@ func TestRouteShapeAndSeatUsage(t *testing.T) {
 	for k := range m {
 		keys = append(keys, k)
 	}
-	if len(keys) != 10 || m["snapshot_at"] == nil || m["colab"] != nil || m["claude_platform"] != nil || m["codex"] != nil {
+	if len(keys) != 11 || m["snapshot_at"] == nil || m["colab"] != nil || m["claude_platform"] != nil || m["codex"] != nil {
 		t.Fatalf("%v", m)
 	}
 	if seats := m["seats"].([]any); len(seats) != 0 {
