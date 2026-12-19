@@ -720,6 +720,7 @@
   "Done needs at least one harness switched on and passing its check — go to Harnesses & tools": "تحتاج عملية الإتمام إلى تشغيل مجموعة أدوات واحدة على الأقل واجتياز فحصها - انتقل إلى أدوات التثبيت والأدوات",
   "Done.": "منتهي.",
   "Down arrow": "سهم لأسفل",
+  "Download the StackBoard server for your Mac": "قم بتنزيل خادم StackBoard لجهاز Mac الخاص بك",
   "Downloading the update — StackBoard quits and reopens once it is installed.": "تنزيل التحديث — يتم إنهاء StackBoard وإعادة فتحه بمجرد تثبيته.",
   "Downloading {tag} — StackBoard quits and reopens once it is installed.": "يتم إنهاء تنزيل {tag} — StackBoard وإعادة فتحه بمجرد تثبيته.",
   "Downloads": "التنزيلات",

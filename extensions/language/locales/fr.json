@@ -720,6 +720,7 @@
   "Done needs at least one harness switched on and passing its check — go to Harnesses & tools": "Terminé, il faut qu'au moins un harnais soit allumé et réussisse son contrôle - allez dans Harnais et outils",
   "Done.": "Fait.",
   "Down arrow": "Flèche vers le bas",
+  "Download the StackBoard server for your Mac": "Téléchargez le serveur StackBoard pour votre Mac",
   "Downloading the update — StackBoard quits and reopens once it is installed.": "Téléchargement de la mise à jour : StackBoard se ferme et rouvre une fois installé.",
   "Downloading {tag} — StackBoard quits and reopens once it is installed.": "Téléchargement de {tag} : StackBoard se ferme et rouvre une fois installé.",
   "Downloads": "Téléchargements",
