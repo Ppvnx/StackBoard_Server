@@ -276,3 +276,83 @@ func TestAgyBackgroundStartsAtPostToolUse(t *testing.T) {
 		t.Errorf("an Escape dropped the background list: %q", r[len(r)-1])
 	}
 }
+
+// A subagent's own hooks run under the session's env: they are its subagent's, never its turn, prompt,
+// model, context or resume key. The parent's invoke_subagent and the wake its subagent sends record it
+// too (its hooks may never fire), and a running one keeps the session working at Stop.
+func TestAgySubagents(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	srv, got := recorder(t, "{}", 200)
+	ws := t.TempDir()
+	_ = os.MkdirAll(filepath.Join(ws, ".agents"), 0o755)
+	_ = os.WriteFile(filepath.Join(ws, ".agents", "system_prompt.txt"), []byte("Be brief."), 0o644)
+	sub := filepath.Join(t.TempDir(), "sub.jsonl")
+	_ = os.WriteFile(sub, []byte(`{"type":"PLANNER_RESPONSE","input_tokens":900}`+"\n"), 0o644)
+	common := fmt.Sprintf(`"cwd":%q,"conversationId":"s-1","rootConversationId":"p-1","parentConversationId":"p-1","agentName":"research","modelName":"gemini","transcriptPath":%q`, ws, sub)
+	tail := fmt.Sprintf(`,"agent_id":"s-1","agent_type":"research","agent_transcript_path":%q,"session_id":"p-1"}`, sub)
+	n := 0
+	last := func() []string { r := got(); defer func() { n = len(r) }(); return r[n:] }
+	for event, want := range map[string]string{"SessionStart": "SubagentStart", "PreInvocation": "PreInvocation", "Stop": "SubagentStop", "PreToolUse": "PreToolUse"} {
+		out := runAgy(t, srv.URL, `{`+common+`}`, event)
+		if r := last(); len(r) != 1 || r[0] != "/api/agent-hooks/"+want+"?run=42 {"+common+tail {
+			t.Errorf("%s posted %q", event, r)
+		}
+		if event == "SessionStart" && out != "{}" {
+			t.Errorf("a subagent got the session's system prompt: %s", out)
+		}
+	}
+
+	parent := filepath.Join(t.TempDir(), "parent.jsonl")
+	created := "Created At: x\nCreated the following subagent:\n{\n  \"conversationId\":  \"0e1f2a3b-0000-4000-8000-000000000001\",\n  \"logAbsoluteUri\":  \"file:///b/0e1f/transcript.jsonl\",\n  \"workspaceUris\":  []\n}\nThe subagent will send you a message when it has completed its task."
+	call := `"toolCall":{"name":"invoke_subagent","args":{"TypeName":"\"research\"","Prompt":"\"look\""}}`
+	runAgy(t, srv.URL, fmt.Sprintf(`{%s,"result":%q}`, call, created), "PostToolUse")
+	if r := last(); len(r) != 2 || !strings.HasSuffix(r[1], `"agent_id":"0e1f2a3b-0000-4000-8000-000000000001","agent_type":"research","agent_transcript_path":"/b/0e1f/transcript.jsonl"}`) ||
+		!strings.HasPrefix(r[1], "/api/agent-hooks/SubagentStart?") {
+		t.Errorf("invoke_subagent posted %q", r)
+	}
+
+	// At the parent's Stop it is still running: the session is not idle.
+	_ = os.WriteFile(parent, []byte(fmt.Sprintf(`{"step_index":0,"type":"USER_INPUT"}`+"\n"+`{"step_index":1,"type":"GENERIC","created_at":"2026-12-20T08:07:56Z","content":%q}`+"\n", created)), 0o644)
+	runAgy(t, srv.URL, fmt.Sprintf(`{"transcriptPath":%q}`, parent), "Stop")
+	if r := last(); !strings.Contains(r[0], `"background_tasks":[{"id":"0e1f2a3b-0000-4000-8000-000000000001","type":"subagent","status":"running"`) {
+		t.Errorf("a running subagent is not live work: %q", r)
+	}
+	// Its message wakes the parent: the wake, and the subagent's end; at the next Stop it is gone.
+	msg := `<SYSTEM_MESSAGE>\n[Message] timestamp=t sender=0e1f2a3b-0000-4000-8000-000000000001 priority=MESSAGE_PRIORITY_HIGH content=done`
+	f, _ := os.OpenFile(parent, os.O_APPEND|os.O_WRONLY, 0o644)
+	fmt.Fprintf(f, `{"step_index":2,"type":"SYSTEM_MESSAGE","content":%q}`+"\n", msg)
+	f.Close()
+	runAgy(t, srv.URL, fmt.Sprintf(`{"invocationNum":0,"initialNumSteps":3,"transcriptPath":%q}`, parent), "PreInvocation")
+	r := last()
+	slices.Sort(r)
+	if len(r) != 2 || !strings.HasPrefix(r[0], "/api/agent-hooks/SubagentStop?") || !strings.Contains(r[0], `"agent_id":"0e1f2a3b-0000-4000-8000-000000000001"`) ||
+		!strings.Contains(r[1], "<agy-wake>") {
+		t.Errorf("a subagent's wake posted %q", r)
+	}
+	runAgy(t, srv.URL, fmt.Sprintf(`{"transcriptPath":%q}`, parent), "Stop")
+	if r := last(); !strings.Contains(r[0], `"background_tasks":[]`) {
+		t.Errorf("an answered subagent still live: %q", r)
+	}
+}
+
+// In the sink: a subagent's events never touch the session's resume key or idle its card, and its
+// row keeps the transcript its start recorded.
+func TestAgySubagentEventsAreNotTheSession(t *testing.T) {
+	f := newFixture(t, `{"providers":[{"id":"g","label":"Antigravity","type":"agy","env":{}}],"launchers":[{"name":"g","provider":"g"}]}`)
+	task, run := f.card("in_progress")
+	_, _ = f.db.Exec(`UPDATE task SET last_launched_with = 'g' WHERE id = ?`, task)
+	f.hook("PreToolUse", run, `{"conversationId":"p-1","toolCall":{"name":"run_command","args":{"CommandLine":"ls"}}}`)
+	f.hook("SubagentStart", run, `{"conversationId":"p-1","agent_id":"s-1","agent_type":"research","agent_transcript_path":"/b/s-1/transcript.jsonl"}`)
+	f.hook("PreToolUse", run, `{"conversationId":"s-1","session_id":"p-1","agent_id":"s-1","toolCall":{"name":"run_command","args":{"CommandLine":"ls"}}}`)
+	f.hook("SubagentStop", run, `{"conversationId":"p-1","agent_id":"s-1","agent_transcript_path":""}`)
+	f.hook("SubagentStop", run, `{"conversationId":"p-1","agent_id":"unknown"}`) // Claude's internal kind: nothing recorded
+	if got := f.scalar(`SELECT claude_session_id FROM task WHERE id = ?`, task); got != "p-1" {
+		t.Errorf("resume key %v", got)
+	}
+	if got := f.scalar(`SELECT group_concat(status || ' ' || transcript_path || ' ' || agent_type) FROM subagent WHERE task_id = ?`, task); got != "completed /b/s-1/transcript.jsonl research" {
+		t.Errorf("subagent row %v", got)
+	}
+	if f.task(task).ColumnID != "in_progress" || len(f.notes) != 0 {
+		t.Errorf("a subagent's end moved the card or pinged: %s %v", f.task(task).ColumnID, f.notes)
+	}
+}

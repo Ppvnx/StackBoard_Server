@@ -31,6 +31,8 @@ import (
 //     result, else the transcript
 //   - Stop: Stop (aborted on an Escape), or StopFailure when the turn ended on an ERROR; then
 //     PostCompact when it ended on a compaction (a CHECKPOINT step)
+//   - a subagent's own events (parentConversationId): SubagentStart/Stop and Claude's agent_id; the
+//     parent's invoke_subagent and the wake its subagent sends are SubagentStart/Stop as well
 //
 // Every event also reports the model and the context tokens (debounced). Without $STACKBOARD_RUN_ID
 // this is not a StackBoard session — the user's own agy in a checkout StackBoard once configured — and
@@ -85,13 +87,25 @@ func Agy(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) s
 	}
 	model, transcript := str("modelName"), str("transcriptPath")
 
+	// A subagent (invoke_subagent) is a conversation of its own whose hooks run under the session's
+	// env: its events are Claude's agent_id ones — never the session's turn, prompt, model, context or
+	// resume key (session_id stays the root conversation's).
+	parentConv := str("parentConversationId")
+	subagent := parentConv != ""
+	if subagent {
+		input = settings.Clone(input).(*settings.Obj).Set("agent_id", str("conversationId")).
+			Set("agent_type", firstOf(str("agentName"), "subagent")).Set("agent_transcript_path", transcript).
+			Set("session_id", firstOf(str("rootConversationId"), parentConv))
+		body = settings.Stringify(input, "")
+	}
+
 	var reports sync.WaitGroup
 	defer reports.Wait()
-	if model != "" {
+	if model != "" && !subagent {
 		reportOnce(&reports, "model", run, model, base+"/api/runs/model?run="+url.QueryEscape(run),
 			settings.NewObj("cwd", cwd, "modelId", model, "modelName", model), 1500*time.Millisecond)
 	}
-	if tokens, ok := transcriptTokens(transcript); ok && tokens > 0 && !math.IsInf(tokens, 0) {
+	if tokens, ok := transcriptTokens(transcript); ok && tokens > 0 && !math.IsInf(tokens, 0) && !subagent {
 		reportOnce(&reports, "ctx", run, jsNum(math.Floor(tokens/1000)), base+"/api/runs/context?run="+url.QueryEscape(run),
 			settings.NewObj("cwd", cwd, "tokens", tokens), 1500*time.Millisecond)
 	}
@@ -107,6 +121,10 @@ func Agy(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) s
 		return res, reply, err
 	}
 	out := "{}"
+	if sub, ok := map[string]string{"SessionStart": "SubagentStart", "PreInvocation": "PreInvocation", "Stop": "SubagentStop"}[event]; ok && subagent {
+		_, _, _ = post(hookURL(sub), body, 3*time.Second) // its start, its working heartbeat, its end
+		event = ""
+	}
 	switch event {
 	case "SessionStart":
 		_, _, _ = post(hookURL("SessionStart"), body, 3*time.Second)
@@ -128,9 +146,15 @@ func Agy(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) s
 		// agy woke itself (a background task finished — a SYSTEM_MESSAGE opens the turn): Claude's
 		// <task-notification>, never counted as the user's prompt.
 		initial, _ := lookup(input, "initialNumSteps").(float64)
-		if turnOpener(transcript, initial) == "SYSTEM_MESSAGE" {
+		if typ, content := turnOpener(transcript, initial); typ == "SYSTEM_MESSAGE" {
 			body = settings.Stringify(merged.Set("prompt", "<agy-wake></agy-wake>"), "")
 			_, _, _ = post(hookURL("UserPromptSubmit"), body, 3*time.Second)
+			// A subagent wakes its parent when it is done (or needs guidance): Claude's SubagentStop.
+			for _, m := range agySubagentSender.FindAllStringSubmatch(content, -1) {
+				stop := settings.Clone(input).(*settings.Obj).Set("agent_id", m[1]).
+					Set("agent_transcript_path", "") // its type and transcript were recorded at its start
+				_, _, _ = post(hookURL("SubagentStop"), settings.Stringify(stop, ""), 3*time.Second)
+			}
 			break
 		}
 		// agy compacts on a typed /compact but has no compaction hooks: it is Claude's PreCompact, not a
@@ -199,6 +223,17 @@ func Agy(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) s
 			}
 		}
 		_, _, _ = post(hookURL("PostToolUse"), body, 4*time.Second)
+		// invoke_subagent answers with the new conversation: Claude's SubagentStart (its hooks may never
+		// say so — and its transcript path is only here).
+		if toolArg == "invoke_subagent" || str("toolCall", "name") == "invoke_subagent" {
+			if m := agySubagentCreated.FindStringSubmatch(firstOf(str("result"), lastCommandOutput(transcript))); m != nil {
+				args := asObj(lookup(input, "toolCall", "args"))
+				typ, _ := agyArg(lookup(args, "TypeName")).(string)
+				start := settings.Clone(input).(*settings.Obj).Set("agent_id", m[1]).Set("agent_type", firstOf(typ, "subagent")).
+					Set("agent_transcript_path", strings.TrimPrefix(m[2], "file://"))
+				_, _, _ = post(hookURL("SubagentStart"), settings.Stringify(start, ""), 3*time.Second)
+			}
+		}
 	case "Stop":
 		merged := settings.Clone(input).(*settings.Obj)
 		// agy has Claude's background tasks (a run_command past WaitMsBeforeAsync) but no list on Stop.
@@ -229,6 +264,23 @@ func Agy(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) s
 	return 0
 }
 
+// agyArg is one tool-call argument as written: agy's transcript JSON-encodes each value once more.
+func agyArg(v any) any {
+	s, ok := v.(string)
+	if !ok {
+		return v
+	}
+	p, err := settings.Parse([]byte(s))
+	if err != nil {
+		return v
+	}
+	switch p.(type) {
+	case string, *settings.Obj, []any:
+		return p
+	}
+	return v
+}
+
 // jsSpace is String.prototype.trim's whitespace.
 func jsSpace(r rune) bool { return (unicode.IsSpace(r) && r != 0x85) || r == 0xFEFF }
 
@@ -238,21 +290,7 @@ func jsSpace(r rune) bool { return (unicode.IsSpace(r) && r != 0x85) || r == 0xF
 // spellings are accepted. nil when the server or tool is not named.
 func mcpToolShape(a any) *settings.Obj {
 	args := asObj(a)
-	unq := func(v any) any {
-		s, ok := v.(string)
-		if !ok {
-			return v
-		}
-		p, err := settings.Parse([]byte(s))
-		if err != nil {
-			return v
-		}
-		switch p.(type) {
-		case string, *settings.Obj, []any:
-			return p
-		}
-		return v
-	}
+	unq := agyArg
 	pick := func(keys ...string) any {
 		for _, k := range keys {
 			if v := lookup(args, k); v != nil {
@@ -327,13 +365,13 @@ func tailLines(path string, n int64) []string {
 	return lines
 }
 
-// turnOpener is the type of the step that opened this model call — the one just before
+// turnOpener is the type and content of the step that opened this model call — the one just before
 // initialNumSteps: USER_INPUT (the user typed) or SYSTEM_MESSAGE (agy woke itself on a finished
-// background task). "" when it is anything else or not yet in the transcript, which reads as the
-// user's turn (as every turn did before).
-func turnOpener(path string, initialNumSteps float64) string {
+// background task or subagent). "" when it is anything else or not yet in the transcript, which reads
+// as the user's turn (as every turn did before).
+func turnOpener(path string, initialNumSteps float64) (typ, content string) {
 	if path == "" || initialNumSteps < 1 {
-		return ""
+		return "", ""
 	}
 	for _, line := range tailLines(path, 256<<10) {
 		v, err := settings.Parse([]byte(strings.TrimFunc(line, jsSpace)))
@@ -345,11 +383,12 @@ func turnOpener(path string, initialNumSteps float64) string {
 			continue
 		}
 		if t, _ := o.Get("type").(string); t == "USER_INPUT" || t == "SYSTEM_MESSAGE" {
-			return t
+			c, _ := o.Get("content").(string)
+			return t, c
 		}
-		return ""
+		return "", ""
 	}
-	return ""
+	return "", ""
 }
 
 // compactCommand is a typed `/compact [instructions]`: its instructions, and whether it is one.
@@ -428,11 +467,16 @@ var (
 	agyBgSender = regexp.MustCompile(`sender=(\S+) priority=\S+ content=(Task id "[^"]+" (?:finished|was cancell?ed))?`)
 	// manage_task kill's own step, under its "Created At:/Completed At:" lines: killed, or already over.
 	agyBgCancel = regexp.MustCompile(`(?m)^Task "([^"]+)" (?:cancell?ed\.|is not running)`)
+	// invoke_subagent's own step: `Created the following subagent: {"conversationId": …, "logAbsoluteUri": …}`.
+	agySubagentCreated = regexp.MustCompile(`Created the following subagent:\s*\{\s*"conversationId":\s*"([^"]+)",\s*"logAbsoluteUri":\s*"([^"]*)"`)
+	// A subagent's message names it bare (a background task's sender is `<conversation>/task-N`).
+	agySubagentSender = regexp.MustCompile(`sender=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}) `)
 )
 
 // agyBackground is the Stop's background_tasks list, read off agy's transcript.jsonl: every step that
 // went async ("running as a background task with task id: …" — a run_command past WaitMsBeforeAsync,
-// or a `schedule` timer) and has not ended. An end is the task's "finished"/"was canceled" message,
+// or a `schedule` timer — or an invoke_subagent) and has not ended. An end is the task's
+// "finished"/"was canceled" message, any message from a subagent,
 // a kill's "Task … cancelled." or "… is not running", a timer's own prompt arriving from it, or agy's
 // "background tasks have been stopped" notice (its server restarted); "still running after 600s" from the task is not one.
 // agy wakes the session on each, so the next Stop settles it. started_at lets the host drop a task an
@@ -469,7 +513,11 @@ func agyBackground(path string) ([]any, bool) {
 		}
 		switch e.Type {
 		case "GENERIC":
-			if m := agyBgStart.FindStringSubmatch(e.Content); m != nil {
+			if m := agySubagentCreated.FindStringSubmatch(e.Content); m != nil {
+				at, _ := time.Parse(time.RFC3339, e.CreatedAt)
+				t := &task{id: m[1], cmd: "Antigravity subagent", typ: "subagent", at: float64(at.Unix())}
+				tasks, byID[t.id] = append(tasks, t), t
+			} else if m := agyBgStart.FindStringSubmatch(e.Content); m != nil {
 				at, _ := time.Parse(time.RFC3339, e.CreatedAt)
 				t := &task{id: m[1], cmd: m[2], typ: "shell", at: float64(at.Unix())}
 				if strings.HasPrefix(t.cmd, "Timer: ") {
@@ -486,7 +534,8 @@ func agyBackground(path string) ([]any, bool) {
 				}
 			}
 			for _, m := range agyBgSender.FindAllStringSubmatch(e.Content, -1) {
-				if t := byID[m[1]]; t != nil && (m[2] != "" || t.typ == "timer") {
+				// a subagent's message is its answer: done, or its parent's turn to guide it
+				if t := byID[m[1]]; t != nil && (m[2] != "" || t.typ == "timer" || t.typ == "subagent") {
 					t.ended = true
 				}
 			}

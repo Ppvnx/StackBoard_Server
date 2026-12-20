@@ -672,12 +672,17 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 		return okOnly
 	}
 	if event == "SubagentStart" || event == "SubagentStop" {
-		if id, typ := p.str("agent_id"), p.str("agent_type"); id != "" && typ != "" {
-			path := p.str("agent_transcript_path")
-			if path == "" {
-				path = subagents.TranscriptPath(p.str("transcript_path"), id)
-			}
+		id, typ := p.str("agent_id"), p.str("agent_type")
+		path := p.str("agent_transcript_path")
+		if !p.has("agent_transcript_path") { // Claude's SubagentStart; an explicit "" keeps what was recorded
+			path = subagents.TranscriptPath(p.str("transcript_path"), id)
+		}
+		if id != "" && typ != "" {
 			x.d.Subagents.Record(task.ID, id, typ, event == "SubagentStop", path)
+		} else if id != "" && event == "SubagentStop" { // a typeless stop ends only one already recorded (agy's wake)
+			if a, _ := x.d.Subagents.Get(task.ID, id); a != nil {
+				x.d.Subagents.Record(task.ID, id, "", true, path)
+			}
 		}
 		return okOnly
 	}

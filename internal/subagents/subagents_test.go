@@ -42,6 +42,34 @@ func TestParseTranscript(t *testing.T) {
 	}
 }
 
+func entries(es []Entry) []string {
+	var out []string
+	for _, e := range es {
+		tool := ""
+		if e.Tool != nil {
+			tool = *e.Tool
+		}
+		out = append(out, e.Kind+"|"+tool+"|"+e.Text)
+	}
+	return out
+}
+
+// An agy subagent's transcript: the task its parent sent, the model's words and calls, each output.
+func TestParseAgyTranscript(t *testing.T) {
+	raw := strings.Join([]string{
+		`{"step_index":0,"type":"SYSTEM_MESSAGE","content":"<SYSTEM_MESSAGE>\n[Message] timestamp=t sender=p priority=MESSAGE_PRIORITY_HIGH content=Draw an apple\n</SYSTEM_MESSAGE>"}`,
+		`{"step_index":1,"type":"PLANNER_RESPONSE","content":"","tool_calls":[{"name":"run_command","args":{"CommandLine":"\"ls\""}}]}`,
+		`{"step_index":2,"type":"GENERIC","content":"Command output:\na.png"}`,
+		`{"step_index":3,"type":"CHECKPOINT","input_tokens":5}`,
+		`{"step_index":4,"type":"USER_INPUT","content":"<USER_REQUEST>\nnow a pear\n</USER_REQUEST>\n<ADDITIONAL_METADATA>x</ADDITIONAL_METADATA>"}`,
+		`{"step_index":5,"type":"PLANNER_RESPONSE","content":"Done."}`,
+	}, "\n")
+	want := []string{"prompt||Draw an apple", `tool_use|run_command|{"CommandLine":"\"ls\""}`, "tool_result||Command output:\na.png", "prompt||now a pear", "text||Done."}
+	if got := entries(ParseTranscript(raw, false)); strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
 func TestRecordAndSettle(t *testing.T) {
 	d, err := db.Open(filepath.Join(t.TempDir(), "db.sqlite"))
 	if err != nil {

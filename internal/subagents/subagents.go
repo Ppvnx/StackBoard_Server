@@ -190,7 +190,8 @@ func flatten(content any) string {
 }
 
 // ParseTranscript is the conversation: the prompt, each text reply, each tool call and result.
-// Thinking and bookkeeping lines are dropped; a clipped tail loses its partial first line.
+// Thinking and bookkeeping lines are dropped; a clipped tail loses its partial first line. Claude's
+// format and an agy transcript's are each read as they come (a line says which).
 func ParseTranscript(raw string, clipped bool) []Entry {
 	lines := strings.Split(raw, "\n")
 	if clipped && len(lines) > 0 {
@@ -206,8 +207,13 @@ func ParseTranscript(raw string, clipped bool) []Entry {
 			Message struct {
 				Content json.RawMessage `json:"content"`
 			} `json:"message"`
+			StepIndex json.RawMessage `json:"step_index"` // agy
 		}
 		if json.Unmarshal([]byte(line), &o) != nil {
+			continue
+		}
+		if len(o.StepIndex) > 0 {
+			out = append(out, agyEntries(line)...)
 			continue
 		}
 		var text string
@@ -254,6 +260,52 @@ func ParseTranscript(raw string, clipped bool) []Entry {
 				out = append(out, Entry{"tool_result", nil, clip(flatten(v))})
 			}
 		}
+	}
+	return out
+}
+
+func tool(name string) *string { return &name }
+
+// agyEntries is one agy transcript step: the task a subagent was handed (its parent's message), the
+// model's words and tool calls, each tool's output.
+func agyEntries(line string) []Entry {
+	var s struct {
+		Type      string `json:"type"`
+		Content   string `json:"content"`
+		ToolCalls []struct {
+			Name string          `json:"name"`
+			Args json.RawMessage `json:"args"`
+		} `json:"tool_calls"`
+	}
+	if json.Unmarshal([]byte(line), &s) != nil {
+		return nil
+	}
+	var out []Entry
+	switch s.Type {
+	case "USER_INPUT", "SYSTEM_MESSAGE":
+		t := s.Content
+		if _, after, ok := strings.Cut(t, " content="); ok { // `[Message] … sender=… content=<the text>`
+			t = strings.TrimSuffix(strings.TrimSpace(after), "</SYSTEM_MESSAGE>")
+		} else if _, after, ok := strings.Cut(t, "<USER_REQUEST>"); ok {
+			t, _, _ = strings.Cut(after, "</USER_REQUEST>")
+		}
+		if t = strings.TrimSpace(t); t != "" {
+			out = append(out, Entry{"prompt", nil, clip(t)})
+		}
+	case "PLANNER_RESPONSE":
+		if t := strings.TrimSpace(s.Content); t != "" {
+			out = append(out, Entry{"text", nil, clip(t)})
+		}
+		for _, c := range s.ToolCalls {
+			var b bytes.Buffer
+			if json.Compact(&b, c.Args) != nil {
+				b.Reset()
+				b.WriteString("{}")
+			}
+			out = append(out, Entry{"tool_use", tool(c.Name), clip(b.String())})
+		}
+	case "GENERIC":
+		out = append(out, Entry{"tool_result", nil, clip(s.Content)})
 	}
 	return out
 }
