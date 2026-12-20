@@ -152,3 +152,19 @@ func TestCodexInterruptEndsTheTurn(t *testing.T) {
 		t.Errorf("an Escape: working %v, pings %v, column %s", slices.Contains(f.ts.WorkingRunIDs(), run), f.notes, f.task(task).ColumnID)
 	}
 }
+
+// Codex's memory agent runs with the session's env from $CODEX_HOME/memories: its prompt is not the
+// user's, its id not the resume key — only the guard applies to it.
+func TestCodexMemoryAgentIsNotTheSession(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("CODEX_HOME", home)
+	f := newFixture(t, codexSettings)
+	task, run := f.card("awaiting_user_action")
+	_, _ = f.db.Exec(`UPDATE task SET last_launched_with = 'cx', claude_session_id = 'mine' WHERE id = ?`, task)
+	mem := filepath.Join(home, "memories")
+	f.hook("UserPromptSubmit", run, `{"session_id":"mem","cwd":"`+mem+`","transcript_path":null,"prompt":"## Memory Writing Agent"}`)
+	f.hook("Stop", run, `{"session_id":"mem","cwd":"`+mem+`"}`)
+	if tk := f.task(task); tk.ColumnID != "awaiting_user_action" || deref(tk.ClaudeSessionID) != "mine" || tk.LastUserPrompt != nil || len(f.notes) != 0 {
+		t.Errorf("the memory agent moved the card: %s %s %v %v", tk.ColumnID, deref(tk.ClaudeSessionID), tk.LastUserPrompt, f.notes)
+	}
+}

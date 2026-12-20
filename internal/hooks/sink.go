@@ -8,6 +8,8 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -19,6 +21,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/autocompact"
 	"github.com/Ppvnx/StackBoard_Server/internal/bgtasks"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
+	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 	"github.com/Ppvnx/StackBoard_Server/internal/repos"
 	"github.com/Ppvnx/StackBoard_Server/internal/runs"
@@ -282,7 +285,9 @@ func (h *Sink) Handle(ctx context.Context, event string, q url.Values, body []by
 
 	// `?guard=1`: a non-task session (aux, chat) wants only the outbound guard. Never fall
 	// through to the cwd lookup — a chat in a repo root would resolve to a task and move it.
-	if q.Has("guard") {
+	// Codex's own memory-consolidation agent is one too: it runs with the session's env (so its
+	// hooks post to the run) but none of it is the session's — its prompt, turn or resume key.
+	if q.Has("guard") || codexMemoryAgent(p.str("cwd")) {
 		reason := ""
 		switch {
 		case event != "PreToolUse":
@@ -332,6 +337,15 @@ func (h *Sink) Handle(ctx context.Context, event string, q url.Values, body []by
 	x.reload() // what a hook we waited on wrote
 	h.log.write("event", event, "tool", optStr(toolName), "cwd", optStr(cwd), "run", optID(x.runID), "taskId", x.task.ID, "column", x.task.ColumnID)
 	return x.run(toolName, toolInput, command, cwd, unlock)
+}
+
+// codexMemoryAgent: a hook from $CODEX_HOME/memories, where Codex runs its memory agent.
+func codexMemoryAgent(cwd string) bool {
+	home := strings.TrimSpace(os.Getenv("CODEX_HOME"))
+	if home == "" {
+		home = filepath.Join(paths.Home(), ".codex")
+	}
+	return cwd != "" && filepath.Clean(cwd) == filepath.Join(home, "memories")
 }
 
 func optStr(s string) any {
