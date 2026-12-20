@@ -386,8 +386,9 @@ func (s *Service) harnessCli(kind string) Probe {
 			}
 		}
 		if kind == "cursor" {
-			// `status` exits 0 signed out too; only its "Logged in as" line says otherwise.
-			if out, err := runCli(ctx, bin, "status"); err != nil || !strings.Contains(out, "Logged in") {
+			// `whoami` exits 0 signed out too; only its "Logged in" line says otherwise. Not `status`:
+			// Grok Build (what cursor-agent runs now) has no such subcommand and sends it as a prompt.
+			if out, err := runCli(ctx, bin, "whoami"); err != nil || !strings.Contains(out, "Logged in") {
 				c.Detail, c.Hint = version+" — not signed in", "Run `cursor-agent login`."
 				return c
 			}
