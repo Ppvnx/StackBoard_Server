@@ -13,9 +13,9 @@ import (
 func TestTerminate(t *testing.T) {
 	s, _ := rig(t)
 	cwd := outputTree(t, map[string]string{"b-live": "", "b-dead": "done\n"})
-	s.RecordStart(1, "b-live", "loop", "", cwd)
-	s.RecordStart(1, "b-dead", "done", "", cwd)
-	s.RecordStart(1, "b-nolog", "x", "", "")
+	s.RecordStart(1, "b-live", "loop", "", cwd, 0)
+	s.RecordStart(1, "b-dead", "done", "", cwd, 0)
+	s.RecordStart(1, "b-nolog", "x", "", "", 0)
 
 	live, _ := s.Get(1, "b-live")
 	cmd := exec.Command("sh", "-c", `while :; do sleep 1; done >> "$1"`, "sh", *live.OutputPath)

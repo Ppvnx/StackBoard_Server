@@ -258,6 +258,14 @@ body `{cwd, state, reason}`.
 25. **Stop reconciliation.**
     - When `background_tasks` is an **array**, call `reconcileBackgroundTasks`. **An absent field is
       not an empty list.**
+    - Every harness's list arrives in Claude's shape. agy's hook reads it off the transcript, each entry
+      with `started_at`; the sink drops one older than the run, since a resume reopens the transcript.
+      Codex and Cursor send none, so the sink builds it from pids (`internal/hooks/bgpid.go`): Cursor's
+      rows are recorded at postToolUse, and Codex's are the `<shell> -c` processes under the run's PTY
+      leader. Every 15 s, `SweepBackgroundPids` completes a row whose process is gone. On the next tick it
+      replays the run's parked Stop with an empty list, because Codex starts no turn when a terminal exits.
+      pi has no background work, and OpenCode's (background subagents) is behind a flag StackBoard
+      never sets.
     - `in_testing` and not goal-driving: if the agent self-declared `in_testing` (`judge_last_source == agent`),
       hold. Otherwise move to `in_progress` when no background testing command is live.
     - Orchestrator child with a run, `!liveBg` and `!goalDriving`: call `advanceIdleWorker(task, run)`.
@@ -722,8 +730,8 @@ Each bullet names its source in brackets. CN = docs/claude-notes.md section.
 - **The judge-off sink.** An idle in-progress Stop with the board's judge off still parks in
   `awaiting_user_action`. A task whose Judge is explicitly Off is left alone; epics and keepers rely
   on that. [route; test/stop-judge-off]
-- **`background_tasks` absent ≠ empty.** Codex, or an older Claude Code, would otherwise read as
-  "everything finished". [route]
+- **`background_tasks` absent ≠ empty.** An older Claude Code, or a StopFailure, would otherwise read
+  as "everything finished". [route]
 - **The PostToolUse PR attach is a BACKSTOP** behind the PreToolUse deny. It uses the same
   classifier, ignores read commands (`gh pr list` prints unrelated URLs), and `attachPr` refuses
   owning for a read-only role. [route; test/pr-url-record]

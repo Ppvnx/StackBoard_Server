@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
@@ -28,6 +29,7 @@ type Task struct {
 	Command     *string
 	Description *string
 	OutputPath  *string
+	Pid         *int64 // set for a harness whose Stop carries no list (Codex, Cursor): SettleDeadPids ends it
 	CreatedAt   int64
 	UpdatedAt   int64
 }
@@ -115,30 +117,36 @@ func nullable(s string) any {
 
 // upsert stamps created_at once and keeps output_path once KNOWN (a null at PostToolUse is fillable
 // by the next Stop; a resolved path survives a swept temp dir).
-func (s *Store) upsert(taskID int64, bgID string, typ, status, command, description, outputPath string) error {
+func (s *Store) upsert(taskID int64, bgID string, typ, status, command, description, outputPath string, pid int) error {
 	if status == "" {
 		status = "running"
 	}
-	_, err := s.DB.Exec(`INSERT INTO background_task (task_id, bg_id, type, status, command, description, output_path)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
+	var pidArg any
+	if pid > 0 {
+		pidArg = pid
+	}
+	_, err := s.DB.Exec(`INSERT INTO background_task (task_id, bg_id, type, status, command, description, output_path, pid)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(task_id, bg_id) DO UPDATE SET
          type        = COALESCE(excluded.type, background_task.type),
          status      = excluded.status,
          command     = COALESCE(excluded.command, background_task.command),
          description = COALESCE(excluded.description, background_task.description),
          output_path = COALESCE(background_task.output_path, excluded.output_path),
+         pid         = COALESCE(excluded.pid, background_task.pid),
          updated_at  = unixepoch()`,
-		taskID, bgID, nullable(typ), status, nullable(command), nullable(description), nullable(outputPath))
+		taskID, bgID, nullable(typ), status, nullable(command), nullable(description), nullable(outputPath), pidArg)
 	return err
 }
 
-// RecordStart is PostToolUse:Bash — a run_in_background command just started. Never fails the hook.
-func (s *Store) RecordStart(taskID int64, bgID, command, description, cwd string) {
+// RecordStart is PostToolUse:Bash — a run_in_background command just started (pid: Cursor's, 0 when
+// unknown). Never fails the hook.
+func (s *Store) RecordStart(taskID int64, bgID, command, description, cwd string, pid int) {
 	out := ""
 	if cwd != "" {
 		out = ResolveOutputPath(cwd, bgID)
 	}
-	if s.upsert(taskID, bgID, "shell", "running", command, description, out) == nil {
+	if s.upsert(taskID, bgID, "shell", "running", command, description, out, pid) == nil {
 		s.emit(taskID)
 	}
 }
@@ -150,6 +158,7 @@ type Live struct {
 	Status      string `json:"status"`
 	Command     string `json:"command"`
 	Description string `json:"description"`
+	Pid         int    `json:"pid"` // Codex's and Cursor's; 0 otherwise
 }
 
 // Reconcile is Stop: upsert everything in the live list, mark every other non-terminal row
@@ -187,7 +196,7 @@ func (s *Store) Reconcile(taskID int64, live []Live, cwd string) {
 		if cwd != "" {
 			out = ResolveOutputPath(cwd, t.ID)
 		}
-		if s.upsert(taskID, t.ID, t.Type, t.Status, t.Command, t.Description, out) != nil {
+		if s.upsert(taskID, t.ID, t.Type, t.Status, t.Command, t.Description, out, t.Pid) != nil {
 			return
 		}
 	}
@@ -278,7 +287,7 @@ func (s *Store) Terminate(taskID int64, bgID string) (string, *Task, error) {
 	return outcome, row, nil
 }
 
-const cols = `id, task_id, bg_id, type, status, command, description, output_path, created_at, updated_at`
+const cols = `id, task_id, bg_id, type, status, command, description, output_path, pid, created_at, updated_at`
 
 func scan(rows *sql.Rows) ([]Task, error) {
 	defer rows.Close()
@@ -286,7 +295,7 @@ func scan(rows *sql.Rows) ([]Task, error) {
 	for rows.Next() {
 		var t Task
 		if err := rows.Scan(&t.ID, &t.TaskID, &t.BgID, &t.Type, &t.Status, &t.Command, &t.Description, &t.OutputPath,
-			&t.CreatedAt, &t.UpdatedAt); err != nil {
+			&t.Pid, &t.CreatedAt, &t.UpdatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, present(t))
@@ -323,4 +332,44 @@ func (s *Store) Get(taskID int64, bgID string) (*Task, error) {
 		return nil, err
 	}
 	return &ts[0], nil
+}
+
+// SettleDeadPids completes every live row whose process is gone — the only end a Codex background
+// terminal has (Codex fires no hook and starts no turn when one exits) and a backstop for Cursor's.
+// It returns the tasks it changed.
+// ponytail: a recycled pid reads as alive; record the process start time beside it if that bites.
+func (s *Store) SettleDeadPids(alive func(int) bool) []int64 {
+	rows, err := s.DB.Query(`SELECT id, task_id, pid FROM background_task
+         WHERE pid IS NOT NULL AND status NOT IN ('completed', 'killed', 'failed')`)
+	if err != nil {
+		return nil
+	}
+	type row struct{ id, task, pid int64 }
+	var dead []row
+	for rows.Next() {
+		var r row
+		if rows.Scan(&r.id, &r.task, &r.pid) == nil && !alive(int(r.pid)) {
+			dead = append(dead, r)
+		}
+	}
+	rows.Close()
+	var changed []int64
+	for _, r := range dead {
+		if _, err := s.DB.Exec(`UPDATE background_task SET status = 'completed', updated_at = unixepoch() WHERE id = ?`, r.id); err == nil &&
+			!slices.Contains(changed, r.task) {
+			changed = append(changed, r.task)
+			s.emit(r.task)
+		}
+	}
+	return changed
+}
+
+// Running is a task's live rows (a monitor included), oldest first.
+func (s *Store) Running(taskID int64) ([]Task, error) {
+	rows, err := s.DB.Query(`SELECT `+cols+` FROM background_task
+         WHERE task_id = ? AND status NOT IN ('completed', 'killed', 'failed') ORDER BY id`, taskID)
+	if err != nil {
+		return nil, err
+	}
+	return scan(rows)
 }

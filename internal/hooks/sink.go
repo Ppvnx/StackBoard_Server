@@ -137,6 +137,7 @@ type Sink struct {
 	taskLocks  map[int64]*sync.Mutex
 	codexIDs   map[int64]string
 	codexOrder []int64
+	parked     map[int64][]byte // run → the Stop it parked on (bgpid.go)
 }
 
 // New returns the sink.
@@ -144,7 +145,8 @@ func New(d Deps) *Sink {
 	if d.Bus == nil {
 		d.Bus = bus.Default
 	}
-	return &Sink{d: d, log: hookLog{path: d.LogPath}, taskLocks: map[int64]*sync.Mutex{}, codexIDs: map[int64]string{}}
+	return &Sink{d: d, log: hookLog{path: d.LogPath}, taskLocks: map[int64]*sync.Mutex{}, codexIDs: map[int64]string{},
+		parked: map[int64][]byte{}}
 }
 
 // Register mounts POST /api/agent-hooks/{event}. It always answers 200: a hook never fails a turn.
@@ -390,6 +392,7 @@ func normalizeAgy(p *payload) {
 type bgEntry struct {
 	id, typ, status, command, description string
 	hasCommand                            bool // `command ?? description`: an absent command falls through, "" does not
+	pid                                   int  // Codex's and Cursor's (bgpid.go)
 }
 
 // background is payload.background_tasks: ok false when the field is absent or not an array —
@@ -409,6 +412,7 @@ func background(p *payload) ([]bgEntry, bool) {
 		e.command, _ = strOf(m["command"])
 		e.description, _ = strOf(m["description"])
 		e.hasCommand = len(m["command"]) > 0 && string(m["command"]) != "null"
+		_ = json.Unmarshal(m["pid"], &e.pid)
 		out = append(out, e)
 	}
 	return out, true
@@ -672,6 +676,10 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 		}
 	}
 
+	// Codex's and Cursor's Stop carries no list: the host keeps it by pid (bgpid.go).
+	if event == "Stop" && x.runID != 0 && !p.has("background_tasks") && (backend == "codex" || backend == "cursor") {
+		p.set("background_tasks", x.pidBackground())
+	}
 	liveBg := hasLiveBackgroundTask(p)
 	isChild := spawn.IsOrchestratorChild(task.Orchestrator)
 
@@ -719,6 +727,7 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 
 	if event == "Stop" && x.runID != 0 {
 		_ = x.d.Runs.SetBgTask(x.runID, liveBg)
+		x.rememberParked(x.runID, liveBg, p)
 		if backend == "claude" {
 			if ttl := autocompact.LastCacheTTL(p.str("transcript_path")); ttl != "" {
 				_ = x.d.Runs.SetCacheTTL(x.runID, ttl)
@@ -914,7 +923,7 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 	if bg, isArray := background(p); event == "Stop" && isArray {
 		live := make([]bgtasks.Live, 0, len(bg))
 		for _, e := range bg {
-			live = append(live, bgtasks.Live{ID: e.id, Type: e.typ, Status: e.status, Command: e.command, Description: e.description})
+			live = append(live, bgtasks.Live{ID: e.id, Type: e.typ, Status: e.status, Command: e.command, Description: e.description, Pid: e.pid})
 		}
 		x.d.BgTasks.Reconcile(task.ID, live, cwd)
 	}
@@ -1028,7 +1037,11 @@ func (x *hook) postBash(command, cwd string, toolInput, resp map[string]json.Raw
 	// Tracked from HERE, not Stop: a 40-minute build would be invisible for its whole first turn.
 	if bgID, _ := strOf(resp["backgroundTaskId"]); ranInBackground && bgID != "" {
 		desc, _ := strOf(toolInput["description"])
-		x.d.BgTasks.RecordStart(task.ID, bgID, command, desc, cwd)
+		pid := 0 // Cursor's: what SettleDeadPids ends it by — never a remote machine's
+		if len(task.Workspaces) == 0 || task.Workspaces[0].RepoSSHHost == nil {
+			_ = json.Unmarshal(resp["pid"], &pid)
+		}
+		x.d.BgTasks.RecordStart(task.ID, bgID, command, desc, cwd, pid)
 	}
 
 	// The BACKSTOP behind the PreToolUse deny: the same classifier decides owned vs tracked, and reads

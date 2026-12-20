@@ -965,6 +965,7 @@ func New(cfg Config) (http.Handler, error) {
 	boot.Add("concurrency-sampler", func(ctx context.Context) func() { _, _, _ = ts.RecordSample(ctx); return nil })
 	boot.Add("meet", meetSvc.Install)
 	boot.Add("keychain-guard", func(ctx context.Context) func() { go usage.KeychainGuard(ctx, store.Get()); return nil })
+	boot.Add("bg-pid-sweep", func(ctx context.Context) func() { go sink.SweepBackgroundPids(ctx); return nil })
 	boot.Add("cron", cronEng.Start)
 	// Extensions load last and asynchronously; reads before the load still see the manifests.
 	boot.Add("extensions", func(ctx context.Context) func() { go extHost.Load(ctx); return extHost.Close })

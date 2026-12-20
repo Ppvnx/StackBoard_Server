@@ -322,6 +322,8 @@ func migrateSchema(ctx context.Context, conn *sql.Conn) error {
 		m.add(itemHave, col, `ALTER TABLE action_item ADD COLUMN `+col+` TEXT`)
 	}
 
+	m.add(m.cols("background_task"), "pid", `ALTER TABLE background_task ADD COLUMN pid INTEGER`)
+
 	m.exec(noteSQL)
 	m.exec(reviewFileSQL)
 	m.exec(alertEpisodeSQL)

@@ -150,15 +150,23 @@ func Cursor(args []string, stdin io.Reader, stdout io.Writer, getenv func(string
 		if name, ok := cursorToolShape(body, input); !ok || name != "Bash" {
 			break
 		}
-		// Shell's tool_output is {"output", "exitCode"}; Claude's Bash response is {stdout}.
+		// Shell's tool_output is {"output", "exitCode"}; Claude's Bash response is {stdout}. A shell sent
+		// to the background (is_background) answers {shell_id, pid} instead: Claude's background start.
 		output := str("tool_output")
 		var shell struct {
-			Output string `json:"output"`
+			Output  string          `json:"output"`
+			ShellID json.RawMessage `json:"shell_id"`
+			Pid     float64         `json:"pid"`
 		}
+		resp := settings.NewObj()
 		if json.Unmarshal([]byte(output), &shell) == nil {
 			output = shell.Output
+			if id := strings.Trim(string(shell.ShellID), `"`); id != "" && id != "null" && id != "0" && shell.Pid > 0 {
+				lookup(body, "tool_input").(*settings.Obj).Set("run_in_background", true)
+				resp.Set("backgroundTaskId", "cursor-"+id).Set("pid", shell.Pid)
+			}
 		}
-		body.Set("hook_event_name", "PostToolUse").Set("tool_response", settings.NewObj("content", output, "stdout", output))
+		body.Set("hook_event_name", "PostToolUse").Set("tool_response", resp.Set("content", output).Set("stdout", output))
 		_, _, _ = post("PostToolUse", 4*time.Second)
 	case "stop":
 		name := "Stop"

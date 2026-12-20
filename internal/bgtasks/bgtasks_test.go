@@ -62,7 +62,7 @@ func TestRecordAndReconcile(t *testing.T) {
 	s, emits := rig(t)
 	cwd := outputTree(t, map[string]string{"b-build": "compiling…\n"})
 
-	s.RecordStart(1, "b-build", "npm run build", "build", cwd)
+	s.RecordStart(1, "b-build", "npm run build", "build", cwd, 0)
 	r, _ := s.Get(1, "b-build")
 	if r == nil || r.Status != "running" || *r.Type != "shell" || r.OutputPath == nil {
 		t.Fatalf("a start is visible before any Stop, with its scanned log: %+v", r)
@@ -91,8 +91,8 @@ func TestRecordAndReconcile(t *testing.T) {
 	}
 
 	// <task-notification> settles mid-turn; an unknown status is left alone.
-	s.RecordStart(1, "b-suite", "npm test", "", cwd)
-	s.RecordStart(1, "b-odd", "x", "", cwd)
+	s.RecordStart(1, "b-suite", "npm test", "", cwd, 0)
+	s.RecordStart(1, "b-odd", "x", "", cwd, 0)
 	s.SettleFromPrompt(1, "<task-notification><task-id>b-suite</task-id><status>completed</status></task-notification>"+
 		"<task-notification><task-id>b-odd</task-id><status>paused</status></task-notification>")
 	if status(t, s, "b-suite") != "completed" || status(t, s, "b-odd") != "running" {
