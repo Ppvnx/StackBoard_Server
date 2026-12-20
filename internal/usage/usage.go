@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"slices"
 	"sync"
 	"time"
 
@@ -162,7 +163,13 @@ func (s *Service) Refresh(ctx context.Context, force bool) Snapshot {
 	snap.SnapshotAt = &at
 	s.mu.Lock()
 	s.snap = &snap
-	s.rememberSeats(snap.Seats)
+	read := slices.Clone(snap.Seats) // Claude seats are all READ; an agy list also carries its failures
+	for _, a := range snap.Antigravity {
+		if a.Available {
+			read = append(read, a)
+		}
+	}
+	s.rememberSeats(read)
 	s.mu.Unlock()
 	s.bus().Emit(bus.UsageChanged, bus.Empty{})
 	return snap
@@ -204,10 +211,6 @@ type view struct {
 		Type  string            `json:"type"`
 		Env   map[string]string `json:"env"`
 	} `json:"providers"`
-	Launchers []struct {
-		Name     string `json:"name"`
-		Provider string `json:"provider"`
-	} `json:"launchers"`
 	Codex struct {
 		Cost struct {
 			Enabled *bool `json:"enabled"`

@@ -820,7 +820,7 @@ go build ./cmd/stackboard      # the host + the CLI: one binary, Go only
   files:['flutter_client/lib/screens/settings/launchers_section.dart','server: internal/spawn/swap.go','server: internal/tasks/stats.go','server: internal/harness/codex','server: internal/autocompact'],
   body:`
     <h2>Overview</h2>
-    <p>Switch the model and launcher per spawn — Claude on Bedrock, the Anthropic API, a gateway, Codex, agy or pi — in a click. A two-tier model (providers carry credentials; launchers carry what changes per model) keeps the picker clean. A <strong>waterfall</strong> launcher is an alias that resolves to the first of its members whose Claude seat still has 5-hour budget, so a session fails over to the next seat on its own. See <a href="#launchers">Launchers &amp; providers</a>.</p>
+    <p>Switch the model and launcher per spawn — Claude on Bedrock, the Anthropic API, a gateway, Codex, agy or pi — in a click. A two-tier model (providers carry credentials; launchers carry what changes per model) keeps the picker clean. A <strong>waterfall</strong> launcher is an alias that resolves to the first of its members whose subscription seat (a Claude or agy login) still has budget, so a session fails over to the next seat on its own. See <a href="#launchers">Launchers &amp; providers</a>.</p>
     <h2>Monitor the burn</h2>
     <p>Watch what each run is consuming on the <a href="#status">Status page</a> — Claude seat windows with reset countdowns, gateway budgets, Codex rate limits — and what it actually cost on the <a href="#costs">Costs page</a>. Alongside it: a live concurrency view, <a href="#token-warnings">auto-compact / auto-resume</a>, and token-saving thresholds.</p>
   `
@@ -1498,7 +1498,7 @@ stackboard token revoke &lt;id&gt;</code></pre>
     <h2>Launchers</h2>
     <p>A launcher references a provider and carries what varies per model — a CLI <code>cmd</code> (with <code>--model</code> injected at spawn) or an API <code>model</code> id. Mark a launcher <code>judge_only</code> to hide it from interactive pickers; API launchers are auto-hidden (they're headless).</p>
     <h2>Waterfall launchers</h2>
-    <p>A launcher with a non-empty <code>waterfall</code> is an alias: on every read it resolves to the first member whose Claude seat still has 5-hour session budget. A task records which launcher it actually got, and when a seat runs dry the session's failover shows as the ordinary launcher-swap prompt.</p>
+    <p>A launcher with a non-empty <code>waterfall</code> is an alias: on every read it resolves to the first member whose subscription seat — a Claude login, or an agy provider&rsquo;s own Google login — still has 5-hour and weekly budget. A task records which launcher it actually got, and when a seat runs dry the session's failover shows as the ordinary launcher-swap prompt.</p>
     <h2>Launcher roles</h2>
     <p>Builtin agents never name a launcher directly — each names one of four <strong>roles</strong>, and Settings → Launchers maps each role to a launcher:</p>
     <table>

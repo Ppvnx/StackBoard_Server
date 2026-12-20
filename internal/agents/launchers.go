@@ -245,7 +245,8 @@ func seatHasBudget(seatID string) bool {
 
 // launcherSeatID is the subscription seat a launcher's usage lands on, "" when it draws on none (a valid
 // waterfall tail). The CREDENTIAL decides: an OAuth-token provider is `provider:<id>`, an API-keyed one is
-// seatless whatever CLI it drives, a keychain one is `default`.
+// seatless whatever CLI it drives, a keychain one is `default`. An agy provider is its own Google login
+// (usage reads each one under its env), so it is `provider:<id>` too.
 func (s *Settings) launcherSeatID(l Launcher) string {
 	p := s.ResolveProvider(l.Provider)
 	switch {
@@ -255,7 +256,9 @@ func (s *Settings) launcherSeatID(l Launcher) string {
 		return "provider:" + p.ID
 	case p.Env["ANTHROPIC_API_KEY"] != "" || p.Env["ANTHROPIC_AUTH_TOKEN"] != "":
 		return ""
-	case p.Type == "codex" || p.Type == "agy" || p.Type == "pi" || p.Type == "cursor" || p.Type == "opencode":
+	case p.Type == "agy":
+		return "provider:" + p.ID
+	case p.Type == "codex" || p.Type == "pi" || p.Type == "cursor" || p.Type == "opencode":
 		return ""
 	}
 	return "default"

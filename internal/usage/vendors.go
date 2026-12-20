@@ -30,12 +30,12 @@ type cached[T any] struct {
 	expires int64
 }
 
-// vendorCaches: gateway + MiniMax per (url, key), agy and cursor one each; each in-flight deduped.
+// vendorCaches: gateway + MiniMax per (url, key), agy per provider, cursor one; each in-flight deduped.
 type vendorCaches struct {
 	mu      sync.Mutex
 	gateway map[string]cached[gatewayResult]
 	minimax map[string]cached[usageResult]
-	agy     *cached[[]Seat]
+	agy     map[string]cached[[]Seat]
 	cursor  *cached[[]Seat]
 	pending map[string]chan struct{}
 }
@@ -426,32 +426,61 @@ func NormalizeMinimax(body []byte, nowMs int64) usageResult {
 
 // ── Antigravity (agy) quota ──────────────────────────────────────────────
 
+// antigravity reads every agy provider's quota under THAT provider's env (a second Google login runs
+// agy under its own HOME), one seat per model group. Two providers on one account collapse onto the
+// first; each provider's Gemini seat also answers `provider:<id>`, the seat a waterfall reads.
 func (s *Service) antigravity(ctx context.Context, st settings.Settings, v view) []Seat {
-	has := false
+	out := []Seat{}
+	if !st.ExtensionEnabled("agy") {
+		return out
+	}
+	gemini := map[string]int{} // account email → index of its Gemini seat in out (-1: none read)
 	for _, p := range v.Providers {
-		has = has || p.Type == "agy"
+		if p.Type != "agy" {
+			continue
+		}
+		email := agy.ReadActiveAccount(p.Env["HOME"])
+		if i, dup := gemini[email]; dup && email != "" {
+			if i >= 0 {
+				out[i].Aliases = append(out[i].Aliases, "provider:"+p.ID)
+			}
+			continue
+		}
+		gemini[email] = -1
+		for _, seat := range s.agySeats(ctx, p.ID, p.Label, p.Env, email) {
+			if seat.Available && !agyThirdParty.MatchString(seat.ID) {
+				gemini[email] = len(out)
+			}
+			out = append(out, seat)
+		}
 	}
-	for _, l := range v.Launchers {
-		has = has || l.Provider == "antigravity" || l.Name == "gemini-flash" || l.Name == "agy"
-	}
-	if !has || !st.ExtensionEnabled("agy") {
-		return []Seat{}
-	}
+	return out
+}
+
+// agyThirdParty is agy's "Claude and GPT models" group — the one model group a launcher never draws on
+// (settings strips Claude/GPT models off agy launchers).
+var agyThirdParty = regexp.MustCompile(`(?i)claude|gpt`)
+
+// agySeats is one provider's seats, cached and in-flight deduped per provider.
+func (s *Service) agySeats(ctx context.Context, id, label string, env map[string]string, email string) []Seat {
 	c := &s.vendors
 	var out []Seat
-	c.once("agy", func() bool {
-		if c.agy != nil && c.agy.expires > now() {
-			out = c.agy.v
+	c.once("agy:"+id, func() bool {
+		if e, ok := c.agy[id]; ok && e.expires > now() {
+			out = e.v
 			return true
 		}
 		return false
 	}, func() {
-		seats, ttl := s.readAgy(ctx), int64(vendorCacheMs)
-		if len(seats) == 1 && !seats[0].Available && seats[0].ID == "antigravity:default" {
+		seats, ttl := s.readAgy(ctx, id, label, env, email), int64(vendorCacheMs)
+		if len(seats) == 1 && !seats[0].Available {
 			ttl = vendorFailMs
 		}
 		c.mu.Lock()
-		c.agy = &cached[[]Seat]{seats, now() + ttl}
+		if c.agy == nil {
+			c.agy = map[string]cached[[]Seat]{}
+		}
+		c.agy[id] = cached[[]Seat]{seats, now() + ttl}
 		c.mu.Unlock()
 		out = seats
 	})
@@ -459,8 +488,9 @@ func (s *Service) antigravity(ctx context.Context, st settings.Settings, v view)
 }
 
 // readAgy runs `agy -p /usage` from a neutral cwd with no session identity (in a checkout agy loads
-// that workspace's hooks and MCP servers).
-func (s *Service) readAgy(ctx context.Context) []Seat {
+// that workspace's hooks and MCP servers), under the provider's env. Seat ids are
+// `antigravity:<provider>:<group>`; the Gemini group's also answers `provider:<provider>`.
+func (s *Service) readAgy(ctx context.Context, id, label string, env map[string]string, email string) []Seat {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "agy", "-p", "/usage")
@@ -471,25 +501,30 @@ func (s *Service) readAgy(ctx context.Context) []Seat {
 			cmd.Env = append(cmd.Env, kv)
 		}
 	}
+	for k, v := range env {
+		cmd.Env = append(cmd.Env, k+"="+v) // exec keeps the LAST value of a duplicate key
+	}
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
-	email := agy.ReadActiveAccount()
+	who := email
+	if who == "" {
+		who = label
+	}
 	if err != nil {
-		label := "Antigravity"
-		if email != "" {
-			label = "Antigravity (" + email + ")"
-		}
 		reason := "could not read agy quota: " + err.Error()
 		if stderr.Len() > 0 {
 			reason = "could not read agy quota: Command failed: agy -p /usage\n" + stderr.String()
 		}
-		return []Seat{{ID: "antigravity:default", Label: label, Available: false, Buckets: []Bucket{}, Reason: &reason}}
+		return []Seat{{ID: "antigravity:" + id, Label: "Antigravity (" + who + ")", Available: false, Buckets: []Bucket{}, Reason: &reason}}
 	}
-	parsed := agy.ParseUsageOutput(string(out), email)
+	parsed := agy.ParseUsageOutput(string(out), who)
 	seats := make([]Seat, 0, len(parsed))
 	for _, p := range parsed {
-		st := Seat{ID: p.ID, Label: p.Label, Available: p.Available, Buckets: []Bucket{}}
+		st := Seat{ID: "antigravity:" + id + ":" + strings.TrimPrefix(p.ID, "antigravity:"), Label: p.Label, Available: p.Available, Buckets: []Bucket{}}
+		if !agyThirdParty.MatchString(p.ID) {
+			st.Aliases = []string{"provider:" + id}
+		}
 		if p.Tier != "" {
 			t := p.Tier
 			st.Tier = &t

@@ -29,9 +29,13 @@ type SeatUsage struct {
 	Buckets   []UsageBucket `json:"buckets"`
 }
 
-// ReadActiveAccount is the active Google account from ~/.gemini/google_accounts.json, or "".
-func ReadActiveAccount() string {
-	b, err := os.ReadFile(filepath.Join(paths.Home(), ".gemini", "google_accounts.json"))
+// ReadActiveAccount is the active Google account from <home>/.gemini/google_accounts.json, or "".
+// home "" is the host's own home; a provider that runs agy under its own HOME passes that.
+func ReadActiveAccount(home string) string {
+	if home == "" {
+		home = paths.Home()
+	}
+	b, err := os.ReadFile(filepath.Join(home, ".gemini", "google_accounts.json"))
 	if err != nil {
 		return ""
 	}

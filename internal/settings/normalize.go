@@ -1060,6 +1060,11 @@ func addTemplates(providers, launchers []*Obj, d *Obj) ([]*Obj, []*Obj) {
 		if t := tmplBy("type", "agy"); t != nil && !hasID(t.Get("id")) {
 			providers = append(providers, Clone(t).(*Obj))
 		}
+		// Only with the provider: an install that HAS agy keeps the launchers it named (a renamed
+		// gemini-flash came back on every read).
+		if t := launcherTmpl("gemini-flash"); t != nil && findLauncher(launchers, "gemini-flash") == nil && findLauncher(launchers, "agy") == nil {
+			launchers = append(launchers, Clone(t).(*Obj))
+		}
 	} else {
 		for _, p := range providers {
 			if p.Get("type") != "agy" {
@@ -1086,11 +1091,6 @@ func addTemplates(providers, launchers []*Obj, d *Obj) ([]*Obj, []*Obj) {
 				}
 				p.Set("models", kept)
 			}
-		}
-	}
-	if findLauncher(launchers, "gemini-flash") == nil && findLauncher(launchers, "agy") == nil {
-		if t := launcherTmpl("gemini-flash"); t != nil {
-			launchers = append(launchers, Clone(t).(*Obj))
 		}
 	}
 	if !hasType("pi") {
