@@ -723,6 +723,16 @@
             }
           ]
         },
+        "continues": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "last_user_prompt": {
           "anyOf": [
             {
@@ -745,6 +755,7 @@
         "agent",
         "launcher_name",
         "claude_session_id",
+        "continues",
         "last_user_prompt"
       ],
       "additionalProperties": false
@@ -827,6 +838,16 @@
           "type": "string"
         },
         "claude_session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "continues": {
           "anyOf": [
             {
               "type": "string"
@@ -950,6 +971,16 @@
                   }
                 ]
               },
+              "continues": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "last_user_prompt": {
                 "anyOf": [
                   {
@@ -972,6 +1003,7 @@
               "agent",
               "launcher_name",
               "claude_session_id",
+              "continues",
               "last_user_prompt"
             ],
             "additionalProperties": false
@@ -1066,6 +1098,16 @@
                 "type": "string"
               },
               "claude_session_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "continues": {
                 "anyOf": [
                   {
                     "type": "string"

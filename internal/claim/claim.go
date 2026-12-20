@@ -6,7 +6,8 @@
 // A claim belongs to a CONVERSATION — the Claude session of the chat tab that made it — not to a chat
 // id, which is a process-local counter that starts again at 1 after a host bounce. The chat it is
 // delivered to is found by its live id while that chat lives (so a /clear, which rotates the session
-// id, carries the claim along) and by its session id after a bounce.
+// id, carries the claim along) and by its session id after a bounce — or by the conversation it CONTINUES, when a
+// restart crossed to another harness and carried the conversation to a new id (chat.Wire.Continues).
 package claim
 
 import (
@@ -38,6 +39,7 @@ type Chat struct {
 	StartedAt int64 // ms
 	Agent     string
 	Session   string // its Claude session id; "" until the first hook reports it
+	Continues string // the conversation it carried over from another harness (chat.Wire.Continues)
 }
 
 // Claim is one bbot_claim row.
@@ -141,7 +143,7 @@ func holder(r row, live []Chat) *Chat {
 		}
 	}
 	for i, c := range live {
-		if c.Agent == Agent && c.Session != "" && c.Session == r.Session {
+		if c.Agent == Agent && c.Session != "" && (c.Session == r.Session || c.Continues == r.Session) {
 			return &live[i]
 		}
 	}

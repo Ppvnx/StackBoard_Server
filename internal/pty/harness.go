@@ -42,6 +42,9 @@ type Harness struct {
 	AgentArgs func(kind, key, cwd, cmd string, a AgentChat, s settings.Settings) ([]string, error)
 	// CodexSessionExists: an agent chat resumes only a rollout on disk (an unknown id exits non-zero).
 	CodexSessionExists func(id string) bool
+	// Handoff carries an agent chat's conversation to another harness (handoff.Handoff), as a task's
+	// is on a swap; nil starts the chat fresh.
+	Handoff func(HandoffIn) *HandoffOut
 }
 
 // AgentChat is what an agent chat (BBot) adds to a harness's bare chat: its system prompt and its

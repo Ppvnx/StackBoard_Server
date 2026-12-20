@@ -94,6 +94,13 @@ func TestClaim(t *testing.T) {
 		t.Fatalf("not told after the resume: %q", typed[1])
 	}
 
+	// A restart whose launcher now resolves to another harness carries the conversation to a new id.
+	chats = []Chat{{ID: 9, StartedAt: now.UnixMilli() - time.Minute.Milliseconds(), Agent: "bbot", Session: "s3", Continues: "s2"}}
+	s.Tick(ctx, now)
+	if c := s.List(ctx); len(c) != 1 || c[0].Session != "s3" || c[0].ChatID == nil || *c[0].ChatID != 9 {
+		t.Fatalf("after a harness crossing: %+v", c)
+	}
+
 	for _, r := range queue {
 		r.Claimed = r.TaskID != nil && s.Claimed(ctx)[*r.TaskID]
 		if triage.Pending(r) != (*r.TaskID == 8) {

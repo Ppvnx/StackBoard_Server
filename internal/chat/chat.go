@@ -85,6 +85,7 @@ type session struct {
 	taskID          *int64
 	title           *string
 	claudeSessionID *string
+	continues       *string // the conversation it carried over from another harness (a resume that crossed one)
 	lastUserPrompt  *string
 	fullscreen      bool
 	startedAt       time.Time
@@ -329,7 +330,8 @@ func (m *Manager) start(repoID *int64, o Opts) (*session, error) {
 			if s.agent == nil || *s.agent != o.Agent {
 				continue
 			}
-			if !multi || o.Resume == "" || (s.claudeSessionID != nil && *s.claudeSessionID == o.Resume) {
+			if !multi || o.Resume == "" || (s.claudeSessionID != nil && *s.claudeSessionID == o.Resume) ||
+				(s.continues != nil && *s.continues == o.Resume) {
 				return s, nil
 			}
 		}
@@ -369,9 +371,31 @@ func (m *Manager) start(repoID *int64, o Opts) (*session, error) {
 	if o.Agent == "bbot" {
 		ac.Mcp = []pty.McpServer{ocuServer}
 	}
+	// A conversation resumed on another harness than the launcher resolves to now (a waterfall moved on, or
+	// the agent's launcher was edited) is CARRIED over, as a task's is on a swap, and the chat continues
+	// it: the claims and the client's tab follow it to its new id (claim.holder, Wire.Continues).
+	var continues *string
+	var prompt string
+	if agent != nil {
+		prompt = agent.SystemPrompt
+		if from := convKind(h, cwd, o.Resume); o.Resume != "" && from != "" && from != kind {
+			c := o.Resume
+			continues, o.Resume = &c, ""
+			if h != nil && h.Handoff != nil {
+				if out := h.Handoff(pty.HandoffIn{FromKind: from, ToKind: kind, SessionID: c, Label: agent.Name + " (" + from + ")",
+					Cwd: cwd, PoolDir: pty.PoolDirForCwd(cwd), Title: agent.Name}); out != nil {
+					o.Resume = out.ResumeKey // →claude, codex, pi; the others take the text in their prompt
+					if out.SystemPrompt != "" {
+						prompt += "\n\n" + out.SystemPrompt
+					}
+				}
+			}
+			log.Printf("[chat] %s conversation %s crossed %s→%s; continuing as %q", o.Agent, c, from, kind, o.Resume)
+		}
+	}
 	var agentArgs []string
 	if agent != nil && kind != "claude" {
-		ac.Prompt = agent.SystemPrompt
+		ac.Prompt = prompt
 		if kind != "opencode" {
 			if h == nil || h.AgentArgs == nil {
 				return nil, fmt.Errorf("the %s harness is not available on this host", kind)
@@ -447,7 +471,7 @@ func (m *Manager) start(repoID *int64, o Opts) (*session, error) {
 			args = append(args, "--mcp-config", pty.McpServersToJSON(servers, "", ""))
 		}
 		sessionName := ""
-		if agent != nil && !o.New {
+		if agent != nil && !o.New && continues == nil {
 			sessionName = agentSessionName[o.Agent]
 		}
 		switch {
@@ -471,7 +495,7 @@ func (m *Manager) start(repoID *int64, o Opts) (*session, error) {
 			if h != nil {
 				resolve = h.ResolveMcp
 			}
-			args = append(args, "--append-system-prompt", agent.SystemPrompt)
+			args = append(args, "--append-system-prompt", prompt)
 			args = append(args, pty.BuildSessionRestraintArgs(*agent, s, kind, resolve)...)
 		}
 	}
@@ -486,7 +510,7 @@ func (m *Manager) start(repoID *int64, o Opts) (*session, error) {
 		rows = 24
 	}
 	sess := &session{id: id, cwd: cwd, launcherName: launcher.Name, kind: kind, taskID: o.TaskID, title: o.Title,
-		claudeSessionID: claudeSessionID, fullscreen: fullscreen, startedAt: time.Now()}
+		claudeSessionID: claudeSessionID, continues: continues, fullscreen: fullscreen, startedAt: time.Now()}
 	if repo != nil {
 		sess.repoID, sess.repoName = &repo.ID, &repo.Name
 	}
@@ -519,10 +543,29 @@ func (m *Manager) start(repoID *int64, o Opts) (*session, error) {
 	return sess, nil
 }
 
+// convKind is the harness holding an agent chat's conversation on disk, "" when none does.
+func convKind(h *pty.Harness, cwd, id string) string {
+	switch {
+	case id == "":
+		return ""
+	case pty.TranscriptExists(cwd, id):
+		return "claude"
+	case h == nil:
+		return ""
+	case h.AgySessionExists != nil && h.AgySessionExists(id):
+		return "agy"
+	case h.CodexSessionExists != nil && h.CodexSessionExists(id):
+		return "codex"
+	case h.PiSessionExists != nil && h.PiSessionExists(cwd, id):
+		return "pi"
+	}
+	return "" // ponytail: opencode and cursor chats are not looked for — add one when a chat resumes on it
+}
+
 // Resume starts an agent chat on one conversation again, or answers the chat already on it — an error
 // when that conversation is gone, never a fresh chat in its place (claim.Service.Resume).
 func (m *Manager) Resume(agent, claudeSessionID string) error {
-	if !pty.TranscriptExists(agentChatCwd(agent), claudeSessionID) {
+	if convKind(m.d.Harness, agentChatCwd(agent), claudeSessionID) == "" {
 		return fmt.Errorf("conversation %s is gone", claudeSessionID)
 	}
 	_, err := m.Start(nil, Opts{Agent: agent, Resume: claudeSessionID})
@@ -703,12 +746,14 @@ type Wire struct {
 	Agent           *string `json:"agent"`
 	LauncherName    string  `json:"launcher_name"`
 	ClaudeSessionID *string `json:"claude_session_id"`
-	LastUserPrompt  *string `json:"last_user_prompt"`
+	// Continues is the conversation this chat carried over from another harness: a tab holding it holds this chat.
+	Continues      *string `json:"continues"`
+	LastUserPrompt *string `json:"last_user_prompt"`
 }
 
 func (s *session) wire() Wire {
 	return Wire{s.id, s.repoID, s.repoName, s.cwd, s.taskID, s.title, s.startedAt.UnixMilli(), s.agent,
-		s.launcherName, s.claudeSessionID, s.lastUserPrompt}
+		s.launcherName, s.claudeSessionID, s.continues, s.lastUserPrompt}
 }
 
 // List is every live chat.

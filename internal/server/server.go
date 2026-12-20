@@ -56,6 +56,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/googleai"
 	"github.com/Ppvnx/StackBoard_Server/internal/googleflow"
 	"github.com/Ppvnx/StackBoard_Server/internal/grafana"
+	"github.com/Ppvnx/StackBoard_Server/internal/handoff"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/launch"
 	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
 	"github.com/Ppvnx/StackBoard_Server/internal/i18n"
@@ -348,7 +349,7 @@ func New(cfg Config) (http.Handler, error) {
 	lfTurns := &langfuse.Turns{Sender: lfSender}
 	lfEnv := func() map[string]string { return langfuse.EnvMap(store.Get()) }
 	resolveMcp := mcpByID(store.Get) // toResolvedMcpServer by id: chats, panes, codex/agy/pi
-	harness := launch.Unmanaged(&pty.Harness{HooksConfig: hookWriter.PaneHooksConfig, ResolveMcp: resolveMcp})
+	harness := launch.Unmanaged(&pty.Harness{HooksConfig: hookWriter.PaneHooksConfig, ResolveMcp: resolveMcp, Handoff: handoff.Handoff})
 	sd := startDeps(ts, runStore)
 	sd.SpawnSnapshot = spawn.Snapshot
 	sd.ExtensionMcp = seams.McpServers(extHost)
@@ -865,6 +866,9 @@ func New(cfg Config) (http.Handler, error) {
 				}
 				if c.ClaudeSessionID != nil {
 					ch.Session = *c.ClaudeSessionID
+				}
+				if c.Continues != nil {
+					ch.Continues = *c.Continues
 				}
 				out = append(out, ch)
 			}
