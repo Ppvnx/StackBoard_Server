@@ -50,7 +50,7 @@ type Deps struct {
 	ExtendWorking       func(runID int64)
 	ParkStuck           func(taskID int64, detail string)
 	ClearTask           func(taskID, runID int64) bool // /stackboard_clear (pty.Deps.ClearTask)
-	ConversationCleared func(taskID, runID int64)      // an agy/cursor /clear (pty.Deps.ConversationCleared)
+	ConversationCleared func(taskID, runID int64)      // an agy/cursor/opencode /clear (pty.Deps.ConversationCleared)
 	TaskName            func(taskID int64) string
 	TitleFor            func(taskID int64) string
 	// AfterReattach runs once the managed runs are re-attached (the orchestrator keepers).

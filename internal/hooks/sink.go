@@ -1333,7 +1333,7 @@ func (x *hook) lifecycleTail(s settings.Settings, codexCleared bool) {
 const typedClearEvent = "typed_clear"
 
 // ConversationCleared is a /clear (or /new) typed into a harness that reports no clear through its
-// hooks — agy and cursor (pty.Deps.ConversationCleared): the same reset as Claude's
+// hooks in time — agy, cursor and opencode (pty.Deps.ConversationCleared): the same reset as Claude's
 // SessionStart:clear or a Codex session_id change, so the card parks idle in Pending Done.
 func (h *Sink) ConversationCleared(taskID, runID int64) {
 	ctx := context.Background()

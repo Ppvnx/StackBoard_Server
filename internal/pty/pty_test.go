@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/agents"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
@@ -124,6 +125,33 @@ func TestStackboardClearIsCaughtAtTheInput(t *testing.T) {
 	took = false // a refused card (an orchestrator's): the text goes on to the harness
 	if m.takeClear(s, "/stackboard_clear") {
 		t.Error("a refusal was swallowed")
+	}
+}
+
+// opencode's /new (alias /clear) is reported as the clear it is when typed — its plugin only hears of
+// the new session with the next prompt — and, unlike agy's, never answered with a typed /rename (the
+// plugin names the session).
+func TestOpencodeTypedClearIsReported(t *testing.T) {
+	cleared := make(chan [2]int64, 4)
+	m := New(Deps{Bus: bus.New(), ConversationCleared: func(task, run int64) { cleared <- [2]int64{task, run} },
+		TitleFor: func(int64) string { t.Error("a typed /rename for opencode"); return "x" }})
+	s := &session{runID: 1, taskID: 9, kind: "opencode"}
+	m.sessions[1] = s
+	m.renameAfterClear(s, "hello")
+	m.renameAfterClear(s, " /new ")
+	m.renameAfterClear(s, "/clear")
+	for i := 0; i < 2; i++ {
+		select {
+		case c := <-cleared:
+			if c != [2]int64{9, 1} {
+				t.Errorf("cleared %v", c)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("the /new was not reported")
+		}
+	}
+	if len(cleared) != 0 {
+		t.Error("plain text read as a clear")
 	}
 }
 

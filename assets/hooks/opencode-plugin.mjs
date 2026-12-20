@@ -7,8 +7,8 @@
  * tool calls. It is pi-extension.mjs's twin; keep the two in step.
  *
  *   plugin load                       → SessionStart (startup, or resume with its id)
- *   session.created (top level)       → SessionStart (clear: opencode's /new); titled after the task
- *   chat.message                      → UserPromptSubmit
+ *   chat.message                      → UserPromptSubmit; in another top-level session first
+ *                                       SessionStart (resume: /sessions, /fork) — opencode reports no switch
  *   tool.execute.before bash / mcp    → PreToolUse (awaited; a deny THROWS, failing the call)
  *   tool.execute.after bash           → PostToolUse (stdout + exit code: PR urls)
  *   the question tool                 → AskUserQuestion's PreToolUse / PostToolUse
@@ -19,7 +19,10 @@
  *
  * Only the TOP-LEVEL session reports its lifecycle: a subagent (the task tool) is
  * a child session whose idle is not the run's. Every tool call is still gated.
- * An aborted turn (Escape) sends Stop marked `aborted: true`, as pi's does.
+ * opencode's /new (/clear) creates its session only with the next prompt, so the
+ * clear is the PTY's to see typed (pty renameAfterClear); here it is just the new
+ * session, named after the task. An aborted turn (Escape) sends Stop marked
+ * `aborted: true`, as pi's does.
  *
  * A session has no transcript FILE (opencode keeps them in SQLite), so its id is
  * sent as `transcript_path`: the judge reads it back by id.
@@ -134,10 +137,26 @@ export const StackBoard = async ({ directory, client }) => {
   }
   const report = (event, body) => void hook(event, body).catch(noop);
 
-  // The top-level session: the resumed one, then whatever opencode creates
-  // without a parent. A child (a subagent's) never reports its lifecycle.
+  // The top-level session: the resumed one, else the first opencode creates; then whichever top-level
+  // session the user prompts (/new, /sessions, /fork). A child (a subagent's) never is.
   let current = cfg.resume;
+  const loadedAt = Date.now();
+  const known = new Map(); // id → opencode's Session info: session.created's, or read back
   const base = (sessionID) => ({ session_id: sessionID ?? current, transcript_path: sessionID ?? current, cwd: directory });
+
+  /** A session's info; one this process did not create (/sessions' older ones) is read back. */
+  async function infoOf(id) {
+    if (!known.has(id) && typeof client?.session?.get === "function") {
+      for (const args of [{ path: { id } }, { sessionID: id }]) {
+        const res = await client.session.get(args).catch(() => null);
+        if (res?.data?.id === id) {
+          known.set(id, res.data);
+          break;
+        }
+      }
+    }
+    return known.get(id) ?? null;
+  }
 
   /** Names a new top-level session after the task: opencode has no /rename, and titles
    *  only a default-named session itself. The SDK's v2 call shape first, then v1's. */
@@ -172,6 +191,17 @@ export const StackBoard = async ({ directory, client }) => {
   // A /compact runs the session loop (busy → idle) with no prompt: Claude sends no Stop for one.
   let prompted = false;
   let compactOnly = false;
+
+  /** Makes id the session reported. "resume": another conversation (/sessions, /fork), Claude's
+   *  SessionStart resume. "": a new one — the first, or /new's (whose clear the PTY saw typed). */
+  function adopt(id, source) {
+    current = id;
+    busy = false;
+    lastCtxK = -1;
+    if (!source) void nameSession(id).catch(noop);
+    else if (on("session-start-report")) report("SessionStart", { ...base(id), source });
+  }
+  const fork = (info) => /\(fork #\d+\)$/.test(info.title ?? "");
   // opencode's question tool says `multiple`; Claude's AskUserQuestion (what the board decodes) `multiSelect`.
   const askInput = (args) => ({
     ...args,
@@ -185,7 +215,14 @@ export const StackBoard = async ({ directory, client }) => {
     },
 
     "chat.message": async (input, output) => {
-      if (input.sessionID !== current) return;
+      const id = input.sessionID;
+      if (id !== current) {
+        // A fresh start's first prompt may beat its session.created: it is the session either way.
+        const info = current === "" ? { id } : await infoOf(id);
+        if (!info) return;
+        if (info.parentID) return; // a subagent's (the task tool's)
+        adopt(id, current === "" || (info.time?.created >= loadedAt && !fork(info)) ? "" : "resume");
+      }
       prompted = true;
       if (!on("user-prompt")) return;
       report("UserPromptSubmit", { ...base(input.sessionID), prompt: textOf(output.parts) });
@@ -250,12 +287,10 @@ export const StackBoard = async ({ directory, client }) => {
       switch (event.type) {
         case "session.created": {
           const info = p.info ?? {};
-          if (info.parentID) return;
-          // The first session of a fresh start was reported at load; a later one is /new.
-          const cleared = current !== "";
-          current = info.id;
-          void nameSession(info.id).catch(noop);
-          if (cleared && on("session-start-report")) report("SessionStart", { ...base(info.id), source: "clear" });
+          if (!info.id) return;
+          known.set(info.id, info);
+          // A fresh start's first session (its startup went at load); any later one waits for its first prompt.
+          if (!info.parentID && current === "") adopt(info.id, "");
           return;
         }
         case "message.updated": {
