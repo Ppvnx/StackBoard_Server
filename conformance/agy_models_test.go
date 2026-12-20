@@ -2,8 +2,9 @@
 
 package conformance_test
 
-// agy runs Gemini only: its Claude and GPT models drain the subscription's shared Claude/GPT quota.
-// A stored agy provider or launcher that still names one loses it.
+// agy offers Gemini by default, but a provider or launcher the user points at one of agy's Claude or
+// GPT models keeps it (since 34ec7fd: such a step reads the login's own Claude/GPT seat, and a
+// waterfall moves on when that quota runs out).
 
 import (
 	"fmt"
@@ -13,7 +14,7 @@ import (
 	. "github.com/Ppvnx/StackBoard_Server/conformance"
 )
 
-func TestAgyGeminiOnly(t *testing.T) {
+func TestAgyClaudeAndGPTAreKept(t *testing.T) {
 	banned := regexp.MustCompile(`(?i)^(claude|gpt)`)
 	saved := Get(t, "/api/v2/settings").Get("providers")
 	t.Cleanup(func() {
@@ -23,7 +24,7 @@ func TestAgyGeminiOnly(t *testing.T) {
 		API(t, "PATCH", "/api/v2/settings", J{"providers": saved})
 	})
 
-	t.Run("the agy provider offers no Claude or GPT, even when the stored list or a launcher names one", func(t *testing.T) {
+	t.Run("the agy provider offers Gemini by default, and keeps a Claude or GPT model the user names", func(t *testing.T) {
 		agy := saved.Find(func(p V) bool { return p.Get("type").Str() == "agy" })
 		offersBanned := func(p V) bool {
 			return p.Get("models").Some(func(m V) bool { return banned.MatchString(m.Get("id").Str()) })
@@ -51,9 +52,9 @@ func TestAgyGeminiOnly(t *testing.T) {
 		API(t, "POST", "/api/v2/launchers", J{"name": "sb-agy-gpt", "provider": agy.Get("id"), "cmd": "agy", "model": "gpt-oss-120b-medium"})
 
 		s := Get(t, "/api/v2/settings")
-		True(t, !offersBanned(s.Get("providers").ByID(agy.Get("id"))))
-		for _, n := range []string{"sb-agy-sonnet", "sb-agy-gpt"} {
-			Eq(t, s.Get("launchers").Find(func(l V) bool { return l.Get("name").Str() == n }).Get("model"), "gemini-3.8-flash-high")
+		True(t, offersBanned(s.Get("providers").ByID(agy.Get("id"))), "the stored list keeps them")
+		for n, model := range map[string]string{"sb-agy-sonnet": "claude-sonnet-4-6", "sb-agy-gpt": "gpt-oss-120b-medium"} {
+			Eq(t, s.Get("launchers").Find(func(l V) bool { return l.Get("name").Str() == n }).Get("model"), model)
 		}
 	})
 }
