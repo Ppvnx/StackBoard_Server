@@ -38,8 +38,11 @@ type Bucket struct {
 
 // Seat is seatUsageSchema.
 type Seat struct {
-	ID        string   `json:"id"`
-	Label     string   `json:"label"`
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	// Provider is the login the seat reads: its provider's short_name, else its label (nil: none, e.g. a
+	// remote host's login). The usage rail titles a block with it.
+	Provider  *string  `json:"provider"`
 	Tier      *string  `json:"tier"`
 	Available bool     `json:"available"`
 	Buckets   []Bucket `json:"buckets"`
@@ -205,17 +208,40 @@ func (s *Service) rememberSeats(seats []Seat) {
 
 // view is the slice of settings the snapshot reads.
 type view struct {
-	Providers []struct {
-		ID    string            `json:"id"`
-		Label string            `json:"label"`
-		Type  string            `json:"type"`
-		Env   map[string]string `json:"env"`
-	} `json:"providers"`
-	Codex struct {
+	Providers []viewProvider `json:"providers"`
+	Codex     struct {
 		Cost struct {
 			Enabled *bool `json:"enabled"`
 		} `json:"cost"`
 	} `json:"codex"`
+}
+
+type viewProvider struct {
+	ID        string            `json:"id"`
+	Label     string            `json:"label"`
+	ShortName string            `json:"short_name"`
+	Type      string            `json:"type"`
+	Env       map[string]string `json:"env"`
+}
+
+// name is what a seat calls this provider: its short name, else its label.
+func (p viewProvider) name() *string {
+	n := p.ShortName
+	if n == "" {
+		n = p.Label
+	}
+	return &n
+}
+
+// keychainClaude is the provider the keychain seat belongs to: the first Claude Code provider with no
+// credential of its own (agents' launcherSeatID "default"); nil when every one carries a token or key.
+func (v view) keychainClaude() *string {
+	for _, p := range v.Providers {
+		if p.Type == "claude-code" && p.Env["CLAUDE_CODE_OAUTH_TOKEN"] == "" && p.Env["ANTHROPIC_API_KEY"] == "" && p.Env["ANTHROPIC_AUTH_TOKEN"] == "" {
+			return p.name()
+		}
+	}
+	return nil
 }
 
 func (s *Service) view() (settings.Settings, view) {

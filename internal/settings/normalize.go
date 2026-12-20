@@ -776,6 +776,12 @@ func resolveProviders(parsed any, d *Obj) ([]*Obj, []*Obj, error) {
 				label = id
 			}
 			prov := NewObj("id", sliceUTF16(id, 64), "label", sliceUTF16(label, 80), "type", typ, "env", merged(or(get(p, "env"), NewObj())))
+			// short_name is what the usage rail calls this login ("Alix" → "Antigravity (Alix)").
+			if short, err := optTrim(get(p, "short_name"), "p.short_name"); err != nil {
+				return nil, nil, err
+			} else if short != "" {
+				prov.Set("short_name", sliceUTF16(short, 24))
+			}
 			if !isAPIType(typ) && truthy(get(p, "reset_local_env")) {
 				prov.Set("reset_local_env", true)
 			}

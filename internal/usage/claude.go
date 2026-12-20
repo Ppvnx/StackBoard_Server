@@ -453,12 +453,15 @@ func seatOf(id, label string, tier *string, u usageResult) Seat {
 // unread seats dropped.
 func (s *Service) claudeSeats(ctx context.Context, st settings.Settings, v view) []Seat {
 	claudeOn := st.ExtensionEnabled("claude")
-	type target struct{ id, label, token string }
+	type target struct {
+		id, label, token string
+		provider         *string
+	}
 	var targets []target
 	seenTokens := map[string]bool{}
 	if claudeOn {
 		kc := ReadKeychainOAuthToken(ctx)
-		targets = append(targets, target{"default", "Default (keychain)", kc})
+		targets = append(targets, target{"default", "Default (keychain)", kc, v.keychainClaude()})
 		if kc != "" {
 			seenTokens[kc] = true
 		}
@@ -468,7 +471,7 @@ func (s *Service) claudeSeats(ctx context.Context, st settings.Settings, v view)
 				continue
 			}
 			seenTokens[tok] = true
-			targets = append(targets, target{"provider:" + p.ID, p.Label, tok})
+			targets = append(targets, target{"provider:" + p.ID, p.Label, tok, p.name()})
 		}
 	}
 	type resolved struct {
@@ -483,6 +486,7 @@ func (s *Service) claudeSeats(ctx context.Context, st settings.Settings, v view)
 			defer wg.Done()
 			if t.token == "" {
 				res[i] = resolved{seatOf(t.id, t.label, nil, usageResult{reason: "no Claude Code credentials — run `claude /login`"}), account{subscribed: true}}
+				res[i].seat.Provider = t.provider
 				return
 			}
 			var u usageResult
@@ -500,6 +504,7 @@ func (s *Service) claudeSeats(ctx context.Context, st settings.Settings, v view)
 				}
 			}
 			res[i] = resolved{seatOf(t.id, label, a.tier, u), a}
+			res[i].seat.Provider = t.provider
 		}(i, t)
 	}
 	wg.Wait()

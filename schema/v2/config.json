@@ -5960,6 +5960,9 @@
             "type": "string"
           }
         },
+        "short_name": {
+          "type": "string"
+        },
         "reset_local_env": {
           "type": "boolean"
         },
@@ -6025,6 +6028,9 @@
           "additionalProperties": {
             "type": "string"
           }
+        },
+        "short_name": {
+          "type": "string"
         },
         "reset_local_env": {
           "type": "boolean"
@@ -6557,6 +6563,9 @@
                 "additionalProperties": {
                   "type": "string"
                 }
+              },
+              "short_name": {
+                "type": "string"
               },
               "reset_local_env": {
                 "type": "boolean"
@@ -7521,6 +7530,9 @@
                 "additionalProperties": {
                   "type": "string"
                 }
+              },
+              "short_name": {
+                "type": "string"
               },
               "reset_local_env": {
                 "type": "boolean"
@@ -10364,6 +10376,9 @@
                   "type": "string"
                 }
               },
+              "short_name": {
+                "type": "string"
+              },
               "reset_local_env": {
                 "type": "boolean"
               },
@@ -11265,6 +11280,9 @@
                 "additionalProperties": {
                   "type": "string"
                 }
+              },
+              "short_name": {
+                "type": "string"
               },
               "reset_local_env": {
                 "type": "boolean"

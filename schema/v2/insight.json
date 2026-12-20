@@ -3624,6 +3624,18 @@
         "label": {
           "type": "string"
         },
+        "provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The login this seat reads (its provider's short name, else its label); null when it maps to no provider."
+        },
         "tier": {
           "anyOf": [
             {
@@ -3716,6 +3728,18 @@
         },
         "label": {
           "type": "string"
+        },
+        "provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The login this seat reads (its provider's short name, else its label); null when it maps to no provider."
         },
         "tier": {
           "anyOf": [
@@ -5815,6 +5839,18 @@
               "label": {
                 "type": "string"
               },
+              "provider": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The login this seat reads (its provider's short name, else its label); null when it maps to no provider."
+              },
               "tier": {
                 "anyOf": [
                   {
@@ -6557,6 +6593,18 @@
               "label": {
                 "type": "string"
               },
+              "provider": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The login this seat reads (its provider's short name, else its label); null when it maps to no provider."
+              },
               "tier": {
                 "anyOf": [
                   {
@@ -6653,6 +6701,18 @@
               },
               "label": {
                 "type": "string"
+              },
+              "provider": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The login this seat reads (its provider's short name, else its label); null when it maps to no provider."
               },
               "tier": {
                 "anyOf": [
@@ -6751,6 +6811,18 @@
               "label": {
                 "type": "string"
               },
+              "provider": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The login this seat reads (its provider's short name, else its label); null when it maps to no provider."
+              },
               "tier": {
                 "anyOf": [
                   {
@@ -6847,6 +6919,18 @@
               },
               "label": {
                 "type": "string"
+              },
+              "provider": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The login this seat reads (its provider's short name, else its label); null when it maps to no provider."
               },
               "tier": {
                 "anyOf": [
@@ -7052,6 +7136,18 @@
               },
               "label": {
                 "type": "string"
+              },
+              "provider": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The login this seat reads (its provider's short name, else its label); null when it maps to no provider."
               },
               "tier": {
                 "anyOf": [
@@ -7777,6 +7873,18 @@
               "label": {
                 "type": "string"
               },
+              "provider": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The login this seat reads (its provider's short name, else its label); null when it maps to no provider."
+              },
               "tier": {
                 "anyOf": [
                   {
@@ -7870,6 +7978,18 @@
               },
               "label": {
                 "type": "string"
+              },
+              "provider": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The login this seat reads (its provider's short name, else its label); null when it maps to no provider."
               },
               "tier": {
                 "anyOf": [
@@ -7965,6 +8085,18 @@
               "label": {
                 "type": "string"
               },
+              "provider": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The login this seat reads (its provider's short name, else its label); null when it maps to no provider."
+              },
               "tier": {
                 "anyOf": [
                   {
@@ -8058,6 +8190,18 @@
               },
               "label": {
                 "type": "string"
+              },
+              "provider": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The login this seat reads (its provider's short name, else its label); null when it maps to no provider."
               },
               "tier": {
                 "anyOf": [

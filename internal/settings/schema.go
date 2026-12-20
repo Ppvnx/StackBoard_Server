@@ -278,7 +278,7 @@ var (
 	providerSchema = zObject{fields: []field{
 		req("id", zSlug), opt("name", zStr), req("label", zStr),
 		req("type", zEnum{"claude-code", "codex", "agy", "pi", "cursor", "opencode", "anthropic-api", "openai-api"}),
-		req("env", zRecord{zStr}), opt("reset_local_env", zBool{}),
+		req("env", zRecord{zStr}), opt("short_name", zStr), opt("reset_local_env", zBool{}),
 		opt("models", zArray{zObject{fields: []field{req("name", zStr), req("id", zStr)}}}),
 	}}
 	customTabSchema = zObject{fields: []field{req("id", zSlug), req("label", zStr), req("url", zStr), opt("icon", zStr)}}

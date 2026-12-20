@@ -42,7 +42,7 @@ func TestAgyUsagePerProviderDrivesWaterfall(t *testing.T) {
 	}
 	leo, alix := home("leo", "leo@example.invalid", true), home("alix", "alix@example.invalid", false)
 	doc := `{"providers":[
-	  {"id":"leo","label":"Leo","type":"agy","env":{"HOME":"` + leo + `"}},
+	  {"id":"leo","label":"Antigravity (leo)","short_name":"Leo","type":"agy","env":{"HOME":"` + leo + `"}},
 	  {"id":"alix","label":"Alix","type":"agy","env":{"HOME":"` + alix + `"}},
 	  {"id":"alix2","label":"Alix again","type":"agy","env":{"HOME":"` + alix + `"}}],
 	 "launchers":[
@@ -69,6 +69,12 @@ func TestAgyUsagePerProviderDrivesWaterfall(t *testing.T) {
 	}
 	if snap.Antigravity[0].Label != "Gemini Models (leo@example.invalid)" {
 		t.Fatalf("label %q: the account comes from `agy login --status`", snap.Antigravity[0].Label)
+	}
+	if p := snap.Antigravity[0].Provider; p == nil || *p != "Leo" {
+		t.Fatalf("leo's seat names its provider by short name: %v", p)
+	}
+	if p := snap.Antigravity[2].Provider; p == nil || *p != "Alix" {
+		t.Fatalf("a provider with no short name goes by its label: %v", p)
 	}
 	if b, ok := s.SeatUsage("provider:leo"); !ok || b["session"] != 100 {
 		t.Fatalf("leo's Gemini seat: %v %v", b, ok)

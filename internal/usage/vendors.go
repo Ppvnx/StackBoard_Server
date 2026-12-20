@@ -439,7 +439,7 @@ func (s *Service) antigravity(ctx context.Context, st settings.Settings, v view)
 		if p.Type != "agy" {
 			continue
 		}
-		r := s.agySeats(ctx, p.ID, p.Label, p.Env)
+		r := s.agySeats(ctx, p.ID, p.Label, p.Env, p.name())
 		if i, dup := gemini[r.email]; dup && r.email != "" {
 			if i >= 0 {
 				out[i].Aliases = append(out[i].Aliases, "provider:"+p.ID)
@@ -468,7 +468,7 @@ type agyRead struct {
 }
 
 // agySeats is one provider's read, cached and in-flight deduped per provider.
-func (s *Service) agySeats(ctx context.Context, id, label string, env map[string]string) agyRead {
+func (s *Service) agySeats(ctx context.Context, id, label string, env map[string]string, provider *string) agyRead {
 	c := &s.vendors
 	var out agyRead
 	c.once("agy:"+id, func() bool {
@@ -479,6 +479,9 @@ func (s *Service) agySeats(ctx context.Context, id, label string, env map[string
 		return false
 	}, func() {
 		r, ttl := s.readAgy(ctx, id, label, env), int64(vendorCacheMs)
+		for i := range r.seats {
+			r.seats[i].Provider = provider
+		}
 		if len(r.seats) == 1 && !r.seats[0].Available {
 			ttl = vendorFailMs
 		}
