@@ -731,6 +731,13 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 		dropBgBefore(p, hookRun.StartedAt)
 	}
 	sessionID := p.str("session_id")
+	// agy fires SessionStart only when a conversation STARTS (a resume fires none), so one on a run
+	// already in another conversation is a /clear or /new — one picked off the slash menu too, which
+	// the PTY never sees typed. Once: a typed /clear already marked the run.
+	if backend == "agy" && event == "SessionStart" && hookRun != nil && hookRun.ClearedAt == nil && sessionID != "" &&
+		deref(hookRun.ClaudeSessionID) != "" && deref(hookRun.ClaudeSessionID) != sessionID {
+		idCleared = true
+	}
 	// A /clear mark rides into a resume on the assumption it reopens the empty stub; a resume that
 	// lands on ANOTHER conversation has history.
 	if event == "SessionStart" && p.str("source") == "resume" && hookRun != nil && hookRun.ClearedAt != nil && sessionID != "" {
@@ -1366,6 +1373,10 @@ func (h *Sink) ConversationCleared(taskID, runID int64) {
 	defer unlock()
 	t, _ := h.d.Tasks.Get(ctx, taskID)
 	if t == nil {
+		return
+	}
+	// Once: agy's SessionStart for the new conversation may have reported it first.
+	if r, _ := h.d.Runs.Get(runID); r != nil && r.ClearedAt != nil {
 		return
 	}
 	x := &hook{Sink: h, ctx: ctx, event: typedClearEvent, p: &payload{}, task: t, runID: runID}

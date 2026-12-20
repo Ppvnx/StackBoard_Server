@@ -2,6 +2,7 @@ package hooks
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -354,5 +355,35 @@ func TestAgySubagentEventsAreNotTheSession(t *testing.T) {
 	}
 	if f.task(task).ColumnID != "in_progress" || len(f.notes) != 0 {
 		t.Errorf("a subagent's end moved the card or pinged: %s %v", f.task(task).ColumnID, f.notes)
+	}
+}
+
+// agy fires SessionStart only when a conversation starts: a second one in a run on another
+// conversation is a /clear — one picked off the slash menu included — and a typed one is not
+// counted twice.
+func TestAgyNewConversationIsAClear(t *testing.T) {
+	f := newFixture(t, `{"providers":[{"id":"g","label":"Antigravity","type":"agy","env":{}}],"launchers":[{"name":"g","provider":"g"}]}`)
+	task, run := f.card("in_progress")
+	_, _ = f.db.Exec(`UPDATE task SET last_launched_with = 'g' WHERE id = ?`, task)
+	f.hook("SessionStart", run, `{"conversationId":"c-1"}`)
+	f.hook("PreInvocation", run, `{"conversationId":"c-1","invocationNum":1}`)
+	if c := f.task(task).ColumnID; c != "in_progress" {
+		t.Fatalf("a first start is not a clear: %s", c)
+	}
+	f.hook("SessionStart", run, `{"conversationId":"c-2"}`)
+	if c := f.task(task).ColumnID; c != "pending_done" || f.scalar(`SELECT cleared_at IS NOT NULL FROM agent_run WHERE id = ?`, run) != int64(1) {
+		t.Errorf("a new conversation is a /clear: %s", c)
+	}
+
+	// Typed: the PTY reports it first, and the new conversation's SessionStart does not clear again.
+	task, run = f.card("in_progress")
+	_, _ = f.db.Exec(`UPDATE task SET last_launched_with = 'g' WHERE id = ?`, task)
+	f.hook("SessionStart", run, `{"conversationId":"d-1"}`)
+	f.sink.ConversationCleared(task, run)
+	_, _ = f.ts.Move(context.Background(), task, "in_progress")
+	f.hook("SessionStart", run, `{"conversationId":"d-2"}`)
+	f.sink.ConversationCleared(task, run)
+	if c := f.task(task).ColumnID; c != "in_progress" {
+		t.Errorf("one /clear handled twice: %s", c)
 	}
 }
