@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/harness"
+	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
@@ -44,12 +45,17 @@ var StatusLineItems = []string{"context-used", "current-dir", "model-with-reason
 // ProfilePath is what `-p stackboard` resolves to.
 func ProfilePath() string { return filepath.Join(Home(), ProfileName+".config.toml") }
 
-// hookCurl is the shell command each hook runs — byte-for-byte the Claude curl. Codex's trust digest
-// covers this text: editing it (or the block order) invalidates every user's trust on purpose. The
-// env references stay literal so the text is identical across runs, tasks and machines.
-func hookCurl(event string) string {
-	return `cat | curl -sS -X POST -H 'content-type: application/json' --data-binary @- ` +
-		`"$HOOK_BASE_URL/api/agent-hooks/` + event + `?run=$STACKBOARD_RUN_ID" >/dev/null 2>&1 || true`
+// HookExe is the stackboard binary the guard's PreToolUse runs (`<exe> hook post …`); "" = this one.
+var HookExe string
+
+func hookExe() string {
+	if HookExe != "" {
+		return HookExe
+	}
+	if exe, err := os.Executable(); err == nil {
+		return exe
+	}
+	return "stackboard"
 }
 
 // hookBlock is one [[hooks.EVENT]] matcher group with a single command handler ("" = no matcher).
@@ -58,13 +64,15 @@ func hookBlock(event, matcher string) string {
 	if matcher != "" {
 		head += "matcher = " + TomlStr(matcher) + "\n"
 	}
-	return head + "[[hooks." + event + ".hooks]]\n" + `type = "command"` + "\n" + "command = " + TomlStr(hookCurl(event)) + "\n"
+	cmd := hooks.CodexCommand(event, matcher, hookExe())
+	return head + "[[hooks." + event + ".hooks]]\n" + `type = "command"` + "\n" + "command = " + TomlStr(cmd) + "\n"
 }
 
-// HookBlocks are the profile's hook groups, in order: {event, matcher}. They must stay in lockstep
-// with the Claude set in hooks/settings.json (both drive the SAME route), except the AskUserQuestion
-// matchers (Codex has no such tool) and the Claude-only Subagent/StopFailure/Notification events.
-// PreToolUse also gates every MCP call: the document gate runs on every tool.
+// HookBlocks are the profile's hook groups, in order: {event, matcher}. Each runs Claude's own command
+// for that group (hooks.CodexCommand — Codex's trust digest covers the text, so changing Claude's set
+// re-asks the user to trust it, on purpose). The same set as hooks/settings.json, except the
+// AskUserQuestion matchers and StopFailure (Codex has neither), and Codex's PermissionRequest in
+// place of Claude's permission_prompt Notification.
 var HookBlocks = [][2]string{
 	{"PreToolUse", "Bash"},
 	{"PreToolUse", "mcp__.*"},
@@ -75,6 +83,10 @@ var HookBlocks = [][2]string{
 	{"SessionEnd", ""},
 	{"PreCompact", ""},
 	{"PostCompact", ""},
+	{"PostToolUse", "mcp__.*"},
+	{"PermissionRequest", ""},
+	{"SubagentStart", ""},
+	{"SubagentStop", ""},
 }
 
 // RenderProfile is the shared profile TOML. Nothing per session lives here — no MCP servers, no run

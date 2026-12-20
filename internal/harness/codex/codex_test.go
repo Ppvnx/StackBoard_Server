@@ -88,6 +88,8 @@ func TestMatchesTheTypeScriptGolden(t *testing.T) {
 	if len(g.Profiles) == 0 || len(g.Inline) == 0 || len(g.Overrides) == 0 || g.Exchange.Out == nil {
 		t.Fatal("golden did not decode")
 	}
+	HookExe = "/h/stackboard"
+	t.Cleanup(func() { HookExe = "" })
 	for _, p := range g.Profiles {
 		s := testSettings(t, `{"codex":{"web_search":"`+p.Web+`","reasoning_summary":"`+p.Summary+`"}}`)
 		if got := RenderProfile(s); got != p.Out {

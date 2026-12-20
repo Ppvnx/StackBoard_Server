@@ -1,0 +1,93 @@
+package hooks
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// Codex runs Claude's own commands: the guard fails closed and prints its deny, a block is grepped
+// back, Stop retries through a host bounce — a fire-and-forget curl did none of that.
+func TestCodexCommandIsClaudes(t *testing.T) {
+	if got := CodexCommand("PreToolUse", "Bash", "/a b/sb"); got != `'/a b/sb' 'hook' 'post' '$HOOK_BASE_URL/api/agent-hooks/PreToolUse?run=$STACKBOARD_RUN_ID'` {
+		t.Errorf("PreToolUse %s", got)
+	}
+	if got := CodexCommand("UserPromptSubmit", "", "x"); !strings.Contains(got, `| grep -F '"decision":"block"'`) {
+		t.Errorf("UserPromptSubmit %s", got)
+	}
+	if got := CodexCommand("Stop", "", "x"); !strings.HasPrefix(got, "p=$(cat); n=0; until") {
+		t.Errorf("Stop %s", got)
+	}
+	if got := CodexCommand("PermissionRequest", "", "x"); !strings.Contains(got, "/api/agent-hooks/PermissionRequest?run=") {
+		t.Errorf("PermissionRequest %s", got)
+	}
+	if got := CodexCommand("PreToolUse", "NoSuchTool", "x"); got != "" {
+		t.Errorf("no Claude group: %q", got)
+	}
+}
+
+func TestCodexContextTokens(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "rollout.jsonl")
+	_ = os.WriteFile(f, []byte(`{"type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"total_tokens":9000,"reasoning_output_tokens":0}}}}
+{"type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":18857,"output_tokens":541,"reasoning_output_tokens":500,"total_tokens":19398}}}}
+{"type":"response_item","payload":{"type":"message"}}
+`), 0o644)
+	if n, ok := codexContextTokens(f); !ok || n != 18898 {
+		t.Errorf("got %v %v", n, ok)
+	}
+	if _, ok := codexContextTokens(""); ok {
+		t.Error("no rollout, no count")
+	}
+}
+
+const codexSettings = `{"providers":[{"id":"cx","label":"Codex","type":"codex","env":{}}],"launchers":[{"name":"cx","provider":"cx"}]}`
+
+func TestCodexStopRecordsContextAndPermissionParks(t *testing.T) {
+	f := newFixture(t, codexSettings)
+	task, run := f.card("in_progress")
+	_, _ = f.db.Exec(`UPDATE task SET last_launched_with = 'cx' WHERE id = ?`, task)
+	_ = f.ts.SetMode(context.Background(), task, "judge", "off")
+	rollout := filepath.Join(t.TempDir(), "rollout.jsonl")
+	_ = os.WriteFile(rollout, []byte(`{"type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"total_tokens":120000}}}}`+"\n"), 0o644)
+
+	f.hook("PermissionRequest", run, `{"tool_name":"Bash"}`)
+	if c := f.task(task).ColumnID; c != "awaiting_feedback" {
+		t.Errorf("a Codex permission request parks the card: %s", c)
+	}
+	f.hook("PreToolUse", run, `{"tool_name":"Bash","tool_input":{"command":"ls"}}`)
+	if c := f.task(task).ColumnID; c != "in_progress" {
+		t.Errorf("answering it un-parks the card: %s", c)
+	}
+	f.hook("Stop", run, `{"transcript_path":"`+rollout+`"}`)
+	if v := f.scalar(`SELECT context_tokens FROM agent_run WHERE id = ?`, run); v != int64(120000) {
+		t.Errorf("Codex's context from its rollout: %v", v)
+	}
+}
+
+func TestASubagentsPromptIsNotTheUsers(t *testing.T) {
+	f := newFixture(t, codexSettings)
+	task, run := f.card("awaiting_user_action")
+	f.hook("UserPromptSubmit", run, `{"prompt":"look at x","agent_id":"a1","agent_type":"worker"}`)
+	if c := f.task(task).ColumnID; c != "awaiting_user_action" {
+		t.Errorf("a subagent's prompt moved the card: %s", c)
+	}
+}
+
+// A non-Claude resume key is a conversation UUID, not a name: the pings carry the task's title.
+func TestNonClaudePingsNameTheTask(t *testing.T) {
+	f := newFixture(t, codexSettings)
+	task, run := f.card("in_progress")
+	_, _ = f.db.Exec(`UPDATE task SET last_launched_with = 'cx', claude_session_id = '01a27d49-3838-7e41-8415-6ad70e50ac83' WHERE id = ?`, task)
+	_ = f.ts.SetMode(context.Background(), task, "judge", "off")
+	f.hook("Stop", run, `{}`)
+	for _, n := range f.notes {
+		if strings.Contains(n.Title, "01a27d49") {
+			t.Errorf("ping named by UUID: %s", n.Title)
+		}
+	}
+	if len(f.notes) == 0 {
+		t.Fatal("no ping to check")
+	}
+}

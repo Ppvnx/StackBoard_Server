@@ -565,8 +565,14 @@ func (x *hook) sessionName() string {
 	if t := jsTrim(x.p.str("session_title")); t != "" {
 		return t
 	}
-	if x.task.ClaudeSessionID != nil && *x.task.ClaudeSessionID != "" {
+	// Only Claude's resume key is a title; every other harness's is a conversation UUID.
+	if x.backend == "claude" && x.task.ClaudeSessionID != nil && *x.task.ClaudeSessionID != "" {
 		return *x.task.ClaudeSessionID
+	}
+	if x.backend != "claude" && x.backend != "" {
+		if t := tasks.SessionTitleFor(x.task); t != "" {
+			return t
+		}
 	}
 	if x.task.JiraKey != "" {
 		return x.task.JiraKey
@@ -602,6 +608,10 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 
 	// A subagent's start/stop records it and nothing else: it is not the session's turn. Only a TYPED
 	// agent is one the session spawned (Claude Code's internal ones send a typeless SubagentStop).
+	// Codex stamps a subagent's own prompt with its agent_id: that is not the user typing.
+	if event == "UserPromptSubmit" && p.str("agent_id") != "" {
+		return okOnly
+	}
 	if event == "SubagentStart" || event == "SubagentStop" {
 		if id, typ := p.str("agent_id"), p.str("agent_type"); id != "" && typ != "" {
 			path := p.str("agent_transcript_path")
@@ -693,7 +703,8 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 		bgSubagentHook := p.str("agent_id") != "" && x.d.Queue != nil && x.d.Queue.ParkedOnBgTask(x.runID)
 		wasParked := x.d.Tasks.AwaitingPermission(x.runID) // first: MarkRunWorking clears it
 		turnEdge := x.d.Tasks.MarkRunWorking(ctx, x.runID, stillWorking)
-		permission := event == "Notification" && p.str("notification_type") == "permission_prompt"
+		// Codex asks through its own PermissionRequest event; Claude through a Notification.
+		permission := event == "PermissionRequest" || event == "Notification" && p.str("notification_type") == "permission_prompt"
 		if permission {
 			x.d.Tasks.MarkRunAwaitingPermission(x.runID)
 		}
@@ -702,7 +713,7 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 			if permission && task.ColumnID == "in_progress" {
 				x.autoTransition("awaiting_feedback", "permission prompt")
 				x.reload()
-			} else if wasParked && event != "Notification" && task.ColumnID == "awaiting_feedback" {
+			} else if wasParked && !permission && event != "Notification" && task.ColumnID == "awaiting_feedback" {
 				x.log.write("event", event, "taskId", task.ID, "transition", "awaiting_feedback → in_progress (permission answered)")
 				x.transition("in_progress", "")
 				x.reload()
@@ -731,6 +742,11 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 		if backend == "claude" {
 			if ttl := autocompact.LastCacheTTL(p.str("transcript_path")); ttl != "" {
 				_ = x.d.Runs.SetCacheTTL(x.runID, ttl)
+			}
+		}
+		if backend == "codex" {
+			if n, ok := codexContextTokens(p.str("transcript_path")); ok && x.d.Runs.SetContextTokens(x.runID, n) == nil && x.d.Cache != nil {
+				x.d.Cache.NudgeRunMeta(x.runID, task.ID)
 			}
 		}
 		if x.d.NoteTurnSucceeded != nil {
@@ -972,7 +988,7 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 	}
 
 	if event == "PreCompact" {
-		if hookRun != nil && autocompact.IsClaudeIdleCompaction(hookRun.LastActivityAt, p.str("trigger")) {
+		if hookRun != nil && backend == "claude" && autocompact.IsClaudeIdleCompaction(hookRun.LastActivityAt, p.str("trigger")) {
 			if block := autocompact.IdleCompactBlockReason(x.d.DB, s, role, tasks.AutoCompactEnabledFor(task)); block != "" {
 				x.log.write("event", event, "taskId", task.ID, "note", "blocked Claude's idle compaction: "+block)
 				return blockJSON("StackBoard: " + block)
@@ -1002,14 +1018,7 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 			}
 		}
 		if consumed, _ := x.d.Runs.ConsumeAutoCompactPending(x.runID); !consumed {
-			name := x.claudeSessionID()
-			if name == "" {
-				name = task.JiraKey
-			}
-			if name == "" {
-				name = "Session"
-			}
-			x.notify("compacted", "Session "+name+" Compacted", true)
+			x.notify("compacted", "Session "+x.sessionName()+" Compacted", true)
 		}
 		x.d.Bus.Emit(bus.RunCompacted, bus.RunRef{RunID: x.runID, TaskID: task.ID})
 	}
