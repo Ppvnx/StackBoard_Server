@@ -1,15 +1,10 @@
 package agy
 
 import (
-	"encoding/json"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 )
 
 // UsageBucket is one quota window of an agy seat.
@@ -29,24 +24,16 @@ type SeatUsage struct {
 	Buckets   []UsageBucket `json:"buckets"`
 }
 
-// ReadActiveAccount is the active Google account from <home>/.gemini/google_accounts.json, or "".
-// home "" is the host's own home; a provider that runs agy under its own HOME passes that.
-func ReadActiveAccount(home string) string {
-	if home == "" {
-		home = paths.Home()
+// signedInAs is `agy login --status`'s "Signed in as <account> (Google OAuth)."
+var signedInAs = regexp.MustCompile(`Signed in as (\S+)`)
+
+// ParseSignedInAs is the account `agy login --status` names, or "". (agy keeps its login in the keychain;
+// ~/.gemini/google_accounts.json is the old Gemini CLI's and can name a different account.)
+func ParseSignedInAs(text string) string {
+	if m := signedInAs.FindStringSubmatch(text); m != nil {
+		return m[1]
 	}
-	b, err := os.ReadFile(filepath.Join(home, ".gemini", "google_accounts.json"))
-	if err != nil {
-		return ""
-	}
-	var v struct {
-		Active any `json:"active"`
-	}
-	if json.Unmarshal(b, &v) != nil {
-		return ""
-	}
-	s, _ := v.Active.(string)
-	return strings.TrimSpace(s)
+	return ""
 }
 
 var (

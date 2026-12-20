@@ -35,7 +35,7 @@ type vendorCaches struct {
 	mu      sync.Mutex
 	gateway map[string]cached[gatewayResult]
 	minimax map[string]cached[usageResult]
-	agy     map[string]cached[[]Seat]
+	agy     map[string]cached[agyRead]
 	cursor  *cached[[]Seat]
 	pending map[string]chan struct{}
 }
@@ -434,22 +434,22 @@ func (s *Service) antigravity(ctx context.Context, st settings.Settings, v view)
 	if !st.ExtensionEnabled("agy") {
 		return out
 	}
-	gemini := map[string]int{} // account email → index of its Gemini seat in out (-1: none read)
+	gemini := map[string]int{} // account → index of its Gemini seat in out (-1: none read)
 	for _, p := range v.Providers {
 		if p.Type != "agy" {
 			continue
 		}
-		email := agy.ReadActiveAccount(p.Env["HOME"])
-		if i, dup := gemini[email]; dup && email != "" {
+		r := s.agySeats(ctx, p.ID, p.Label, p.Env)
+		if i, dup := gemini[r.email]; dup && r.email != "" {
 			if i >= 0 {
 				out[i].Aliases = append(out[i].Aliases, "provider:"+p.ID)
 			}
 			continue
 		}
-		gemini[email] = -1
-		for _, seat := range s.agySeats(ctx, p.ID, p.Label, p.Env, email) {
+		gemini[r.email] = -1
+		for _, seat := range r.seats {
 			if seat.Available && !agyThirdParty.MatchString(seat.ID) {
-				gemini[email] = len(out)
+				gemini[r.email] = len(out)
 			}
 			out = append(out, seat)
 		}
@@ -461,10 +461,16 @@ func (s *Service) antigravity(ctx context.Context, st settings.Settings, v view)
 // (settings strips Claude/GPT models off agy launchers).
 var agyThirdParty = regexp.MustCompile(`(?i)claude|gpt`)
 
-// agySeats is one provider's seats, cached and in-flight deduped per provider.
-func (s *Service) agySeats(ctx context.Context, id, label string, env map[string]string, email string) []Seat {
+// agyRead is one provider's seats and the account it is signed in as ("" when unknown).
+type agyRead struct {
+	seats []Seat
+	email string
+}
+
+// agySeats is one provider's read, cached and in-flight deduped per provider.
+func (s *Service) agySeats(ctx context.Context, id, label string, env map[string]string) agyRead {
 	c := &s.vendors
-	var out []Seat
+	var out agyRead
 	c.once("agy:"+id, func() bool {
 		if e, ok := c.agy[id]; ok && e.expires > now() {
 			out = e.v
@@ -472,17 +478,17 @@ func (s *Service) agySeats(ctx context.Context, id, label string, env map[string
 		}
 		return false
 	}, func() {
-		seats, ttl := s.readAgy(ctx, id, label, env, email), int64(vendorCacheMs)
-		if len(seats) == 1 && !seats[0].Available {
+		r, ttl := s.readAgy(ctx, id, label, env), int64(vendorCacheMs)
+		if len(r.seats) == 1 && !r.seats[0].Available {
 			ttl = vendorFailMs
 		}
 		c.mu.Lock()
 		if c.agy == nil {
-			c.agy = map[string]cached[[]Seat]{}
+			c.agy = map[string]cached[agyRead]{}
 		}
-		c.agy[id] = cached[[]Seat]{seats, now() + ttl}
+		c.agy[id] = cached[agyRead]{r, now() + ttl}
 		c.mu.Unlock()
-		out = seats
+		out = r
 	})
 	return out
 }
@@ -490,20 +496,26 @@ func (s *Service) agySeats(ctx context.Context, id, label string, env map[string
 // readAgy runs `agy -p /usage` from a neutral cwd with no session identity (in a checkout agy loads
 // that workspace's hooks and MCP servers), under the provider's env. Seat ids are
 // `antigravity:<provider>:<group>`; the Gemini group's also answers `provider:<provider>`.
-func (s *Service) readAgy(ctx context.Context, id, label string, env map[string]string, email string) []Seat {
+func (s *Service) readAgy(ctx context.Context, id, label string, env map[string]string) agyRead {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "agy", "-p", "/usage")
-	cmd.Dir = os.TempDir()
-	for _, kv := range os.Environ() {
-		k, _, _ := strings.Cut(kv, "=")
-		if k != "STACKBOARD_RUN_ID" && k != "STACKBOARD_PI_CONFIG" && k != "CLAUDECODE" {
-			cmd.Env = append(cmd.Env, kv)
+	agyCmd := func(args ...string) *exec.Cmd {
+		cmd := exec.CommandContext(ctx, "agy", args...)
+		cmd.Dir = os.TempDir()
+		for _, kv := range os.Environ() {
+			k, _, _ := strings.Cut(kv, "=")
+			if k != "STACKBOARD_RUN_ID" && k != "STACKBOARD_PI_CONFIG" && k != "CLAUDECODE" {
+				cmd.Env = append(cmd.Env, kv)
+			}
 		}
+		for k, v := range env {
+			cmd.Env = append(cmd.Env, k+"="+v) // exec keeps the LAST value of a duplicate key
+		}
+		return cmd
 	}
-	for k, v := range env {
-		cmd.Env = append(cmd.Env, k+"="+v) // exec keeps the LAST value of a duplicate key
-	}
+	status, _ := agyCmd("login", "--status").CombinedOutput() // exits 1 signed out; the text says so
+	email := agy.ParseSignedInAs(string(status))
+	cmd := agyCmd("-p", "/usage")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -516,7 +528,7 @@ func (s *Service) readAgy(ctx context.Context, id, label string, env map[string]
 		if stderr.Len() > 0 {
 			reason = "could not read agy quota: Command failed: agy -p /usage\n" + stderr.String()
 		}
-		return []Seat{{ID: "antigravity:" + id, Label: "Antigravity (" + who + ")", Available: false, Buckets: []Bucket{}, Reason: &reason}}
+		return agyRead{[]Seat{{ID: "antigravity:" + id, Label: "Antigravity (" + who + ")", Available: false, Buckets: []Bucket{}, Reason: &reason}}, email}
 	}
 	parsed := agy.ParseUsageOutput(string(out), who)
 	seats := make([]Seat, 0, len(parsed))
@@ -538,7 +550,7 @@ func (s *Service) readAgy(ctx context.Context, id, label string, env map[string]
 		}
 		seats = append(seats, st)
 	}
-	return seats
+	return agyRead{seats, email}
 }
 
 // ── Google AI Studio gauge ───────────────────────────────────────────────
