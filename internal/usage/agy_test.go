@@ -73,8 +73,8 @@ func TestAgyUsagePerProviderDrivesWaterfall(t *testing.T) {
 	if p := snap.Antigravity[0].Provider; p == nil || *p != "Leo" {
 		t.Fatalf("leo's seat names its provider by short name: %v", p)
 	}
-	if p := snap.Antigravity[2].Provider; p == nil || *p != "Alix" {
-		t.Fatalf("a provider with no short name goes by its label: %v", p)
+	if p := snap.Antigravity[2].Provider; p != nil {
+		t.Fatalf("a provider with no short name names none (the rail falls back to the plan): %v", *p)
 	}
 	if b, ok := s.SeatUsage("provider:leo"); !ok || b["session"] != 100 {
 		t.Fatalf("leo's Gemini seat: %v %v", b, ok)

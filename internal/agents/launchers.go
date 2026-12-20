@@ -246,7 +246,8 @@ func seatHasBudget(seatID string) bool {
 // launcherSeatID is the subscription seat a launcher's usage lands on, "" when it draws on none (a valid
 // waterfall tail). The CREDENTIAL decides: an OAuth-token provider is `provider:<id>`, an API-keyed one is
 // seatless whatever CLI it drives, a keychain one is `default`. An agy provider is its own Google login
-// (usage reads each one under its env), so it is `provider:<id>` too.
+// (usage reads each one under its env), so it is `provider:<id>` too — `provider:<id>:claude-gpt` for a
+// Claude or GPT model, which spends agy's separate Claude/GPT quota.
 func (s *Settings) launcherSeatID(l Launcher) string {
 	p := s.ResolveProvider(l.Provider)
 	switch {
@@ -257,6 +258,9 @@ func (s *Settings) launcherSeatID(l Launcher) string {
 	case p.Env["ANTHROPIC_API_KEY"] != "" || p.Env["ANTHROPIC_AUTH_TOKEN"] != "":
 		return ""
 	case p.Type == "agy":
+		if agyClaudeGPT.MatchString(deref(l.Model)) {
+			return "provider:" + p.ID + ":claude-gpt"
+		}
 		return "provider:" + p.ID
 	case p.Type == "codex" || p.Type == "pi" || p.Type == "cursor" || p.Type == "opencode":
 		return ""
@@ -377,10 +381,12 @@ func (s *Settings) ResolveInteractiveLauncher(name string) (EffectiveLauncher, e
 }
 
 var (
-	safeArg     = regexp.MustCompile(`^[A-Za-z0-9_\-./:=@,+]+$`)
-	agyEffort   = regexp.MustCompile(`(?:^|\s)--effort(?:\s+|=)\S+`)
-	codexModel  = regexp.MustCompile(`((?:^|\s)-m)(?:\s+|=)(?:'[^']*'|"[^"]*"|\S+)`)
-	claudeModel = regexp.MustCompile(`(--model)(?:\s+|=)(?:'[^']*'|"[^"]*"|\S+)`)
+	safeArg    = regexp.MustCompile(`^[A-Za-z0-9_\-./:=@,+]+$`)
+	agyEffort  = regexp.MustCompile(`(?:^|\s)--effort(?:\s+|=)\S+`)
+	codexModel = regexp.MustCompile(`((?:^|\s)-m)(?:\s+|=)(?:'[^']*'|"[^"]*"|\S+)`)
+	// agyClaudeGPT: an agy model on the Claude/GPT quota (`claude-opus-5-5-high`).
+	agyClaudeGPT = regexp.MustCompile(`(?i)^(claude|gpt)`)
+	claudeModel  = regexp.MustCompile(`(--model)(?:\s+|=)(?:'[^']*'|"[^"]*"|\S+)`)
 )
 
 // ShellQuoteArg single-quotes a string for a shell command (lib/cli_model.mjs).

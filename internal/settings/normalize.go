@@ -1088,15 +1088,6 @@ func addTemplates(providers, launchers []*Obj, d *Obj) ([]*Obj, []*Obj) {
 					}
 				}
 			}
-			if models, ok := asArr(p.Get("models")); ok {
-				kept := []any{}
-				for _, mv := range models {
-					if !claudeOrGPT.MatchString(jsString(get(mv, "id"))) {
-						kept = append(kept, mv)
-					}
-				}
-				p.Set("models", kept)
-			}
 		}
 	}
 	if !hasType("pi") {
@@ -1121,7 +1112,6 @@ func addTemplates(providers, launchers []*Obj, d *Obj) ([]*Obj, []*Obj) {
 }
 
 var (
-	claudeOrGPT   = regexp.MustCompile(`(?i)^(claude|gpt)`)
 	effortRe      = jsRe(`(?:^|\s)--effort(?:\s+|=)\S+`)
 	multiSpaceRe  = jsRe(`\s{2,}`)
 	codexModelRe  = jsRe(`(?:^|\s)-m(?:\s+|=)(\S+)`)
@@ -1132,7 +1122,7 @@ var (
 
 // liftModels normalises CLI launchers onto the model field: a provider with a model list and a
 // launcher still carrying `--model X` (codex: `-m X`) in cmd with no model → model X, flag stripped.
-// agy launchers also lose a retired / Claude / GPT model id and any --effort flag next to a model.
+// agy launchers also lose a retired model id and any --effort flag next to a model.
 func liftModels(providers, launchers []*Obj) []*Obj {
 	byID := map[any]*Obj{}
 	for _, p := range providers {
@@ -1146,9 +1136,6 @@ func liftModels(providers, launchers []*Obj) []*Obj {
 		}
 		if p != nil && p.Get("type") == "agy" {
 			if l.Get("model") == agyRetired {
-				l = Clone(l).(*Obj).Set("model", "gemini-3.8-flash-high")
-			}
-			if claudeOrGPT.MatchString(jsString(or(l.Get("model"), ""))) {
 				l = Clone(l).(*Obj).Set("model", "gemini-3.8-flash-high")
 			}
 			if truthy(l.Get("cmd")) && truthy(l.Get("model")) {

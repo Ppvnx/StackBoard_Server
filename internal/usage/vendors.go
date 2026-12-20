@@ -428,28 +428,29 @@ func NormalizeMinimax(body []byte, nowMs int64) usageResult {
 
 // antigravity reads every agy provider's quota under THAT provider's env (a second Google login runs
 // agy under its own HOME), one seat per model group. Two providers on one account collapse onto the
-// first; each provider's Gemini seat also answers `provider:<id>`, the seat a waterfall reads.
+// first; each provider's Gemini seat also answers `provider:<id>` and its Claude/GPT seat
+// `provider:<id>:claude-gpt` — the seat a waterfall reads for a launcher on that model group.
 func (s *Service) antigravity(ctx context.Context, st settings.Settings, v view) []Seat {
 	out := []Seat{}
 	if !st.ExtensionEnabled("agy") {
 		return out
 	}
-	gemini := map[string]int{} // account → index of its Gemini seat in out (-1: none read)
+	read := map[string][]int{} // account → indexes in out of its available seats
 	for _, p := range v.Providers {
 		if p.Type != "agy" {
 			continue
 		}
 		r := s.agySeats(ctx, p.ID, p.Label, p.Env, p.name())
-		if i, dup := gemini[r.email]; dup && r.email != "" {
-			if i >= 0 {
-				out[i].Aliases = append(out[i].Aliases, "provider:"+p.ID)
+		if idx, dup := read[r.email]; dup && r.email != "" {
+			for _, i := range idx {
+				out[i].Aliases = append(out[i].Aliases, agySeatAlias(p.ID, out[i].ID))
 			}
 			continue
 		}
-		gemini[r.email] = -1
+		read[r.email] = []int{}
 		for _, seat := range r.seats {
-			if seat.Available && !agyThirdParty.MatchString(seat.ID) {
-				gemini[r.email] = len(out)
+			if seat.Available {
+				read[r.email] = append(read[r.email], len(out))
 			}
 			out = append(out, seat)
 		}
@@ -457,9 +458,17 @@ func (s *Service) antigravity(ctx context.Context, st settings.Settings, v view)
 	return out
 }
 
-// agyThirdParty is agy's "Claude and GPT models" group — the one model group a launcher never draws on
-// (settings strips Claude/GPT models off agy launchers).
+// agyThirdParty is agy's "Claude and GPT models" group, a quota apart from its Gemini one.
 var agyThirdParty = regexp.MustCompile(`(?i)claude|gpt`)
+
+// agySeatAlias is the id a waterfall reads provider id's seat by: `provider:<id>` for Gemini,
+// `provider:<id>:claude-gpt` for the Claude/GPT group (agents.launcherSeatID).
+func agySeatAlias(id, seatID string) string {
+	if agyThirdParty.MatchString(seatID) {
+		return "provider:" + id + ":claude-gpt"
+	}
+	return "provider:" + id
+}
 
 // agyRead is one provider's seats and the account it is signed in as ("" when unknown).
 type agyRead struct {
@@ -537,9 +546,7 @@ func (s *Service) readAgy(ctx context.Context, id, label string, env map[string]
 	seats := make([]Seat, 0, len(parsed))
 	for _, p := range parsed {
 		st := Seat{ID: "antigravity:" + id + ":" + strings.TrimPrefix(p.ID, "antigravity:"), Label: p.Label, Available: p.Available, Buckets: []Bucket{}}
-		if !agyThirdParty.MatchString(p.ID) {
-			st.Aliases = []string{"provider:" + id}
-		}
+		st.Aliases = []string{agySeatAlias(id, p.ID)}
 		if p.Tier != "" {
 			t := p.Tier
 			st.Tier = &t

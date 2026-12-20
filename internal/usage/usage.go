@@ -40,8 +40,8 @@ type Bucket struct {
 type Seat struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
-	// Provider is the login the seat reads: its provider's short_name, else its label (nil: none, e.g. a
-	// remote host's login). The usage rail titles a block with it.
+	// Provider is the login the seat reads: its provider's short_name (nil: none set, or a remote host's
+	// login). The usage rail titles a block "AGY (Alix)" with it, else by the seat's plan.
 	Provider  *string  `json:"provider"`
 	Tier      *string  `json:"tier"`
 	Available bool     `json:"available"`
@@ -224,12 +224,13 @@ type viewProvider struct {
 	Env       map[string]string `json:"env"`
 }
 
-// name is what a seat calls this provider: its short name, else its label.
+// name is what a seat calls this provider: its short name, nil without one (the rail then names the
+// login by its plan, "Claude (Max)").
 func (p viewProvider) name() *string {
-	n := p.ShortName
-	if n == "" {
-		n = p.Label
+	if p.ShortName == "" {
+		return nil
 	}
+	n := p.ShortName
 	return &n
 }
 
