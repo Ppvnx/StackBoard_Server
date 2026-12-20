@@ -70,6 +70,8 @@ var known = []builtin{
 	{key: "builtin:keychain-health", name: "Keychain auth health", schedule: "*/5 * * * *",
 		enabled: func(settings.Settings) bool { return runtime.GOOS == "darwin" }},
 	{key: "builtin:mcp-health", name: "StackBoard MCP health", schedule: "*/5 * * * *"},
+	{key: "builtin:computer-use", name: "BBot computer use access", schedule: "*/5 * * * *",
+		enabled: func(settings.Settings) bool { return runtime.GOOS == "darwin" }},
 }
 
 var (

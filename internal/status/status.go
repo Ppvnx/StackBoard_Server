@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -104,6 +106,9 @@ func (s *Service) CheckIDs() []string {
 		}
 	}
 	out = append(out, s.harnessChecksInUse()...)
+	if runtime.GOOS == "darwin" && s.bbotOn() {
+		out = append(out, "open-computer-use")
+	}
 	if s.ExtensionChecks != nil {
 		for _, p := range s.ExtensionChecks() {
 			out = append(out, p.ID)
@@ -136,6 +141,8 @@ func (s *Service) probeFor(id string) Probe {
 		return s.git
 	case "stackboard-mcp":
 		return s.stackboardMcp
+	case "open-computer-use":
+		return s.computerUse
 	}
 	if p := s.Probes[id]; p != nil {
 		return p
@@ -337,5 +344,44 @@ func (s *Service) McpHealth(ctx context.Context, logf func(string)) error {
 		Body: withHint + ". Until it starts, every session is " +
 			"missing its StackBoard tools (mark_*, pr, slack_post, jira_propose), so no card can move " +
 			"itself on. This closes on its own once the server starts."})
+	return nil
+}
+
+// bbotOn: BBot Chat is switched on on the Agents page — only then does its computer use need granting.
+func (s *Service) bbotOn() bool {
+	for _, a := range agents.ResolveAgents(s.agents()) {
+		if a.Builtin == "bbot" {
+			return a.Enabled
+		}
+	}
+	return false
+}
+
+const ocuHead = "BBot can't use this Mac's screen"
+
+// ComputerUse is builtin:computer-use: probe open-computer-use into the round, and keep ONE standing
+// Action Item while macOS has not granted it Accessibility + Screen Recording (closed the moment it
+// has, or once BBot is off). Granting is the user's — no process can do it for them.
+func (s *Service) ComputerUse(ctx context.Context, logf func(string)) error {
+	gone := notify.Opts{Category: "extension_setup", Once: ocuHead, ClearOnce: true}
+	if !slices.Contains(s.CheckIDs(), "open-computer-use") {
+		notify.Create(ctx, gone)
+		return nil
+	}
+	checks := s.Refresh(ctx, []string{"open-computer-use"})
+	if len(checks) == 0 {
+		return nil
+	}
+	c := checks[0]
+	logf(c.Detail)
+	if c.OK {
+		notify.Create(ctx, gone)
+		return nil
+	}
+	notify.Create(ctx, notify.Opts{Category: "extension_setup", Once: ocuHead,
+		Title:    ocuHead + " — " + c.Detail,
+		FixTitle: "Let BBot see and control this Mac",
+		Body: c.Detail + ". " + c.Hint + " Until then BBot's computer use fails, and BBot ▸ Screen shows nothing " +
+			"it did. This closes on its own once both are granted."})
 	return nil
 }

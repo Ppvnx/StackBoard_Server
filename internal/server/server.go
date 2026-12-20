@@ -983,6 +983,7 @@ func New(cfg Config) (http.Handler, error) {
 	cron.Register("builtin:cost-scan", "*/5 * * * *", costSvc.CronRun)
 	cron.Register("builtin:usage-refresh", "*/10 * * * *", usageSvc.CronRun)
 	cron.Register("builtin:mcp-health", "*/5 * * * *", statusSvc.McpHealth)
+	cron.Register("builtin:computer-use", "*/5 * * * *", statusSvc.ComputerUse)
 	cron.Register("builtin:keychain-health", "*/5 * * * *", (&usage.KeychainHealth{Settings: store.Get}).Run)
 
 	// Boot subscribers, listeners before the loops that feed them; the cron loop last.

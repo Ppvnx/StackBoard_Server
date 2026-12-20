@@ -4,6 +4,8 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -87,5 +89,16 @@ func TestRoundCoalesceMergeAndGates(t *testing.T) {
 	defer mu.Unlock()
 	if len(flips) != n {
 		t.Fatal("same verdict says nothing")
+	}
+}
+
+// open-computer-use is listed only where BBot can use it: a Mac, with BBot Chat on.
+func TestComputerUseListedOnlyWithBBotOnAMac(t *testing.T) {
+	listed := func(doc string) bool { return slices.Contains(newService(t, doc).CheckIDs(), "open-computer-use") }
+	if got := listed(`{}`); got != (runtime.GOOS == "darwin") {
+		t.Fatalf("BBot on (the default), GOOS %s: listed=%v", runtime.GOOS, got)
+	}
+	if listed(`{"agents":[{"id":"bbot","enabled":false}]}`) {
+		t.Fatal("BBot off: nothing to grant")
 	}
 }

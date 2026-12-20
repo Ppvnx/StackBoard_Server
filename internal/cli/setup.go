@@ -20,7 +20,7 @@ import (
 // checkLabels: v2 drops a check's `label` (the wording is the client's), so the ones setup prints live here.
 var checkLabels = map[string]string{
 	"git": "Git", "claude": "Claude CLI", "codex": "Codex CLI", "agy": "Antigravity CLI", "pi": "Pi CLI", "cursor": "Cursor Agent CLI", "opencode": "OpenCode CLI",
-	"gh": "GitHub CLI", "jira": "Jira", "slack": "Slack", "aws": "AWS",
+	"gh": "GitHub CLI", "jira": "Jira", "slack": "Slack", "aws": "AWS", "open-computer-use": "Open Computer Use",
 }
 
 func checkLabel(id string) string {
@@ -860,7 +860,7 @@ func (c *cli) cmdSetup() {
 	for _, id := range items(get(chosen, "checks")) {
 		ids = append(ids, jsStr(id))
 	}
-	for _, id := range append(ids, "gh", "jira", "slack") {
+	for _, id := range append(ids, "gh", "jira", "slack", "open-computer-use") { // the last: a Mac with BBot on only
 		if !extOn(id) {
 			continue
 		}

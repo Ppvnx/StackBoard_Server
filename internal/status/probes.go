@@ -542,3 +542,32 @@ func (s *Service) stackboardMcp(ctx context.Context) Check {
 	c.Hint = clip(strings.Join(lines, " "), 300)
 	return c
 }
+
+// computerUse asks open-computer-use (BBot's computer use) whether macOS has granted it Accessibility
+// and Screen Recording. `doctor --json` only reads — plain `doctor` would open its setup window.
+func (s *Service) computerUse(ctx context.Context) Check {
+	c := Check{ID: "open-computer-use", Label: "Open Computer Use"}
+	setup := "`npx -y " + agents.OpenComputerUse + " doctor`"
+	out, err := runCli(ctx, "npx", "-y "+agents.OpenComputerUse+" doctor --json")
+	if err != nil {
+		c.Detail, c.Hint = clip(err.Error(), 200), "BBot's computer use runs it through npx — install Node.js."
+		return c
+	}
+	lines := strings.Split(out, "\n")
+	var d struct {
+		AllGranted bool     `json:"allGranted"`
+		Missing    []string `json:"missingPermissions"`
+	}
+	if json.Unmarshal([]byte(lines[len(lines)-1]), &d) != nil {
+		c.Detail = clip(out, 200)
+		return c
+	}
+	if d.AllGranted {
+		c.OK, c.Detail = true, "Accessibility and Screen Recording granted"
+		return c
+	}
+	c.Detail = "missing " + strings.Join(d.Missing, ", ")
+	c.Hint = "Run " + setup + " on this Mac and turn on Accessibility and Screen Recording for Open Computer Use " +
+		"(System Settings ▸ Privacy & Security)."
+	return c
+}

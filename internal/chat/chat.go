@@ -32,9 +32,9 @@ const SigkillAfter = 3 * time.Second
 
 // ocuServer is BBot's computer use on every harness — open-computer-use's MCP server, which drives
 // the host's apps through macOS Accessibility (BBot ▸ Screen mirrors it). It needs Accessibility and
-// Screen Recording granted once: `npx -y open-computer-use@1.1.6 doctor`.
+// Screen Recording granted once — the Status probe `open-computer-use` files an Action Item until they are.
 var ocuServer = pty.McpServer{ID: "open-computer-use", Transport: "stdio", Command: "npx",
-	Args: []string{"-y", "open-computer-use@1.1.6", "mcp"}}
+	Args: []string{"-y", agents.OpenComputerUse, "mcp"}}
 
 // agentSessionName is the Claude session an agent chat runs under (--name) and resumes by. Another
 // harness has no names: its tabs resume by the id each reports.

@@ -36,6 +36,10 @@ const (
 // `claude -p` and hangs past any one-shot budget.
 var LauncherRoles = []Role{RoleOneshotEasy, RoleOneshotMedium, RoleInteractiveMedium, RoleInteractiveHard}
 
+// OpenComputerUse is BBot's computer use: the open-computer-use npm package (pinned) its chat runs as an MCP
+// server, and the Status probe asks whether macOS has granted it Accessibility + Screen Recording.
+const OpenComputerUse = "open-computer-use@1.1.6"
+
 func (r Role) MarshalJSON() ([]byte, error) {
 	if r == "" {
 		return []byte("null"), nil
