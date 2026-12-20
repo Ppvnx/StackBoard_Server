@@ -371,6 +371,7 @@ func New(cfg Config) (http.Handler, error) {
 	h := host.Mount(mux, host.Deps{
 		DB: sqlDB, Bus: bus.Default, Settings: store.Get, Standalone: standalone,
 		Harness:       harness,
+		TraceTurns:    lfTurns.TraceTurns,
 		Start:         sd,
 		Queue:         queueStore{ts},
 		Working:       func(runID int64) bool { return slices.Contains(ts.WorkingRunIDs(), runID) },

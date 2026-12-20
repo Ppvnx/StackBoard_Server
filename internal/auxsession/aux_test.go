@@ -1,8 +1,11 @@
 package auxsession
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -11,6 +14,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
 	"github.com/Ppvnx/StackBoard_Server/internal/daemon"
 	"github.com/Ppvnx/StackBoard_Server/internal/db"
+	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 	"github.com/Ppvnx/StackBoard_Server/internal/terminal"
 )
@@ -100,5 +104,49 @@ func TestShellPaneLifecycle(t *testing.T) {
 	m2.Remove(row.ID)
 	if r, _ := m2.GetRow(row.ID); r != nil {
 		t.Fatal("remove deletes the row")
+	}
+}
+
+// pi has no Langfuse hook: a pi pane's Stop (its guard config marks harness=pi) is traced by the host,
+// an aux pane's under its task; any other pane's Stop is not (Claude's own hook sends it).
+func TestPiPaneStopIsTraced(t *testing.T) {
+	dir := t.TempDir()
+	sqlDB, err := db.Open(filepath.Join(dir, "db.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { sqlDB.Close() })
+	for _, q := range []string{
+		`INSERT INTO task (id, title, jira_key) VALUES (7, 't', 'SB-7')`,
+		`INSERT INTO aux_session (id, task_id, kind, label, cwd) VALUES (5, 7, 'agent', 'Agent 1', '/w')`,
+	} {
+		if _, err := sqlDB.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	store, _ := settings.Open(filepath.Join(dir, "settings.json"), settings.Options{})
+	var mu sync.Mutex
+	var got []hooks.Trace
+	m := New(Deps{DB: sqlDB, Bus: bus.New(), Settings: store.Get,
+		TraceTurns: func(tr hooks.Trace) { mu.Lock(); got = append(got, tr); mu.Unlock() }})
+	mux := http.NewServeMux()
+	m.RegisterHooks(mux, nil)
+	post := func(url string) {
+		body := `{"session_id":"s1","transcript_path":"/p/s1.jsonl","cwd":"/w"}`
+		mux.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("POST", url, strings.NewReader(body)))
+	}
+	post("/api/aux-hooks/Stop?aux=5&harness=pi")
+	post("/api/aux-hooks/Stop?chat=3&harness=pi")
+	post("/api/aux-hooks/Stop?aux=5")
+	post("/api/aux-hooks/UserPromptSubmit?aux=5&harness=pi")
+	want := []hooks.Trace{{Backend: "pi", SessionID: "s1", TranscriptPath: "/p/s1.jsonl", Cwd: "/w", TaskID: 7},
+		{Backend: "pi", SessionID: "s1", TranscriptPath: "/p/s1.jsonl", Cwd: "/w"}}
+	waitUntil(t, "two traces", func() bool { mu.Lock(); defer mu.Unlock(); return len(got) >= 2 })
+	time.Sleep(50 * time.Millisecond)
+	mu.Lock()
+	defer mu.Unlock()
+	slices.SortFunc(got, func(a, b hooks.Trace) int { return int(b.TaskID - a.TaskID) })
+	if !slices.Equal(got, want) {
+		t.Errorf("traces %+v", got)
 	}
 }

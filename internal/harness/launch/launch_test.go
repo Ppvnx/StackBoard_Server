@@ -171,6 +171,10 @@ func TestUnmanagedPieces(t *testing.T) {
 	if p != filepath.Join(home, "db", "pi-runs", "chat-3.json") {
 		t.Fatalf("guard config %s", p)
 	}
+	// The aux-hooks sink knows a pi pane by it: pi's Langfuse turns are the host's to send.
+	if b, _ := os.ReadFile(p); !strings.Contains(string(b), `"activityScope": "chat=3&harness=pi"`) {
+		t.Fatalf("guard config %s", b)
+	}
 	if args := h.PiLaunchArgs("sid"); len(args) != 4 || args[0] != "--session-id" || !strings.HasSuffix(args[3], "pi-extension.mjs") {
 		t.Fatalf("pi args %q", args)
 	}

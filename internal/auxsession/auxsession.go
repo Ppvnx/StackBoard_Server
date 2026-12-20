@@ -20,6 +20,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/agents"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
 	"github.com/Ppvnx/StackBoard_Server/internal/daemon"
+	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
 	"github.com/Ppvnx/StackBoard_Server/internal/platform"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
@@ -58,6 +59,8 @@ type Deps struct {
 	Settings func() settings.Settings
 	Daemon   *daemon.Client
 	Harness  *pty.Harness
+	// TraceTurns is the host-side Langfuse send (the sink's): a pi pane's finished turns. nil = none.
+	TraceTurns func(hooks.Trace)
 }
 
 type live struct {

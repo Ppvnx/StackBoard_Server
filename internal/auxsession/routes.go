@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
+	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
 	"github.com/Ppvnx/StackBoard_Server/internal/tasks"
 	"github.com/Ppvnx/StackBoard_Server/internal/terminal"
 )
@@ -223,6 +224,18 @@ func (m *Manager) hook(r *http.Request, chats HookTargets) {
 		return p
 	}
 	q := r.URL.Query()
+	// pi has no Langfuse hook of its own (Claude's runs in its --settings): the host sends a pi pane's
+	// finished turns, as the sink does a task run's. Its guard config marks the URL (harness=pi).
+	if event == "Stop" && q.Get("harness") == "pi" && m.d.TraceTurns != nil {
+		var taskID int64
+		if v := q.Get("aux"); numericID.MatchString(v) {
+			if row, _ := m.GetRow(parseID(v)); row != nil {
+				taskID = row.TaskID
+			}
+		}
+		go m.d.TraceTurns(hooks.Trace{Backend: "pi", SessionID: sessionID, TranscriptPath: field("transcript_path"),
+			Cwd: field("cwd"), TaskID: taskID})
+	}
 	if v := q.Get("chat"); numericID.MatchString(v) {
 		if chats != nil {
 			id := parseID(v)

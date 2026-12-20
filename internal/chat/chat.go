@@ -242,7 +242,7 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 		if h != nil && h.PiGuardConfig != nil {
 			hook, _ := exports.Get("HOOK_BASE_URL")
 			exports.Set("STACKBOARD_PI_CONFIG", h.PiGuardConfig(fmt.Sprintf("chat-%d", id), hook, fmt.Sprintf("chat=%d", id),
-				[]string{"SessionStart", "UserPromptSubmit"}))
+				[]string{"SessionStart", "UserPromptSubmit", "Stop"})) // Stop: its Langfuse trace
 		}
 		if h != nil && h.PiLaunchArgs != nil {
 			args = h.PiLaunchArgs(sid)

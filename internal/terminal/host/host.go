@@ -17,6 +17,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/chat"
 	"github.com/Ppvnx/StackBoard_Server/internal/daemon"
 	"github.com/Ppvnx/StackBoard_Server/internal/db"
+	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
 	"github.com/Ppvnx/StackBoard_Server/internal/ledger"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/platform"
@@ -53,6 +54,7 @@ type Deps struct {
 	ConversationCleared func(taskID, runID int64)      // an agy/cursor/opencode /clear (pty.Deps.ConversationCleared)
 	TaskName            func(taskID int64) string
 	TitleFor            func(taskID int64) string
+	TraceTurns          func(hooks.Trace) // a pi pane's Langfuse send (auxsession.Deps.TraceTurns)
 	// AfterReattach runs once the managed runs are re-attached (the orchestrator keepers).
 	AfterReattach func()
 }
@@ -93,7 +95,8 @@ func Mount(mux *http.ServeMux, d Deps) *Host {
 	}
 	h.Shells = terminal.New(d.DB)
 	h.Chats = chat.New(chat.Deps{DB: d.DB, Bus: b, Settings: d.Settings, Harness: d.Harness})
-	h.Aux = auxsession.New(auxsession.Deps{DB: d.DB, Bus: b, Settings: d.Settings, Daemon: h.Daemon, Harness: d.Harness})
+	h.Aux = auxsession.New(auxsession.Deps{DB: d.DB, Bus: b, Settings: d.Settings, Daemon: h.Daemon, Harness: d.Harness,
+		TraceTurns: d.TraceTurns})
 
 	h.Shells.Register(mux)
 	h.Chats.Register(mux)

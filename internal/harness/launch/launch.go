@@ -234,7 +234,7 @@ func Unmanaged(h *pty.Harness) *pty.Harness {
 	h.PiSessionExists = pi.SessionExists
 	h.CodexPaneArgs = codex.PaneArgs
 	h.PiGuardConfig = func(name, hookBaseURL, scope string, events []string) string {
-		p, err := pi.WriteGuardConfig(name, pi.GuardConfig{HookBaseURL: hookBaseURL, ActivityScope: scope, ActivityEvents: events})
+		p, err := pi.WriteGuardConfig(name, pi.GuardConfig{HookBaseURL: hookBaseURL, ActivityScope: scope + "&harness=pi", ActivityEvents: events})
 		if err != nil {
 			log.Printf("[pi] guard config for %s not written: %v", name, err)
 		}
