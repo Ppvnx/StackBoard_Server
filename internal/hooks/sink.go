@@ -716,10 +716,12 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 	} else {
 		resumeKey = jsTrim(p.str("session_title"))
 	}
-	codexCleared := false
+	idCleared := false
 	if backend == "codex" && event == "SessionStart" {
 		prior := x.rememberCodexSession(x.runID, resumeKey)
-		codexCleared = prior != "" && resumeKey != "" && resumeKey != prior
+		// Codex names its clear (source "clear", handled with Claude's); a fork or a resume into another
+		// thread changes the id too and is not one. Only a Codex sending no source is read off the id.
+		idCleared = !p.has("source") && prior != "" && resumeKey != "" && resumeKey != prior
 	}
 	if x.runID != 0 { // the stamped run (or the live one), read under the task lock
 		x.hookRun, _ = x.d.Runs.Get(x.runID)
@@ -1089,7 +1091,7 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 		x.d.Bus.Emit(bus.RunCompacted, bus.RunRef{RunID: x.runID, TaskID: task.ID})
 	}
 
-	x.lifecycleTail(s, codexCleared)
+	x.lifecycleTail(s, idCleared)
 	return okResponse(event)
 }
 
@@ -1254,14 +1256,14 @@ func (x *hook) agentState(isChild bool) {
 }
 
 // lifecycleTail is the conversation-reset bookkeeping and the SessionStart/SessionEnd rename work.
-func (x *hook) lifecycleTail(s settings.Settings, codexCleared bool) {
+func (x *hook) lifecycleTail(s settings.Settings, idCleared bool) {
 	task, p, event, runID := x.task, x.p, x.event, x.runID
 	source := p.str("source")
 	resetSource := ""
 	switch {
 	case event == "SessionStart" && (source == "clear" || source == "compact"):
 		resetSource = source
-	case codexCleared:
+	case idCleared:
 		resetSource = "clear"
 	}
 	// A /clear on a run spawned under since-changed settings (or another build) respawns it: the
@@ -1289,8 +1291,8 @@ func (x *hook) lifecycleTail(s settings.Settings, codexCleared bool) {
 				_ = x.d.Runs.MarkCompacted(runID)
 				x.d.Bus.Emit(bus.RunCompacted, bus.RunRef{RunID: runID, TaskID: task.ID})
 			} else {
-				if codexCleared {
-					note := "codex session_id changed, treating as clear"
+				if idCleared {
+					note := x.backend + " session_id changed, treating as clear"
 					if event == typedClearEvent {
 						note = "/clear typed at the terminal"
 					}

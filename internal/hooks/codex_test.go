@@ -107,3 +107,26 @@ func TestCodexSubagentTranscript(t *testing.T) {
 		t.Errorf("subagent row %v", v)
 	}
 }
+
+// Codex names its clear: a fork or a resume into another thread changes the id and is not one; only
+// a Codex sending no source is read off the id change.
+func TestCodexClearIsItsSource(t *testing.T) {
+	f := newFixture(t, codexSettings)
+	start := func(body string) string {
+		task, run := f.card("in_progress")
+		_, _ = f.db.Exec(`UPDATE task SET last_launched_with = 'cx' WHERE id = ?`, task)
+		f.hook("SessionStart", run, `{"session_id":"a","source":"startup"}`)
+		f.hook("SessionStart", run, body)
+		return f.task(task).ColumnID
+	}
+	for body, want := range map[string]string{
+		`{"session_id":"b","source":"fork"}`:   "in_progress",
+		`{"session_id":"b","source":"resume"}`: "in_progress",
+		`{"session_id":"b","source":"clear"}`:  "pending_done",
+		`{"session_id":"b"}`:                   "pending_done",
+	} {
+		if got := start(body); got != want {
+			t.Errorf("%s: %s, want %s", body, got, want)
+		}
+	}
+}
