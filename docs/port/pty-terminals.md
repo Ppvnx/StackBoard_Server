@@ -107,7 +107,7 @@ agent chat) plus `agent|null`, `launcher_name`, `claude_session_id|null`,
 
 #### 2.2.1 Chat spawn rules
 - Launcher: `launcher_name` || agent's `launcher_name` || default interactive launcher.
-- Id is minted BEFORE spawn (process-local counter from 1); env carries `STACKBOARD_CHAT_ID`.
+- Id is minted BEFORE spawn (a `chat_session` row, AUTOINCREMENT — never reused); env carries `STACKBOARD_CHAT_ID`.
 - Agent chat (`bbot`): cwd = `~/.stackboard/bbot_chat` (created), never a checkout — a
   released bundle's `source` is the CI runner's checkout. Session NAME `BBot-chat`. Claude-only. Folder pre-trusted. Appends the
   agent's `system_prompt` via `--append-system-prompt` and its restraints
@@ -401,7 +401,7 @@ are set, so those reach the process only through the `export` line. In Go, put t
 | daemon watchdog | `id -un` (darwin only), 5 s timeout | numeric output / error = dead session. |
 | aux `shell` | `$SHELL -l` ‖ `/bin/zsh -l` (Windows `powershell.exe -NoLogo`) | via daemon key `-id`, rows 32, env + TERM/COLORTERM. |
 | aux `claude` | `bash -c` line: `[--remote-control] --settings <aux hooks file> (--resume <uuid> \| --session-id <new>)`; codex bare; agy `[--remote-control] [--conversation id]`; pi guard config | env `STACKBOARD_AUX_ID`; rows 24 fullscreen / 32. |
-| chat | in-process PTY, `bash -c` line (see 2.2.1) | rows 24 fullscreen / 32. |
+| chat | daemon PTY under key `-(1<<40) - id`, `bash -c` line (see 2.2.1) | rows 24 fullscreen / 32. |
 | terminal local | `loginShell()` in-process, cwd checked to exist | 120x32. |
 | terminal remote | `ssh <opts> -tt <host> 'cd <q cwd> \|\| { echo …; exit 1; }; exec "${SHELL:-/bin/bash}" -l'` | in-process. |
 | stop | `killWorktreeProcesses(cwd, host)` detached sweep (only paths containing `/.stackboard/worktrees/`) | skipped with `keepWorktreeProcesses`. |
@@ -506,7 +506,7 @@ Launch (source: `#process_namemjs--what-activity-monitor-calls-us`, `lib/pty.ts`
 - `stop()` sweeps worktree processes unless `keepWorktreeProcesses` (a successor spawned into the same worktree would be killed by the delayed sweep). Guard is "path contains `/.stackboard/worktrees/`" — test fixtures deliberately use a cwd outside the checkout.
 
 Unmanaged families (source: `lib/aux_sessions.ts`, `lib/chat.ts`, `lib/terminal.ts`, `#the-terminal-page--…`)
-- Chats, terminals and Managers are in-process PTYs: they DIE with the host and their ids are a process-local counter starting at 1. The client re-opens panes after a bounce using the stored uuid; parity requires keeping them out of the daemon.
+- Terminals and Managers are in-process PTYs: they DIE with the host and their ids are a process-local counter starting at 1. Chats (2026-12-20) live on the daemon like a run, each with a `chat_session` row: a host restart or upgrade re-attaches the same process (`chat.ReattachAll`, `Start` waits for it at boot); a row the daemon lost (a reboot) is dropped — an agent chat started again on its own launcher, resuming its conversation, a Terminal page chat re-opened by the client from its stored uuid.
 - Aux panes live on the daemon under key `-id` (never collide with run ids); boot re-attaches rows the daemon still holds and flips every other `running` row to `stopped`.
 - Shell stop = SIGHUP; Claude = SIGTERM. `expectStop` marks deliberate kills so exit 129 (128+1) is not a crash. Aux crash = not expected, no signal (exit > 128 counts as a signal), exit ≠ 0 → `crashed` (in-memory).
 - Chat exit emits `chat.changed` AFTER removing the session, so the refetch no longer lists it.

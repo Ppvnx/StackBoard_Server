@@ -94,7 +94,7 @@ func Mount(mux *http.ServeMux, d Deps) *Host {
 		h.Queue.Install()
 	}
 	h.Shells = terminal.New(d.DB)
-	h.Chats = chat.New(chat.Deps{DB: d.DB, Bus: b, Settings: d.Settings, Harness: d.Harness})
+	h.Chats = chat.New(chat.Deps{DB: d.DB, Bus: b, Settings: d.Settings, Harness: d.Harness, Daemon: h.Daemon})
 	h.Aux = auxsession.New(auxsession.Deps{DB: d.DB, Bus: b, Settings: d.Settings, Daemon: h.Daemon, Harness: d.Harness,
 		TraceTurns: d.TraceTurns})
 
@@ -106,13 +106,14 @@ func Mount(mux *http.ServeMux, d Deps) *Host {
 	h.Subagents.Register(mux)
 	sources := map[string]terminal.Source{"runs": h.Runs.Source(), "aux-sessions": h.Aux, "chats": h.Chats, "terminals": h.Shells}
 	terminal.RegisterWS(mux, sources)
-	h.Runs.RegisterRestore(mux, h.afterReattach(d.AfterReattach), h.reattachAux)
+	h.Runs.RegisterRestore(mux, h.afterReattach(d.AfterReattach), h.reattachAux, h.Chats.ReattachAll)
 
 	if d.Standalone {
 		if err := db.ColdStartSweep(context.Background(), d.DB); err != nil {
 			log.Printf("[pty] cold-start sweep: %v", err)
 		}
-		h.Runs.Restore(h.afterReattach(d.AfterReattach), h.reattachAux) // the boot re-attach
+		h.Chats.HoldForReattach()                                                            // a chat started before its predecessor is re-attached would be a second one
+		h.Runs.Restore(h.afterReattach(d.AfterReattach), h.reattachAux, h.Chats.ReattachAll) // the boot re-attach
 	}
 	return h
 }
@@ -130,7 +131,7 @@ func (h *Host) afterReattach(extra func()) func() {
 	}
 }
 
-// Local is the PTYs this process holds itself (chats, shells), for the Activity Monitor
+// Local is the PTYs this host names itself (chats — on the daemon — and shells), for the Activity Monitor
 // (ledger.Deps.Local; ledger.Deps.DaemonPID is h.Daemon.DaemonPID).
 func (h *Host) Local() []ledger.LocalSession {
 	return append(h.Chats.Activity(), h.Shells.Activity()...)

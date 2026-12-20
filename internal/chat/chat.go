@@ -1,12 +1,14 @@
-// Package chat is the Terminal page's ad-hoc, unmanaged chats and BBot's chat
-// (lib/chat.ts): in-process PTYs, in memory only — a chat dies with the host and its id is a
-// process-local counter from 1. The client keeps the pinned session uuid and re-opens the pane
-// after a bounce.
+// Package chat is the Terminal page's ad-hoc, unmanaged chats and BBot's chat (lib/chat.ts). Durable
+// like a task's run: the PTY lives on the daemon under chatKey(id) and a chat_session row holds it, so
+// a host restart or an upgrade re-attaches the same process (ReattachAll). When the daemon itself is
+// gone (a reboot) an agent chat starts again on its own launcher, resuming its conversation; a
+// Terminal page chat is re-opened by the client from its workspace.
 package chat
 
 import (
 	"database/sql"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"slices"
@@ -46,6 +48,7 @@ type Deps struct {
 	Bus      *bus.Bus
 	Settings func() settings.Settings
 	Harness  *pty.Harness
+	Daemon   *daemon.Client // nil = in-process PTYs that die with the host (tests)
 }
 
 // Manager holds the live chats.
@@ -54,7 +57,21 @@ type Manager struct {
 
 	mu       sync.Mutex
 	sessions map[int64]*session
-	nextID   int64
+	table    sync.Once
+	boot     chan struct{} // closed once the boot re-attach is done; Start waits on it (HoldForReattach)
+}
+
+// chatKey is a chat's daemon key: far below every aux pane's (-aux id), as runs are above zero.
+func chatKey(id int64) int64 { return -(1 << 40) - id }
+
+// term is a chat's PTY: on the daemon (Durable) or, without one, in this process (Local).
+type term interface {
+	Subscribe(onData func(data string, offset int64), onExit func()) func()
+	State() (string, int64)
+	Pid() int
+	Write(data string)
+	Resize(cols, rows int)
+	Kill(sig syscall.Signal) error
 }
 
 type session struct {
@@ -70,7 +87,8 @@ type session struct {
 	claudeSessionID *string
 	lastUserPrompt  *string
 	fullscreen      bool
-	local           *daemon.Local
+	startedAt       time.Time
+	local           term
 }
 
 // New returns an empty manager.
@@ -78,7 +96,130 @@ func New(d Deps) *Manager {
 	if d.Bus == nil {
 		d.Bus = bus.Default
 	}
-	return &Manager{d: d, sessions: map[int64]*session{}, nextID: 1}
+	boot := make(chan struct{})
+	close(boot)
+	return &Manager{d: d, sessions: map[int64]*session{}, boot: boot}
+}
+
+// HoldForReattach makes Start wait for ReattachAll — called at boot before serving, so a client or
+// the triage loop asking for BBot before its chat is re-attached gets that chat, not a second one.
+func (m *Manager) HoldForReattach() { m.boot = make(chan struct{}) }
+
+const rowCols = `id, repo_id, repo_name, cwd, task_id, title, agent, launcher_name, kind, claude_session_id,
+  last_user_prompt, fullscreen, started_at`
+
+func (m *Manager) ensureTable() {
+	m.table.Do(func() {
+		// AUTOINCREMENT: an id is never reused, so a claim's chat_id names one chat for good.
+		if _, err := m.d.DB.Exec(`CREATE TABLE IF NOT EXISTS chat_session (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      repo_id INTEGER, repo_name TEXT, cwd TEXT NOT NULL DEFAULT '', task_id INTEGER, title TEXT, agent TEXT,
+      launcher_name TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT '', claude_session_id TEXT,
+      last_user_prompt TEXT, fullscreen INTEGER NOT NULL DEFAULT 0, started_at INTEGER NOT NULL DEFAULT 0
+    )`); err != nil {
+			log.Printf("[chat] chat_session: %v", err)
+		}
+	})
+}
+
+func (m *Manager) exec(q string, args ...any) {
+	if _, err := m.d.DB.Exec(q, args...); err != nil {
+		log.Printf("[chat] %v", err)
+	}
+}
+
+// save writes a chat's row whole.
+func (m *Manager) save(s *session) {
+	m.exec(`UPDATE chat_session SET repo_id = ?, repo_name = ?, cwd = ?, task_id = ?, title = ?, agent = ?, launcher_name = ?,
+    kind = ?, claude_session_id = ?, last_user_prompt = ?, fullscreen = ?, started_at = ? WHERE id = ?`,
+		s.repoID, s.repoName, s.cwd, s.taskID, s.title, s.agent, s.launcherName, s.kind, s.claudeSessionID,
+		s.lastUserPrompt, s.fullscreen, s.startedAt.UnixMilli(), s.id)
+}
+
+func (m *Manager) rows() []*session {
+	m.ensureTable()
+	rs, err := m.d.DB.Query(`SELECT ` + rowCols + ` FROM chat_session ORDER BY id`)
+	if err != nil {
+		log.Printf("[chat] rows: %v", err)
+		return nil
+	}
+	defer rs.Close()
+	var out []*session
+	for rs.Next() {
+		s := &session{}
+		var started int64
+		if rs.Scan(&s.id, &s.repoID, &s.repoName, &s.cwd, &s.taskID, &s.title, &s.agent, &s.launcherName, &s.kind,
+			&s.claudeSessionID, &s.lastUserPrompt, &s.fullscreen, &started) == nil {
+			s.startedAt = time.UnixMilli(started)
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// exited forgets a chat whose PTY ended: its row and its entry.
+func (m *Manager) exited(id int64) {
+	m.mu.Lock()
+	delete(m.sessions, id)
+	m.mu.Unlock()
+	m.exec(`DELETE FROM chat_session WHERE id = ?`, id)
+	// After the delete, so the refetch this causes no longer lists it.
+	m.d.Bus.Emit(bus.ChatChanged, bus.ChatChangedPayload{ID: id})
+}
+
+// ReattachAll adopts the chats the daemon kept alive across a host restart; a row the daemon no
+// longer holds (it died — a reboot) is dropped, an agent chat's started again on its launcher,
+// resuming its conversation. Idempotent; releases HoldForReattach.
+func (m *Manager) ReattachAll() {
+	defer func() {
+		m.mu.Lock()
+		select {
+		case <-m.boot:
+		default:
+			close(m.boot)
+		}
+		m.mu.Unlock()
+	}()
+	if m.d.Daemon == nil {
+		return
+	}
+	infos := m.d.Daemon.List()
+	if infos == nil { // ponytail: unanswered is unknown, not empty — the rows wait for the next restore
+		return
+	}
+	held := map[int64]daemon.SessionInfo{}
+	for _, in := range infos {
+		held[in.Key] = in
+	}
+	n := 0
+	for _, r := range m.rows() {
+		if m.get(r.id) != nil {
+			continue
+		}
+		if in, ok := held[chatKey(r.id)]; ok {
+			id := r.id
+			r.local = m.d.Daemon.AttachDurable(in.Key, in.Pid, func(daemon.Exit) { m.exited(id) })
+			m.mu.Lock()
+			m.sessions[id] = r
+			m.mu.Unlock()
+			n++
+			continue
+		}
+		m.exec(`DELETE FROM chat_session WHERE id = ?`, r.id)
+		if r.agent == nil {
+			continue
+		}
+		o := Opts{Agent: *r.agent, LauncherName: r.launcherName, Title: r.title}
+		if r.claudeSessionID != nil {
+			o.Resume = *r.claudeSessionID
+		}
+		if _, err := m.start(nil, o); err != nil {
+			log.Printf("[chat.reattach] %s chat %d: %v", *r.agent, r.id, err)
+		}
+	}
+	if n > 0 {
+		log.Printf("[chat.reattach] re-attached %d live chat(s)", n)
+	}
 }
 
 // Opts are a chat's optional spawn inputs.
@@ -115,6 +256,11 @@ func agentSettings(s settings.Settings) *agents.Settings {
 
 // Start spawns a chat in a repo (or a task's worktree via o.Cwd), or AS a builtin agent.
 func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
+	<-m.boot
+	return m.start(repoID, o)
+}
+
+func (m *Manager) start(repoID *int64, o Opts) (*session, error) {
 	s := m.d.Settings()
 	as := agentSettings(s)
 	var agent *agents.Agent
@@ -189,8 +335,18 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 		}
 	}
 	// Minted before the spawn: the hook URL carries it (?chat=$STACKBOARD_CHAT_ID).
-	id := m.nextID
-	m.nextID++
+	m.ensureTable()
+	res, err := m.d.DB.Exec(`INSERT INTO chat_session (cwd) VALUES (?)`, cwd)
+	if err != nil {
+		return nil, err
+	}
+	id, _ := res.LastInsertId()
+	spawned := false
+	defer func() {
+		if !spawned {
+			m.exec(`DELETE FROM chat_session WHERE id = ?`, id)
+		}
+	}()
 	exports := pty.LauncherEnv(launcher, s)
 	exports.Set("STACKBOARD_CHAT_ID", strconv.FormatInt(id, 10))
 	if o.Agent == "bbot_triage" {
@@ -330,7 +486,7 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 		rows = 24
 	}
 	sess := &session{id: id, cwd: cwd, launcherName: launcher.Name, kind: kind, taskID: o.TaskID, title: o.Title,
-		claudeSessionID: claudeSessionID, fullscreen: fullscreen}
+		claudeSessionID: claudeSessionID, fullscreen: fullscreen, startedAt: time.Now()}
 	if repo != nil {
 		sess.repoID, sess.repoName = &repo.ID, &repo.Name
 	}
@@ -342,18 +498,24 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 			sess.title = &n
 		}
 	}
-	local, err := daemon.StartLocal(file, argv, cwd, env, 120, rows, func(daemon.Exit) {
-		m.mu.Lock()
-		delete(m.sessions, id)
-		m.mu.Unlock()
-		// After the delete, so the refetch this causes no longer lists it.
-		m.d.Bus.Emit(bus.ChatChanged, bus.ChatChangedPayload{ID: id})
-	})
-	if err != nil {
-		return nil, err
+	onExit := func(daemon.Exit) { m.exited(id) }
+	if m.d.Daemon != nil {
+		var taskID int64
+		if o.TaskID != nil {
+			taskID = *o.TaskID
+		}
+		sess.local = m.d.Daemon.StartDurable(chatKey(id), daemon.SpawnSpec{File: file, Args: argv, Cwd: cwd, Env: env,
+			Cols: 120, Rows: rows, Meta: daemon.Meta{TaskID: taskID, Cwd: cwd, Fullscreen: &fullscreen, Kind: kind}}, onExit)
+	} else {
+		local, err := daemon.StartLocal(file, argv, cwd, env, 120, rows, onExit)
+		if err != nil {
+			return nil, err
+		}
+		sess.local = local
 	}
-	sess.local = local
+	spawned = true
 	m.sessions[id] = sess
+	m.save(sess)
 	return sess, nil
 }
 
@@ -388,6 +550,7 @@ func (m *Manager) SetLastPrompt(id int64, text string) {
 	}
 	s.lastUserPrompt = &t
 	m.mu.Unlock()
+	m.exec(`UPDATE chat_session SET last_user_prompt = ? WHERE id = ?`, t, id)
 	m.d.Bus.Emit(bus.ChatChanged, bus.ChatChangedPayload{ID: id})
 }
 
@@ -401,11 +564,12 @@ func (m *Manager) ClearLastPrompt(id int64) {
 	}
 	s.lastUserPrompt = nil
 	m.mu.Unlock()
+	m.exec(`UPDATE chat_session SET last_user_prompt = NULL WHERE id = ?`, id)
 	m.d.Bus.Emit(bus.ChatChanged, bus.ChatChangedPayload{ID: id})
 }
 
 // SetClaudeSessionID re-stamps the pane's live session id from a hook (Claude rotates it on a
-// /clear or a forked resume) and fans it out: the client holds the only durable copy.
+// /clear or a forked resume), records it on the chat's row and fans it out.
 func (m *Manager) SetClaudeSessionID(id int64, uuid string) {
 	if uuid == "" {
 		return
@@ -418,6 +582,7 @@ func (m *Manager) SetClaudeSessionID(id int64, uuid string) {
 	}
 	s.claudeSessionID = &uuid
 	m.mu.Unlock()
+	m.exec(`UPDATE chat_session SET claude_session_id = ? WHERE id = ?`, uuid, id)
 	m.d.Bus.Emit(bus.ChatChanged, bus.ChatChangedPayload{ID: id})
 }
 
@@ -512,7 +677,7 @@ func (m *Manager) Activity() []ledger.LocalSession {
 		if s.title != nil {
 			label = *s.title
 		}
-		out = append(out, ledger.LocalSession{PID: s.local.Pid(), Label: label, TaskID: s.taskID, StartedAt: s.local.StartedAt.UnixMilli()})
+		out = append(out, ledger.LocalSession{PID: s.local.Pid(), Label: label, TaskID: s.taskID, StartedAt: s.startedAt.UnixMilli()})
 	}
 	return out
 }
@@ -542,7 +707,7 @@ type Wire struct {
 }
 
 func (s *session) wire() Wire {
-	return Wire{s.id, s.repoID, s.repoName, s.cwd, s.taskID, s.title, s.local.StartedAt.UnixMilli(), s.agent,
+	return Wire{s.id, s.repoID, s.repoName, s.cwd, s.taskID, s.title, s.startedAt.UnixMilli(), s.agent,
 		s.launcherName, s.claudeSessionID, s.lastUserPrompt}
 }
 
