@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -23,6 +24,9 @@ func TestCodexCommandIsClaudes(t *testing.T) {
 	}
 	if got := CodexCommand(task, "PermissionRequest", "", "x"); !strings.Contains(got, "/api/agent-hooks/PermissionRequest?run=") {
 		t.Errorf("PermissionRequest %s", got)
+	}
+	if got := CodexCommand(task, "Interrupt", "", "x"); !strings.HasPrefix(got, "p=$(cat); n=0; until") || !strings.Contains(got, "/api/agent-hooks/Interrupt?run=") {
+		t.Errorf("Interrupt %s", got)
 	}
 	if got := CodexCommand(task, "PreToolUse", "NoSuchTool", "x"); got != "" {
 		t.Errorf("no Claude group: %q", got)
@@ -129,5 +133,22 @@ func TestCodexClearIsItsSource(t *testing.T) {
 		if got := start(body); got != want {
 			t.Errorf("%s: %s, want %s", body, got, want)
 		}
+	}
+}
+
+// An Escape fires Codex's Interrupt and no Stop: it ends the turn as an aborted Stop — idle at once,
+// no judge, no "Stopped" ping — instead of reading "working" until the heartbeat lapses.
+func TestCodexInterruptEndsTheTurn(t *testing.T) {
+	f := newFixture(t, codexSettings)
+	task, run := f.card("in_progress")
+	_, _ = f.db.Exec(`UPDATE task SET last_launched_with = 'cx' WHERE id = ?`, task)
+	f.ts.Sessions = liveRuns{ids: []int64{run}}
+	f.hook("UserPromptSubmit", run, `{"prompt":"build it"}`)
+	if !slices.Contains(f.ts.WorkingRunIDs(), run) {
+		t.Fatal("a turn in flight is working")
+	}
+	f.hook("Interrupt", run, `{"session_id":"a","turn_id":"t"}`)
+	if slices.Contains(f.ts.WorkingRunIDs(), run) || len(f.notes) != 0 || f.task(task).ColumnID != "in_progress" {
+		t.Errorf("an Escape: working %v, pings %v, column %s", slices.Contains(f.ts.WorkingRunIDs(), run), f.notes, f.task(task).ColumnID)
 	}
 }

@@ -270,6 +270,11 @@ func (h *Sink) Handle(ctx context.Context, event string, q url.Values, body []by
 		return okResponse(event)
 	}
 	normalizeAgy(p)
+	// Codex's Escape fires Interrupt instead of Stop: an aborted Stop, as pi's — idle, nothing to judge.
+	if event == "Interrupt" {
+		event = "Stop"
+		p.set("aborted", true)
+	}
 
 	toolName := p.str("tool_name")
 	toolInput := object(p.raw["tool_input"])
@@ -806,7 +811,7 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 		}
 	}
 
-	// A user abort (pi's Escape): the run is idle already; nothing to judge or announce.
+	// A user abort (an Escape in pi, Codex or agy): the run is idle already; nothing to judge or announce.
 	if event == "Stop" && p.isTrue("aborted") {
 		return okOnly
 	}

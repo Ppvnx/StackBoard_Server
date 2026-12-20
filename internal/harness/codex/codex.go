@@ -77,7 +77,7 @@ func hookBlock(cfg *settings.Obj, event, matcher string) string {
 // re-asks the user to trust it, on purpose); one switched off in Settings → Hooks is left out, as from
 // Claude's settings. The same set as hooks/settings.json, except the
 // AskUserQuestion matchers and StopFailure (Codex has neither), and Codex's PermissionRequest in
-// place of Claude's permission_prompt Notification.
+// place of Claude's permission_prompt Notification, plus its Interrupt (Claude sends nothing on one).
 var HookBlocks = [][2]string{
 	{"PreToolUse", "Bash"},
 	{"PreToolUse", "mcp__.*"},
@@ -92,6 +92,7 @@ var HookBlocks = [][2]string{
 	{"PermissionRequest", ""},
 	{"SubagentStart", ""},
 	{"SubagentStop", ""},
+	{"Interrupt", ""},
 }
 
 // RenderProfile is the shared profile TOML. Nothing per session lives here — no MCP servers, no run

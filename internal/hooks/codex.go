@@ -24,11 +24,15 @@ func CodexConfig(family string, s settings.Settings) *settings.Obj {
 // matcher in cfg (CodexConfig) — the guard's fail-closed `<exe> hook post` for PreToolUse, a block
 // grepped back for UserPromptSubmit and PreCompact, the retried Stop — since Codex reads a deny or a
 // block off stdout exactly as Claude does. PermissionRequest (Codex's permission prompt) is reported
-// as Claude's Notification is. "" when cfg has no such group (or it is switched off).
+// as Claude's Notification is, Interrupt (an Escape, which fires no Stop) as Stop is — each to its own
+// route. "" when cfg has no such group (or it is switched off).
 func CodexCommand(cfg *settings.Obj, event, matcher, exe string) string {
 	route := event
-	if event == "PermissionRequest" {
+	switch event {
+	case "PermissionRequest":
 		event, matcher = "Notification", "permission_prompt"
+	case "Interrupt":
+		event = "Stop"
 	}
 	for _, g := range arrAt(objAt(cfg, "hooks"), event) {
 		group, _ := g.(*settings.Obj)
