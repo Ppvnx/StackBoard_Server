@@ -268,3 +268,18 @@ func TestRemoteTailDropsThePartialFirstLine(t *testing.T) {
 		t.Fatal("a full buffer still parses after its partial first line")
 	}
 }
+
+// Settings → Hooks reaches Codex too: a switched-off hook is not in the profile, as it is not in
+// Claude's settings file.
+func TestProfileLeavesOutDisabledHooks(t *testing.T) {
+	on := RenderProfile(testSettings(t, ""))
+	off := RenderProfile(testSettings(t, `{"disabled_hooks":["pretool-bash","permission-prompt","subagent-stop"]}`))
+	for _, gone := range []string{"[[hooks.PermissionRequest]]", "[[hooks.SubagentStop]]", "[[hooks.PreToolUse]]\nmatcher = \"Bash\""} {
+		if !strings.Contains(on, gone) || strings.Contains(off, gone) {
+			t.Errorf("%q: on %v, off %v", gone, strings.Contains(on, gone), strings.Contains(off, gone))
+		}
+	}
+	if !strings.Contains(off, "matcher = \"mcp__.*\"") || !strings.Contains(off, "[[hooks.Stop]]") {
+		t.Error("the hooks left on are gone too")
+	}
+}

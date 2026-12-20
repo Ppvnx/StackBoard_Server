@@ -58,19 +58,24 @@ func hookExe() string {
 	return "stackboard"
 }
 
-// hookBlock is one [[hooks.EVENT]] matcher group with a single command handler ("" = no matcher).
-func hookBlock(event, matcher string) string {
+// hookBlock is one [[hooks.EVENT]] matcher group with a single command handler ("" = no matcher), or
+// "" when cfg has no command for it (a hook switched off in Settings → Hooks).
+func hookBlock(cfg *settings.Obj, event, matcher string) string {
+	cmd := hooks.CodexCommand(cfg, event, matcher, hookExe())
+	if cmd == "" {
+		return ""
+	}
 	head := "[[hooks." + event + "]]\n"
 	if matcher != "" {
 		head += "matcher = " + TomlStr(matcher) + "\n"
 	}
-	cmd := hooks.CodexCommand(event, matcher, hookExe())
 	return head + "[[hooks." + event + ".hooks]]\n" + `type = "command"` + "\n" + "command = " + TomlStr(cmd) + "\n"
 }
 
 // HookBlocks are the profile's hook groups, in order: {event, matcher}. Each runs Claude's own command
 // for that group (hooks.CodexCommand — Codex's trust digest covers the text, so changing Claude's set
-// re-asks the user to trust it, on purpose). The same set as hooks/settings.json, except the
+// re-asks the user to trust it, on purpose); one switched off in Settings → Hooks is left out, as from
+// Claude's settings. The same set as hooks/settings.json, except the
 // AskUserQuestion matchers and StopFailure (Codex has neither), and Codex's PermissionRequest in
 // place of Claude's permission_prompt Notification.
 var HookBlocks = [][2]string{
@@ -110,8 +115,11 @@ func RenderProfile(s settings.Settings) string {
 		items[i] = TomlStr(it)
 	}
 	sections = append(sections, "", "[tui]", "status_line = ["+strings.Join(items, ", ")+"]", "")
+	cfg := hooks.CodexConfig(hooks.FamilyTask, s)
 	for _, b := range HookBlocks {
-		sections = append(sections, hookBlock(b[0], b[1]))
+		if block := hookBlock(cfg, b[0], b[1]); block != "" {
+			sections = append(sections, block)
+		}
 	}
 	return strings.Join(sections, "\n") + "\n"
 }

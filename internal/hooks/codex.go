@@ -6,17 +6,30 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
+// CodexConfig is a committed hooks file as a Codex profile renders it (CodexCommand): a task
+// session's with Settings → Hooks' disabled entries filtered out, as Claude's is.
+func CodexConfig(family string, s settings.Settings) *settings.Obj {
+	cfg, _ := settingsObj(Base(family))
+	if family != FamilyTask || cfg == nil {
+		return cfg
+	}
+	disabled := map[string]bool{}
+	for _, id := range asStrings(s.Lookup("disabled_hooks")) {
+		disabled[id] = true
+	}
+	return FilterConfig(cfg, disabled)
+}
+
 // CodexCommand is the shell command Codex runs for one hook group: Claude's own for that event and
-// matcher (files/settings.json) — the guard's fail-closed `<exe> hook post` for PreToolUse, a block
+// matcher in cfg (CodexConfig) — the guard's fail-closed `<exe> hook post` for PreToolUse, a block
 // grepped back for UserPromptSubmit and PreCompact, the retried Stop — since Codex reads a deny or a
 // block off stdout exactly as Claude does. PermissionRequest (Codex's permission prompt) is reported
-// as Claude's Notification is. "" when Claude has no such group.
-func CodexCommand(event, matcher, exe string) string {
+// as Claude's Notification is. "" when cfg has no such group (or it is switched off).
+func CodexCommand(cfg *settings.Obj, event, matcher, exe string) string {
 	route := event
 	if event == "PermissionRequest" {
 		event, matcher = "Notification", "permission_prompt"
 	}
-	cfg, _ := settingsObj(Base(FamilyTask))
 	for _, g := range arrAt(objAt(cfg, "hooks"), event) {
 		group, _ := g.(*settings.Obj)
 		if group == nil || strAt(group, "matcher") != matcher {

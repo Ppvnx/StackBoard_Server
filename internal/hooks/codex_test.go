@@ -11,19 +11,20 @@ import (
 // Codex runs Claude's own commands: the guard fails closed and prints its deny, a block is grepped
 // back, Stop retries through a host bounce — a fire-and-forget curl did none of that.
 func TestCodexCommandIsClaudes(t *testing.T) {
-	if got := CodexCommand("PreToolUse", "Bash", "/a b/sb"); got != `'/a b/sb' 'hook' 'post' '$HOOK_BASE_URL/api/agent-hooks/PreToolUse?run=$STACKBOARD_RUN_ID'` {
+	task, _ := settingsObj(Base(FamilyTask))
+	if got := CodexCommand(task, "PreToolUse", "Bash", "/a b/sb"); got != `'/a b/sb' 'hook' 'post' '$HOOK_BASE_URL/api/agent-hooks/PreToolUse?run=$STACKBOARD_RUN_ID'` {
 		t.Errorf("PreToolUse %s", got)
 	}
-	if got := CodexCommand("UserPromptSubmit", "", "x"); !strings.Contains(got, `| grep -F '"decision":"block"'`) {
+	if got := CodexCommand(task, "UserPromptSubmit", "", "x"); !strings.Contains(got, `| grep -F '"decision":"block"'`) {
 		t.Errorf("UserPromptSubmit %s", got)
 	}
-	if got := CodexCommand("Stop", "", "x"); !strings.HasPrefix(got, "p=$(cat); n=0; until") {
+	if got := CodexCommand(task, "Stop", "", "x"); !strings.HasPrefix(got, "p=$(cat); n=0; until") {
 		t.Errorf("Stop %s", got)
 	}
-	if got := CodexCommand("PermissionRequest", "", "x"); !strings.Contains(got, "/api/agent-hooks/PermissionRequest?run=") {
+	if got := CodexCommand(task, "PermissionRequest", "", "x"); !strings.Contains(got, "/api/agent-hooks/PermissionRequest?run=") {
 		t.Errorf("PermissionRequest %s", got)
 	}
-	if got := CodexCommand("PreToolUse", "NoSuchTool", "x"); got != "" {
+	if got := CodexCommand(task, "PreToolUse", "NoSuchTool", "x"); got != "" {
 		t.Errorf("no Claude group: %q", got)
 	}
 }
