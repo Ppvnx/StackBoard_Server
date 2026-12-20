@@ -39,19 +39,20 @@ type Deps struct {
 
 	// Optional seams into subsystems ported elsewhere (nil skips them; see pty.Deps, pty.StartDeps
 	// and pty.Harness).
-	Harness       *pty.Harness
-	Start         pty.StartDeps // start()'s seams: createRun, MCP servers, hooks file, harness builders…
-	SetIdleClosed func(taskID int64, closed bool)
-	Queue         pty.QueueStore                                                   // tasks' queue storage; nil leaves the message queue out
-	Working       func(runID int64) bool                                           // agent-driver's working heartbeat
-	Relaunch      func(taskID int64, resumeTitle, autoTitle string) (int64, error) // nil = Runs.Start
-	Notify        func(pty.Notification)
-	RunWorking    func(runID int64, working bool)
-	ExtendWorking func(runID int64)
-	ParkStuck     func(taskID int64, detail string)
-	ClearTask     func(taskID, runID int64) bool // /stackboard_clear (pty.Deps.ClearTask)
-	TaskName      func(taskID int64) string
-	TitleFor      func(taskID int64) string
+	Harness             *pty.Harness
+	Start               pty.StartDeps // start()'s seams: createRun, MCP servers, hooks file, harness builders…
+	SetIdleClosed       func(taskID int64, closed bool)
+	Queue               pty.QueueStore                                                   // tasks' queue storage; nil leaves the message queue out
+	Working             func(runID int64) bool                                           // agent-driver's working heartbeat
+	Relaunch            func(taskID int64, resumeTitle, autoTitle string) (int64, error) // nil = Runs.Start
+	Notify              func(pty.Notification)
+	RunWorking          func(runID int64, working bool)
+	ExtendWorking       func(runID int64)
+	ParkStuck           func(taskID int64, detail string)
+	ClearTask           func(taskID, runID int64) bool // /stackboard_clear (pty.Deps.ClearTask)
+	ConversationCleared func(taskID, runID int64)      // an agy/cursor /clear (pty.Deps.ConversationCleared)
+	TaskName            func(taskID int64) string
+	TitleFor            func(taskID int64) string
 	// AfterReattach runs once the managed runs are re-attached (the orchestrator keepers).
 	AfterReattach func()
 }
@@ -80,7 +81,8 @@ func Mount(mux *http.ServeMux, d Deps) *Host {
 	h.Subagents = &subagents.Store{DB: d.DB, Bus: b}
 	h.Runs = pty.New(pty.Deps{DB: d.DB, Bus: b, Daemon: h.Daemon, Settings: d.Settings, Relaunch: d.Relaunch,
 		Notify: d.Notify, RunWorking: d.RunWorking, ExtendWorking: d.ExtendWorking, ParkStuck: d.ParkStuck, ClearTask: d.ClearTask,
-		TaskName: d.TaskName, TitleFor: d.TitleFor, SetIdleClosed: d.SetIdleClosed, Start: d.Start, Harness: d.Harness,
+		ConversationCleared: d.ConversationCleared,
+		TaskName:            d.TaskName, TitleFor: d.TitleFor, SetIdleClosed: d.SetIdleClosed, Start: d.Start, Harness: d.Harness,
 		SettleRun: func(taskID int64) {
 			h.BgTasks.Reconcile(taskID, nil, "")
 			h.Subagents.Settle(taskID)

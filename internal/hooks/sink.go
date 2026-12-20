@@ -1206,7 +1206,11 @@ func (x *hook) lifecycleTail(s settings.Settings, codexCleared bool) {
 				x.d.Bus.Emit(bus.RunCompacted, bus.RunRef{RunID: runID, TaskID: task.ID})
 			} else {
 				if codexCleared {
-					x.log.write("event", event, "taskId", task.ID, "note", "codex session_id changed, treating as clear")
+					note := "codex session_id changed, treating as clear"
+					if event == typedClearEvent {
+						note = "/clear typed at the terminal"
+					}
+					x.log.write("event", event, "taskId", task.ID, "note", note)
 				}
 				x.clearConversation()
 			}
@@ -1262,6 +1266,25 @@ func (x *hook) lifecycleTail(s settings.Settings, codexCleared bool) {
 	if event == "SessionEnd" && p.str("reason") == "clear" {
 		x.archiveClearedTranscript()
 	}
+}
+
+// typedClearEvent is the hook log's event for a /clear the PTY saw typed (ConversationCleared).
+const typedClearEvent = "typed_clear"
+
+// ConversationCleared is a /clear (or /new) typed into a harness that reports no clear through its
+// hooks — agy and cursor (pty.Deps.ConversationCleared): the same reset as Claude's
+// SessionStart:clear or a Codex session_id change, so the card parks idle in Pending Done.
+func (h *Sink) ConversationCleared(taskID, runID int64) {
+	ctx := context.Background()
+	unlock := h.lockTask(taskID)
+	defer unlock()
+	t, _ := h.d.Tasks.Get(ctx, taskID)
+	if t == nil {
+		return
+	}
+	x := &hook{Sink: h, ctx: ctx, event: typedClearEvent, p: &payload{}, task: t, runID: runID}
+	x.backend = x.resolveBackend()
+	x.lifecycleTail(x.settings(), true)
 }
 
 // ResetTask is /stackboard_clear caught at the PTY (pty.Deps.ClearTask) — typed or sent into ANY

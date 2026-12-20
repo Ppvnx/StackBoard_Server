@@ -102,6 +102,9 @@ type Deps struct {
 	// ClearTask is /stackboard_clear (the hooks sink's ResetTask): true when the task took it and its
 	// session is being replaced. nil: the command reaches the harness like any other text.
 	ClearTask func(taskID, runID int64) bool
+	// ConversationCleared is a /clear typed into an agy or cursor session, whose hooks never report
+	// one (the hooks sink's ConversationCleared). Optional.
+	ConversationCleared func(taskID, runID int64)
 
 	// Start is start()'s seams (start.go); Harness the shared harness helpers (resume decisions,
 	// Settings → MCP ids). Both optional.
@@ -863,13 +866,19 @@ func (m *Manager) renameOnComposer(runID int64, kind, title string, since int64)
 
 // renameAfterClear restores the name a /clear drops on agy and cursor, which report no clear of their
 // own (Claude's comes through its hook, Codex's off its banner; pi's and opencode's plugins re-name
-// theirs): once the new conversation's composer paints, /rename it.
+// theirs): once the new conversation's composer paints, /rename it — and reports the clear, so the
+// card parks idle like a Claude one (Deps.ConversationCleared).
 // ponytail: only a /clear typed or sent whole — one picked off the slash menu by prefix is missed.
 func (m *Manager) renameAfterClear(s *session, submitted string) {
-	if (s.kind != "agy" && s.kind != "cursor") || m.d.TitleFor == nil || !newConversation.MatchString(strings.TrimSpace(submitted)) {
+	if (s.kind != "agy" && s.kind != "cursor") || !newConversation.MatchString(strings.TrimSpace(submitted)) {
 		return
 	}
-	m.renameOnComposer(s.runID, s.kind, m.d.TitleFor(s.taskID), m.total(s))
+	if m.d.ConversationCleared != nil {
+		go m.d.ConversationCleared(s.taskID, s.runID) // takes the task lock: off the keystroke path
+	}
+	if m.d.TitleFor != nil {
+		m.renameOnComposer(s.runID, s.kind, m.d.TitleFor(s.taskID), m.total(s))
+	}
 }
 
 // RenameAfterSettle types `/rename <title>` after a settle, fenced for the whole window.

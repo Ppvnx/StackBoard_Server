@@ -370,6 +370,20 @@ func TestClearBundle(t *testing.T) {
 	}
 }
 
+// A /clear typed into a harness whose hooks report none (agy, cursor) comes through the PTY seam and
+// parks the card the same way: Pending Done, run marked cleared — the priority queue's "idle" row.
+func TestTypedClearParksTheCardIdle(t *testing.T) {
+	f := newFixture(t, `{}`)
+	task, run := f.card("awaiting_user_action")
+	f.sink.ConversationCleared(task, run)
+	if c := f.task(task).ColumnID; c != "pending_done" {
+		t.Errorf("a typed /clear left the card in %s", c)
+	}
+	if f.scalar(`SELECT cleared_at IS NOT NULL FROM agent_run WHERE id = ?`, run) != int64(1) {
+		t.Error("the run is not marked cleared")
+	}
+}
+
 // /stackboard_clear, typed or as the TUI submits the plugin's: blocked (the model never sees it), the
 // card reset to Backlog with its work dropped; an orchestrator card is refused untouched.
 func TestStackboardClearResetsTheCard(t *testing.T) {
