@@ -22,7 +22,7 @@
  * opencode's /new (/clear) creates its session only with the next prompt, so the
  * clear is the PTY's to see typed (pty renameAfterClear); here it is just the new
  * session, named after the task. An aborted turn (Escape) sends Stop marked
- * `aborted: true`, as pi's does.
+ * `aborted: true`, as pi's does; a turn with no prompt (/compact, a `!` command) none.
  *
  * A session has no transcript FILE (opencode keeps them in SQLite), so its id is
  * sent as `transcript_path`: the judge reads it back by id.
@@ -188,9 +188,8 @@ export const StackBoard = async ({ directory, client }) => {
   // The turn's error, read when the session goes idle: opencode sends it first.
   const errors = new Map();
   let busy = false;
-  // A /compact runs the session loop (busy → idle) with no prompt: Claude sends no Stop for one.
+  // A /compact or a `!` shell command runs the session loop (busy → idle) with no prompt: Claude sends no Stop for one.
   let prompted = false;
-  let compactOnly = false;
 
   /** Makes id the session reported. "resume": another conversation (/sessions, /fork), Claude's
    *  SessionStart resume. "": a new one — the first, or /new's (whose clear the PTY saw typed). */
@@ -278,7 +277,6 @@ export const StackBoard = async ({ directory, client }) => {
     },
 
     "experimental.session.compacting": async (input) => {
-      if (input.sessionID === current && !prompted) compactOnly = true;
       if (input.sessionID === current && on("pre-compact")) report("PreCompact", { ...base(input.sessionID), trigger: "auto", custom_instructions: "" });
     },
 
@@ -318,11 +316,9 @@ export const StackBoard = async ({ directory, client }) => {
           // One Stop per turn: an aborted turn goes idle twice.
           if (p.sessionID !== current || !busy) return;
           busy = false;
+          const hadPrompt = prompted;
           prompted = false;
-          if (compactOnly) {
-            compactOnly = false;
-            return;
-          }
+          if (!hadPrompt) return;
           const err = errors.get(p.sessionID);
           errors.delete(p.sessionID);
           const aborted = err?.name === "MessageAbortedError";
