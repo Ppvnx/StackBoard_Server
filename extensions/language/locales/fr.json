@@ -2762,6 +2762,7 @@
   "by {author}": "par {author}",
   "cancelled": "annulé",
   "card": "carte",
+  "cards BBot Chat claimed": "cartes BBot Chat réclamées",
   "cards branch from here and PR back into it; the epic merges to the default branch once, at the end": "les cartes partent d'ici et PR y retournent ; l'épopée fusionne une fois avec la branche par défaut, à la fin",
   "cards, nested fields": "cartes, champs imbriqués",
   "case-insensitive regex — the flow fires on a message (or thread reply) whose text matches. Blank = every message.": "Regex insensible à la casse — le flux se déclenche sur un message (ou une réponse au fil de discussion) dont le texte correspond. Vide = chaque message.",

@@ -209,7 +209,8 @@ type rowWire struct {
 	Rank        *int64  `json:"rank"`
 	RankedAt    *int64  `json:"ranked_at"`
 	Deferred    bool    `json:"deferred"`
-	Urgent      bool    `json:"urgent,omitempty"` // a tag; absent when false
+	Urgent      bool    `json:"urgent,omitempty"`  // a tag; absent when false
+	Claimed     bool    `json:"claimed,omitempty"` // a BBot Chat has its card: BBot's row, not the badge's
 }
 
 func (s *Service) answer(r *http.Request) (any, error) {
@@ -224,7 +225,7 @@ func (s *Service) answer(r *http.Request) (any, error) {
 			g = 1
 		}
 		items[i] = rowWire{x.Kind, x.Extension, x.RefID, x.Title, x.Reason, x.Signal, x.Action, x.GroomerNote, x.Score,
-			x.TaskID, x.PRURL, x.Unread, g, api.Ms(x.Since), x.Rank, api.MsOrNull(x.RankedAt), x.Deferred, x.Urgent}
+			x.TaskID, x.PRURL, x.Unread, g, api.Ms(x.Since), x.Rank, api.MsOrNull(x.RankedAt), x.Deferred, x.Urgent, x.Claimed}
 	}
 	return map[string]any{"items": items, "rules": s.Rules(), "recent": s.NoteProcessed(r.Context(), rows)}, nil
 }

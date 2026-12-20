@@ -55,6 +55,8 @@ type Deps struct {
 	SelfReviewedAt func(reviewsJSON, commentsJSON, lastCommitAt *string, login string) *int64
 	// RunGroomer runs the `groom` flow off-bus (flows.RunBuiltin); "" = no answer.
 	RunGroomer func(ctx context.Context, candidates string, count int) string
+	// Claimed is the cards a BBot Chat has claimed (claim.Service.Claimed): their rows are BBot's.
+	Claimed func(ctx context.Context) map[int64]bool
 }
 
 // Service is the queue.
@@ -96,6 +98,13 @@ type Row struct {
 	GroomerNote *string
 	RankedAt    *int64
 	Deferred    bool
+	Claimed     bool // its card is claimed by a BBot Chat, so the row is BBot's and not the user's
+}
+
+// Waiting is a row that wants someone now: not said Later to, not an idle card, not the backlog —
+// the client's PENDING section, before a claim hands it to BBot.
+func Waiting(r Row) bool {
+	return !r.Deferred && r.Signal != "idle" && r.Signal != "session_idle" && r.Signal != "backlog"
 }
 
 func (s *Service) bus() *bus.Bus {
@@ -655,6 +664,10 @@ func (s *Service) List(ctx context.Context) ([]Row, error) {
 		}
 		deferOrder[ref] = len(deferOrder)
 	})
+	claimed := map[int64]bool{}
+	if s.Deps.Claimed != nil {
+		claimed = s.Deps.Claimed(ctx)
+	}
 	out := []Row{}
 	for _, c := range cands {
 		ref := c.ref()
@@ -670,6 +683,7 @@ func (s *Service) List(ctx context.Context) ([]Row, error) {
 			}
 		}
 		_, row.Deferred = deferOrder[ref]
+		row.Claimed = c.TaskID != nil && claimed[*c.TaskID]
 		out = append(out, row)
 	}
 	sort.SliceStable(out, func(i, j int) bool {

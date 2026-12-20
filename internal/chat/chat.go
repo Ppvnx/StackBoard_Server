@@ -323,6 +323,16 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 	return sess, nil
 }
 
+// Resume starts an agent chat on one conversation again, or answers the chat already on it — an error
+// when that conversation is gone, never a fresh chat in its place (claim.Service.Resume).
+func (m *Manager) Resume(agent, claudeSessionID string) error {
+	if !pty.TranscriptExists(agentChatCwd(agent), claudeSessionID) {
+		return fmt.Errorf("conversation %s is gone", claudeSessionID)
+	}
+	_, err := m.Start(nil, Opts{Agent: agent, Resume: claudeSessionID})
+	return err
+}
+
 func (m *Manager) get(id int64) *session {
 	m.mu.Lock()
 	defer m.mu.Unlock()

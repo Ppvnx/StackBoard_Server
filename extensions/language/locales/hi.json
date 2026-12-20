@@ -2762,6 +2762,7 @@
   "by {author}": "{author} द्वारा",
   "cancelled": "रद्द कर दिया गया",
   "card": "कार्ड",
+  "cards BBot Chat claimed": "कार्ड बीबॉट चैट ने दावा किया",
   "cards branch from here and PR back into it; the epic merges to the default branch once, at the end": "कार्ड यहां से शाखा और PR वापस इसमें; महाकाव्य अंत में एक बार डिफ़ॉल्ट शाखा में विलीन हो जाता है",
   "cards, nested fields": "कार्ड, नेस्टेड फ़ील्ड",
   "case-insensitive regex — the flow fires on a message (or thread reply) whose text matches. Blank = every message.": "केस-असंवेदनशील रेगेक्स - प्रवाह उस संदेश (या थ्रेड उत्तर) पर सक्रिय होता है जिसका पाठ मेल खाता है। रिक्त = प्रत्येक संदेश.",

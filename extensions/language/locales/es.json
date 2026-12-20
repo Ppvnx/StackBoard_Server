@@ -2762,6 +2762,7 @@
   "by {author}": "por {author}",
   "cancelled": "cancelado",
   "card": "tarjeta",
+  "cards BBot Chat claimed": "tarjetas BBot Chat reclamadas",
   "cards branch from here and PR back into it; the epic merges to the default branch once, at the end": "las tarjetas se ramifican desde aquí y PR regresan a él; la epopeya se fusiona con la rama predeterminada una vez, al final",
   "cards, nested fields": "tarjetas, campos anidados",
   "case-insensitive regex — the flow fires on a message (or thread reply) whose text matches. Blank = every message.": "expresión regular que no distingue entre mayúsculas y minúsculas: el flujo se activa en un mensaje (o respuesta de hilo) cuyo texto coincide. En blanco = cada mensaje.",

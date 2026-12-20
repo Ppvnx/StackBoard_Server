@@ -398,6 +398,9 @@
         },
         "urgent": {
           "type": "boolean"
+        },
+        "claimed": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -564,6 +567,21 @@
           ]
         },
         "urgent": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "claimed": {
           "anyOf": [
             {
               "type": "boolean"
@@ -789,6 +807,9 @@
                 "type": "boolean"
               },
               "urgent": {
+                "type": "boolean"
+              },
+              "claimed": {
                 "type": "boolean"
               }
             },
@@ -1092,6 +1113,21 @@
                 ]
               },
               "urgent": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "number",
+                    "const": 0
+                  },
+                  {
+                    "type": "number",
+                    "const": 1
+                  }
+                ]
+              },
+              "claimed": {
                 "anyOf": [
                   {
                     "type": "boolean"

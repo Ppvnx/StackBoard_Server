@@ -2762,6 +2762,7 @@
   "by {author}": "بواسطة {author}",
   "cancelled": "تم الإلغاء",
   "card": "بطاقة",
+  "cards BBot Chat claimed": "بطاقات ادعى BBot الدردشة",
   "cards branch from here and PR back into it; the epic merges to the default branch once, at the end": "تتفرع البطاقات من هنا وتعود PR إليها؛ يتم دمج الملحمة في الفرع الافتراضي مرة واحدة في النهاية",
   "cards, nested fields": "البطاقات والحقول المتداخلة",
   "case-insensitive regex — the flow fires on a message (or thread reply) whose text matches. Blank = every message.": "تعبير عادي غير حساس لحالة الأحرف - يتم تشغيل التدفق على رسالة (أو رد سلسلة رسائل) يتطابق نصها. فارغ = كل رسالة.",

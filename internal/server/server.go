@@ -34,6 +34,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/boot"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
 	"github.com/Ppvnx/StackBoard_Server/internal/chat"
+	"github.com/Ppvnx/StackBoard_Server/internal/claim"
 	"github.com/Ppvnx/StackBoard_Server/internal/claudeplatform"
 	"github.com/Ppvnx/StackBoard_Server/internal/colab"
 	"github.com/Ppvnx/StackBoard_Server/internal/columns"
@@ -852,6 +853,28 @@ func New(cfg Config) (http.Handler, error) {
 	poller.Triaged = func(ctx context.Context, kind string) bool { return triageSvc.Handed(ctx)[kind] }
 	triage.Routes(mux, triageSvc, items)
 	boot.Add("bbot-triage", triageSvc.Install)
+	// A BBot Chat's claim on a card: the card's rows are that chat's, told to it as they come.
+	claims := &claim.Service{DB: sqlDB, Bus: bus.Default, Queue: queue.List,
+		Chats: func() []claim.Chat {
+			out := []claim.Chat{}
+			for _, c := range h.Chats.List() {
+				ch := claim.Chat{ID: c.ID, StartedAt: c.StartedAt}
+				if c.Agent != nil {
+					ch.Agent = *c.Agent
+				}
+				if c.ClaudeSessionID != nil {
+					ch.Session = *c.ClaudeSessionID
+				}
+				out = append(out, ch)
+			}
+			return out
+		},
+		Resume: func(session string) error { return h.Chats.Resume(claim.Agent, session) },
+		Submit: h.Chats.SubmitTo,
+	}
+	queue.Deps.Claimed = claims.Claimed
+	claim.Routes(mux, claims)
+	boot.Add("bbot-claims", claims.Install)
 	warm := &morningwarm.Service{Settings: store.Get, Patch: flowDeps.Patch,
 		Credentials: func(ctx context.Context) (string, string) {
 			return usage.ReadKeychainOAuthToken(ctx), usage.ReadOrganizationUUID()

@@ -331,10 +331,8 @@ func (s *Service) changed() {
 }
 
 // Pending is the client's `sectionOf(row) == pending` (priority_queue.dart): what the Action Items
-// badge counts — not said Later to, not an idle card, not the backlog.
-func Pending(r priority.Row) bool {
-	return !r.Deferred && r.Signal != "idle" && r.Signal != "session_idle" && r.Signal != "backlog"
-}
+// badge counts — a row waiting on someone whose card no BBot Chat has claimed (that chat has it).
+func Pending(r priority.Row) bool { return priority.Waiting(r) && !r.Claimed }
 
 // RefOf is the row's queue ref: `task:42`, `action_item:17`, `extension:<ext>:5`.
 func RefOf(r priority.Row) string { return priority.RefOf(r.Kind, r.Extension, r.RefID) }
