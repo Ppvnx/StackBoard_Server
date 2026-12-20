@@ -91,3 +91,31 @@ func TestPRDeny(t *testing.T) {
 		}
 	}
 }
+
+// agy's Stop carries Claude's background_tasks: an async run_command with no finished/cancelled line.
+func TestAgyBackground(t *testing.T) {
+	tr := filepath.Join(t.TempDir(), "transcript.jsonl")
+	start := func(id, cmd string) string {
+		return `{"type":"GENERIC","status":"RUNNING","created_at":"2026-12-20T08:07:56Z","content":"Created At: x\nTool is running as a background task with task id: c/` + id + `\nTask Description: ` + cmd + `\nTask logs are available at: file:///l"}`
+	}
+	_ = os.WriteFile(tr, []byte(strings.Join([]string{
+		start("task-1", "make deploy"), start("task-2", "npm test"), start("task-3", "sleep 9"),
+		`{"type":"SYSTEM_MESSAGE","content":"[Message] sender=c/task-2 content=Task id \"c/task-2\" finished with result:\nok"}`,
+		`{"type":"GENERIC","content":"Task \"c/task-3\" cancelled."}`,
+		`{"type":"PLANNER_RESPONSE","content":"Task id \"c/task-1\" finished"}`, // the model's words end nothing
+	}, "\n")), 0o644)
+	srv, got := recorder(t, "{}", 200)
+	runAgy(t, srv.URL, `{"transcriptPath":"`+tr+`"}`, "Stop")
+	if r := got(); !strings.HasSuffix(r[0], `"background_tasks":[{"id":"c/task-1","type":"shell","status":"running","command":"make deploy","started_at":1797754076}]}`) {
+		t.Errorf("Stop posted %q", r)
+	}
+}
+
+// A task started before this run was killed by agy's exit (a resume reopens the transcript).
+func TestDropBgBefore(t *testing.T) {
+	p, _ := parsePayload([]byte(`{"background_tasks":[{"id":"old","started_at":99},{"id":"new","started_at":100},{"id":"claude"}]}`))
+	dropBgBefore(p, 100)
+	if bg, _ := background(p); len(bg) != 2 || bg[0].id != "new" || bg[1].id != "claude" {
+		t.Errorf("kept %+v", bg)
+	}
+}

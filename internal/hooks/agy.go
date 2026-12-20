@@ -160,6 +160,11 @@ func Agy(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) s
 		}
 		_, _, _ = post(hookURL("PostToolUse"), body, 4*time.Second)
 	case "Stop":
+		merged := settings.Clone(input).(*settings.Obj)
+		// agy has Claude's background tasks (a run_command past WaitMsBeforeAsync) but no list on Stop.
+		if bg, ok := agyBackground(transcript); ok {
+			body = settings.Stringify(merged.Set("background_tasks", bg), "")
+		}
 		// A turn that died on an error is Claude's StopFailure, which fires INSTEAD of Stop.
 		name := "Stop"
 		if lookup(input, "terminationReason") == "ERROR" {
@@ -168,7 +173,6 @@ func Agy(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) s
 			if !jsTruthy(details) {
 				details = ""
 			}
-			merged := settings.Clone(input).(*settings.Obj)
 			body = settings.Stringify(merged.Set("error", stopFailureClass(details)).Set("error_details", details), "")
 		}
 		_, _, _ = post(hookURL(name), body, 5*time.Second)
@@ -321,4 +325,62 @@ func lastCommandOutput(path string) string {
 		}
 	}
 	return ""
+}
+
+var (
+	agyBgStart = regexp.MustCompile(`Tool is running as a background task with task id: (\S+)\nTask Description: ([^\n]*)`)
+	agyBgEnd   = regexp.MustCompile(`Task (?:id )?"([^"]+)" (?:finished|cancelled)`)
+)
+
+// agyBackground is the Stop's background_tasks list, read off agy's transcript.jsonl: every
+// run_command that went async ("running as a background task with task id: …") with no "finished"
+// or "cancelled" line after it. agy wakes the session when one finishes, so the next Stop settles it.
+// started_at lets the host drop a task an agy restart killed (it writes no end). ok false when the
+// transcript is unreadable — absent is no news.
+// ponytail: reads the whole transcript (~1 MB) per Stop; remember an offset if that ever shows.
+func agyBackground(path string) ([]any, bool) {
+	if path == "" {
+		return nil, false
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, false
+	}
+	type start struct {
+		id, cmd string
+		at      float64
+	}
+	var started []start
+	ended := map[string]bool{}
+	for _, line := range bytes.Split(b, []byte("\n")) {
+		var e struct {
+			Type      string `json:"type"`
+			Content   string `json:"content"`
+			CreatedAt string `json:"created_at"`
+		}
+		if json.Unmarshal(line, &e) != nil {
+			continue
+		}
+		switch e.Type {
+		case "GENERIC":
+			if m := agyBgStart.FindStringSubmatch(e.Content); m != nil {
+				t, _ := time.Parse(time.RFC3339, e.CreatedAt)
+				started = append(started, start{m[1], m[2], float64(t.Unix())})
+				continue
+			}
+		case "SYSTEM_MESSAGE":
+		default:
+			continue
+		}
+		for _, m := range agyBgEnd.FindAllStringSubmatch(e.Content, -1) {
+			ended[m[1]] = true
+		}
+	}
+	live := []any{}
+	for _, s := range started {
+		if !ended[s.id] {
+			live = append(live, settings.NewObj("id", s.id, "type", "shell", "status", "running", "command", s.cmd, "started_at", s.at))
+		}
+	}
+	return live, true
 }

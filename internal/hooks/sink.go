@@ -414,6 +414,26 @@ func background(p *payload) ([]bgEntry, bool) {
 	return out, true
 }
 
+// dropBgBefore drops a background_tasks entry whose started_at (agy's, read off a transcript that a
+// resume reopens) predates this run: agy's exit killed it and wrote no end. Claude's carry none.
+func dropBgBefore(p *payload, since int64) {
+	var arr []map[string]json.RawMessage
+	if json.Unmarshal(p.raw["background_tasks"], &arr) != nil || arr == nil {
+		return
+	}
+	kept := []map[string]json.RawMessage{}
+	for _, e := range arr {
+		var at float64
+		if json.Unmarshal(e["started_at"], &at) == nil && int64(at) < since {
+			continue
+		}
+		kept = append(kept, e)
+	}
+	if len(kept) < len(arr) {
+		p.set("background_tasks", kept)
+	}
+}
+
 func terminalBg(status string) bool {
 	return status == "completed" || status == "killed" || status == "failed"
 }
@@ -625,6 +645,9 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 		x.hookRun, _ = x.d.Runs.Get(x.runID)
 	}
 	hookRun := x.hookRun
+	if hookRun != nil {
+		dropBgBefore(p, hookRun.StartedAt)
+	}
 	sessionID := p.str("session_id")
 	// A /clear mark rides into a resume on the assumption it reopens the empty stub; a resume that
 	// lands on ANOTHER conversation has history.
