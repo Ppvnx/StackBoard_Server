@@ -415,14 +415,15 @@ var (
 	agyBgStart = regexp.MustCompile(`Tool is running as a background task with task id: (\S+)\nTask Description: ([^\n]*)`)
 	// sender=<task> … content=Task id "<task>" finished with result / was canceled with result
 	agyBgSender = regexp.MustCompile(`sender=(\S+) priority=\S+ content=(Task id "[^"]+" (?:finished|was cancell?ed))?`)
-	agyBgCancel = regexp.MustCompile(`^Task "([^"]+)" cancell?ed\.`) // manage_task kill's own step
+	// manage_task kill's own step, under its "Created At:/Completed At:" lines: killed, or already over.
+	agyBgCancel = regexp.MustCompile(`(?m)^Task "([^"]+)" (?:cancell?ed\.|is not running)`)
 )
 
 // agyBackground is the Stop's background_tasks list, read off agy's transcript.jsonl: every step that
 // went async ("running as a background task with task id: …" — a run_command past WaitMsBeforeAsync,
 // or a `schedule` timer) and has not ended. An end is the task's "finished"/"was canceled" message,
-// a kill's "Task … cancelled.", a timer's own prompt arriving from it, or agy's "background tasks have
-// been stopped" notice (its server restarted); "still running after 600s" from the task is not one.
+// a kill's "Task … cancelled." or "… is not running", a timer's own prompt arriving from it, or agy's
+// "background tasks have been stopped" notice (its server restarted); "still running after 600s" from the task is not one.
 // agy wakes the session on each, so the next Stop settles it. started_at lets the host drop a task an
 // agy restart killed without a word. ok false when the transcript is unreadable — absent is no news.
 // ponytail: reads the whole transcript (~1 MB) per Stop; remember an offset if that ever shows.

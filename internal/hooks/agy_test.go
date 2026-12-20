@@ -113,11 +113,12 @@ func TestAgyBackground(t *testing.T) {
 	}
 	lines(
 		start("task-1", "make deploy"), start("task-2", "npm test"), start("task-3", "sleep 9"), start("task-4", "sleep 8"),
-		start("task-5", "Timer: 5m, Prompt: check"), start("task-6", "Timer: 9m, Prompt: later"),
+		start("task-5", "Timer: 5m, Prompt: check"), start("task-6", "Timer: 9m, Prompt: later"), start("task-7", "Timer: 10m, Prompt: x"),
 		msg("task-1", `Background command is still running after 600s: make deploy`), // not an end
 		msg("task-2", `Task id \"c/task-2\" finished with result:\nok`),
 		msg("task-3", `Task id \"c/task-3\" was canceled with result:\nTool`),
-		`{"type":"GENERIC","content":"Task \"c/task-4\" cancelled."}`,
+		`{"type":"GENERIC","content":"Created At: x\nCompleted At: x\nTask \"c/task-4\" cancelled."}`,
+		`{"type":"GENERIC","content":"Created At: x\nCompleted At: x\nTask \"c/task-7\" is not running (status: DONE); nothing to kill."}`,
 		msg("task-5", `check`), // a timer fires by sending its prompt
 		`{"type":"PLANNER_RESPONSE","content":"Task id \"c/task-1\" finished"}`, // the model's words end nothing
 	)
