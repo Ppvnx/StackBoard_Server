@@ -210,7 +210,10 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 	var claudeSessionID *string
 	var args []string
 	switch kind {
-	case "codex": // no argv from us at all: Codex rejects --settings, and its profile is a run's
+	case "codex": // its chat profile: the guard and the chat's last prompt; no resume (ponytail: nothing reopens one)
+		if h != nil && h.CodexPaneArgs != nil {
+			args = h.CodexPaneArgs("chat", s)
+		}
 	case "cursor": // ponytail: bare like Codex — no resume (nothing records a chat's id), the trust prompt skipped
 		args = []string{"--trust"}
 	case "opencode": // pi's guard: the bash guard and the chat's last prompt; the id arrives with its hooks

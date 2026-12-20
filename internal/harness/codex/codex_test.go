@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -303,5 +304,42 @@ func TestExchangeSkipsInjectedUserItems(t *testing.T) {
 	got := ExchangeFromRolloutLines(lines)
 	if got == nil || got.User != "fix the <div> layout" || got.Assistant != "spawning a helper\nfixed" {
 		t.Fatalf("%+v", got)
+	}
+}
+
+// A chat or aux pane gets its family's hooks — above all the outbound guard — in a profile of its
+// own (never the task profile, whose hooks would post to a run), trust carried like the task's.
+func TestPaneProfiles(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("CODEX_HOME", home)
+	s := testSettings(t, "")
+	for _, pane := range []string{"chat", "aux"} {
+		args := PaneArgs(pane, s)
+		if !slices.Equal(args, []string{"-p", "stackboard-" + pane}) {
+			t.Fatalf("%s argv %v", pane, args)
+		}
+		path := filepath.Join(home, "stackboard-"+pane+".config.toml")
+		b, _ := os.ReadFile(path)
+		got := string(b)
+		if testing.Verbose() {
+			t.Log(got)
+		}
+		for _, want := range []string{"[[hooks.PreToolUse]]\nmatcher = \"Bash\"", "[[hooks.PreToolUse]]\nmatcher = \"mcp__.*\"",
+			"/api/agent-hooks/PreToolUse?guard=1", "/api/aux-hooks/UserPromptSubmit?" + pane + "=$STACKBOARD_" + strings.ToUpper(pane) + "_ID"} {
+			if !strings.Contains(got, want) {
+				t.Errorf("%s profile lacks %q", pane, want)
+			}
+		}
+		if strings.Contains(got, "?run=") {
+			t.Errorf("%s profile posts to a run", pane)
+		}
+		_ = os.WriteFile(path, []byte(got+"[hooks.state.\"/p:PreToolUse:0:0\"]\ntrusted_hash = \"sha256:aa\"\n"), 0o644)
+		PaneArgs(pane, s)
+		if b, _ := os.ReadFile(path); !strings.Contains(string(b), "sha256:aa") {
+			t.Errorf("%s trust not carried", pane)
+		}
+	}
+	if b, _ := os.ReadFile(filepath.Join(home, "stackboard-aux.config.toml")); !strings.Contains(string(b), "[[hooks.Stop]]") {
+		t.Error("an aux pane's activity dot needs its Stop")
 	}
 }

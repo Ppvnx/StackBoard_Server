@@ -215,9 +215,12 @@ func (m *Manager) buildLaunch(r *Row) (launch, error) {
 		if !fullscreen {
 			args = append(args, "--tui-mode", "regular")
 		}
-	case "codex":
-		// ponytail: a Codex pane launches BARE — no activity badges, no resume (nothing records its id).
+	case "codex": // its aux profile: the guard and the activity dot
+		// ponytail: no resume yet — a fresh conversation each spawn.
 		out.claudeSessionID = nil
+		if h != nil && h.CodexPaneArgs != nil {
+			args = h.CodexPaneArgs("aux", s)
+		}
 	case "cursor":
 		// ponytail: bare like Codex, the workspace trust prompt skipped.
 		out.claudeSessionID = nil
