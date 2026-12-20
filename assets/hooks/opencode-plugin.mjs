@@ -11,7 +11,7 @@
  *                                       SessionStart (resume: /sessions, /fork) — opencode reports no switch
  *   chat.message / idle of a child    → SubagentStart / SubagentStop (the task tool's sessions)
  *   tool.execute.before bash / mcp    → PreToolUse (awaited; a deny THROWS, failing the call)
- *   tool.execute.after bash           → PostToolUse (stdout + exit code: PR urls)
+ *   tool.execute.after bash / mcp     → PostToolUse (stdout + exit code: PR urls; an MCP write's documents)
  *   the question tool                 → AskUserQuestion's PreToolUse / PostToolUse
  *   permission.asked                  → Notification (permission_prompt)
  *   session.idle (after a busy)       → Stop, or StopFailure when the turn ended on an error
@@ -32,7 +32,8 @@
  * GUARD-ONLY mode (`guardOnly`) is a session that is not a task run — a
  * Terminal-page chat, an aux pane: only the bash PreToolUse, to
  * `/api/agent-hooks/PreToolUse?guard=1`, plus each of `activityEvents` to
- * `/api/aux-hooks/<Event>?<activityScope>`. No mcp gate, no model/context reports.
+ * `/api/aux-hooks/<Event>?<activityScope>`; MCP calls are gated there too (the Jira
+ * deny). No model/context reports.
  *
  * Config: `$STACKBOARD_OPENCODE_CONFIG`. The module exports ONE function: opencode
  * runs every export as a plugin. Every request is best-effort with a
@@ -167,6 +168,21 @@ export const StackBoard = async ({ directory, client }) => {
     return known.get(id) ?? null;
   }
 
+  // Every MCP server the session has — StackBoard's and the user's own opencode config's (a Jira server
+  // there meets the guard too): opencode's merged config, read once.
+  let mcpIdsP = null;
+  const mcpIds = () =>
+    (mcpIdsP ??= (async () => {
+      let ids = [];
+      try {
+        const res = await Promise.race([client.config.get(), new Promise((r) => setTimeout(r, 2000))]);
+        ids = Object.keys(res?.data?.mcp ?? {});
+      } catch {
+        // no config read: StackBoard's own servers only
+      }
+      return [...new Set([...cfg.mcpServers, ...ids])];
+    })());
+
   /** Names a new top-level session after the task: opencode has no /rename, and titles
    *  only a default-named session itself. The SDK's v2 call shape first, then v1's. */
   async function nameSession(id) {
@@ -244,7 +260,7 @@ export const StackBoard = async ({ directory, client }) => {
     "tool.execute.before": async (input, output) => {
       const bash = input.tool === "bash";
       const ask = input.tool === "question";
-      const mcp = !bash && !ask && !cfg.guardOnly ? mcpName(input.tool, cfg.mcpServers) : null;
+      const mcp = !bash && !ask ? mcpName(input.tool, await mcpIds()) : null;
       if (bash ? !on("pretool-bash") : ask ? cfg.guardOnly || !on("pretool-ask") : !mcp) return;
       const command = bash ? String(output.args?.command ?? "") : "";
       const body = {
@@ -273,6 +289,12 @@ export const StackBoard = async ({ directory, client }) => {
     "tool.execute.after": async (input, output) => {
       if (input.tool === "question") {
         if (!cfg.guardOnly && on("posttool-ask")) report("PostToolUse", { ...base(input.sessionID), tool_name: "AskUserQuestion", tool_input: askInput(input.args), tool_response: output?.output ?? "" });
+        return;
+      }
+      const mcp = input.tool !== "bash" ? mcpName(input.tool, await mcpIds()) : null;
+      // An MCP call's result: the documents a task changed are recorded off it (Claude's mcp__.* PostToolUse).
+      if (mcp) {
+        report("PostToolUse", { ...base(input.sessionID), tool_name: mcp, tool_input: input.args, tool_response: { content: String(output?.output ?? "") } });
         return;
       }
       if (input.tool !== "bash" || !on("posttool-bash")) return;
