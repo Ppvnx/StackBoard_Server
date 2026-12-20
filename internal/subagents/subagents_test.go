@@ -54,6 +54,28 @@ func entries(es []Entry) []string {
 	return out
 }
 
+// A Codex subagent's transcript is a rollout: its injected context, developer text and reasoning
+// are not the conversation.
+func TestParseCodexRollout(t *testing.T) {
+	raw := strings.Join([]string{
+		`{"type":"session_meta","payload":{"id":"x"}}`,
+		`{"type":"response_item","payload":{"type":"message","role":"developer","content":[{"type":"input_text","text":"You are Codex"}]}}`,
+		`{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<environment_context>\n  <cwd>/w</cwd>"}]}}`,
+		`{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"find the bug"}]}}`,
+		`{"type":"response_item","payload":{"type":"reasoning","summary":[]}}`,
+		`{"type":"response_item","payload":{"type":"function_call","name":"exec_command","arguments":"{\"cmd\":\"ls\"}","call_id":"c1"}}`,
+		`{"type":"response_item","payload":{"type":"function_call_output","call_id":"c1","output":"a.go"}}`,
+		`{"type":"response_item","payload":{"type":"custom_tool_call","name":"exec","input":"text(1)"}}`,
+		`{"type":"response_item","payload":{"type":"custom_tool_call_output","output":[{"type":"input_text","text":"1"}]}}`,
+		`{"type":"event_msg","payload":{"type":"agent_message","message":"dup"}}`,
+		`{"type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"found it"}]}}`,
+	}, "\n")
+	want := []string{"prompt||find the bug", `tool_use|exec_command|{"cmd":"ls"}`, "tool_result||a.go", "tool_use|exec|text(1)", "tool_result||1", "text||found it"}
+	if got := entries(ParseTranscript(raw, false)); strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
 // An agy subagent's transcript: the task its parent sent, the model's words and calls, each output.
 func TestParseAgyTranscript(t *testing.T) {
 	raw := strings.Join([]string{

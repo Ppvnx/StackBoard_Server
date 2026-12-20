@@ -191,7 +191,7 @@ func flatten(content any) string {
 
 // ParseTranscript is the conversation: the prompt, each text reply, each tool call and result.
 // Thinking and bookkeeping lines are dropped; a clipped tail loses its partial first line. Claude's
-// format and an agy transcript's are each read as they come (a line says which).
+// format, a Codex rollout's and an agy transcript's are each read as they come (a line says which).
 func ParseTranscript(raw string, clipped bool) []Entry {
 	lines := strings.Split(raw, "\n")
 	if clipped && len(lines) > 0 {
@@ -207,9 +207,14 @@ func ParseTranscript(raw string, clipped bool) []Entry {
 			Message struct {
 				Content json.RawMessage `json:"content"`
 			} `json:"message"`
+			Payload   json.RawMessage `json:"payload"`    // Codex
 			StepIndex json.RawMessage `json:"step_index"` // agy
 		}
 		if json.Unmarshal([]byte(line), &o) != nil {
+			continue
+		}
+		if o.Type == "response_item" {
+			out = append(out, codexEntries(o.Payload)...)
 			continue
 		}
 		if len(o.StepIndex) > 0 {
@@ -265,6 +270,54 @@ func ParseTranscript(raw string, clipped bool) []Entry {
 }
 
 func tool(name string) *string { return &name }
+
+// codexEntries is one Codex rollout response_item. A user message Codex injected itself
+// (<environment_context>, <subagent_notification> …) is not the prompt; developer and reasoning items
+// are dropped.
+func codexEntries(raw json.RawMessage) []Entry {
+	var p struct {
+		Type      string          `json:"type"`
+		Role      string          `json:"role"`
+		Name      string          `json:"name"`
+		Content   any             `json:"content"`
+		Arguments json.RawMessage `json:"arguments"`
+		Input     json.RawMessage `json:"input"`
+		Output    any             `json:"output"`
+	}
+	if json.Unmarshal(raw, &p) != nil {
+		return nil
+	}
+	switch p.Type {
+	case "message":
+		t := strings.TrimSpace(flatten(p.Content))
+		switch {
+		case t == "" || p.Role == "developer" || p.Role == "system":
+		case p.Role == "user" && !InjectedCodexText(t):
+			return []Entry{{"prompt", nil, clip(t)}}
+		case p.Role == "assistant":
+			return []Entry{{"text", nil, clip(t)}}
+		}
+	case "function_call", "custom_tool_call", "local_shell_call":
+		args := p.Arguments
+		if len(args) == 0 {
+			args = p.Input
+		}
+		var text string
+		if json.Unmarshal(args, &text) != nil { // arguments are a JSON string; anything else as written
+			text = string(args)
+		}
+		return []Entry{{"tool_use", tool(p.Name), clip(text)}}
+	case "function_call_output", "custom_tool_call_output":
+		return []Entry{{"tool_result", nil, clip(flatten(p.Output))}}
+	}
+	return nil
+}
+
+var injectedTag = regexp.MustCompile(`^<[a-z_]+>`)
+
+// InjectedCodexText is a user item Codex wrote itself — <environment_context>,
+// <subagent_notification>, <current_time_reminder>, <turn_aborted> … — never what the user typed.
+func InjectedCodexText(t string) bool { return injectedTag.MatchString(strings.TrimSpace(t)) }
 
 // agyEntries is one agy transcript step: the task a subagent was handed (its parent's message), the
 // model's words and tool calls, each tool's output.

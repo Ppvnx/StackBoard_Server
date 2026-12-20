@@ -91,3 +91,19 @@ func TestNonClaudePingsNameTheTask(t *testing.T) {
 		t.Fatal("no ping to check")
 	}
 }
+
+// A Codex subagent's transcript is its own rollout, named only by SubagentStop: its start records
+// none rather than a Claude path that is never there.
+func TestCodexSubagentTranscript(t *testing.T) {
+	f := newFixture(t, codexSettings)
+	task, run := f.card("in_progress")
+	_, _ = f.db.Exec(`UPDATE task SET last_launched_with = 'cx' WHERE id = ?`, task)
+	f.hook("SubagentStart", run, `{"agent_id":"t-2","agent_type":"worker","transcript_path":"/c/rollout-p.jsonl"}`)
+	if v := f.scalar(`SELECT transcript_path IS NULL FROM subagent WHERE task_id = ?`, task); v != int64(1) {
+		t.Errorf("a derived Claude path for a Codex subagent")
+	}
+	f.hook("SubagentStop", run, `{"agent_id":"t-2","agent_type":"worker","agent_transcript_path":"/c/rollout-t-2.jsonl"}`)
+	if v := f.scalar(`SELECT status || ' ' || transcript_path FROM subagent WHERE task_id = ?`, task); v != "completed /c/rollout-t-2.jsonl" {
+		t.Errorf("subagent row %v", v)
+	}
+}

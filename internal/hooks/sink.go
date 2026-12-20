@@ -674,7 +674,9 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 	if event == "SubagentStart" || event == "SubagentStop" {
 		id, typ := p.str("agent_id"), p.str("agent_type")
 		path := p.str("agent_transcript_path")
-		if !p.has("agent_transcript_path") { // Claude's SubagentStart; an explicit "" keeps what was recorded
+		// Claude's SubagentStart names no transcript: it is derived from the parent's. Codex's is only on
+		// its SubagentStop (a rollout of its own); an explicit "" keeps what was recorded.
+		if !p.has("agent_transcript_path") && x.resolveBackend() == "claude" {
 			path = subagents.TranscriptPath(p.str("transcript_path"), id)
 		}
 		if id != "" && typ != "" {
