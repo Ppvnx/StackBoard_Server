@@ -108,9 +108,8 @@ agent chat) plus `agent|null`, `launcher_name`, `claude_session_id|null`,
 #### 2.2.1 Chat spawn rules
 - Launcher: `launcher_name` || agent's `launcher_name` || default interactive launcher.
 - Id is minted BEFORE spawn (process-local counter from 1); env carries `STACKBOARD_CHAT_ID`.
-- Agent chat (`bbot`): cwd = `bundle.json`'s `source` (read from the host's cwd) if it
-  has a `.git`, else the host cwd if it has `.git`, else `~/.stackboard/bbot-cwd`
-  (created). Session NAME `BBot-chat`. Claude-only. Folder pre-trusted. Appends the
+- Agent chat (`bbot`): cwd = `~/.stackboard/bbot_chat` (created), never a checkout — a
+  released bundle's `source` is the CI runner's checkout. Session NAME `BBot-chat`. Claude-only. Folder pre-trusted. Appends the
   agent's `system_prompt` via `--append-system-prompt` and its restraints
   (`buildSessionRestraintArgs`). Title defaults to the agent's name.
 - Claude argv: `[--remote-control] --settings <chat-hooks file> [--mcp-config <json with only the stackboard server>] ( --resume <uuid> | --resume BBot-chat | --session-id <new uuid> [--name BBot-chat] ) [agent extras]`.
@@ -275,7 +274,7 @@ agents (`resolveAgents`, for BBot). `terminal.workspace` is client-owned; the ho
 | `<realpath /tmp>/claude-<uid>/<cwd non-alnum→->/<session>/tasks/<bg_id>.output` | read | background task logs; session segment SCANNED. |
 | `<parent transcript minus .jsonl>/subagents/agent-<id>.jsonl` + `.meta.json` | read | subagent transcript + `{description, model}`. |
 | `<cwd>/.stackboard-drops/<name>[-N]` | write | uploads. Plus append `.stackboard-drops/` to `git rev-parse --git-path info/exclude`. |
-| `~/.stackboard/bbot-cwd` | mkdir | BBot fallback cwd. |
+| `~/.stackboard/bbot_chat` | mkdir | BBot Chat's cwd. |
 | `<host cwd>/bundle.json` | read | `source` for BBot's cwd. |
 | `<host cwd>/hooks` | path | `STACKBOARD_HOOKS_DIR` default. |
 

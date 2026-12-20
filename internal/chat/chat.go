@@ -6,7 +6,6 @@ package chat
 
 import (
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -84,31 +83,15 @@ type Opts struct {
 	LauncherName string
 }
 
-// agentChatCwd is where an agent chat runs: StackBoard's own checkout (bundle.json's `source` on a
-// bundle host, else the host's tree) when it is a git checkout, else ~/.stackboard/<agent>-cwd.
+// agentChatCwd is where an agent chat runs: a folder of its own under ~/.stackboard, never a checkout —
+// a bundle's recorded `source` is the CI runner's checkout on a released build, and no repo's
+// CLAUDE.md is BBot's.
 func agentChatCwd(agent string) string {
-	if agent == "bbot_triage" { // it proposes and edits nothing, so it wants no repo — and no repo's CLAUDE.md
-		dir := filepath.Join(paths.Dir(), agent+"-cwd")
-		_ = os.MkdirAll(dir, 0o755)
-		return dir
+	name := agent + "_chat"
+	if agent == "bbot_triage" { // ponytail: its existing folder, so its sessions stay resumable
+		name = agent + "-cwd"
 	}
-	root := paths.Root()
-	checkout := root
-	if b, err := os.ReadFile(filepath.Join(root, "bundle.json")); err == nil {
-		var m struct {
-			Source any `json:"source"`
-		}
-		if json.Unmarshal(b, &m) == nil {
-			s, _ := m.Source.(string)
-			checkout = s
-		}
-	}
-	if checkout != "" {
-		if _, err := os.Stat(filepath.Join(checkout, ".git")); err == nil {
-			return checkout
-		}
-	}
-	dir := filepath.Join(paths.Dir(), agent+"-cwd")
+	dir := filepath.Join(paths.Dir(), name)
 	_ = os.MkdirAll(dir, 0o755)
 	return dir
 }
