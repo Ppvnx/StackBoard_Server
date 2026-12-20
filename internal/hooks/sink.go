@@ -992,6 +992,15 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 
 	// PostCompact, not SessionStart, announces a finished compaction (Claude Code compacts in place).
 	if event == "PostCompact" && x.runID != 0 {
+		// Only Claude follows a compaction with SessionStart(compact), where the reset lands
+		// (lifecycleTail): every other harness's ends here, so the context and the mark are reset here.
+		if x.backend != "claude" {
+			_ = x.d.Runs.ResetContext(x.runID)
+			_ = x.d.Runs.MarkCompacted(x.runID)
+			if x.d.Cache != nil {
+				x.d.Cache.NudgeRunMeta(x.runID, task.ID)
+			}
+		}
 		if consumed, _ := x.d.Runs.ConsumeAutoCompactPending(x.runID); !consumed {
 			name := x.claudeSessionID()
 			if name == "" {

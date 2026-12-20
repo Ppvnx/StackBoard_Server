@@ -69,7 +69,9 @@ func Statusline(stdin io.Reader, stdout io.Writer, getenv func(string) string) i
 	// Both reports fire once per real change (debounced on a per-session state file), never per redraw.
 	var reports sync.WaitGroup
 	base, run := getenv("HOOK_BASE_URL"), getenv("STACKBOARD_RUN_ID")
-	if hasUsed && hasWindow && base != "" && cwd != "" {
+	// Not agy's: its used_percentage does not drop on a compaction — `stackboard hook agy` reports
+	// the context from its transcript instead.
+	if !isAgy && hasUsed && hasWindow && base != "" && cwd != "" {
 		tokens := math.Floor(used*window/100 + 0.5) // Math.round
 		reportOnce(&reports, "ctx", firstOf(run, cwd), jsNum(math.Floor(tokens/1000)), base+"/api/runs/context?run="+run,
 			settings.NewObj("cwd", cwd, "tokens", tokens), time.Second)

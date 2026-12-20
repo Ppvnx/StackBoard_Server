@@ -546,6 +546,24 @@ func TestGhRunURLs(t *testing.T) {
 	}
 }
 
+// Only Claude follows a compaction with SessionStart(compact): any other harness's PostCompact is
+// where the run is marked compacted and its context reset — else the auto-compact sweep, reading an
+// unmarked run still over the threshold, sends /compact again every idle window.
+func TestPostCompactResetsANonClaudeRun(t *testing.T) {
+	f := newFixture(t, `{"providers":[{"id":"g","label":"Antigravity","type":"agy","env":{}}],"launchers":[{"name":"g","provider":"g"}]}`)
+	task, run := f.card("awaiting_user_action")
+	_, _ = f.db.Exec(`UPDATE task SET last_launched_with = 'g' WHERE id = ?`, task)
+	_, _ = f.db.Exec(`UPDATE agent_run SET context_tokens = 158000, last_activity_at = unixepoch() WHERE id = ?`, run)
+	f.hook("PreCompact", run, `{"trigger":"manual","custom_instructions":""}`)
+	f.hook("PostCompact", run, `{"trigger":"manual"}`)
+	if f.scalar(`SELECT compacted_at IS NOT NULL AND context_tokens IS NULL AND last_activity_at IS NULL FROM agent_run WHERE id = ?`, run) != int64(1) {
+		t.Error("an agy PostCompact marks the run compacted and resets its context")
+	}
+	if f.task(task).ColumnID != "awaiting_user_action" {
+		t.Error("a compaction is not the user: the card stays parked")
+	}
+}
+
 func TestCodexSessionMemory(t *testing.T) {
 	s := New(Deps{})
 	if s.rememberCodexSession(1, "a") != "" || s.rememberCodexSession(1, "b") != "a" || s.rememberCodexSession(0, "x") != "" {

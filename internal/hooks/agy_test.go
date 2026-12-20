@@ -138,3 +138,35 @@ func TestDropBgBefore(t *testing.T) {
 		t.Errorf("kept %+v", bg)
 	}
 }
+
+// agy has no compaction hooks: a typed /compact is reported as PreCompact (never a prompt), and the
+// Stop that ends on its CHECKPOINT adds PostCompact — with no context read off the CHECKPOINT.
+func TestAgyCompact(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	srv, got := recorder(t, "{}", 200)
+	tr := filepath.Join(t.TempDir(), "transcript.jsonl")
+	_ = os.WriteFile(tr, []byte(`{"type":"PLANNER_RESPONSE","input_tokens":2000,"cache_read_tokens":80000}`+"\n"+
+		`{"type":"USER_INPUT","content":"/compact"}`+"\n"+
+		`{"type":"CHECKPOINT","input_tokens":82000,"cache_read_tokens":0,"output_tokens":3400}`+"\n"), 0o644)
+
+	runAgy(t, srv.URL, `{"lastUserInput":" /compact keep the plan "}`, "PreInvocation")
+	runAgy(t, srv.URL, `{"transcriptPath":"`+tr+`"}`, "Stop")
+	want := []string{
+		`/api/agent-hooks/PreCompact?run=42 {"lastUserInput":" /compact keep the plan ","trigger":"manual","custom_instructions":"keep the plan"}`,
+		`/api/agent-hooks/Stop?run=42 {"transcriptPath":"` + tr + `","background_tasks":[]}`,
+		`/api/agent-hooks/PostCompact?run=42 {"transcriptPath":"` + tr + `","trigger":"manual"}`,
+	}
+	if r := got(); strings.Join(r, "\n") != strings.Join(want, "\n") {
+		t.Errorf("posted\n got %q\nwant %q", r, want)
+	}
+
+	// Not a /compact: a prompt, and a Stop on a model turn adds nothing.
+	_ = os.WriteFile(tr, []byte(`{"type":"PLANNER_RESPONSE","input_tokens":2000,"cache_read_tokens":20000}`+"\n"), 0o644)
+	runAgy(t, srv.URL, `{"prompt":"/compactly explain"}`, "PreInvocation")
+	runAgy(t, srv.URL, `{"transcriptPath":"`+tr+`"}`, "Stop")
+	r := got()[3:]
+	if len(r) != 3 || !strings.HasPrefix(r[0], "/api/agent-hooks/UserPromptSubmit?") ||
+		!strings.HasPrefix(r[1], "/api/runs/context?run=42 ") || !strings.HasPrefix(r[2], "/api/agent-hooks/Stop?") {
+		t.Errorf("plain turn posted %q", r)
+	}
+}

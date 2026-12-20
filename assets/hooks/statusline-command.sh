@@ -268,7 +268,9 @@ read_state() {
 }
 
 ctx_key=""
-if [ -n "$used" ] && [ -n "$window" ] && [ -n "$HOOK_BASE_URL" ]; then
+# Not agy's: its used_percentage does not drop on a compaction — `stackboard hook agy` reports the
+# context from its transcript instead.
+if [ "$is_agy" != "true" ] && [ -n "$used" ] && [ -n "$window" ] && [ -n "$HOOK_BASE_URL" ]; then
   field cwd
   ctx_cwd="$cwd"
   if [ -n "$ctx_cwd" ]; then

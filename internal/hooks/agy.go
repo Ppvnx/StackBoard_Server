@@ -23,11 +23,12 @@ import (
 // (.agents/hooks.json, harness/agy): agy's six events mapped onto the Claude-shaped hook routes.
 //
 //   - SessionStart: report it; inject .agents/system_prompt.txt as a system message
-//   - PreInvocation: report UserPromptSubmit
+//   - PreInvocation: report UserPromptSubmit, or PreCompact for a typed /compact
 //   - PreToolUse: the outbound guard's verdict (an MCP call reshaped as Claude's mcp__<server>__<tool>
 //     for the document gate); with no verdict, a PR write is denied locally (pr), anything else allowed
 //   - PostToolUse: report it, a run_command's output read from the transcript (PR/CI URLs)
-//   - Stop: Stop, or StopFailure when the turn ended on an ERROR
+//   - Stop: Stop, or StopFailure when the turn ended on an ERROR; then PostCompact when it ended on
+//     a compaction (a CHECKPOINT step)
 //
 // Every event also reports the model and the context tokens (debounced). Without $STACKBOARD_RUN_ID
 // this is not a StackBoard session — the user's own agy in a checkout StackBoard once configured — and
@@ -114,7 +115,15 @@ func Agy(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) s
 			}
 		}
 	case "PreInvocation":
-		_, _, _ = post(hookURL("UserPromptSubmit"), body, 3*time.Second)
+		// agy compacts on a typed /compact but has no compaction hooks: it is Claude's PreCompact, not a
+		// prompt (a prompt would move the card and clear the compacted mark the auto-compact sweep reads).
+		if instr, ok := compactCommand(firstOf(str("prompt"), str("lastUserInput"))); ok {
+			merged := settings.Clone(input).(*settings.Obj)
+			body = settings.Stringify(merged.Set("trigger", "manual").Set("custom_instructions", instr), "")
+			_, _, _ = post(hookURL("PreCompact"), body, 3*time.Second)
+		} else {
+			_, _, _ = post(hookURL("UserPromptSubmit"), body, 3*time.Second)
+		}
 	case "PreToolUse":
 		name := str("toolCall", "name")
 		if strings.Contains(strings.ToLower(name), "mcp") {
@@ -176,6 +185,11 @@ func Agy(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) s
 			body = settings.Stringify(merged.Set("error", stopFailureClass(details)).Set("error_details", details), "")
 		}
 		_, _, _ = post(hookURL(name), body, 5*time.Second)
+		// A turn that ended on a compaction (agy writes a CHECKPOINT step) is Claude's PostCompact too.
+		if step := latestTokenStep(transcript); step != nil && step.Get("type") == "CHECKPOINT" {
+			merged := settings.Clone(input).(*settings.Obj)
+			_, _, _ = post(hookURL("PostCompact"), settings.Stringify(merged.Set("trigger", "manual"), ""), 3*time.Second)
+		}
 	}
 	_, _ = io.WriteString(stdout, out)
 	return 0
@@ -276,11 +290,20 @@ func tailLines(path string, n int64) []string {
 	return lines
 }
 
-// transcriptTokens is the context tokens of the latest PLANNER_RESPONSE in agy's transcript.jsonl:
-// input_tokens + cache_read_tokens.
-func transcriptTokens(path string) (float64, bool) {
+// compactCommand is a typed `/compact [instructions]`: its instructions, and whether it is one.
+func compactCommand(prompt string) (string, bool) {
+	rest, ok := strings.CutPrefix(strings.TrimFunc(prompt, jsSpace), "/compact")
+	if !ok || rest != "" && !unicode.IsSpace(rune(rest[0])) {
+		return "", false
+	}
+	return strings.TrimFunc(rest, jsSpace), true
+}
+
+// latestTokenStep is the newest step in agy's transcript.jsonl that carries token counts: a
+// PLANNER_RESPONSE (a model turn) or a CHECKPOINT (a compaction's summary). nil when there is none.
+func latestTokenStep(path string) *settings.Obj {
 	if path == "" {
-		return 0, false
+		return nil
 	}
 	for _, line := range tailLines(path, 64<<10) {
 		if line = strings.TrimFunc(line, jsSpace); line == "" {
@@ -291,21 +314,31 @@ func transcriptTokens(path string) (float64, bool) {
 		if err != nil || !ok {
 			continue
 		}
-		in, ok := o.Get("input_tokens").(float64)
-		if !ok {
-			continue
+		if _, ok := o.Get("input_tokens").(float64); ok {
+			return o
 		}
-		switch c := lookup(o, "cache_read_tokens").(type) {
-		case float64:
-			return in + c, true
-		default:
-			if jsTruthy(c) {
-				return 0, false // JS concatenates a string onto the number: not a token count
-			}
-		}
-		return in, true
 	}
-	return 0, false
+	return nil
+}
+
+// transcriptTokens is the context tokens of the latest PLANNER_RESPONSE in agy's transcript.jsonl:
+// input_tokens + cache_read_tokens. After a compaction (a CHECKPOINT newer than any turn) it is
+// unknown until the next turn: the CHECKPOINT counts what was summarized, not what is left.
+func transcriptTokens(path string) (float64, bool) {
+	o := latestTokenStep(path)
+	if o == nil || o.Get("type") == "CHECKPOINT" {
+		return 0, false
+	}
+	in := o.Get("input_tokens").(float64)
+	switch c := lookup(o, "cache_read_tokens").(type) {
+	case float64:
+		return in + c, true
+	default:
+		if jsTruthy(c) {
+			return 0, false // JS concatenates a string onto the number: not a token count
+		}
+	}
+	return in, true
 }
 
 // lastCommandOutput is the last GENERIC entry's content in agy's transcript.jsonl — a run_command's
