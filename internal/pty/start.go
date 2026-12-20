@@ -202,6 +202,8 @@ type HarnessRun struct {
 	Settings     settings.Settings
 	Exports      *Env // the launch exports; a builder may add to them (pi's config, Langfuse env)
 	Carried      any  // agy, cursor, opencode: HandoffOut.Carried, saved beside the run
+	// Title is the task's session title: pi's and opencode's plugins re-name a new session with it.
+	Title string
 }
 
 // ManagedHarness is agent-driver's builder for one non-Claude harness.
@@ -641,7 +643,7 @@ func (m *Manager) Start(taskID int64, o StartOpts) (int64, error) {
 			}
 			built, err := harness.Args(HarnessRun{RunID: runID, TaskID: taskID, Cwd: cwd, AddDirs: addDirs, Resume: sessionResume,
 				McpServers: mcp, PluginDirs: pluginDirs, SystemPrompt: prompt, Fullscreen: fullscreen, Settings: s,
-				Exports: exports, Carried: carried})
+				Exports: exports, Carried: carried, Title: cmp.Or(auto, m.titleFor(taskID, t))})
 			if err != nil {
 				return Command{}, err
 			}

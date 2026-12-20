@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -285,4 +286,43 @@ func TestClearFenceRenameAndRerender(t *testing.T) {
 	}
 	m.Stop(run, StopOpts{Silent: true})
 	waitUntil(t, "the exit", func() bool { return !m.Alive(run) })
+}
+
+// agy and cursor fire no SessionStart at launch or on /clear: the rename anchors on their composer
+// painting, at first start and again after a /clear typed into the session.
+func TestComposerRenameAfterStartAndClear(t *testing.T) {
+	r := newRig(t)
+	m := r.manager(Deps{TitleFor: func(int64) string { return "sb-1-again" }})
+	// A fake agy: its idle composer, its rename confirmation, and a /clear that repaints the composer.
+	spec := shSpec(`printf '? for shortcuts\n'; while read l; do case "$l" in ` +
+		`"/rename "*) printf 'Conversation renamed to: %s\n' "${l#/rename }";; /clear) printf '? for shortcuts\n';; esac; done`)
+	spec.Kind, spec.AutoTitle = "agy", "sb-1-title"
+	run, err := m.Launch(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the first-start rename", func() bool {
+		return strings.Contains(r.out(run), "Conversation renamed to: sb-1-title") && !m.GetBufferState(run).InputLocked
+	})
+	m.Write(run, "/clear\r", true)
+	waitUntil(t, "the post-/clear rename", func() bool {
+		return strings.Contains(r.out(run), "Conversation renamed to: sb-1-again") && !m.GetBufferState(run).InputLocked
+	})
+	m.Stop(run, StopOpts{Silent: true})
+	waitUntil(t, "the exit", func() bool { return !m.Alive(run) })
+
+	for _, c := range []struct{ out, title string }{
+		{"• Session renamed to sb-1 x", "sb-1 x"},        // codex
+		{"⎿  Conversation renamed to: sb-1 x", "sb-1 x"}, // agy
+		{"Renamed chat to sb-1 x", "sb-1 x"},             // cursor
+	} {
+		if !regexp.MustCompile(renameApplied.String() + regexp.QuoteMeta(collapseWS(c.title))).MatchString(collapseWS(c.out)) {
+			t.Errorf("confirmation %q not read as applied", c.out)
+		}
+	}
+	for in, want := range map[string]bool{"/clear": true, "/new": true, "/new-chat": true, "/clearx": false, "clear": false} {
+		if newConversation.MatchString(in) != want {
+			t.Errorf("newConversation(%q) = %v", in, !want)
+		}
+	}
 }

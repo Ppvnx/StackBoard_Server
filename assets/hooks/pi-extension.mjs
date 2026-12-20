@@ -63,6 +63,7 @@ function loadConfig(env) {
     activityScope: typeof cfg.activityScope === "string" ? cfg.activityScope : "",
     activityEvents: new Set(Array.isArray(cfg.activityEvents) ? cfg.activityEvents : []),
     stackboardBin: typeof cfg.stackboardBin === "string" ? cfg.stackboardBin : "",
+    title: typeof cfg.title === "string" ? cfg.title : "",
   };
 }
 
@@ -255,6 +256,8 @@ export default function stackboard(pi) {
 
   pi.on("session_start", (ev, ctx) => {
     if (rejected.length && ctx.hasUI) ctx.ui.notify(`StackBoard: MCP server rejected — ${rejected.join("; ")}`, "warning");
+    // /new (or /clear) starts an unnamed session: give it the task's name, as --name gave the first.
+    if (ev.reason === "new" && cfg.title) pi.setSessionName(cfg.title);
     // Re-set on every start: /new hands the footer a fresh ctx.
     if (ctx.hasUI)
       ctx.ui.setFooter((_tui, _theme, footerData) => ({

@@ -130,6 +130,7 @@ type session struct {
 	lastResizeAt  time.Time
 	cols, rows    int
 	fullscreen    bool
+	kind          string // claude | codex | agy | pi | cursor | opencode ("" = an older daemon's)
 	replyLastSent map[string]time.Time
 	emitMu        sync.Mutex // keeps pty.data emits in offset order
 }
@@ -220,7 +221,7 @@ type Command struct {
 // task, workspaces, launcher, MCP servers and harness argv; the manager owns the run row's PTY.
 type LaunchSpec struct {
 	TaskID     int64
-	Kind       string // claude | codex | agy | pi — decides the first-start fence
+	Kind       string // claude | codex | agy | pi | cursor | opencode — decides the first-start rename
 	Cwd        string // where the agent runs (a remote path for a remote session)
 	RemoteHost string
 	Fullscreen bool
@@ -268,22 +269,23 @@ func (m *Manager) Launch(spec LaunchSpec) (int64, error) {
 	}
 	fs := spec.Fullscreen
 	s := &session{runID: runID, taskID: spec.TaskID, cwd: spec.Cwd, remoteHost: spec.RemoteHost, startedAt: time.Now(),
-		cols: 120, rows: rows, fullscreen: spec.Fullscreen}
+		cols: 120, rows: rows, fullscreen: spec.Fullscreen, kind: spec.Kind}
 	m.mu.Lock()
 	onData, onExit := m.handlers(s)
 	s.pty = m.d.Daemon.Spawn(runID, daemon.SpawnSpec{File: cmd.File, Args: cmd.Args, Cwd: spawnCwd, Env: cmd.Env,
-		Cols: 120, Rows: rows, Meta: daemon.Meta{TaskID: spec.TaskID, Cwd: spec.Cwd, RemoteHost: host, Fullscreen: &fs}},
+		Cols: 120, Rows: rows, Meta: daemon.Meta{TaskID: spec.TaskID, Cwd: spec.Cwd, RemoteHost: host, Fullscreen: &fs, Kind: spec.Kind}},
 		onData, onExit)
 	m.sessions[runID] = s
 	m.mu.Unlock()
 	m.d.Bus.Emit(bus.RunLifecycle, bus.RunLifecyclePayload{RunID: runID, TaskID: spec.TaskID, Status: "running"})
 
-	// Auto-rename a fresh session once its TUI is up. Codex anchors on its composer painting (its
-	// thread — and SessionStart — is lazy); Claude on the SessionStart hook, fenced from spawn.
+	// Auto-rename a fresh session once its TUI is up. Codex, agy and cursor anchor on their composer
+	// painting (none fires a SessionStart at launch); Claude on the SessionStart hook, fenced from
+	// spawn. pi is named by --name, opencode by its plugin (it has no /rename).
 	if spec.AutoTitle != "" && !spec.Resuming {
 		switch spec.Kind {
-		case "codex":
-			m.renameOnCodexComposer(runID, spec.AutoTitle)
+		case "codex", "agy", "cursor":
+			m.renameOnComposer(runID, spec.Kind, spec.AutoTitle, 0)
 		case "claude":
 			m.mu.Lock()
 			m.pendingAutoRename[runID] = spec.AutoTitle
@@ -561,7 +563,7 @@ func (m *Manager) ReattachAll() int {
 			continue
 		}
 		s := &session{runID: runID, taskID: meta.TaskID, cwd: meta.Cwd, startedAt: time.Now(), cols: info.Cols,
-			rows: info.Rows, seeding: true}
+			rows: info.Rows, seeding: true, kind: meta.Kind}
 		if meta.RemoteHost != nil {
 			s.remoteHost = *meta.RemoteHost
 		}
@@ -654,12 +656,17 @@ func (m *Manager) Write(runID int64, data string, fromUser bool) bool {
 	if s == nil {
 		return false
 	}
-	if fromUser && m.takeClear(s, m.updateComposer(runID, s.taskID, data)) {
-		return true // never reaches the TUI: the session is being replaced
+	submitted := ""
+	if fromUser {
+		submitted = m.updateComposer(runID, s.taskID, data)
+		if m.takeClear(s, submitted) {
+			return true // never reaches the TUI: the session is being replaced
+		}
 	}
 	if out := m.dedupReplies(s, data); out != "" {
 		s.pty.Write(out)
 	}
+	m.renameAfterClear(s, submitted)
 	return true
 }
 
@@ -823,21 +830,46 @@ func (m *Manager) FenceForClearReinject(runID int64) {
 	})
 }
 
-// renameOnCodexComposer anchors a Codex first-start rename on the composer painting; a composer that
-// never appears releases the fence rather than locking the terminal for good.
-func (m *Manager) renameOnCodexComposer(runID int64, title string) {
+var (
+	// composerReady is each typed-rename harness's idle composer: a /rename typed before it paints is lost.
+	composerReady = map[string]*regexp.Regexp{
+		"codex":  codexComposerReady,
+		"agy":    regexp.MustCompile(`\? for shortcuts`),
+		"cursor": regexp.MustCompile(`(?i)Plan, search, build anything`),
+	}
+	// newConversation is a submitted /clear (agy, cursor) or its aliases (/new, cursor's /new-chat).
+	newConversation = regexp.MustCompile(`^/(clear|new|new-?chat)$`)
+	// renameApplied is a harness's own rename confirmation: Codex "Session renamed to X", agy
+	// "Conversation renamed to: X", cursor "Renamed chat to X" (whitespace collapsed).
+	renameApplied = regexp.MustCompile(`(?i)renamed(chat)?to:?`)
+)
+
+// renameOnComposer anchors a rename on kind's composer painting after since; a composer that never
+// appears releases the fence rather than locking the terminal for good.
+func (m *Manager) renameOnComposer(runID int64, kind, title string, since int64) {
 	m.LockInput(runID, "Naming session…")
 	go func() {
-		ok := m.waitForBuffer(runID, 0, func(fresh string) bool {
-			return codexComposerReady.MatchString(StripAnsiForScan(fresh))
+		ok := m.waitForBuffer(runID, since, func(fresh string) bool {
+			return composerReady[kind].MatchString(StripAnsiForScan(fresh))
 		}, firstStartFence)
 		if !ok {
-			log.Printf("[pty] codex composer never appeared run=%d; skipping auto-rename", runID)
+			log.Printf("[pty] %s composer never appeared run=%d; skipping auto-rename", kind, runID)
 			m.UnlockInput(runID)
 			return
 		}
 		m.RenameAfterSettle(runID, title, 250*time.Millisecond)
 	}()
+}
+
+// renameAfterClear restores the name a /clear drops on agy and cursor, which report no clear of their
+// own (Claude's comes through its hook, Codex's off its banner; pi's and opencode's plugins re-name
+// theirs): once the new conversation's composer paints, /rename it.
+// ponytail: only a /clear typed or sent whole — one picked off the slash menu by prefix is missed.
+func (m *Manager) renameAfterClear(s *session, submitted string) {
+	if (s.kind != "agy" && s.kind != "cursor") || m.d.TitleFor == nil || !newConversation.MatchString(strings.TrimSpace(submitted)) {
+		return
+	}
+	m.renameOnComposer(s.runID, s.kind, m.d.TitleFor(s.taskID), m.total(s))
 }
 
 // RenameAfterSettle types `/rename <title>` after a settle, fenced for the whole window.
@@ -881,9 +913,9 @@ func (m *Manager) runRenameSequence(runID int64, title string, delay time.Durati
 	submittedAt := m.total(s)
 	s.pty.Write("\r")
 	osc := regexp.MustCompile(`\]0;[^\x07\x1b]*` + regexp.QuoteMeta(title))
-	confirmed := strings.ToLower("sessionrenamedto" + flat)
+	confirmed := regexp.MustCompile(renameApplied.String() + regexp.QuoteMeta(flat))
 	applied := m.waitForBuffer(runID, submittedAt, func(fresh string) bool {
-		return osc.MatchString(fresh) || strings.Contains(strings.ToLower(collapseWS(StripAnsiForScan(fresh))), confirmed)
+		return osc.MatchString(fresh) || confirmed.MatchString(collapseWS(StripAnsiForScan(fresh)))
 	}, renameApplyTimeout)
 	if !applied {
 		log.Printf("[pty] rename apply unconfirmed run=%d; releasing fence anyway", runID)
@@ -922,6 +954,7 @@ func (m *Manager) WriteAndSubmit(runID int64, text string) bool {
 			log.Printf("[pty] message echo timed out run=%d; submitting blind", runID)
 		}
 		m.Write(runID, "\r", false)
+		m.renameAfterClear(s, text)
 	}()
 	return true
 }
@@ -1288,5 +1321,5 @@ func (m *Manager) detectCodexNewThread(s *session, fresh string) {
 	if recent || locked || m.d.TitleFor == nil {
 		return
 	}
-	m.renameOnCodexComposer(s.runID, m.d.TitleFor(s.taskID))
+	m.renameOnComposer(s.runID, "codex", m.d.TitleFor(s.taskID), 0)
 }

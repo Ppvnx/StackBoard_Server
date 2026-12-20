@@ -125,6 +125,7 @@ type Run struct {
 	DisabledHooks  []string
 	ActivityScope  string // aux=<id> | chat=<id>; non-empty = guard-only
 	ActivityEvents []string
+	Title          string // the title the plugin gives each new top-level session ("" = opencode's own)
 }
 
 var notWord = regexp.MustCompile(`[^\w.-]`)
@@ -248,6 +249,9 @@ func renderPluginConfig(r Run) string {
 	body = body.Add("mcpServers", ids)
 	if len(r.DisabledHooks) > 0 {
 		body = body.Add("disabledHooks", r.DisabledHooks)
+	}
+	if r.Title != "" {
+		body = body.Add("title", r.Title)
 	}
 	return harness.JSONIndent(body)
 }

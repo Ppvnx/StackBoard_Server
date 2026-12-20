@@ -14,10 +14,11 @@ import (
 )
 
 // The scripts sessions exec are the TypeScript host's own (its tree at 45165a2e; pi's extension since
-// asks `stackboard hook pr-deny` for the host-down PR deny). A change here is deliberate, never drift.
+// asks `stackboard hook pr-deny` for the host-down PR deny, and names a /new after the task). A change
+// here is deliberate, never drift.
 var upstream = map[string]string{
 	"hooks/statusline-command.sh": "453579fb35fdb17016522f11f03e8d20b0a7d0fbb597dab80c1e2a0869f178e0",
-	"hooks/pi-extension.mjs":      "d892fc5edb6d466129aaf227a76d1e1de943531dba7ca88d50b991f11e812132",
+	"hooks/pi-extension.mjs":      "25cb35dbaa2565d442145ee6951703a6adcd8b2a5653193f48df6eaefee133e0",
 }
 
 func TestFilesAreTheTypeScriptRuntimeTree(t *testing.T) {

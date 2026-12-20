@@ -49,6 +49,7 @@ type Meta struct {
 	Cwd        string  `json:"cwd"`
 	RemoteHost *string `json:"remoteHost"`
 	Fullscreen *bool   `json:"fullscreen,omitempty"`
+	Kind       string  `json:"kind,omitempty"` // the harness: a re-attached session still knows how to rename
 }
 
 // SessionInfo is one entry of a `sessions` reply.

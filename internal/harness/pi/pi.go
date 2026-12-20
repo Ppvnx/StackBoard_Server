@@ -140,6 +140,7 @@ type RunConfig struct {
 	McpServers    []pty.McpServer
 	DisabledHooks []string
 	AddDirs       []string // pi has no --add-dir; the footer names them
+	Title         string   // the session name the extension gives a /new ("" = none)
 }
 
 // WriteRunConfig writes the run's config; the path goes to the session as STACKBOARD_PI_CONFIG.
@@ -150,6 +151,9 @@ func WriteRunConfig(runID int64, c RunConfig) (string, error) {
 	}
 	if len(c.DisabledHooks) > 0 {
 		body = body.Add("disabledHooks", c.DisabledHooks)
+	}
+	if c.Title != "" {
+		body = body.Add("title", c.Title)
 	}
 	return writeRunFile(jsonInt(runID)+".json", harness.JSONIndent(body))
 }

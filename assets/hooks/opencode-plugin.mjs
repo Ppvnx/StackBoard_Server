@@ -7,7 +7,7 @@
  * tool calls. It is pi-extension.mjs's twin; keep the two in step.
  *
  *   plugin load                       → SessionStart (startup, or resume with its id)
- *   session.created (top level)       → SessionStart (clear: opencode's /new)
+ *   session.created (top level)       → SessionStart (clear: opencode's /new); titled after the task
  *   chat.message                      → UserPromptSubmit
  *   tool.execute.before bash / mcp    → PreToolUse (awaited; a deny THROWS, failing the call)
  *   tool.execute.after bash           → PostToolUse (stdout + exit code: PR urls)
@@ -57,6 +57,7 @@ function loadConfig(env) {
     activityScope: typeof cfg.activityScope === "string" ? cfg.activityScope : "",
     activityEvents: new Set(Array.isArray(cfg.activityEvents) ? cfg.activityEvents : []),
     stackboardBin: typeof cfg.stackboardBin === "string" ? cfg.stackboardBin : "",
+    title: typeof cfg.title === "string" ? cfg.title : "",
   };
 }
 
@@ -96,7 +97,7 @@ const textOf = (parts) =>
     .map((p) => p.text)
     .join("\n");
 
-export const StackBoard = async ({ directory }) => {
+export const StackBoard = async ({ directory, client }) => {
   const cfg = loadConfig(process.env);
   if (!cfg.runId && !cfg.guardOnly) return {};
   const on = (hookId) => !cfg.disabled.has(hookId);
@@ -137,6 +138,16 @@ export const StackBoard = async ({ directory }) => {
   // without a parent. A child (a subagent's) never reports its lifecycle.
   let current = cfg.resume;
   const base = (sessionID) => ({ session_id: sessionID ?? current, transcript_path: sessionID ?? current, cwd: directory });
+
+  /** Names a new top-level session after the task: opencode has no /rename, and titles
+   *  only a default-named session itself. The SDK's v2 call shape first, then v1's. */
+  async function nameSession(id) {
+    if (!cfg.title || typeof client?.session?.update !== "function") return;
+    for (const args of [{ sessionID: id, title: cfg.title }, { path: { id }, body: { title: cfg.title } }]) {
+      const res = await client.session.update(args).catch(() => ({ error: true }));
+      if (!res?.error) return;
+    }
+  }
 
   let lastModel = "";
   function reportModel(model) {
@@ -232,6 +243,7 @@ export const StackBoard = async ({ directory }) => {
           // The first session of a fresh start was reported at load; a later one is /new.
           const cleared = current !== "";
           current = info.id;
+          void nameSession(info.id).catch(noop);
           if (cleared && on("session-start-report")) report("SessionStart", { ...base(info.id), source: "clear" });
           return;
         }

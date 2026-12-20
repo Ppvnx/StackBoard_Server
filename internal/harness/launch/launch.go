@@ -156,7 +156,7 @@ func Managed(d Deps) map[string]pty.ManagedHarness {
 				cfg, plugin, err := opencode.WriteRun(opencode.Run{RunID: r.RunID, Resume: r.Resume,
 					HookBaseURL: hookBaseURL(r.Exports), PluginFile: opencode.PluginPath(hooksDir(r.Exports)),
 					McpServers: r.McpServers, PluginDirs: r.PluginDirs, AddDirs: r.AddDirs, SystemPrompt: r.SystemPrompt,
-					DisabledHooks: DisabledHooks(r.Settings)})
+					DisabledHooks: DisabledHooks(r.Settings), Title: r.Title})
 				if err != nil {
 					return nil, err
 				}
@@ -176,7 +176,7 @@ func Managed(d Deps) map[string]pty.ManagedHarness {
 				// The extension reads this: the run, the hook URL, the MCP servers to register for THIS
 				// session only, and the switched-off hooks.
 				cfg, err := pi.WriteRunConfig(r.RunID, pi.RunConfig{HookBaseURL: hookBaseURL(r.Exports),
-					McpServers: r.McpServers, DisabledHooks: DisabledHooks(r.Settings), AddDirs: r.AddDirs})
+					McpServers: r.McpServers, DisabledHooks: DisabledHooks(r.Settings), AddDirs: r.AddDirs, Title: r.Title})
 				if err != nil {
 					return nil, err
 				}
