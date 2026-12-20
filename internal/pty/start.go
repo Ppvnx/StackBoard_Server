@@ -457,7 +457,15 @@ func (m *Manager) Start(taskID int64, o StartOpts) (int64, error) {
 			orch = blob.Kind != "child"
 		}
 	}
+	// A standing service agent's task has exactly one agent for life: a role-less start keeps it.
+	role := o.Role
+	if role == "" && len(runs) > 0 && standingRoles[runs[0].role] {
+		role = runs[0].role
+	}
 	exports := ManagedEnv(launcher, s, ManagedEnvOpts{Orchestrator: orch, GHToken: ghToken})
+	if role == "meeting" { // the meeting copilot's tools (suggest_meet_questions) are offered to it alone
+		exports.Set("STACKBOARD_MEET", "1")
+	}
 	env := SessionEnv(launcher, exports)
 	fullscreen := Bool(s, "terminal", "fullscreen")
 	switch kind {
@@ -499,11 +507,6 @@ func (m *Manager) Start(taskID int64, o StartOpts) (int64, error) {
 		pluginDirs, pluginURLs = sd.Extras(taskID)
 	}
 
-	// A standing service agent's task has exactly one agent for life: a role-less start keeps it.
-	role := o.Role
-	if role == "" && len(runs) > 0 && standingRoles[runs[0].role] {
-		role = runs[0].role
-	}
 	diffPanel := Bool(s, "token_saving", "claude_diff_panel")
 	stackPrompt := ""
 	if Bool(s, "mcp", "stackboard") {

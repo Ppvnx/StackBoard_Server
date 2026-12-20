@@ -82,14 +82,14 @@ var configs = map[string]struct {
 	env Config
 	ext golden
 }{
-	"base":            {Config{Orchestrator: true}, golden{404, map[string]any{}}},
-	"noorch":          {Config{}, golden{404, map[string]any{}}},
-	"chat":            {Config{Chat: true, Orchestrator: true}, golden{404, map[string]any{}}},
-	"chat_ext":        {Config{Chat: true}, golden{200, map[string]any{"items": []any{extEcho}, "disabled": []any{"email_post"}}}},
-	"withdrawn_all":   {Config{}, golden{200, map[string]any{"items": []any{extEcho}, "disabled": []any{"slack_post", "queue_pr_comment", "email_post", "jira_propose", "generate_image"}}}},
-	"withdrawn_some":  {Config{}, golden{200, map[string]any{"items": []any{}, "disabled": []any{"email_post", "jira_propose"}}}},
-	"withdrawn_slack": {Config{}, golden{200, map[string]any{"items": []any{}, "disabled": []any{"slack_post"}}}},
-	"withdrawn_pr":    {Config{}, golden{200, map[string]any{"items": []any{}, "disabled": []any{"queue_pr_comment"}}}},
+	"base":            {Config{Meet: true, Orchestrator: true}, golden{404, map[string]any{}}},
+	"noorch":          {Config{Meet: true}, golden{404, map[string]any{}}},
+	"chat":            {Config{Meet: true, Chat: true, Orchestrator: true}, golden{404, map[string]any{}}},
+	"chat_ext":        {Config{Meet: true, Chat: true}, golden{200, map[string]any{"items": []any{extEcho}, "disabled": []any{"email_post"}}}},
+	"withdrawn_all":   {Config{Meet: true}, golden{200, map[string]any{"items": []any{extEcho}, "disabled": []any{"slack_post", "queue_pr_comment", "email_post", "jira_propose", "generate_image"}}}},
+	"withdrawn_some":  {Config{Meet: true}, golden{200, map[string]any{"items": []any{}, "disabled": []any{"email_post", "jira_propose"}}}},
+	"withdrawn_slack": {Config{Meet: true}, golden{200, map[string]any{"items": []any{}, "disabled": []any{"slack_post"}}}},
+	"withdrawn_pr":    {Config{Meet: true}, golden{200, map[string]any{"items": []any{}, "disabled": []any{"queue_pr_comment"}}}},
 }
 
 var extEcho = map[string]any{"name": "ext_echo", "extension": "demo", "description": "Echo it back.", "input": json.RawMessage(
@@ -201,7 +201,7 @@ func TestToolCallsMatchTS(t *testing.T) {
 	}
 	run(session(t, "base", host, srv), g.Calls, true)
 	run(session(t, "withdrawn_all", host, srv), g.Ext, true)
-	down := connect(t, Config{HookBase: "http://127.0.0.1:9", Orchestrator: true, Cwd: testCwd})
+	down := connect(t, Config{Meet: true, HookBase: "http://127.0.0.1:9", Orchestrator: true, Cwd: testCwd})
 	run(down, g.Down, false)
 }
 
@@ -240,6 +240,31 @@ func TestRemoteOmitsHostPathTools(t *testing.T) {
 		}
 		if !got["mark_pending_done"] {
 			t.Errorf("remote=%v: lost the rest of the tools", remote)
+		}
+	}
+}
+
+// suggest_meet_questions is the meeting copilot's alone: no other session is offered it.
+func TestMeetToolsOnlyForMeeting(t *testing.T) {
+	host := &hostStub{}
+	srv := host.serve(t)
+	host.ext = golden{404, map[string]any{}}
+	for _, meet := range []bool{false, true} {
+		res, err := connect(t, Config{Meet: meet, HookBase: srv.URL, RunID: "42", Cwd: testCwd}).ListTools(context.Background(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := map[string]bool{}
+		for _, tl := range res.Tools {
+			got[tl.Name] = true
+		}
+		for _, n := range meetTools {
+			if got[n] != meet {
+				t.Errorf("meet=%v: %s offered=%v", meet, n, got[n])
+			}
+		}
+		if !got["propose_action_items"] {
+			t.Errorf("meet=%v: lost propose_action_items", meet)
 		}
 	}
 }

@@ -6,7 +6,8 @@
 // The tool table (names, titles, descriptions, input schemas) is tools.json: the TS server's own
 // tools/list, byte for byte — the descriptions are prompts. What varies per session is computed here: a
 // switched-off bundled extension WITHDRAWS the tool it owns (and the descriptions that name it), a chat
-// session gets only the task-free tools, the orchestrator tools need STACKBOARD_ORCHESTRATOR=1, and the
+// session gets only the task-free tools, the orchestrator tools need STACKBOARD_ORCHESTRATOR=1, the meeting
+// copilot's need STACKBOARD_MEET=1, and the
 // loaded extensions CONTRIBUTE tools of their own.
 package mcp
 
@@ -37,6 +38,7 @@ type Config struct {
 	RunID        string // STACKBOARD_RUN_ID — used only when all digits
 	Chat         bool   // STACKBOARD_CHAT_ID set: a Terminal-page chat, no task
 	Orchestrator bool   // STACKBOARD_ORCHESTRATOR=1
+	Meet         bool   // STACKBOARD_MEET=1: the meeting copilot
 	Remote       bool   // `agent-state --remote`: an SSH session, offered no tool that names a host path
 	Cwd          string // the session's cwd (claude spawns this server in it)
 	HTTP         *http.Client
@@ -55,7 +57,7 @@ func ConfigFromEnv() Config {
 		cwd, _ = os.Getwd()
 	}
 	return Config{HookBase: base, RunID: os.Getenv("STACKBOARD_RUN_ID"), Chat: os.Getenv("STACKBOARD_CHAT_ID") != "",
-		Orchestrator: os.Getenv("STACKBOARD_ORCHESTRATOR") == "1", Cwd: cwd}
+		Orchestrator: os.Getenv("STACKBOARD_ORCHESTRATOR") == "1", Meet: os.Getenv("STACKBOARD_MEET") == "1", Cwd: cwd}
 }
 
 // Run serves the tools over stdio until the client closes stdin (a clean nil) or ctx ends.
@@ -106,6 +108,9 @@ type toolDef struct {
 // orchestratorTools register only with STACKBOARD_ORCHESTRATOR=1 (the stage agents' finish lines).
 var orchestratorTools = []string{"finalize_prd", "finalize_design", "finish_review_round", "create_subtask",
 	"finalize_plan", "report_pr_review", "report_verification", "report_blocked", "report_action_result", "finish_audit"}
+
+// meetTools register only with STACKBOARD_MEET=1 (the meeting copilot's output channel).
+var meetTools = []string{"suggest_meet_questions"}
 
 // hostPathTools name a path on the HOST, which a remote (SSH) session's paths are not: Config.Remote drops them.
 var hostPathTools = []string{"share_file", "generate_image"}
@@ -209,6 +214,9 @@ func (h *relay) tools(ext *extTools) []toolDef {
 			continue
 		}
 		if !h.cfg.Orchestrator && slices.Contains(orchestratorTools, t.Name) {
+			continue
+		}
+		if !h.cfg.Meet && slices.Contains(meetTools, t.Name) {
 			continue
 		}
 		if h.cfg.Remote && slices.Contains(hostPathTools, t.Name) {
