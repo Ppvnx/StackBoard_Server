@@ -129,3 +129,18 @@ func TestManagerLeftoversLeaveTheDisk(t *testing.T) {
 		t.Errorf("a file with no Manager in it was rewritten:\n%s", text)
 	}
 }
+
+// cursor's (Grok Build's) /compact refuses instructions and compacts nothing; the queue matches both forms.
+func TestAutoCompactPromptFor(t *testing.T) {
+	doc := `{"token_saving":{"auto_compact":{"compact_instructions":" keep the plan "}},"providers":[{"id":"p","label":"P","type":"codex","env":{}}]}`
+	s := testStore(t, &doc).Get()
+	if p := s.AutoCompactPromptFor("claude"); p != "/compact keep the plan" {
+		t.Errorf("claude %q", p)
+	}
+	if p := s.AutoCompactPromptFor("cursor"); p != "/compact" {
+		t.Errorf("cursor %q", p)
+	}
+	if !s.IsAutoCompactPrompt("/compact") || !s.IsAutoCompactPrompt("/compact keep the plan") || s.IsAutoCompactPrompt("/compact other") {
+		t.Error("IsAutoCompactPrompt")
+	}
+}

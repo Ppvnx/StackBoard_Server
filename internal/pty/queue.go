@@ -140,7 +140,7 @@ func (q *Queue) writeHead(taskID, runID int64) {
 		q.store.PrependQueuedMessages(taskID, []string{head})
 		return
 	}
-	if head == q.m.settings().AutoCompactPrompt() {
+	if q.m.settings().IsAutoCompactPrompt(head) {
 		_, _ = q.m.d.DB.Exec(`UPDATE agent_run SET queued_compact_at = NULL WHERE id = ?`, runID)
 	}
 	log.Printf("[message-queue] sent 1 of %d queued message(s) to task %d runId=%d", len(msgs), taskID, runID)
@@ -213,7 +213,7 @@ func (q *Queue) pruneStaleQueuedCompact(taskID, runID int64) {
 	if warranted {
 		return
 	}
-	if i := slices.Index(q.store.QueuedMessages(taskID), s.AutoCompactPrompt()); i >= 0 {
+	if i := slices.IndexFunc(q.store.QueuedMessages(taskID), s.IsAutoCompactPrompt); i >= 0 {
 		q.store.RemoveQueuedMessage(taskID, i)
 		log.Printf("[message-queue] dropped stale auto /compact for task %d runId=%d (no longer warranted)", taskID, runID)
 	}

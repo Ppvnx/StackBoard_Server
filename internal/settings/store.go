@@ -61,6 +61,20 @@ func (s Settings) AutoCompactPrompt() string {
 	return "/compact"
 }
 
+// AutoCompactPromptFor is AutoCompactPrompt for a harness kind: cursor's (Grok Build's) /compact takes no
+// instructions — it refuses them and compacts nothing, so the sweep would fire again every idle window.
+func (s Settings) AutoCompactPromptFor(kind string) string {
+	if kind == "cursor" {
+		return "/compact"
+	}
+	return s.AutoCompactPrompt()
+}
+
+// IsAutoCompactPrompt: text is the sweep's /compact, in either form AutoCompactPromptFor writes it.
+func (s Settings) IsAutoCompactPrompt(text string) bool {
+	return text == "/compact" || text == s.AutoCompactPrompt()
+}
+
 // Options configure a Store; the zero value is this process's Env and no agent registry.
 type Options struct {
 	Env   *Env

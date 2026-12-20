@@ -290,7 +290,11 @@ func (w *Sweeper) AutoCompact(logf func(string)) {
 			continue
 		}
 		if w.Wake != nil {
-			opts := WakeOpts{Rule: "auto_compact", TaskID: r.TaskID, Prompt: s.AutoCompactPrompt(),
+			kind := "claude"
+			if t != nil {
+				kind = launcherKind(as, t)
+			}
+			opts := WakeOpts{Rule: "auto_compact", TaskID: r.TaskID, Prompt: s.AutoCompactPromptFor(kind),
 				Reason: "compacting idle session", InjectOnly: injectOnly, Notify: notify}
 			go func() {
 				// Queued (not inject_only) and staged: tag the run so the queue can drop THIS /compact if
