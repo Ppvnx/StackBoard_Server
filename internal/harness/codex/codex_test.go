@@ -339,7 +339,8 @@ func TestPaneProfiles(t *testing.T) {
 			t.Errorf("%s trust not carried", pane)
 		}
 	}
-	if b, _ := os.ReadFile(filepath.Join(home, "stackboard-aux.config.toml")); !strings.Contains(string(b), "[[hooks.Stop]]") {
-		t.Error("an aux pane's activity dot needs its Stop")
+	if b, _ := os.ReadFile(filepath.Join(home, "stackboard-aux.config.toml")); !strings.Contains(string(b), "[[hooks.Stop]]") ||
+		!strings.Contains(string(b), "/api/aux-hooks/Stop?harness=codex&aux=$STACKBOARD_AUX_ID") {
+		t.Error("an aux pane's activity dot and Langfuse trace need its Stop")
 	}
 }

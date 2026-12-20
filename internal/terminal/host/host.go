@@ -54,7 +54,7 @@ type Deps struct {
 	ConversationCleared func(taskID, runID int64)      // an agy/cursor/opencode /clear (pty.Deps.ConversationCleared)
 	TaskName            func(taskID int64) string
 	TitleFor            func(taskID int64) string
-	TraceTurns          func(hooks.Trace) // a pi pane's Langfuse send (auxsession.Deps.TraceTurns)
+	TraceTurns          func(hooks.Trace) // a pi or Codex pane's Langfuse send (auxsession.Deps.TraceTurns)
 	// AfterReattach runs once the managed runs are re-attached (the orchestrator keepers).
 	AfterReattach func()
 }

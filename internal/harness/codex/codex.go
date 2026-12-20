@@ -220,7 +220,9 @@ func writeProfile(out, body string) error {
 func PaneArgs(pane string, s settings.Settings) []string {
 	family := map[string]string{"chat": hooks.FamilyChat, "aux": hooks.FamilyAux}[pane]
 	name := ProfileName + "-" + pane
-	if err := writeProfile(filepath.Join(Home(), name+".config.toml"), renderProfile(family, s)); err != nil {
+	// harness=codex: the aux-hooks sink sends a Codex pane's finished turns to Langfuse off its Stop.
+	body := strings.ReplaceAll(renderProfile(family, s), "/api/aux-hooks/Stop?", "/api/aux-hooks/Stop?harness=codex&")
+	if err := writeProfile(filepath.Join(Home(), name+".config.toml"), body); err != nil {
 		log.Printf("[codex] %s profile not written: %v", name, err)
 		return nil // bare, as before
 	}

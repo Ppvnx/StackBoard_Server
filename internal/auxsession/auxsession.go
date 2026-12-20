@@ -59,7 +59,7 @@ type Deps struct {
 	Settings func() settings.Settings
 	Daemon   *daemon.Client
 	Harness  *pty.Harness
-	// TraceTurns is the host-side Langfuse send (the sink's): a pi pane's finished turns. nil = none.
+	// TraceTurns is the host-side Langfuse send (the sink's): a pi or Codex pane's turns. nil = none.
 	TraceTurns func(hooks.Trace)
 }
 

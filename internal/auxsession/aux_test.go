@@ -107,7 +107,7 @@ func TestShellPaneLifecycle(t *testing.T) {
 	}
 }
 
-// pi has no Langfuse hook: a pi pane's Stop (its guard config marks harness=pi) is traced by the host,
+// pi and Codex have no Langfuse hook: their panes' Stop (the hook URL names harness=) is traced by the host,
 // an aux pane's under its task; any other pane's Stop is not (Claude's own hook sends it).
 func TestPiPaneStopIsTraced(t *testing.T) {
 	dir := t.TempDir()
@@ -139,13 +139,20 @@ func TestPiPaneStopIsTraced(t *testing.T) {
 	post("/api/aux-hooks/Stop?chat=3&harness=pi")
 	post("/api/aux-hooks/Stop?aux=5")
 	post("/api/aux-hooks/UserPromptSubmit?aux=5&harness=pi")
+	post("/api/aux-hooks/Stop?harness=codex&aux=5")
 	want := []hooks.Trace{{Backend: "pi", SessionID: "s1", TranscriptPath: "/p/s1.jsonl", Cwd: "/w", TaskID: 7},
+		{Backend: "codex", SessionID: "s1", TranscriptPath: "/p/s1.jsonl", Cwd: "/w", TaskID: 7},
 		{Backend: "pi", SessionID: "s1", TranscriptPath: "/p/s1.jsonl", Cwd: "/w"}}
-	waitUntil(t, "two traces", func() bool { mu.Lock(); defer mu.Unlock(); return len(got) >= 2 })
+	waitUntil(t, "three traces", func() bool { mu.Lock(); defer mu.Unlock(); return len(got) >= 3 })
 	time.Sleep(50 * time.Millisecond)
 	mu.Lock()
 	defer mu.Unlock()
-	slices.SortFunc(got, func(a, b hooks.Trace) int { return int(b.TaskID - a.TaskID) })
+	slices.SortFunc(got, func(a, b hooks.Trace) int {
+		if a.TaskID != b.TaskID {
+			return int(b.TaskID - a.TaskID)
+		}
+		return strings.Compare(b.Backend, a.Backend)
+	})
 	if !slices.Equal(got, want) {
 		t.Errorf("traces %+v", got)
 	}
