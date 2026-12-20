@@ -24,6 +24,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
+	"github.com/Ppvnx/StackBoard_Server/internal/subagents"
 )
 
 // Home is $CODEX_HOME or ~/.codex — where Codex reads config, profiles and auth.
@@ -421,8 +422,9 @@ func ExchangeFromRolloutLines(lines []string) *Exchange {
 			}
 		}
 		if o.Type == "response_item" && o.Payload.Type == "message" && o.Payload.Role == "user" {
-			// Skip the synthetic <environment_context> priming message.
-			if t := textFromContent(o.Payload.Content); t != "" && !strings.HasPrefix(t, "<environment_context>") {
+			// Skip what Codex injects as a user item: since 0.173 (no event_msg user_message) a
+			// <subagent_notification> or <current_time_reminder> would read as the request.
+			if t := textFromContent(o.Payload.Content); t != "" && !subagents.InjectedCodexText(t) {
 				at, user = i, t
 				break
 			}

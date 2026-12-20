@@ -283,3 +283,25 @@ func TestProfileLeavesOutDisabledHooks(t *testing.T) {
 		t.Error("the hooks left on are gone too")
 	}
 }
+
+// Codex 0.173 writes no event_msg user_message: the request is the last user item Codex did not
+// inject itself — never a <subagent_notification> or <current_time_reminder> after it.
+func TestExchangeSkipsInjectedUserItems(t *testing.T) {
+	item := func(role, text string) string {
+		b, _ := json.Marshal(map[string]any{"type": "response_item", "payload": map[string]any{"type": "message", "role": role,
+			"content": []map[string]string{{"type": "input_text", "text": text}}}})
+		return string(b)
+	}
+	lines := []string{
+		item("user", "<environment_context>\n  <cwd>/w</cwd>\n</environment_context>"),
+		item("user", "fix the <div> layout"),
+		item("assistant", "spawning a helper"),
+		item("user", "<subagent_notification>\n{\"agent_id\":\"a\"}\n</subagent_notification>"),
+		item("user", "<current_time_reminder>12:00</current_time_reminder>"),
+		item("assistant", "fixed"),
+	}
+	got := ExchangeFromRolloutLines(lines)
+	if got == nil || got.User != "fix the <div> layout" || got.Assistant != "spawning a helper\nfixed" {
+		t.Fatalf("%+v", got)
+	}
+}

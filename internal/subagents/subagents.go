@@ -313,7 +313,8 @@ func codexEntries(raw json.RawMessage) []Entry {
 	return nil
 }
 
-var injectedTag = regexp.MustCompile(`^<[a-z_]+>`)
+// Codex's own tags are snake_case (an HTML tag a user pastes is not), plus <skill>.
+var injectedTag = regexp.MustCompile(`^<(?:skill|[a-z]+(?:_[a-z]+)+)>`)
 
 // InjectedCodexText is a user item Codex wrote itself — <environment_context>,
 // <subagent_notification>, <current_time_reminder>, <turn_aborted> … — never what the user typed.
