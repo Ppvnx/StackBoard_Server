@@ -128,6 +128,23 @@ func Managed(d Deps) map[string]pty.ManagedHarness {
 		"cursor": {
 			SessionExists: cursor.SessionExists,
 			Args: func(r pty.HarnessRun) ([]string, error) {
+				if carried, ok := r.Carried.([]handoff.Message); ok {
+					// The carried history arrives in the prompt, which cursor's transcript never holds, so
+					// it is kept beside the DB for cursor's own next handoff.
+					handoff.SaveCarry(r.RunID, carried)
+				}
+				// Grok Build (what cursor-agent is since Cursor's switch): Claude-format hooks, servers
+				// and skills in the worktree's .grok/, the prompt as --rules.
+				if cursor.IsGrok(r.Cmd) {
+					if err := cursor.WriteGrokWorkspace(r.Cwd, cursor.Run{RunID: r.RunID, HookBaseURL: hookBaseURL(r.Exports),
+						McpServers: r.McpServers, PluginDirs: r.PluginDirs}, DisabledHooks(r.Settings)); err != nil {
+						return nil, err
+					}
+					for _, kv := range cursor.GrokEnv {
+						r.Exports.Set(kv[0], kv[1])
+					}
+					return cursor.GrokLaunchArgs(r.AddDirs, r.Resume, r.SystemPrompt), nil
+				}
 				// The hooks are the worktree's (cursor-agent fires stop only from a project or user
 				// hooks file); the servers, skills and prompt are the run's own plugin.
 				if err := cursor.WriteWorkspaceHooks(r.Cwd, DisabledHooks(r.Settings)); err != nil {
@@ -140,11 +157,6 @@ func Managed(d Deps) map[string]pty.ManagedHarness {
 				}
 				if prompt != "" {
 					r.Exports.Set("STACKBOARD_CURSOR_PROMPT", prompt)
-				}
-				// The carried history arrives as hook context, which cursor's transcript never holds, so
-				// it is kept beside the DB for cursor's own next handoff.
-				if carried, ok := r.Carried.([]handoff.Message); ok {
-					handoff.SaveCarry(r.RunID, carried)
 				}
 				return cursor.LaunchArgs(plugin, r.AddDirs, r.Resume), nil
 			},

@@ -107,11 +107,12 @@ func Post(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) 
 
 // RunCLI is `stackboard hook …`: `post <url template> [--retry-refused]` (what the generated settings'
 // exec form runs), `statusline` (the exec-form statusline), `agy <Event> [tool]` (agy's hooks.json),
-// `cursor <event> [flags]` (cursor-agent's .cursor/hooks.json), `pr-deny` (pi's extension: the host-down deny for the bash command on stdin, or nothing), or
+// `cursor <event> [flags]` (cursor-agent's .cursor/hooks.json), `grok <Event>` (Grok Build's
+// .grok/hooks/stackboard.json), `pr-deny` (pi's extension: the host-down deny for the bash command on stdin, or nothing), or
 // `<Event>` — shorthand for the task report of that event.
 func RunCLI(args []string, stdin io.Reader, stdout, stderr io.Writer, getenv func(string) string, pr *PRActions) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "usage: stackboard hook post <url template> [--retry-refused] | statusline | agy <Event> [tool] | cursor <event> [flags] | pr-deny | <Event>")
+		fmt.Fprintln(stderr, "usage: stackboard hook post <url template> [--retry-refused] | statusline | agy <Event> [tool] | cursor <event> [flags] | grok <Event> | pr-deny | <Event>")
 		return 2
 	}
 	switch args[0] {
@@ -123,6 +124,8 @@ func RunCLI(args []string, stdin io.Reader, stdout, stderr io.Writer, getenv fun
 		return Agy(args[1:], stdin, stdout, getenv, pr)
 	case "cursor":
 		return Cursor(args[1:], stdin, stdout, getenv, pr)
+	case "grok":
+		return Grok(args[1:], stdin, stdout, getenv, pr)
 	case "pr-deny":
 		if stdin != nil && pr != nil && pr.BashAction != nil && pr.HostDownDenyReason != nil {
 			b, _ := io.ReadAll(stdin)

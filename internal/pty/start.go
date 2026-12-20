@@ -204,6 +204,7 @@ type HarnessRun struct {
 	Carried      any  // agy, cursor, opencode: HandoffOut.Carried, saved beside the run
 	// Title is the task's session title: pi's and opencode's plugins re-name a new session with it.
 	Title string
+	Cmd   string // the launcher's command: cursor's names Grok Build or the old cursor-agent
 }
 
 // ManagedHarness is agent-driver's builder for one non-Claude harness.
@@ -683,7 +684,7 @@ func (m *Manager) Start(taskID int64, o StartOpts) (int64, error) {
 			}
 			built, err := harness.Args(HarnessRun{RunID: runID, TaskID: taskID, Cwd: cwd, AddDirs: addDirs, Resume: sessionResume,
 				McpServers: mcp, PluginDirs: pluginDirs, SystemPrompt: prompt, Fullscreen: fullscreen, Settings: s,
-				Exports: exports, Carried: carried, Title: cmp.Or(auto, m.titleFor(taskID, t))})
+				Exports: exports, Carried: carried, Title: cmp.Or(auto, m.titleFor(taskID, t)), Cmd: launcher.Cmd})
 			if err != nil {
 				return Command{}, err
 			}

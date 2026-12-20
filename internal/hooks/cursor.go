@@ -56,7 +56,9 @@ func Cursor(args []string, stdin io.Reader, stdout io.Writer, getenv func(string
 	if stdin != nil {
 		raw, _ = io.ReadAll(stdin)
 	}
-	if run == "" || strings.TrimSpace(string(raw)) == "null" {
+	// Under Grok Build (GROK_HOOK_EVENT set) the session reports through `hook grok`: a .cursor/hooks.json
+	// left in the worktree, which Grok can run too, must not report every event twice.
+	if run == "" || strings.TrimSpace(string(raw)) == "null" || getenv("GROK_HOOK_EVENT") != "" {
 		_, _ = io.WriteString(stdout, "{}")
 		return 0
 	}

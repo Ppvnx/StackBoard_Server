@@ -190,3 +190,37 @@ func TestSettingsServersForTheAgyCleanup(t *testing.T) {
 		t.Fatalf("%+v", resolved)
 	}
 }
+
+func TestCursorRunsUnderGrokWriteTheGrokWorkspace(t *testing.T) {
+	home := homes(t)
+	bin := t.TempDir()
+	_ = os.WriteFile(filepath.Join(bin, "cursor-agent"), []byte("#!/bin/sh\necho 'grok 2.0.25 (abc) [unified]'\n"), 0o755)
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	cwd := t.TempDir()
+	env := exports()
+	carried := []handoff.Message{{Role: "user", Text: "before"}}
+	args, err := Managed(Deps{})["cursor"].Args(pty.HarnessRun{RunID: 5, Cwd: cwd, AddDirs: []string{"/r2"}, Resume: "sid",
+		McpServers: []pty.McpServer{sb}, SystemPrompt: "P", Settings: testSettings(t, ""), Exports: env, Carried: carried, Cmd: "cursor-agent"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"--trust", "--rules", "P", "--resume", "sid"}; !reflect.DeepEqual(args, want) {
+		t.Fatalf("argv %q", args)
+	}
+	for _, f := range []string{".grok/hooks/stackboard.json", ".grok/config.toml"} {
+		if _, err := os.Stat(filepath.Join(cwd, f)); err != nil {
+			t.Error(err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(cwd, ".cursor", "hooks.json")); err == nil {
+		t.Error("cursor-agent's hooks written for a Grok session")
+	}
+	trust, _ := env.Get("GROK_FOLDER_TRUST")
+	ask, _ := env.Get("GROK_ASK_USER_QUESTION_TIMEOUT_ENABLED")
+	if trust != "0" || ask != "0" {
+		t.Error("Grok env not exported")
+	}
+	if side, _ := os.ReadFile(filepath.Join(home, "db", "handoffs", "5.json")); string(side) != `[{"role":"user","text":"before"}]` {
+		t.Fatalf("sidecar %q", side)
+	}
+}

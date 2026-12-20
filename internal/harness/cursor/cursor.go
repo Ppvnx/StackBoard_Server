@@ -46,20 +46,24 @@ func first(pattern string) string {
 // validID keeps a session id from being a glob pattern or a path.
 var validID = regexp.MustCompile(`^[A-Za-z0-9-]+$`)
 
-// SessionExists: the chat store `--resume` opens is on disk (chats/<workspace hash>/<id>).
+// SessionExists: the chat store `--resume` opens is on disk (chats/<workspace hash>/<id>), or Grok's
+// session folder.
 func SessionExists(_, id string) bool {
 	id = strings.TrimSpace(id)
-	return validID.MatchString(id) && first(filepath.Join(DataDir(), "chats", "*", id)) != ""
+	return validID.MatchString(id) && (first(filepath.Join(DataDir(), "chats", "*", id)) != "" || GrokSessionDir(id) != "")
 }
 
 // TranscriptPath is a chat's transcript.jsonl, found by id (the project slug is Cursor's own, lossy
-// and truncated, so it is never rebuilt), or "".
+// and truncated, so it is never rebuilt), else a Grok session's log, or "".
 func TranscriptPath(id string) string {
 	id = strings.TrimSpace(id)
 	if !validID.MatchString(id) {
 		return ""
 	}
-	return first(filepath.Join(DataDir(), "projects", "*", "agent-transcripts", id, id+".jsonl"))
+	if p := first(filepath.Join(DataDir(), "projects", "*", "agent-transcripts", id, id+".jsonl")); p != "" {
+		return p
+	}
+	return GrokUpdates("", id)
 }
 
 var notAlnum = regexp.MustCompile(`[^A-Za-z0-9]+`)
@@ -402,8 +406,11 @@ func ExchangeFromLines(lines []string) *Exchange {
 	return &Exchange{User: harness.Head16(user, maxUserChars), Assistant: harness.Tail16(strings.Join(parts, "\n"), maxAssistantChars)}
 }
 
-// ExtractExchange reads a local transcript's tail.
+// ExtractExchange reads a local transcript's tail: a Grok session's log when the path is in one.
 func ExtractExchange(transcriptPath string) *Exchange {
+	if u := GrokUpdates(transcriptPath, ""); u != "" {
+		return grokExchange(harness.TailLines(u, tailBytes))
+	}
 	lines := harness.TailLines(transcriptPath, tailBytes)
 	if lines == nil {
 		return nil

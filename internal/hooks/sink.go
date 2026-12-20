@@ -56,7 +56,7 @@ type StopFlow struct {
 
 // Trace is one finished turn to send to Langfuse for a harness with no Langfuse hook of its own.
 type Trace struct {
-	Backend                        string // agy | pi | codex
+	Backend                        string // agy | pi | codex | cursor
 	SessionID, TranscriptPath, Cwd string
 	Model                          string
 	TaskID                         int64
@@ -106,7 +106,7 @@ type Seams struct {
 	// github: applyPrLabel, retargetChildPr (fire-and-forget).
 	ApplyPRLabel    func(prURL, label string)
 	RetargetChildPR func(prURL, repoPath, branch, base string)
-	// TraceTurns is the host-side Langfuse send for agy, pi, codex and opencode (deferred, never throws).
+	// TraceTurns is the host-side Langfuse send for agy, pi, codex, opencode and cursor (deferred, never throws).
 	TraceTurns func(Trace)
 }
 
@@ -375,7 +375,7 @@ func normalizeAgy(p *payload) {
 		p.set("tool_name", "AskUserQuestion")
 		in := map[string]any{}
 		if q, ok := args["questions"]; ok {
-			in["questions"] = agyQuestions(q)
+			in["questions"] = claudeQuestions(q)
 		}
 		p.set("tool_input", in)
 	default:
@@ -388,11 +388,12 @@ func normalizeAgy(p *payload) {
 	}
 }
 
-// agyQuestions is agy's ask_question `questions` in Claude's AskUserQuestion shape. agy sends them
-// JSON-encoded once more, each `{question, options: ["text"], is_multi_select}`; Claude's (which the
-// pending question, the client and `task answer` read) is `{question, multiSelect, options:
-// [{label}]}`. Anything that does not parse is passed through as it came.
-func agyQuestions(raw json.RawMessage) any {
+// claudeQuestions is a question tool's `questions` in Claude's AskUserQuestion shape, every question
+// with a multiSelect (the client crashes without one) and options [{label}]. agy's ask_question sends
+// them JSON-encoded once more, each `{question, options: ["text"], is_multi_select}`; Grok's
+// AskQuestion `{prompt, options: [{id, label}], allow_multiple}`, its own `{question, options: [{label}],
+// multi_select}`. Anything that does not parse is passed through as it came.
+func claudeQuestions(raw json.RawMessage) any {
 	var s string
 	if json.Unmarshal(raw, &s) == nil {
 		raw = json.RawMessage(s)
@@ -401,17 +402,25 @@ func agyQuestions(raw json.RawMessage) any {
 	if json.Unmarshal(raw, &qs) != nil {
 		return raw
 	}
+	multiKeys := []string{"is_multi_select", "multi_select", "allow_multiple", "allowMultiple"}
 	out := make([]map[string]any, 0, len(qs))
 	for _, q := range qs {
 		c := map[string]any{}
 		for k, v := range q {
-			if k != "is_multi_select" && k != "options" {
+			if k != "options" && k != "prompt" && !slices.Contains(multiKeys, k) {
 				c[k] = v
 			}
 		}
-		multi, _ := q["is_multi_select"].(bool)
-		if m, ok := q["multiSelect"].(bool); ok {
-			multi = m
+		if _, ok := c["question"]; !ok {
+			if p, ok := q["prompt"]; ok {
+				c["question"] = p
+			}
+		}
+		multi := false
+		for _, k := range append(multiKeys, "multiSelect") {
+			if m, ok := q[k].(bool); ok {
+				multi = m
+			}
 		}
 		c["multiSelect"] = multi
 		opts := []map[string]any{}
@@ -421,6 +430,9 @@ func agyQuestions(raw json.RawMessage) any {
 				case string:
 					opts = append(opts, map[string]any{"label": v})
 				case map[string]any:
+					if _, ok := v["label"]; !ok && v["text"] != nil {
+						v["label"] = v["text"]
+					}
 					opts = append(opts, v)
 				}
 			}
@@ -676,7 +688,7 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 	x.backend = x.resolveBackend()
 	backend := x.backend
 
-	// agy, pi, codex and opencode have no Langfuse hook: the host sends their finished turns, off the response.
+	// agy, pi, codex, opencode and cursor have no Langfuse hook: the host sends their finished turns, off the response.
 	if (event == "Stop" || event == "SessionEnd") && backend != "claude" && x.d.TraceTurns != nil {
 		go x.d.TraceTurns(Trace{Backend: backend, SessionID: p.str("session_id"), TranscriptPath: p.str("transcript_path"),
 			Cwd: cwd, Model: p.str("modelName"), TaskID: task.ID})
