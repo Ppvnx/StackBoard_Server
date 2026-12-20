@@ -473,7 +473,9 @@ func (m *Manager) Start(taskID int64, o StartOpts) (int64, error) {
 				if auto == "" {
 					auto = m.titleFor(taskID, t)
 				}
-				m.setTask(taskID, "claude_session_id", nil)
+				if handoffPrompt == "" {
+					m.setTask(taskID, "claude_session_id", nil)
+				} // else keep the source's key until the new harness reports its own: a restart before then carries again
 			}
 		}
 	}

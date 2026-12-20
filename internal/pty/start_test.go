@@ -138,8 +138,22 @@ func TestStartCarriesAcrossHarnessesWhenTheLastLauncherIsGone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { m.Stop(run, StopOpts{Silent: true}); waitUntil(t, "the exit", func() bool { return !m.Alive(run) }) }()
+	defer func() {
+		m.Stop(run, StopOpts{Silent: true})
+		waitUntil(t, "the exit", func() bool { return !m.Alive(run) })
+	}()
 	if got == nil || got.FromKind != "claude" || got.ToKind != "agy" || got.SessionID != sid {
 		t.Fatalf("handoff %+v, want claude %s → agy", got, sid)
+	}
+
+	// Restarted before agy reports a session of its own: the Claude conversation is carried AGAIN.
+	got = nil
+	next, err := m.Restart(run, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	run = next
+	if got == nil || got.FromKind != "claude" || got.SessionID != sid {
+		t.Fatalf("restart handoff %+v, want claude %s carried again", got, sid)
 	}
 }
