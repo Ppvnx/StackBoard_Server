@@ -974,7 +974,7 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 		prompt := p.strp("prompt")
 		x.d.BgTasks.SettleFromPrompt(task.ID, deref(prompt))
 		// A programmatic kickoff is not the user: display only, no typed-by-the-user side effect.
-		if x.runID != 0 && x.d.Queue != nil && x.d.Queue.ConsumeKickoffPrompt(x.runID) {
+		if x.runID != 0 && x.d.Queue != nil && x.d.Queue.ConsumeKickoffPrompt(x.runID, deref(prompt)) {
 			_, _ = x.d.Tasks.RecordUserPrompt(ctx, task.ID, prompt, true)
 			x.log.write("event", event, "taskId", task.ID, "transition", "programmatic kickoff — skipped")
 			return okOnly

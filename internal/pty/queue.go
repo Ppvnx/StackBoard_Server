@@ -34,7 +34,7 @@ type Queue struct {
 
 	mu      sync.Mutex
 	pending map[int64]*pendingFlush
-	kickoff map[int64]bool
+	kickoff map[int64]string // run → the kickoff text it was sent
 	once    sync.Once
 }
 
@@ -45,7 +45,7 @@ type pendingFlush struct {
 
 // NewQueue returns the queue for m over store.
 func NewQueue(m *Manager, store QueueStore, working func(runID int64) bool) *Queue {
-	return &Queue{m: m, store: store, Working: working, pending: map[int64]*pendingFlush{}, kickoff: map[int64]bool{}}
+	return &Queue{m: m, store: store, Working: working, pending: map[int64]*pendingFlush{}, kickoff: map[int64]string{}}
 }
 
 func (q *Queue) clearPending(taskID int64) bool {
@@ -180,21 +180,28 @@ func (q *Queue) Flush(taskID, runID int64) {
 // programmatic kickoff so the hooks skip the → in_progress move.
 func (q *Queue) DeliverKickoffNow(taskID, runID int64, markKickoff bool) {
 	q.deliverWhen(taskID, runID, func() bool { return q.canSendKickoffNow(runID) }, func() {
-		if markKickoff {
+		if msgs := q.store.QueuedMessages(taskID); markKickoff && len(msgs) > 0 {
 			q.mu.Lock()
-			q.kickoff[runID] = true
+			q.kickoff[runID] = msgs[0]
 			q.mu.Unlock()
 		}
 	})
 }
 
-// ConsumeKickoffPrompt: true (consuming the marker) when this run's UserPromptSubmit is the kickoff.
-func (q *Queue) ConsumeKickoffPrompt(runID int64) bool {
+// ConsumeKickoffPrompt: true when this run's UserPromptSubmit is the kickoff it was sent. The marker
+// goes with the run's next prompt either way: a kickoff whose write failed, or a harness that sent no
+// UserPromptSubmit for it, must not swallow the user's first real prompt as "programmatic".
+func (q *Queue) ConsumeKickoffPrompt(runID int64, prompt string) bool {
 	q.mu.Lock()
-	defer q.mu.Unlock()
-	had := q.kickoff[runID]
+	kick, had := q.kickoff[runID]
 	delete(q.kickoff, runID)
-	return had
+	q.mu.Unlock()
+	// Whitespace aside (a TUI may reflow a paste), and a long enough prefix either way (one may cut it).
+	got, want := strings.Join(strings.Fields(prompt), " "), strings.Join(strings.Fields(kick), " ")
+	if !had || got == "" || want == "" {
+		return false
+	}
+	return got == want || min(len(got), len(want)) >= 40 && (strings.HasPrefix(want, got) || strings.HasPrefix(got, want))
 }
 
 // pruneStaleQueuedCompact drops an auto /compact the sweep queued once it is no longer warranted
