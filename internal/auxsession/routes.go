@@ -216,6 +216,9 @@ func (m *Manager) hook(r *http.Request, chats HookTargets) {
 	field := func(k string) string { s, _ := body[k].(string); return s }
 	cleared := event == "SessionStart" && field("source") == "clear"
 	sessionID := field("session_id")
+	if sessionID == "" {
+		sessionID = field("conversationId") // agy's raw payload: an agent chat's hook posts it as agy sent it (hooks.Agy)
+	}
 	prompt := func() string {
 		p := field("prompt")
 		if t := strings.TrimSpace(p); tasks.IsHarnessNotification(t) {

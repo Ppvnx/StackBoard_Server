@@ -157,3 +157,23 @@ func TestPiPaneStopIsTraced(t *testing.T) {
 		t.Errorf("traces %+v", got)
 	}
 }
+
+type chatIDs map[int64]string
+
+func (c chatIDs) SetClaudeSessionID(id int64, uuid string) { c[id] = uuid }
+func (chatIDs) SetLastPrompt(int64, string)                {}
+func (chatIDs) ClearLastPrompt(int64)                      {}
+
+// BBot on agy: its chat's SessionStart is agy's own payload, which names the conversation
+// `conversationId` — the id the chat resumes by and its claims belong to.
+func TestAgyChatSessionStartReportsItsConversation(t *testing.T) {
+	m := New(Deps{Bus: bus.New()})
+	mux := http.NewServeMux()
+	got := chatIDs{}
+	m.RegisterHooks(mux, got)
+	body := `{"conversationId":"c-1","rootConversationId":"c-1","cwd":"/w","hookEventName":"SessionStart"}`
+	mux.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("POST", "/api/aux-hooks/SessionStart?chat=3", strings.NewReader(body)))
+	if got[3] != "c-1" {
+		t.Errorf("chat 3's session = %q, want c-1", got[3])
+	}
+}
