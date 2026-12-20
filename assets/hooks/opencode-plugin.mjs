@@ -169,6 +169,14 @@ export const StackBoard = async ({ directory, client }) => {
   // The turn's error, read when the session goes idle: opencode sends it first.
   const errors = new Map();
   let busy = false;
+  // A /compact runs the session loop (busy → idle) with no prompt: Claude sends no Stop for one.
+  let prompted = false;
+  let compactOnly = false;
+  // opencode's question tool says `multiple`; Claude's AskUserQuestion (what the board decodes) `multiSelect`.
+  const askInput = (args) => ({
+    ...args,
+    questions: Array.isArray(args?.questions) ? args.questions.map((q) => ({ ...q, multiSelect: q?.multiple === true })) : args?.questions,
+  });
 
   return {
     // A nested `opencode` run from the shell must not load this run's config.
@@ -177,7 +185,9 @@ export const StackBoard = async ({ directory, client }) => {
     },
 
     "chat.message": async (input, output) => {
-      if (input.sessionID !== current || !on("user-prompt")) return;
+      if (input.sessionID !== current) return;
+      prompted = true;
+      if (!on("user-prompt")) return;
       report("UserPromptSubmit", { ...base(input.sessionID), prompt: textOf(output.parts) });
     },
 
@@ -190,7 +200,7 @@ export const StackBoard = async ({ directory, client }) => {
       const body = {
         ...base(input.sessionID),
         tool_name: bash ? "Bash" : ask ? "AskUserQuestion" : mcp,
-        tool_input: bash ? { command } : output.args,
+        tool_input: bash ? { command } : ask ? askInput(output.args) : output.args,
       };
       let reason = "";
       try {
@@ -212,7 +222,7 @@ export const StackBoard = async ({ directory, client }) => {
 
     "tool.execute.after": async (input, output) => {
       if (input.tool === "question") {
-        if (!cfg.guardOnly && on("posttool-ask")) report("PostToolUse", { ...base(input.sessionID), tool_name: "AskUserQuestion", tool_input: input.args, tool_response: output?.output ?? "" });
+        if (!cfg.guardOnly && on("posttool-ask")) report("PostToolUse", { ...base(input.sessionID), tool_name: "AskUserQuestion", tool_input: askInput(input.args), tool_response: output?.output ?? "" });
         return;
       }
       if (input.tool !== "bash" || !on("posttool-bash")) return;
@@ -231,6 +241,7 @@ export const StackBoard = async ({ directory, client }) => {
     },
 
     "experimental.session.compacting": async (input) => {
+      if (input.sessionID === current && !prompted) compactOnly = true;
       if (input.sessionID === current && on("pre-compact")) report("PreCompact", { ...base(input.sessionID), trigger: "auto", custom_instructions: "" });
     },
 
@@ -252,7 +263,8 @@ export const StackBoard = async ({ directory, client }) => {
           if (info.role !== "assistant" || info.sessionID !== current) return;
           if (info.modelID) reportModel(info.modelID);
           const t = info.tokens;
-          if (t && info.time?.completed) reportContext((t.input ?? 0) + (t.cache?.read ?? 0) + (t.cache?.write ?? 0));
+          // A compaction's summary message counts the old history it summarized, not what is left.
+          if (t && info.time?.completed && !info.summary) reportContext((t.input ?? 0) + (t.cache?.read ?? 0) + (t.cache?.write ?? 0));
           return;
         }
         case "permission.asked": // a subagent's ask holds up the turn too
@@ -271,9 +283,13 @@ export const StackBoard = async ({ directory, client }) => {
           // One Stop per turn: an aborted turn goes idle twice.
           if (p.sessionID !== current || !busy) return;
           busy = false;
+          prompted = false;
+          if (compactOnly) {
+            compactOnly = false;
+            return;
+          }
           const err = errors.get(p.sessionID);
           errors.delete(p.sessionID);
-          if (!on("stop-report")) return;
           const aborted = err?.name === "MessageAbortedError";
           // Guard mode has no StopFailure: an aux pane only needs to read "idle".
           if (err && !aborted && !cfg.guardOnly) {
@@ -282,10 +298,12 @@ export const StackBoard = async ({ directory, client }) => {
             report("StopFailure", { ...base(p.sessionID), error: errorClass(msg), error_details: msg });
             return;
           }
+          if (!on("stop-report")) return;
           report("Stop", { ...base(p.sessionID), ...(aborted ? { aborted: true } : {}) });
           return;
         }
         case "session.compacted":
+          if (p.sessionID === current) lastCtxK = -1; // the host reset it: the next turn reports afresh
           if (p.sessionID === current && on("post-compact")) report("PostCompact", { ...base(p.sessionID), trigger: "auto", compact_summary: "" });
           return;
       }
