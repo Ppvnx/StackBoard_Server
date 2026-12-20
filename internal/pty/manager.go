@@ -837,7 +837,7 @@ var (
 	// composerReady is each typed-rename harness's idle composer: a /rename typed before it paints is lost.
 	composerReady = map[string]*regexp.Regexp{
 		"codex":  codexComposerReady,
-		"agy":    regexp.MustCompile(`\? for shortcuts|(Auto|Plan) mode:`), // default | auto | plan mode's hint
+		"agy":    regexp.MustCompile(`\? for shortcuts|(Auto|Plan) mode:|bypass permissions on`), // default | auto | plan | bypass mode's footer
 		"cursor": regexp.MustCompile(`(?i)Plan, search, build anything`),
 	}
 	// newConversation is a submitted /clear (agy, cursor) or its aliases (/new, cursor's /new-chat).

@@ -294,9 +294,10 @@ func TestComposerRenameAfterStartAndClear(t *testing.T) {
 	r := newRig(t)
 	m := r.manager(Deps{TitleFor: func(int64) string { return "sb-1-again" }})
 	// A fake agy: its idle composer, its rename confirmation, and a /clear that repaints the composer.
-	// Auto and Plan mode paint their own hint in place of "? for shortcuts", cut short on a narrow pane.
+	// Auto and Plan mode paint their own hint in place of "? for shortcuts", cut short on a narrow pane;
+	// bypass mode repaints only "▶▶ bypass permissions on" after a /clear.
 	spec := shSpec(`printf 'Auto mode: edits & safe commands auto-approved (shift...\n'; while read l; do case "$l" in ` +
-		`"/rename "*) printf 'Conversation renamed to: %s\n' "${l#/rename }";; /clear) printf 'Plan mode: research & plan only\n';; esac; done`)
+		`"/rename "*) printf 'Conversation renamed to: %s\n' "${l#/rename }";; /clear) printf '▶▶ bypass permissions on\n';; esac; done`)
 	spec.Kind, spec.AutoTitle = "agy", "sb-1-title"
 	run, err := m.Launch(spec)
 	if err != nil {
@@ -319,6 +320,11 @@ func TestComposerRenameAfterStartAndClear(t *testing.T) {
 	} {
 		if !regexp.MustCompile(renameApplied.String() + regexp.QuoteMeta(collapseWS(c.title))).MatchString(collapseWS(c.out)) {
 			t.Errorf("confirmation %q not read as applied", c.out)
+		}
+	}
+	for _, hint := range []string{"? for shortcuts", "Auto mode: edits", "Plan mode: research", "▶▶ bypass permissions on"} {
+		if !composerReady["agy"].MatchString(hint) {
+			t.Errorf("agy composer hint %q not read as ready", hint)
 		}
 	}
 	for in, want := range map[string]bool{"/clear": true, "/new": true, "/new-chat": true, "/clearx": false, "clear": false} {
