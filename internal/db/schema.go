@@ -325,6 +325,7 @@ func migrateSchema(ctx context.Context, conn *sql.Conn) error {
 	m.exec(noteSQL)
 	m.exec(reviewFileSQL)
 	m.exec(alertEpisodeSQL)
+	m.exec(sessionMessageSQL)
 	return m.err
 }
 

@@ -120,6 +120,7 @@ var outward = [][3]string{
 	{"queue_pr_comment", "pr_comment", "GitHub"},
 	{"email_post", "gmail", "Gmail"},
 	{"jira_propose", "jira_update", "Jira"},
+	{"message_session", "session_message", "StackBoard"},
 }
 
 // extTools is GET /api/v2/extensions/tools: the loaded extensions' tools, and the compiled-in tools a
@@ -272,8 +273,8 @@ func adjust(t toolDef, withdrawn map[string]bool, live [][3]string) (string, jso
 			}
 			return o[0]
 		}), "and")
-		d = strings.Replace(d, "slack_post, queue_pr_comment, email_post and the task's Jira updates", list, 1)
-		d = strings.Replace(d, "Slack/GitHub/Gmail/Jira", strings.Join(names(func(o [3]string) string { return o[2] }), "/"), 1)
+		d = strings.Replace(d, "slack_post, queue_pr_comment, email_post, the task's Jira updates and message_session", list, 1)
+		d = strings.Replace(d, "Slack/GitHub/Gmail/Jira/StackBoard", strings.Join(names(func(o [3]string) string { return o[2] }), "/"), 1)
 	case "cancel_outbound":
 		list := listOf(names(func(o [3]string) string {
 			if o[0] == "email_post" {
@@ -281,7 +282,7 @@ func adjust(t toolDef, withdrawn map[string]bool, live [][3]string) (string, jso
 			}
 			return "a " + o[0]
 		}), "or")
-		d = strings.Replace(d, "a slack_post, a queue_pr_comment, an email_post or a jira_propose", list, 1)
+		d = strings.Replace(d, "a slack_post, a queue_pr_comment, an email_post, a jira_propose or a message_session", list, 1)
 		var m map[string]any
 		_ = json.Unmarshal(sch, &m)
 		kind := m["properties"].(map[string]any)["kind"].(map[string]any)

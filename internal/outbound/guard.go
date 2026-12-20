@@ -63,7 +63,7 @@ func SelfApproveDenyReason(guarded map[string]bool) string {
 	if guarded["jira"] {
 		tools = append(tools, "jira_propose")
 	}
-	tools = append(tools, "pr")
+	tools = append(tools, "message_session", "pr")
 	for i, t := range tools {
 		tools[i] = "`" + t + "`"
 	}

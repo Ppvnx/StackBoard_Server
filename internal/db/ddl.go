@@ -1004,3 +1004,19 @@ const alertEpisodeSQL = `
     );
     CREATE INDEX IF NOT EXISTS idx_alert_episode_ended ON alert_episode(ended_at);
   `
+
+// sessionMessageSQL is the fifth review buffer (Go only, no TS twin): one agent session's message to
+// another task's session (message_session), parked for the user like every outward send. task_id is
+// the SENDER, to_task_id the recipient; either task deleted takes the message with it. No fire_at: a
+// message never leaves on a timer.
+const sessionMessageSQL = `
+    CREATE TABLE IF NOT EXISTS session_message (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      task_id INTEGER NOT NULL REFERENCES task(id) ON DELETE CASCADE,
+      to_task_id INTEGER NOT NULL REFERENCES task(id) ON DELETE CASCADE,
+      body TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      error TEXT,
+      created_at INTEGER NOT NULL DEFAULT (unixepoch())
+    );
+  `

@@ -33,6 +33,7 @@ const (
 	JiraUpdateQueueChanged     = "jira_update.queue_changed"
 	GmailChanged               = "gmail.changed"
 	GmailQueueChanged          = "gmail.queue_changed"
+	SessionMessageQueueChanged = "session_message.queue_changed"
 	ActionItemChanged          = "action_item.changed"
 	PriorityChanged            = "priority.changed"
 	PeopleChanged              = "people.changed"
@@ -91,6 +92,7 @@ var Events = []struct {
 	{JiraUpdateQueueChanged, JiraUpdateQueueChangedPayload{}},
 	{GmailChanged, Empty{}},
 	{GmailQueueChanged, Pending{}},
+	{SessionMessageQueueChanged, Pending{}},
 	{ActionItemChanged, Pending{}},
 	{PriorityChanged, PriorityChangedPayload{}},
 	{PeopleChanged, Empty{}},

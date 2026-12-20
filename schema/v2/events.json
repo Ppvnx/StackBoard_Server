@@ -27,6 +27,7 @@
         "meet",
         "gmail",
         "gmail_queue",
+        "session_message_queue",
         "extension",
         "sign_in_request",
         "repo"
@@ -61,6 +62,7 @@
             "meet",
             "gmail",
             "gmail_queue",
+            "session_message_queue",
             "extension",
             "sign_in_request",
             "repo"
@@ -157,6 +159,7 @@
             "meet",
             "gmail",
             "gmail_queue",
+            "session_message_queue",
             "extension",
             "sign_in_request",
             "repo"

@@ -87,6 +87,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/runs"
 	"github.com/Ppvnx/StackBoard_Server/internal/scheduled"
 	"github.com/Ppvnx/StackBoard_Server/internal/screen"
+	"github.com/Ppvnx/StackBoard_Server/internal/sessionmsg"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 	"github.com/Ppvnx/StackBoard_Server/internal/slack"
 	"github.com/Ppvnx/StackBoard_Server/internal/spawn"
@@ -556,9 +557,17 @@ func New(cfg Config) (http.Handler, error) {
 		ParkReviewer: reviews.Park, SettleApproved: reviews.Settle, NoteMergedHere: hub.NoteMergedHere, TickPRs: poller.Tick}}
 	prcomments.Register(mux, prq)
 	gmailQ := &outbound.Gmail{DB: sqlDB, Settings: store.Get, Bus: bus.Default} // Send, FinishTask: internal/gmail's, set below
+	// Session messages are delivered the way a scheduled send is: onto the recipient's queue, sent when idle.
+	sessionMsgs := &sessionmsg.Service{DB: sqlDB, Bus: bus.Default, Tasks: ts, Runs: runStore,
+		Context: taskctx.Deps{Tasks: ts, Runs: runStore, Buffers: h.Runs, Settings: store.Get}, Working: ts.WorkingRunIDs,
+		Deliver: func(ctx context.Context, taskID int64, prompt string) bool {
+			return as.Wake(ctx, autostart.WakeOpts{Rule: sessionmsg.Kind, TaskID: taskID, AutoRestartPty: true, Prompt: prompt,
+				Reason: "a message from another session"})
+		}}
+	sessionmsg.Register(mux, sessionMsgs)
 	outboundSvc := &outbound.Service{DB: sqlDB, Settings: store.Get, PRComments: prq, Gmail: gmailQ, Bus: bus.Default,
 		Extensions: seams.Outbound{H: extHost},
-		Cancel: outbound.Cancellers{Jira: jiraSvc.Cancel,
+		Cancel: outbound.Cancellers{Jira: jiraSvc.Cancel, Session: sessionMsgs.Cancel,
 			Slack: func(id int64) bool { return slackSvc.Cancel(context.Background(), id) }}}
 	outbound.Register(mux, outboundSvc, ts, runStore)
 	jira.Register(mux, jiraSvc)

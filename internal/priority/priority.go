@@ -546,7 +546,7 @@ func actionablePR(list []*pr, lgtm func(string) *bool) *pr {
 	return nil
 }
 
-var outboundLabel = map[string]string{"slack": "Slack", "pr_comment": "PR", "jira_update": "Jira", "gmail": "Email", "extension": "Extension"}
+var outboundLabel = map[string]string{"slack": "Slack", "pr_comment": "PR", "jira_update": "Jira", "gmail": "Email", "session_message": "Session", "extension": "Extension"}
 
 func outboundTarget(r OutboundRow) string {
 	switch r.Kind {

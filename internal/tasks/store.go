@@ -525,7 +525,7 @@ func (s *Service) Delete(ctx context.Context, taskID int64) (bool, error) {
 var (
 	resetDeletes = []string{"agent_run", "aux_session", "task_pr", "task_tracking_pr", "task_workflow_run",
 		"task_document", "user_prompt", "injected_prompt", "notification", "jira_update",
-		"scheduled_message", "background_task", "subagent"}
+		"scheduled_message", "background_task", "subagent", "session_message"}
 	resetUnlinks = []string{"action_item", "slack_sent", "pr_comment", "gmail_sent", "review_file"}
 )
 
@@ -543,6 +543,10 @@ func (s *Service) Reset(ctx context.Context, taskID int64) error {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM `+t+` WHERE task_id = ?`, taskID); err != nil {
 			return err
 		}
+	}
+	// A message TO the task went with its old sessions too (a Delete cascades both ends).
+	if _, err := tx.ExecContext(ctx, `DELETE FROM session_message WHERE to_task_id = ?`, taskID); err != nil {
+		return err
 	}
 	for _, t := range resetUnlinks {
 		if _, err := tx.ExecContext(ctx, `UPDATE `+t+` SET task_id = NULL WHERE task_id = ?`, taskID); err != nil {

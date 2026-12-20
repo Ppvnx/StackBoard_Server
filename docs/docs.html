@@ -1288,7 +1288,7 @@ stackboard token revoke &lt;id&gt;</code></pre>
 {
   id:'focus', group:'Core features', title:'Focus, Action Items & Approvals', tag:'Core', tagColor:C.red,
   subtitle:'One ranked list of what needs you, proposals StackBoard can do for you in one click, and a review buffer in front of everything an agent sends.',
-  files:['server: internal/priority','server: internal/actionitems','server: internal/outbound/status.go','server: internal/outbound/guard.go','server: internal/prclassify','flutter_client/lib/screens/action_items.dart'],
+  files:['server: internal/priority','server: internal/actionitems','server: internal/outbound/status.go','server: internal/outbound/guard.go','server: internal/sessionmsg','server: internal/prclassify','flutter_client/lib/screens/action_items.dart'],
   body:`
     <h2>Overview</h2>
     <p>The <strong>Action Items</strong> page has three tabs — <strong>Action Items</strong> (the ranked queue this page calls Focus), <strong>Approvals</strong> and <strong>Notifications</strong> — and its badge (and the macOS Dock badge) is the queue's pending count.</p>
@@ -1311,7 +1311,7 @@ stackboard token revoke &lt;id&gt;</code></pre>
     <p>StackBoard proposes what you should do next, typed <em>task</em>, <em>PR review</em>, <em>reply</em> or <em>other</em>, from three kinds of producer: the meeting copilot at the end of a call, a one-shot reading each new Slack thread or email, and any agent session through the <code>propose_action_items</code> MCP tool. Nothing is created unasked: <strong>Accept</strong> does it — a task is created and its agent started, a PR review spawns the read-only reviewer, a reply spawns an agent that drafts it into the send queue.</p>
     <p><strong>Resolve automatically.</strong> A kind of ask you never want to see can be handled the moment it is raised. In the Focus page's <strong>Settings</strong> dialog, under <em>Resolve automatically</em>, each kind — <em>A PR you were asked to review</em>, <em>Someone waiting on your reply</em>, <em>Proposed work</em>, <em>Anything else</em> — is <em>Off — ask me</em> (how every kind ships), its accept action (<em>Review</em>, <em>Reply</em>, <em>Start it</em>, <em>Mark it handled</em>), or <em>Dismiss</em>. It does exactly what the button on the Action Items pane does, so a PR review set to <em>Review</em> spawns the reviewer unasked.</p>
     <h2>Approvals — nothing an agent writes leaves on its own</h2>
-    <p>Every outbound act an agent takes parks in a <strong>review buffer</strong> until you approve it: Slack posts, pull-request actions and comments, Jira updates and new tickets, and email. Approvals lists every pending row from all of them in one place.</p>
+    <p>Every outbound act an agent takes parks in a <strong>review buffer</strong> until you approve it: Slack posts, pull-request actions and comments, Jira updates and new tickets, email, and messages to another agent session. Approvals lists every pending row from all of them in one place.</p>
     <div class="shot">
       <div class="shot-bar"><i></i><i></i><i></i><span>Action Items → Approvals</span></div>
       <div class="shot-body"><img src="docs-assets/shot-approvals.png" alt="The Approvals tab of the Action Items page" loading="lazy"></div>
@@ -1322,6 +1322,8 @@ stackboard token revoke &lt;id&gt;</code></pre>
       <li><strong>Agents can check and withdraw.</strong> A session can ask what happened to what it queued, and cancel its own pending rows. There is deliberately no way for it to approve one.</li>
       <li><strong>Badged on send.</strong> When you approve a row, its destination appends an "an agent wrote this, a human approved it" badge — at send time, never while it waits, so Approvals shows you the model's own words. See below.</li>
     </ul>
+    <h3>Messages between sessions</h3>
+    <p>One agent session can message another task's session, whatever harness either runs — Claude to Codex, Gemini to Claude. It works like Claude Code's own cross-session messages: <code>list_sessions</code> shows every live session (working or idle, its last prompt), <code>read_session</code> reads one as BBot does (summary, scratchpad, the terminal's tail, any waiting question), and <code>message_session</code> queues plain text for it. The message waits in Focus, its pane showing both sessions side by side, until you approve it; it then reaches the recipient the way a scheduled send does — onto its message queue, sent once that session is idle, its session resumed if it is not running. The recipient decides whether to answer; an answer is just another message back, approved the same way.</p>
     <h3>The approval badge</h3>
     <p>Each buffer has its own badge setting, because what renders differs per destination. The default for all four is <code>🤖 Reviewed by {me}</code>; <code>{me}</code> is filled from the account the send goes out under, and a blank field means no badge.</p>
     <table>

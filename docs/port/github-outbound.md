@@ -735,7 +735,7 @@ StackBoard blocks creating or editing GitHub issues, releases, gists and repos f
 SLACK_DENY_REASON:
 StackBoard blocks reaching Slack directly from agent sessions — any Web API method a teammate would SEE (posting, reactions, files, canvases, pins, invites) and any incoming webhook. Reads are fine: conversations.history/replies/list/info, search.messages, users.info and the rest of the read methods all run. To say something, use the `slack_post` MCP tool — it queues the message for the user to approve on the Slack page.
 
-selfApproveDenyReason(guarded):   tools = [slack_post if slack] + queue_pr_comment + [email_post if gmail] + [jira_propose if jira] + pr, each in backticks, ", "-joined
+selfApproveDenyReason(guarded):   tools = [slack_post if slack] + queue_pr_comment + [email_post if gmail] + [jira_propose if jira] + message_session + pr, each in backticks, ", "-joined
 StackBoard blocks calling its own approval and send routes from an agent session. Those endpoints are the USER's click — approving your own queued message is the one shape that cannot be right. Queue it with the MCP tool (<tools>), say what you queued, and finish your turn; `check_outbound_status` tells you what the user decided.
 ```
 

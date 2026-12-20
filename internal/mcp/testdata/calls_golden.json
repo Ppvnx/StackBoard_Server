@@ -934,7 +934,216 @@
     "content": [
      {
       "type": "text",
-      "text": "MCP error -32602: Input validation error: Invalid arguments for tool cancel_outbound: Invalid option: expected one of \"slack\"|\"pr_comment\"|\"gmail\"|\"jira_update\"|\"extension\" at kind"
+      "text": "MCP error -32602: Input validation error: Invalid arguments for tool cancel_outbound: Invalid option: expected one of \"slack\"|\"pr_comment\"|\"gmail\"|\"jira_update\"|\"session_message\"|\"extension\" at kind"
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "list_sessions",
+   "args": {},
+   "reply": {
+    "status": 200,
+    "body": {
+     "items": [
+      {
+       "task_id": 7,
+       "run_id": 70,
+       "key": "SB-7",
+       "title": "Fix login",
+       "column": "in_progress",
+       "harness": "codex",
+       "working": true,
+       "last_prompt": "  look at\nthe   auth flow "
+      },
+      {
+       "task_id": 9,
+       "run_id": 90,
+       "key": "SB-9",
+       "title": "Docs",
+       "column": "todo",
+       "harness": null,
+       "working": false,
+       "last_prompt": null
+      }
+     ]
+    }
+   },
+   "requests": [
+    {
+     "method": "GET",
+     "url": "/api/v2/session-messages/peers?run=42&cwd={CWD}",
+     "body": null
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "task 7 SB-7 — Fix login · in_progress · codex · working\n    last prompt: look at the auth flow\ntask 9 SB-9 — Docs · todo · unknown harness · idle"
+     }
+    ]
+   }
+  },
+  {
+   "name": "list_sessions",
+   "args": {},
+   "reply": {
+    "status": 200,
+    "body": {
+     "items": []
+    }
+   },
+   "requests": [
+    {
+     "method": "GET",
+     "url": "/api/v2/session-messages/peers?run=42&cwd={CWD}",
+     "body": null
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "No other session is live right now. message_session still reaches a task by its id — its session is resumed to read it."
+     }
+    ]
+   }
+  },
+  {
+   "name": "read_session",
+   "args": {
+    "task": 7
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "task_id": 7,
+     "context": "Task #7 SB-7: Fix login"
+    }
+   },
+   "requests": [
+    {
+     "method": "GET",
+     "url": "/api/v2/session-messages/peers/7?run=42&cwd={CWD}",
+     "body": null
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Task #7 SB-7: Fix login"
+     }
+    ]
+   }
+  },
+  {
+   "name": "read_session",
+   "args": {
+    "task": 7
+   },
+   "reply": {
+    "status": 404,
+    "body": {
+     "error": {
+      "code": "not_found",
+      "message": "task 7 not found"
+     }
+    }
+   },
+   "requests": [
+    {
+     "method": "GET",
+     "url": "/api/v2/session-messages/peers/7?run=42&cwd={CWD}",
+     "body": null
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to read task 7: task 7 not found."
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "name": "message_session",
+   "args": {
+    "to": 7,
+    "message": "The auth fixture moved to testdata/auth."
+   },
+   "reply": {
+    "status": 200,
+    "body": {
+     "kind": "session_message",
+     "id": 3,
+     "task_id": 1,
+     "action": "message",
+     "group_key": null,
+     "target": "#7 Fix login",
+     "body": "The auth fixture moved to testdata/auth.",
+     "status": "pending",
+     "fire_at": null,
+     "error": null,
+     "created_at": 1700000000000,
+     "to_task_id": 7
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/session-messages?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "to": 7,
+      "message": "The auth fixture moved to testdata/auth."
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Queued a message to #7 Fix login (id 3) — it reaches that session once the user approves it and the session is idle. It will not go out on its own; check_outbound_status says whether it was approved, cancelled or failed. Do not wait for an answer: finish your turn."
+     }
+    ]
+   }
+  },
+  {
+   "name": "message_session",
+   "args": {
+    "to": 1,
+    "message": "hi"
+   },
+   "reply": {
+    "status": 400,
+    "body": {
+     "error": {
+      "code": "invalid_request",
+      "message": "task 1 is this session's own task — message another one"
+     }
+    }
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "url": "/api/v2/session-messages?run=42&cwd={CWD}",
+     "body": {
+      "cwd": "{CWD}",
+      "to": 1,
+      "message": "hi"
+     }
+    }
+   ],
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "Failed to queue the message: task 1 is this session's own task — message another one."
      }
     ],
     "isError": true

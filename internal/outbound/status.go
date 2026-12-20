@@ -1,6 +1,6 @@
-// Package outbound is the four review buffers seen as one (lib/outbound_status.ts) — what the fleet
-// has put in front of the user across slack_sent, pr_comment, jira_update and gmail_sent, plus any
-// extension's own buffer — and the outbound guard that denies the direct shell paths around them.
+// Package outbound is the review buffers seen as one (lib/outbound_status.ts) — what the fleet has put
+// in front of the user across slack_sent, pr_comment, jira_update, gmail_sent and session_message, plus
+// any extension's own buffer — and the outbound guard that denies the direct shell paths around them.
 //
 // Two readers ask opposite questions: the AGENT that filled a buffer (check_outbound_status — its own
 // task's rows, every status) and the USER (every task's pending rows, uncapped: a truncated to-do list
@@ -24,7 +24,7 @@ import (
 // Row is one buffer row in the uniform shape. Extension is set on an extension buffer's rows only.
 // Times are the tables' unix SECONDS.
 type Row struct {
-	Kind      string // slack | pr_comment | jira_update | gmail | extension
+	Kind      string // slack | pr_comment | jira_update | gmail | session_message | extension
 	Extension *string
 	ID        int64
 	TaskID    *int64
@@ -35,6 +35,7 @@ type Row struct {
 	FireAt    *int64
 	Error     *string
 	CreatedAt int64
+	ToTaskID  *int64 // session_message: the recipient task (TaskID is the sender)
 }
 
 // Wire is outboundItemSchema. `extension` is omitted on host rows; times are epoch ms.
@@ -51,12 +52,13 @@ type Wire struct {
 	FireAt    *int64  `json:"fire_at"`
 	Error     *string `json:"error"`
 	CreatedAt int64   `json:"created_at"`
+	ToTaskID  *int64  `json:"to_task_id,omitempty"`
 }
 
 // Present is the row as the wire resource, carrying the group it is DECIDED with.
 func (r Row) Present() Wire {
 	return Wire{r.Kind, r.Extension, r.ID, r.TaskID, r.Action, GroupKey(r), r.Target, r.Body, r.Status,
-		api.MsOrNull(r.FireAt), r.Error, api.Ms(r.CreatedAt)}
+		api.MsOrNull(r.FireAt), r.Error, api.Ms(r.CreatedAt), r.ToTaskID}
 }
 
 // GroupKey is the ONE definition of "these are approved together": a Jira row by its TASK (a create
@@ -75,7 +77,7 @@ func GroupKey(r Row) *string {
 	return &k
 }
 
-// union flattens the four tables; where applies to every arm. A resolve row reads as the thread's
+// union flattens the five tables; where applies to every arm. A resolve row reads as the thread's
 // anchor and the comment it resolves (its body is a node id); a reply row as the comment it answers,
 // then the answer.
 func union(where string) string {
@@ -83,7 +85,7 @@ func union(where string) string {
   SELECT 'slack' AS kind, id, task_id,
          CASE WHEN thread_ts IS NULL THEN 'post' ELSE 'reply' END AS action,
          COALESCE(channel_name, channel) AS target,
-         text AS body, status, fire_at, error, created_at
+         text AS body, status, fire_at, error, created_at, NULL AS to_task_id
     FROM slack_sent WHERE ` + where + `
   UNION ALL
   SELECT 'pr_comment', id, task_id, action, pr_url,
@@ -95,16 +97,21 @@ func union(where string) string {
               THEN 'Replying to ' || COALESCE(path || COALESCE(':' || line, ''), 'the PR')
                    || ' — ' || quote || CHAR(10) || CHAR(10) || body
               ELSE body END,
-         status, fire_at, error, created_at
+         status, fire_at, error, created_at, NULL
     FROM pr_comment WHERE ` + where + `
   UNION ALL
-  SELECT 'jira_update', id, task_id, kind, jira_key, body, status, fire_at, error, created_at
+  SELECT 'jira_update', id, task_id, kind, jira_key, body, status, fire_at, error, created_at, NULL
     FROM jira_update WHERE ` + where + `
   UNION ALL
   SELECT 'gmail', id, task_id,
          CASE WHEN in_reply_to IS NULL THEN 'send' ELSE 'reply' END,
-         to_addr, text, status, fire_at, error, created_at
+         to_addr, text, status, fire_at, error, created_at, NULL
     FROM gmail_sent WHERE ` + where + `
+  UNION ALL
+  SELECT 'session_message', id, task_id, 'message',
+         '#' || to_task_id || COALESCE(' ' || (SELECT title FROM task WHERE task.id = to_task_id), ''),
+         body, status, NULL, error, created_at, to_task_id
+    FROM session_message WHERE ` + where + `
   ORDER BY created_at DESC, id DESC`
 }
 
@@ -127,8 +134,9 @@ type Extensions interface {
 // Cancellers are the other buffers' own cancel (pending → cancelled, plus their queue_changed emit);
 // nil runs the same conditional UPDATE and emit their TS owner does, until that owner is wired.
 type Cancellers struct {
-	Slack func(id int64) bool // lib/slack_queue cancelSlackSend
-	Jira  func(id int64) bool // lib/jira_update_queue cancelJiraUpdate
+	Slack   func(id int64) bool // lib/slack_queue cancelSlackSend
+	Jira    func(id int64) bool // lib/jira_update_queue cancelJiraUpdate
+	Session func(id int64) bool // sessionmsg.Service.Cancel; nil: session messages cannot be withdrawn
 }
 
 // Service reads the union and withdraws rows.
@@ -173,7 +181,7 @@ func (s *Service) query(q string, args ...any) []Row {
 	for rs.Next() {
 		var r Row
 		var target, body *string
-		if err := rs.Scan(&r.Kind, &r.ID, &r.TaskID, &r.Action, &target, &body, &r.Status, &r.FireAt, &r.Error, &r.CreatedAt); err != nil {
+		if err := rs.Scan(&r.Kind, &r.ID, &r.TaskID, &r.Action, &target, &body, &r.Status, &r.FireAt, &r.Error, &r.CreatedAt, &r.ToTaskID); err != nil {
 			return []Row{}
 		}
 		if target != nil {
@@ -258,7 +266,7 @@ func capped(rows []Row, n int) []Row {
 
 // ForTask is one task's queued and resolved rows, newest first, capped at 50.
 func (s *Service) ForTask(taskID int64) []Row {
-	rows := s.query(taskSQL, taskID, taskID, taskID, taskID, 50)
+	rows := s.query(taskSQL, taskID, taskID, taskID, taskID, taskID, 50)
 	return capped(s.withExtensions(rows, func(r Row) bool { return r.TaskID != nil && *r.TaskID == taskID }), 50)
 }
 
@@ -300,6 +308,8 @@ func (s *Service) cancelRow(ctx context.Context, r Row) bool {
 		return true
 	case "gmail":
 		return s.Gmail.Cancel(r.ID)
+	case "session_message":
+		return s.Cancel.Session != nil && s.Cancel.Session(r.ID)
 	case "extension":
 		if r.Extension == nil || s.Extensions == nil {
 			return false

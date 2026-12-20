@@ -1167,6 +1167,26 @@
       "body": "config.json#/$defs/createScheduledBody.input",
       "response": "config.json#/$defs/scheduledMessageSchema"
     },
+    "POST /api/v2/session-messages": {
+      "body": "outbound.json#/$defs/sessionMessageBody",
+      "response": "outbound.json#/$defs/outboundItemSchema"
+    },
+    "GET /api/v2/session-messages/peers": {
+      "body": null,
+      "response": "outbound.json#/$defs/sessionPeersSchema"
+    },
+    "GET /api/v2/session-messages/peers/{id}": {
+      "body": null,
+      "response": "outbound.json#/$defs/sessionContextSchema"
+    },
+    "POST /api/v2/session-messages/{id}/approve": {
+      "body": null,
+      "response": "outbound.json#/$defs/outboundItemSchema"
+    },
+    "POST /api/v2/session-messages/{id}/cancel": {
+      "body": null,
+      "response": "outbound.json#/$defs/outboundItemSchema"
+    },
     "GET /api/v2/settings": {
       "body": null,
       "response": "config.json#/$defs/settingsSchema"

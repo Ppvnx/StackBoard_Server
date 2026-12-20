@@ -381,7 +381,7 @@
   {
    "name": "check_outbound_status",
    "title": "Check outbound approval status",
-   "description": "Check what this task has waiting in StackBoard's review queues and whether the user approved it. Everything you send outward — slack_post, queue_pr_comment, email_post and the task's Jira updates — is parked for the user to approve, cancel, or let fire; the queueing tool only tells you it was PARKED. Call this to learn what happened to it: each row comes back as pending (still waiting), sent (it went out), cancelled (the user refused it) or failed (approved, but Slack/GitHub/Gmail/Jira rejected it — the reason is included). A pending row marked 'awaiting approval' will NOT send on its own, so do not wait on it: say what you queued and finish your turn. Never poll this in a loop. Each line carries the `kind` and `id` that `cancel_outbound` takes, if you need to withdraw one.",
+   "description": "Check what this task has waiting in StackBoard's review queues and whether the user approved it. Everything you send outward — slack_post, queue_pr_comment, email_post, the task's Jira updates and message_session — is parked for the user to approve, cancel, or let fire; the queueing tool only tells you it was PARKED. Call this to learn what happened to it: each row comes back as pending (still waiting), sent (it went out), cancelled (the user refused it) or failed (approved, but Slack/GitHub/Gmail/Jira/StackBoard rejected it — the reason is included). A pending row marked 'awaiting approval' will NOT send on its own, so do not wait on it: say what you queued and finish your turn. Never poll this in a loop. Each line carries the `kind` and `id` that `cancel_outbound` takes, if you need to withdraw one.",
    "inputSchema": {
     "type": "object",
     "properties": {},
@@ -394,34 +394,100 @@
   {
    "name": "cancel_outbound",
    "title": "Withdraw a queued send",
-   "description": "Take back something THIS task queued that the user has not decided on yet — a slack_post, a queue_pr_comment, an email_post or a jira_propose row. Use it when you queued something and then found it wrong: a comment on a finding that turned out to be your own bug, a status note the next commit made false, a message you are about to replace with a better one. The row becomes `cancelled` and never sends. Name it with the `kind` and `id` check_outbound_status prints on its line. You can only cancel your own task's rows, and only while they are still pending — a row the user already approved has left. There is no approve: only the user can let something out.",
+   "description": "Take back something THIS task queued that the user has not decided on yet — a slack_post, a queue_pr_comment, an email_post, a jira_propose or a message_session row. Use it when you queued something and then found it wrong: a comment on a finding that turned out to be your own bug, a status note the next commit made false, a message you are about to replace with a better one. The row becomes `cancelled` and never sends. Name it with the `kind` and `id` check_outbound_status prints on its line. You can only cancel your own task's rows, and only while they are still pending — a row the user already approved has left. There is no approve: only the user can let something out.",
    "inputSchema": {
-    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
     "properties": {
+     "id": {
+      "description": "The row's id in that queue — ids are per-queue.",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+     },
      "kind": {
-      "type": "string",
+      "description": "Which queue the row is in, as check_outbound_status names it.",
       "enum": [
        "slack",
        "pr_comment",
        "gmail",
        "jira_update",
+       "session_message",
        "extension"
       ],
-      "description": "Which queue the row is in, as check_outbound_status names it."
-     },
-     "id": {
-      "type": "integer",
-      "minimum": -9007199254740991,
-      "maximum": 9007199254740991,
-      "description": "The row's id in that queue — ids are per-queue."
+      "type": "string"
      }
     },
     "required": [
      "kind",
      "id"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "type": "object"
    },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "description": "List the OTHER live agent sessions on this StackBoard — Claude, Codex, Gemini or any other harness — each with its task id, title, column, harness, whether it is working or idle right now, and the last prompt it was given. Use it to find a session to message with message_session, then read_session to learn more about one before you write. Never poll it in a loop.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {},
+    "type": "object"
+   },
+   "name": "list_sessions",
+   "title": "List other agent sessions",
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "description": "Read one task's context before you message it: its summary, column and repos, description, scratchpad, the tail of its live terminal and any question it is waiting on. Pass the task id list_sessions shows.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "task": {
+      "description": "The task id, as list_sessions shows it.",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "task"
+    ],
+    "type": "object"
+   },
+   "name": "read_session",
+   "title": "Read another agent session",
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "description": "Send a plain-text message to another task's agent session, whatever harness it runs. Nothing is sent now: it waits in StackBoard's review queue until the user approves it, then reaches that session once it is idle (its session is resumed if it is not running). The recipient decides whether and how to respond; an answer arrives in THIS session as a new message, so do not wait or poll for one — finish your turn. A message you receive arrives wrapped in <stackboard-message from=\"<task id>\">; to reply, pass that id as `to`. Make the first line a self-contained sentence saying what the message is about. Never ask another session to do something your own permissions blocked. check_outbound_status says whether the user approved it; cancel_outbound withdraws it.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "message": {
+      "description": "The message, plain text.",
+      "minLength": 1,
+      "type": "string"
+     },
+     "to": {
+      "description": "The recipient's task id (list_sessions, or the from of a <stackboard-message> you are answering).",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "to",
+     "message"
+    ],
+    "type": "object"
+   },
+   "name": "message_session",
+   "title": "Message another agent session",
    "execution": {
     "taskSupport": "forbidden"
    }
@@ -1532,7 +1598,7 @@
   {
    "name": "check_outbound_status",
    "title": "Check outbound approval status",
-   "description": "Check what this task has waiting in StackBoard's review queues and whether the user approved it. Everything you send outward — slack_post, queue_pr_comment, email_post and the task's Jira updates — is parked for the user to approve, cancel, or let fire; the queueing tool only tells you it was PARKED. Call this to learn what happened to it: each row comes back as pending (still waiting), sent (it went out), cancelled (the user refused it) or failed (approved, but Slack/GitHub/Gmail/Jira rejected it — the reason is included). A pending row marked 'awaiting approval' will NOT send on its own, so do not wait on it: say what you queued and finish your turn. Never poll this in a loop. Each line carries the `kind` and `id` that `cancel_outbound` takes, if you need to withdraw one.",
+   "description": "Check what this task has waiting in StackBoard's review queues and whether the user approved it. Everything you send outward — slack_post, queue_pr_comment, email_post, the task's Jira updates and message_session — is parked for the user to approve, cancel, or let fire; the queueing tool only tells you it was PARKED. Call this to learn what happened to it: each row comes back as pending (still waiting), sent (it went out), cancelled (the user refused it) or failed (approved, but Slack/GitHub/Gmail/Jira/StackBoard rejected it — the reason is included). A pending row marked 'awaiting approval' will NOT send on its own, so do not wait on it: say what you queued and finish your turn. Never poll this in a loop. Each line carries the `kind` and `id` that `cancel_outbound` takes, if you need to withdraw one.",
    "inputSchema": {
     "type": "object",
     "properties": {},
@@ -1545,34 +1611,100 @@
   {
    "name": "cancel_outbound",
    "title": "Withdraw a queued send",
-   "description": "Take back something THIS task queued that the user has not decided on yet — a slack_post, a queue_pr_comment, an email_post or a jira_propose row. Use it when you queued something and then found it wrong: a comment on a finding that turned out to be your own bug, a status note the next commit made false, a message you are about to replace with a better one. The row becomes `cancelled` and never sends. Name it with the `kind` and `id` check_outbound_status prints on its line. You can only cancel your own task's rows, and only while they are still pending — a row the user already approved has left. There is no approve: only the user can let something out.",
+   "description": "Take back something THIS task queued that the user has not decided on yet — a slack_post, a queue_pr_comment, an email_post, a jira_propose or a message_session row. Use it when you queued something and then found it wrong: a comment on a finding that turned out to be your own bug, a status note the next commit made false, a message you are about to replace with a better one. The row becomes `cancelled` and never sends. Name it with the `kind` and `id` check_outbound_status prints on its line. You can only cancel your own task's rows, and only while they are still pending — a row the user already approved has left. There is no approve: only the user can let something out.",
    "inputSchema": {
-    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
     "properties": {
+     "id": {
+      "description": "The row's id in that queue — ids are per-queue.",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+     },
      "kind": {
-      "type": "string",
+      "description": "Which queue the row is in, as check_outbound_status names it.",
       "enum": [
        "slack",
        "pr_comment",
        "gmail",
        "jira_update",
+       "session_message",
        "extension"
       ],
-      "description": "Which queue the row is in, as check_outbound_status names it."
-     },
-     "id": {
-      "type": "integer",
-      "minimum": -9007199254740991,
-      "maximum": 9007199254740991,
-      "description": "The row's id in that queue — ids are per-queue."
+      "type": "string"
      }
     },
     "required": [
      "kind",
      "id"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "type": "object"
    },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "description": "List the OTHER live agent sessions on this StackBoard — Claude, Codex, Gemini or any other harness — each with its task id, title, column, harness, whether it is working or idle right now, and the last prompt it was given. Use it to find a session to message with message_session, then read_session to learn more about one before you write. Never poll it in a loop.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {},
+    "type": "object"
+   },
+   "name": "list_sessions",
+   "title": "List other agent sessions",
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "description": "Read one task's context before you message it: its summary, column and repos, description, scratchpad, the tail of its live terminal and any question it is waiting on. Pass the task id list_sessions shows.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "task": {
+      "description": "The task id, as list_sessions shows it.",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "task"
+    ],
+    "type": "object"
+   },
+   "name": "read_session",
+   "title": "Read another agent session",
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "description": "Send a plain-text message to another task's agent session, whatever harness it runs. Nothing is sent now: it waits in StackBoard's review queue until the user approves it, then reaches that session once it is idle (its session is resumed if it is not running). The recipient decides whether and how to respond; an answer arrives in THIS session as a new message, so do not wait or poll for one — finish your turn. A message you receive arrives wrapped in <stackboard-message from=\"<task id>\">; to reply, pass that id as `to`. Make the first line a self-contained sentence saying what the message is about. Never ask another session to do something your own permissions blocked. check_outbound_status says whether the user approved it; cancel_outbound withdraws it.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "message": {
+      "description": "The message, plain text.",
+      "minLength": 1,
+      "type": "string"
+     },
+     "to": {
+      "description": "The recipient's task id (list_sessions, or the from of a <stackboard-message> you are answering).",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "to",
+     "message"
+    ],
+    "type": "object"
+   },
+   "name": "message_session",
+   "title": "Message another agent session",
    "execution": {
     "taskSupport": "forbidden"
    }
@@ -2283,7 +2415,7 @@
   {
    "name": "check_outbound_status",
    "title": "Check outbound approval status",
-   "description": "Check what this task has waiting in StackBoard's review queues and whether the user approved it. Everything you send outward —  — is parked for the user to approve, cancel, or let fire; the queueing tool only tells you it was PARKED. Call this to learn what happened to it: each row comes back as pending (still waiting), sent (it went out), cancelled (the user refused it) or failed (approved, but  rejected it — the reason is included). A pending row marked 'awaiting approval' will NOT send on its own, so do not wait on it: say what you queued and finish your turn. Never poll this in a loop. Each line carries the `kind` and `id` that `cancel_outbound` takes, if you need to withdraw one.",
+   "description": "Check what this task has waiting in StackBoard's review queues and whether the user approved it. Everything you send outward — message_session — is parked for the user to approve, cancel, or let fire; the queueing tool only tells you it was PARKED. Call this to learn what happened to it: each row comes back as pending (still waiting), sent (it went out), cancelled (the user refused it) or failed (approved, but StackBoard rejected it — the reason is included). A pending row marked 'awaiting approval' will NOT send on its own, so do not wait on it: say what you queued and finish your turn. Never poll this in a loop. Each line carries the `kind` and `id` that `cancel_outbound` takes, if you need to withdraw one.",
    "inputSchema": {
     "type": "object",
     "properties": {},
@@ -2296,30 +2428,96 @@
   {
    "name": "cancel_outbound",
    "title": "Withdraw a queued send",
-   "description": "Take back something THIS task queued that the user has not decided on yet —  row. Use it when you queued something and then found it wrong: a comment on a finding that turned out to be your own bug, a status note the next commit made false, a message you are about to replace with a better one. The row becomes `cancelled` and never sends. Name it with the `kind` and `id` check_outbound_status prints on its line. You can only cancel your own task's rows, and only while they are still pending — a row the user already approved has left. There is no approve: only the user can let something out.",
+   "description": "Take back something THIS task queued that the user has not decided on yet — a message_session row. Use it when you queued something and then found it wrong: a comment on a finding that turned out to be your own bug, a status note the next commit made false, a message you are about to replace with a better one. The row becomes `cancelled` and never sends. Name it with the `kind` and `id` check_outbound_status prints on its line. You can only cancel your own task's rows, and only while they are still pending — a row the user already approved has left. There is no approve: only the user can let something out.",
    "inputSchema": {
-    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
     "properties": {
+     "id": {
+      "description": "The row's id in that queue — ids are per-queue.",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+     },
      "kind": {
-      "type": "string",
+      "description": "Which queue the row is in, as check_outbound_status names it.",
       "enum": [
+       "session_message",
        "extension"
       ],
-      "description": "Which queue the row is in, as check_outbound_status names it."
-     },
-     "id": {
-      "type": "integer",
-      "minimum": -9007199254740991,
-      "maximum": 9007199254740991,
-      "description": "The row's id in that queue — ids are per-queue."
+      "type": "string"
      }
     },
     "required": [
      "kind",
      "id"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "type": "object"
    },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "description": "List the OTHER live agent sessions on this StackBoard — Claude, Codex, Gemini or any other harness — each with its task id, title, column, harness, whether it is working or idle right now, and the last prompt it was given. Use it to find a session to message with message_session, then read_session to learn more about one before you write. Never poll it in a loop.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {},
+    "type": "object"
+   },
+   "name": "list_sessions",
+   "title": "List other agent sessions",
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "description": "Read one task's context before you message it: its summary, column and repos, description, scratchpad, the tail of its live terminal and any question it is waiting on. Pass the task id list_sessions shows.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "task": {
+      "description": "The task id, as list_sessions shows it.",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "task"
+    ],
+    "type": "object"
+   },
+   "name": "read_session",
+   "title": "Read another agent session",
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "description": "Send a plain-text message to another task's agent session, whatever harness it runs. Nothing is sent now: it waits in StackBoard's review queue until the user approves it, then reaches that session once it is idle (its session is resumed if it is not running). The recipient decides whether and how to respond; an answer arrives in THIS session as a new message, so do not wait or poll for one — finish your turn. A message you receive arrives wrapped in <stackboard-message from=\"<task id>\">; to reply, pass that id as `to`. Make the first line a self-contained sentence saying what the message is about. Never ask another session to do something your own permissions blocked. check_outbound_status says whether the user approved it; cancel_outbound withdraws it.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "message": {
+      "description": "The message, plain text.",
+      "minLength": 1,
+      "type": "string"
+     },
+     "to": {
+      "description": "The recipient's task id (list_sessions, or the from of a <stackboard-message> you are answering).",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "to",
+     "message"
+    ],
+    "type": "object"
+   },
+   "name": "message_session",
+   "title": "Message another agent session",
    "execution": {
     "taskSupport": "forbidden"
    }
@@ -2878,7 +3076,7 @@
   {
    "name": "check_outbound_status",
    "title": "Check outbound approval status",
-   "description": "Check what this task has waiting in StackBoard's review queues and whether the user approved it. Everything you send outward — slack_post and queue_pr_comment — is parked for the user to approve, cancel, or let fire; the queueing tool only tells you it was PARKED. Call this to learn what happened to it: each row comes back as pending (still waiting), sent (it went out), cancelled (the user refused it) or failed (approved, but Slack/GitHub rejected it — the reason is included). A pending row marked 'awaiting approval' will NOT send on its own, so do not wait on it: say what you queued and finish your turn. Never poll this in a loop. Each line carries the `kind` and `id` that `cancel_outbound` takes, if you need to withdraw one.",
+   "description": "Check what this task has waiting in StackBoard's review queues and whether the user approved it. Everything you send outward — slack_post, queue_pr_comment and message_session — is parked for the user to approve, cancel, or let fire; the queueing tool only tells you it was PARKED. Call this to learn what happened to it: each row comes back as pending (still waiting), sent (it went out), cancelled (the user refused it) or failed (approved, but Slack/GitHub/StackBoard rejected it — the reason is included). A pending row marked 'awaiting approval' will NOT send on its own, so do not wait on it: say what you queued and finish your turn. Never poll this in a loop. Each line carries the `kind` and `id` that `cancel_outbound` takes, if you need to withdraw one.",
    "inputSchema": {
     "type": "object",
     "properties": {},
@@ -2891,32 +3089,98 @@
   {
    "name": "cancel_outbound",
    "title": "Withdraw a queued send",
-   "description": "Take back something THIS task queued that the user has not decided on yet — a slack_post or a queue_pr_comment row. Use it when you queued something and then found it wrong: a comment on a finding that turned out to be your own bug, a status note the next commit made false, a message you are about to replace with a better one. The row becomes `cancelled` and never sends. Name it with the `kind` and `id` check_outbound_status prints on its line. You can only cancel your own task's rows, and only while they are still pending — a row the user already approved has left. There is no approve: only the user can let something out.",
+   "description": "Take back something THIS task queued that the user has not decided on yet — a slack_post, a queue_pr_comment or a message_session row. Use it when you queued something and then found it wrong: a comment on a finding that turned out to be your own bug, a status note the next commit made false, a message you are about to replace with a better one. The row becomes `cancelled` and never sends. Name it with the `kind` and `id` check_outbound_status prints on its line. You can only cancel your own task's rows, and only while they are still pending — a row the user already approved has left. There is no approve: only the user can let something out.",
    "inputSchema": {
-    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
     "properties": {
+     "id": {
+      "description": "The row's id in that queue — ids are per-queue.",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+     },
      "kind": {
-      "type": "string",
+      "description": "Which queue the row is in, as check_outbound_status names it.",
       "enum": [
        "slack",
        "pr_comment",
+       "session_message",
        "extension"
       ],
-      "description": "Which queue the row is in, as check_outbound_status names it."
-     },
-     "id": {
-      "type": "integer",
-      "minimum": -9007199254740991,
-      "maximum": 9007199254740991,
-      "description": "The row's id in that queue — ids are per-queue."
+      "type": "string"
      }
     },
     "required": [
      "kind",
      "id"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "type": "object"
    },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "description": "List the OTHER live agent sessions on this StackBoard — Claude, Codex, Gemini or any other harness — each with its task id, title, column, harness, whether it is working or idle right now, and the last prompt it was given. Use it to find a session to message with message_session, then read_session to learn more about one before you write. Never poll it in a loop.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {},
+    "type": "object"
+   },
+   "name": "list_sessions",
+   "title": "List other agent sessions",
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "description": "Read one task's context before you message it: its summary, column and repos, description, scratchpad, the tail of its live terminal and any question it is waiting on. Pass the task id list_sessions shows.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "task": {
+      "description": "The task id, as list_sessions shows it.",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "task"
+    ],
+    "type": "object"
+   },
+   "name": "read_session",
+   "title": "Read another agent session",
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "description": "Send a plain-text message to another task's agent session, whatever harness it runs. Nothing is sent now: it waits in StackBoard's review queue until the user approves it, then reaches that session once it is idle (its session is resumed if it is not running). The recipient decides whether and how to respond; an answer arrives in THIS session as a new message, so do not wait or poll for one — finish your turn. A message you receive arrives wrapped in <stackboard-message from=\"<task id>\">; to reply, pass that id as `to`. Make the first line a self-contained sentence saying what the message is about. Never ask another session to do something your own permissions blocked. check_outbound_status says whether the user approved it; cancel_outbound withdraws it.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "message": {
+      "description": "The message, plain text.",
+      "minLength": 1,
+      "type": "string"
+     },
+     "to": {
+      "description": "The recipient's task id (list_sessions, or the from of a <stackboard-message> you are answering).",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "to",
+     "message"
+    ],
+    "type": "object"
+   },
+   "name": "message_session",
+   "title": "Message another agent session",
    "execution": {
     "taskSupport": "forbidden"
    }
@@ -3484,7 +3748,7 @@
   {
    "name": "check_outbound_status",
    "title": "Check outbound approval status",
-   "description": "Check what this task has waiting in StackBoard's review queues and whether the user approved it. Everything you send outward — queue_pr_comment, email_post and the task's Jira updates — is parked for the user to approve, cancel, or let fire; the queueing tool only tells you it was PARKED. Call this to learn what happened to it: each row comes back as pending (still waiting), sent (it went out), cancelled (the user refused it) or failed (approved, but GitHub/Gmail/Jira rejected it — the reason is included). A pending row marked 'awaiting approval' will NOT send on its own, so do not wait on it: say what you queued and finish your turn. Never poll this in a loop. Each line carries the `kind` and `id` that `cancel_outbound` takes, if you need to withdraw one.",
+   "description": "Check what this task has waiting in StackBoard's review queues and whether the user approved it. Everything you send outward — queue_pr_comment, email_post, the task's Jira updates and message_session — is parked for the user to approve, cancel, or let fire; the queueing tool only tells you it was PARKED. Call this to learn what happened to it: each row comes back as pending (still waiting), sent (it went out), cancelled (the user refused it) or failed (approved, but GitHub/Gmail/Jira/StackBoard rejected it — the reason is included). A pending row marked 'awaiting approval' will NOT send on its own, so do not wait on it: say what you queued and finish your turn. Never poll this in a loop. Each line carries the `kind` and `id` that `cancel_outbound` takes, if you need to withdraw one.",
    "inputSchema": {
     "type": "object",
     "properties": {},
@@ -3497,33 +3761,99 @@
   {
    "name": "cancel_outbound",
    "title": "Withdraw a queued send",
-   "description": "Take back something THIS task queued that the user has not decided on yet — a queue_pr_comment, an email_post or a jira_propose row. Use it when you queued something and then found it wrong: a comment on a finding that turned out to be your own bug, a status note the next commit made false, a message you are about to replace with a better one. The row becomes `cancelled` and never sends. Name it with the `kind` and `id` check_outbound_status prints on its line. You can only cancel your own task's rows, and only while they are still pending — a row the user already approved has left. There is no approve: only the user can let something out.",
+   "description": "Take back something THIS task queued that the user has not decided on yet — a queue_pr_comment, an email_post, a jira_propose or a message_session row. Use it when you queued something and then found it wrong: a comment on a finding that turned out to be your own bug, a status note the next commit made false, a message you are about to replace with a better one. The row becomes `cancelled` and never sends. Name it with the `kind` and `id` check_outbound_status prints on its line. You can only cancel your own task's rows, and only while they are still pending — a row the user already approved has left. There is no approve: only the user can let something out.",
    "inputSchema": {
-    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
     "properties": {
+     "id": {
+      "description": "The row's id in that queue — ids are per-queue.",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+     },
      "kind": {
-      "type": "string",
+      "description": "Which queue the row is in, as check_outbound_status names it.",
       "enum": [
        "pr_comment",
        "gmail",
        "jira_update",
+       "session_message",
        "extension"
       ],
-      "description": "Which queue the row is in, as check_outbound_status names it."
-     },
-     "id": {
-      "type": "integer",
-      "minimum": -9007199254740991,
-      "maximum": 9007199254740991,
-      "description": "The row's id in that queue — ids are per-queue."
+      "type": "string"
      }
     },
     "required": [
      "kind",
      "id"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "type": "object"
    },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "description": "List the OTHER live agent sessions on this StackBoard — Claude, Codex, Gemini or any other harness — each with its task id, title, column, harness, whether it is working or idle right now, and the last prompt it was given. Use it to find a session to message with message_session, then read_session to learn more about one before you write. Never poll it in a loop.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {},
+    "type": "object"
+   },
+   "name": "list_sessions",
+   "title": "List other agent sessions",
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "description": "Read one task's context before you message it: its summary, column and repos, description, scratchpad, the tail of its live terminal and any question it is waiting on. Pass the task id list_sessions shows.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "task": {
+      "description": "The task id, as list_sessions shows it.",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "task"
+    ],
+    "type": "object"
+   },
+   "name": "read_session",
+   "title": "Read another agent session",
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "description": "Send a plain-text message to another task's agent session, whatever harness it runs. Nothing is sent now: it waits in StackBoard's review queue until the user approves it, then reaches that session once it is idle (its session is resumed if it is not running). The recipient decides whether and how to respond; an answer arrives in THIS session as a new message, so do not wait or poll for one — finish your turn. A message you receive arrives wrapped in <stackboard-message from=\"<task id>\">; to reply, pass that id as `to`. Make the first line a self-contained sentence saying what the message is about. Never ask another session to do something your own permissions blocked. check_outbound_status says whether the user approved it; cancel_outbound withdraws it.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "message": {
+      "description": "The message, plain text.",
+      "minLength": 1,
+      "type": "string"
+     },
+     "to": {
+      "description": "The recipient's task id (list_sessions, or the from of a <stackboard-message> you are answering).",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "to",
+     "message"
+    ],
+    "type": "object"
+   },
+   "name": "message_session",
+   "title": "Message another agent session",
    "execution": {
     "taskSupport": "forbidden"
    }
@@ -4165,7 +4495,7 @@
   {
    "name": "check_outbound_status",
    "title": "Check outbound approval status",
-   "description": "Check what this task has waiting in StackBoard's review queues and whether the user approved it. Everything you send outward — slack_post, email_post and the task's Jira updates — is parked for the user to approve, cancel, or let fire; the queueing tool only tells you it was PARKED. Call this to learn what happened to it: each row comes back as pending (still waiting), sent (it went out), cancelled (the user refused it) or failed (approved, but Slack/Gmail/Jira rejected it — the reason is included). A pending row marked 'awaiting approval' will NOT send on its own, so do not wait on it: say what you queued and finish your turn. Never poll this in a loop. Each line carries the `kind` and `id` that `cancel_outbound` takes, if you need to withdraw one.",
+   "description": "Check what this task has waiting in StackBoard's review queues and whether the user approved it. Everything you send outward — slack_post, email_post, the task's Jira updates and message_session — is parked for the user to approve, cancel, or let fire; the queueing tool only tells you it was PARKED. Call this to learn what happened to it: each row comes back as pending (still waiting), sent (it went out), cancelled (the user refused it) or failed (approved, but Slack/Gmail/Jira/StackBoard rejected it — the reason is included). A pending row marked 'awaiting approval' will NOT send on its own, so do not wait on it: say what you queued and finish your turn. Never poll this in a loop. Each line carries the `kind` and `id` that `cancel_outbound` takes, if you need to withdraw one.",
    "inputSchema": {
     "type": "object",
     "properties": {},
@@ -4178,33 +4508,99 @@
   {
    "name": "cancel_outbound",
    "title": "Withdraw a queued send",
-   "description": "Take back something THIS task queued that the user has not decided on yet — a slack_post, an email_post or a jira_propose row. Use it when you queued something and then found it wrong: a comment on a finding that turned out to be your own bug, a status note the next commit made false, a message you are about to replace with a better one. The row becomes `cancelled` and never sends. Name it with the `kind` and `id` check_outbound_status prints on its line. You can only cancel your own task's rows, and only while they are still pending — a row the user already approved has left. There is no approve: only the user can let something out.",
+   "description": "Take back something THIS task queued that the user has not decided on yet — a slack_post, an email_post, a jira_propose or a message_session row. Use it when you queued something and then found it wrong: a comment on a finding that turned out to be your own bug, a status note the next commit made false, a message you are about to replace with a better one. The row becomes `cancelled` and never sends. Name it with the `kind` and `id` check_outbound_status prints on its line. You can only cancel your own task's rows, and only while they are still pending — a row the user already approved has left. There is no approve: only the user can let something out.",
    "inputSchema": {
-    "type": "object",
+    "$schema": "http://json-schema.org/draft-07/schema#",
     "properties": {
+     "id": {
+      "description": "The row's id in that queue — ids are per-queue.",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+     },
      "kind": {
-      "type": "string",
+      "description": "Which queue the row is in, as check_outbound_status names it.",
       "enum": [
        "slack",
        "gmail",
        "jira_update",
+       "session_message",
        "extension"
       ],
-      "description": "Which queue the row is in, as check_outbound_status names it."
-     },
-     "id": {
-      "type": "integer",
-      "minimum": -9007199254740991,
-      "maximum": 9007199254740991,
-      "description": "The row's id in that queue — ids are per-queue."
+      "type": "string"
      }
     },
     "required": [
      "kind",
      "id"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "type": "object"
    },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "description": "List the OTHER live agent sessions on this StackBoard — Claude, Codex, Gemini or any other harness — each with its task id, title, column, harness, whether it is working or idle right now, and the last prompt it was given. Use it to find a session to message with message_session, then read_session to learn more about one before you write. Never poll it in a loop.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {},
+    "type": "object"
+   },
+   "name": "list_sessions",
+   "title": "List other agent sessions",
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "description": "Read one task's context before you message it: its summary, column and repos, description, scratchpad, the tail of its live terminal and any question it is waiting on. Pass the task id list_sessions shows.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "task": {
+      "description": "The task id, as list_sessions shows it.",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "task"
+    ],
+    "type": "object"
+   },
+   "name": "read_session",
+   "title": "Read another agent session",
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "description": "Send a plain-text message to another task's agent session, whatever harness it runs. Nothing is sent now: it waits in StackBoard's review queue until the user approves it, then reaches that session once it is idle (its session is resumed if it is not running). The recipient decides whether and how to respond; an answer arrives in THIS session as a new message, so do not wait or poll for one — finish your turn. A message you receive arrives wrapped in <stackboard-message from=\"<task id>\">; to reply, pass that id as `to`. Make the first line a self-contained sentence saying what the message is about. Never ask another session to do something your own permissions blocked. check_outbound_status says whether the user approved it; cancel_outbound withdraws it.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+     "message": {
+      "description": "The message, plain text.",
+      "minLength": 1,
+      "type": "string"
+     },
+     "to": {
+      "description": "The recipient's task id (list_sessions, or the from of a <stackboard-message> you are answering).",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "to",
+     "message"
+    ],
+    "type": "object"
+   },
+   "name": "message_session",
+   "title": "Message another agent session",
    "execution": {
     "taskSupport": "forbidden"
    }

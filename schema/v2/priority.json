@@ -14,6 +14,7 @@
             "pr_comment",
             "jira_update",
             "gmail",
+            "session_message",
             "extension"
           ]
         },
@@ -51,6 +52,7 @@
             "pr_comment",
             "jira_update",
             "gmail",
+            "session_message",
             "extension"
           ]
         },
@@ -84,6 +86,7 @@
         "pr_comment",
         "jira_update",
         "gmail",
+        "session_message",
         "extension"
       ]
     },
@@ -100,6 +103,7 @@
             "pr_comment",
             "jira_update",
             "gmail",
+            "session_message",
             "extension"
           ]
         },
@@ -187,6 +191,7 @@
             "pr_comment",
             "jira_update",
             "gmail",
+            "session_message",
             "extension"
           ]
         },
@@ -273,6 +278,7 @@
             "pr_comment",
             "jira_update",
             "gmail",
+            "session_message",
             "extension"
           ]
         },
@@ -427,6 +433,7 @@
             "pr_comment",
             "jira_update",
             "gmail",
+            "session_message",
             "extension"
           ]
         },
@@ -663,6 +670,7 @@
                   "pr_comment",
                   "jira_update",
                   "gmail",
+                  "session_message",
                   "extension"
                 ]
               },
@@ -851,6 +859,7 @@
                   "pr_comment",
                   "jira_update",
                   "gmail",
+                  "session_message",
                   "extension"
                 ]
               },
@@ -952,6 +961,7 @@
                   "pr_comment",
                   "jira_update",
                   "gmail",
+                  "session_message",
                   "extension"
                 ]
               },
@@ -1161,6 +1171,7 @@
                   "pr_comment",
                   "jira_update",
                   "gmail",
+                  "session_message",
                   "extension"
                 ]
               },

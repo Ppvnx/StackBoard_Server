@@ -31,6 +31,8 @@ func sendPath(r priority.Row) string {
 		return "/api/v2/jira-updates/" + id
 	case "gmail":
 		return "/api/v2/gmail/queue/" + id
+	case "session_message":
+		return "/api/v2/session-messages/" + id
 	case "extension":
 		if r.Extension != nil {
 			return "/api/v2/extensions/" + *r.Extension + "/outbound/" + id

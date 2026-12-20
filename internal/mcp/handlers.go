@@ -147,6 +147,63 @@ func (h *relay) handlers() map[string]handler {
 		return result(strings.Join(lines, "\n"))
 	}
 
+	m["list_sessions"] = func(ctx context.Context, _ map[string]any) *sdk.CallToolResult {
+		r, err := h.do(ctx, http.MethodGet, h.url("/api/v2/session-messages/peers", h.cfg.Cwd), nil)
+		if err != nil {
+			return unreachable(err)
+		}
+		if !r.ok() {
+			return errorResult("Failed to list the sessions: " + r.errMsg() + ".")
+		}
+		items, _ := r.data["items"].([]any)
+		if len(items) == 0 {
+			return result("No other session is live right now. message_session still reaches a task by its id — its session is resumed to read it.")
+		}
+		lines := make([]string, len(items))
+		for i, it := range items {
+			p, _ := it.(map[string]any)
+			state := "idle"
+			if p["working"] == true {
+				state = "working"
+			}
+			lines[i] = "task " + jsString(p["task_id"]) + " " + jsString(p["key"]) + " — " + jsString(p["title"]) + " · " +
+				jsString(p["column"]) + " · " + orStr(p["harness"], "unknown harness") + " · " + state
+			if prompt, _ := p["last_prompt"].(string); strings.TrimSpace(prompt) != "" {
+				prompt = strings.TrimSpace(wsRun.ReplaceAllString(prompt, " "))
+				if utf16Len(prompt) > 160 {
+					prompt = head16(prompt, 160) + "…"
+				}
+				lines[i] += "\n    last prompt: " + prompt
+			}
+		}
+		return result(strings.Join(lines, "\n"))
+	}
+
+	m["read_session"] = func(ctx context.Context, a map[string]any) *sdk.CallToolResult {
+		r, err := h.do(ctx, http.MethodGet, h.url("/api/v2/session-messages/peers/"+jsString(a["task"]), h.cfg.Cwd), nil)
+		if err != nil {
+			return unreachable(err)
+		}
+		if !r.ok() {
+			return errorResult("Failed to read task " + jsString(a["task"]) + ": " + r.errMsg() + ".")
+		}
+		return result(orStr(r.data["context"], "Nothing to read on task "+jsString(a["task"])+"."))
+	}
+
+	m["message_session"] = func(ctx context.Context, a map[string]any) *sdk.CallToolResult {
+		r, err := h.do(ctx, http.MethodPost, h.url("/api/v2/session-messages", h.cfg.Cwd),
+			obj(a, "to", "message").with("cwd", h.cfg.Cwd))
+		if err != nil {
+			return unreachable(err)
+		}
+		if !r.ok() {
+			return errorResult("Failed to queue the message: " + r.errMsg() + ".")
+		}
+		return result("Queued a message to " + orStr(r.data["target"], "task "+jsString(a["to"])) + paren("id "+jsString(r.data["id"])) +
+			" — it reaches that session once the user approves it and the session is idle. It will not go out on its own; " +
+			"check_outbound_status says whether it was approved, cancelled or failed. Do not wait for an answer: finish your turn.")
+	}
+
 	m["cancel_outbound"] = func(ctx context.Context, a map[string]any) *sdk.CallToolResult {
 		kind := jsString(a["kind"])
 		r, err := h.do(ctx, http.MethodPost, h.url("/api/v2/outbound/cancel", h.cfg.Cwd), obj(a, "kind", "id"))
