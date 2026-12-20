@@ -106,7 +106,7 @@ type Seams struct {
 	// github: applyPrLabel, retargetChildPr (fire-and-forget).
 	ApplyPRLabel    func(prURL, label string)
 	RetargetChildPR func(prURL, repoPath, branch, base string)
-	// TraceTurns is the host-side Langfuse send for agy, pi and codex (deferred, never throws).
+	// TraceTurns is the host-side Langfuse send for agy, pi, codex and opencode (deferred, never throws).
 	TraceTurns func(Trace)
 }
 
@@ -676,7 +676,7 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 	x.backend = x.resolveBackend()
 	backend := x.backend
 
-	// agy, pi and codex have no Langfuse hook: the host sends their finished turns, off the response.
+	// agy, pi, codex and opencode have no Langfuse hook: the host sends their finished turns, off the response.
 	if (event == "Stop" || event == "SessionEnd") && backend != "claude" && x.d.TraceTurns != nil {
 		go x.d.TraceTurns(Trace{Backend: backend, SessionID: p.str("session_id"), TranscriptPath: p.str("transcript_path"),
 			Cwd: cwd, Model: p.str("modelName"), TaskID: task.ID})

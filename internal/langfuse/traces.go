@@ -3,15 +3,17 @@ package langfuse
 import (
 	"math"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf16"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/harness/opencode"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
-// The three pure trace builders (lib/langfuse_codex.mjs, langfuse_agy.mjs, langfuse_pi.mjs): transcript
-// lines in, one Trace per user turn out, keyed so re-processing a turn REPLACES it in Langfuse. Values
+// The pure trace builders (lib/langfuse_codex.mjs, langfuse_agy.mjs, langfuse_pi.mjs, and opencode's):
+// transcript lines (opencode: its database's messages) in, one Trace per user turn out, keyed so re-processing a turn REPLACES it in Langfuse. Values
 // stay as settings.Parse decodes them, so a stringified input/output is the JSON.stringify TS sent.
 
 func parse(line string) *settings.Obj {
@@ -775,6 +777,122 @@ func PiTraces(lines []string, sessionID string, taskID int64, fromEntry string) 
 					return traces[i:]
 				}
 				break
+			}
+		}
+	}
+	return traces
+}
+
+// ── opencode ─────────────────────────────────────────────────────────────
+
+// jsonValue is raw JSON as settings.Parse decodes it; undefined when there is none.
+func jsonValue(raw []byte) any {
+	if v, err := settings.Parse(raw); err == nil && len(raw) > 0 {
+		return v
+	}
+	return undef
+}
+
+// OpenCodeTraces is an opencode session (opencode.Messages, oldest first): a trace per typed user
+// message, a generation per assistant message (one model call), a tool observation per tool part.
+// fromMsg is the last sent turn's user message id.
+func OpenCodeTraces(msgs []opencode.Msg, sessionID string, taskID int64, fromMsg string) []*Trace {
+	var traces []*Trace
+	var root *Obs
+	var context []any
+	for _, m := range msgs {
+		at := m.Info.Time.Created
+		if m.Role == "user" {
+			prompt := m.Text()
+			if prompt == "" {
+				// Nobody typed it: a compaction's carries the turn on; a `!` shell command's (its reply is the
+				// command's output, no model call) ends it.
+				if !slices.ContainsFunc(m.Parts, func(p opencode.Part) bool { return p.Type == "compaction" }) {
+					root = nil
+				}
+				continue
+			}
+			root = &Obs{Key: "turn", Name: "opencode turn", Type: "agent", Start: at, End: at, Input: prompt, Output: undef,
+				Metadata: []KV{{"session_id", sessionID}, {"task_id", taskOrUndef(taskID)}, {"message", m.ID}}}
+			traces = append(traces, &Trace{Key: "opencode:" + sessionID + ":" + m.ID, Name: "opencode turn", SessionID: sessionID,
+				Tags: []string{"opencode"}, Service: "opencode", Input: prompt, Output: undef, Observations: []*Obs{root}})
+			context = []any{settings.NewObj("role", "user", "content", prompt)}
+			continue
+		}
+		if root == nil || m.Role != "assistant" {
+			continue
+		}
+		tr := traces[len(traces)-1]
+		end := math.Max(at, m.Info.Time.Completed)
+		root.End = math.Max(root.End, end)
+		var text, thinking []string
+		var calls []any
+		var tools []*Obs
+		input := context
+		if input == nil {
+			input = []any{}
+		}
+		context = nil
+		for _, p := range m.Parts {
+			switch p.Type {
+			case "text":
+				if !p.Synthetic && strings.TrimSpace(p.Text) != "" {
+					text = append(text, p.Text)
+				}
+			case "reasoning":
+				if p.Text != "" {
+					thinking = append(thinking, p.Text)
+				}
+			case "tool":
+				args := jsonValue(p.State.Input)
+				calls = append(calls, settings.NewObj("name", p.Tool, "args", args))
+				tool := &Obs{Key: "tool:" + p.CallID, ParentKey: "turn", Name: p.Tool, Type: "tool", Start: at, End: end, Input: args, Output: p.State.Output}
+				if p.State.Time.Start > 0 {
+					tool.Start, tool.End = p.State.Time.Start, math.Max(p.State.Time.Start, p.State.Time.End)
+				}
+				if p.State.Status == "error" {
+					tool.Output, tool.Level, tool.StatusMessage = p.State.Error, "ERROR", slice16(p.State.Error, 500)
+					if p.State.Error == "" {
+						tool.StatusMessage = "tool failed"
+					}
+				}
+				tools = append(tools, tool)
+				context = append(context, settings.NewObj("role", "tool", "name", p.Tool, "content", tool.Output))
+			}
+		}
+		output := settings.NewObj()
+		content := strings.Join(text, "\n")
+		if content != "" {
+			output.Set("content", content)
+			root.Output, tr.Output = content, content
+		}
+		if th := strings.Join(thinking, "\n"); th != "" {
+			output.Set("thinking", th)
+		}
+		if len(calls) > 0 {
+			output.Set("tool_calls", calls)
+		}
+		var model any = undef
+		if m.Info.ModelID != "" {
+			model = m.Info.ModelID
+		}
+		t := m.Info.Tokens
+		g := &Obs{Key: "gen:" + m.ID, ParentKey: "turn", Name: jsStr(or(model, "opencode generation")), Type: "generation",
+			Start: at, End: end, Input: input, Output: output, Model: model,
+			Usage: &Usage{Input: t.Input, Output: t.Output, CacheRead: t.Cache.Read, CacheWrite: t.Cache.Write}}
+		if e := m.Info.Error; e != nil {
+			if e.Name == "MessageAbortedError" {
+				g.Level, g.StatusMessage = "WARNING", "aborted"
+			} else {
+				g.Level, g.StatusMessage = "ERROR", jsStr(or(e.Data.Message, or(e.Name, "error")))
+			}
+		}
+		tr.Observations = append(append(tr.Observations, g), tools...)
+	}
+	if fromMsg != "" {
+		for i, t := range traces {
+			if t.Observations[0].Metadata[2].Value == fromMsg {
+				return traces[i:]
 			}
 		}
 	}

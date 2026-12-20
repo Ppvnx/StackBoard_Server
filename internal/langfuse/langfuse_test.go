@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/harness/opencode"
 	"github.com/Ppvnx/StackBoard_Server/internal/oneshot"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
@@ -144,4 +145,59 @@ func repeat(s string, n int) string {
 		b[i] = s[0]
 	}
 	return string(b)
+}
+
+// An opencode session read from its database: a trace per typed prompt (a compaction's message starts
+// none, a `!` shell command's is none), a generation per assistant message with its usage, its tool
+// calls as tool observations.
+func TestOpenCodeTraces(t *testing.T) {
+	msg := func(id, info string, parts ...string) opencode.Msg {
+		m := opencode.Msg{ID: id}
+		if err := json.Unmarshal([]byte(info), &m.Info); err != nil {
+			t.Fatal(err)
+		}
+		m.Role = m.Info.Role
+		for _, s := range parts {
+			var p opencode.Part
+			if err := json.Unmarshal([]byte(s), &p); err != nil {
+				t.Fatal(err)
+			}
+			m.Parts = append(m.Parts, p)
+		}
+		return m
+	}
+	msgs := []opencode.Msg{
+		msg("msg_1", `{"role":"user","time":{"created":1000},"summary":{"diffs":[]}}`, `{"type":"text","text":"list files"}`),
+		msg("msg_2", `{"role":"assistant","modelID":"big-pickle","time":{"created":1100,"completed":1500},"tokens":{"input":90,"output":12,"cache":{"read":5,"write":0}}}`,
+			`{"type":"reasoning","text":"use ls"}`,
+			`{"type":"tool","tool":"bash","callID":"c1","state":{"status":"completed","input":{"command":"ls"},"output":"a.go","time":{"start":1200,"end":1300}}}`,
+			`{"type":"tool","tool":"read","callID":"c2","state":{"status":"error","input":{"filePath":"/x"},"error":"no such file","time":{"start":1300,"end":1310}}}`),
+		msg("msg_3", `{"role":"assistant","modelID":"big-pickle","time":{"created":1600,"completed":1900},"tokens":{"input":120,"output":4}}`, `{"type":"text","text":"a.go"}`),
+		msg("msg_4", `{"role":"user","time":{"created":2000}}`, `{"type":"compaction"}`),
+		msg("msg_s", `{"role":"user","time":{"created":2500}}`, `{"type":"text","text":"The following tool was executed by the user","synthetic":true}`),
+		msg("msg_t", `{"role":"assistant","modelID":"big-pickle","time":{"created":2501}}`, `{"type":"tool","tool":"bash","callID":"c3","state":{"status":"completed","input":{"command":"ls"},"output":"a.go"}}`),
+		msg("msg_5", `{"role":"user","time":{"created":3000}}`, `{"type":"text","text":"stop"}`),
+		msg("msg_6", `{"role":"assistant","modelID":"big-pickle","time":{"created":3100},"error":{"name":"MessageAbortedError","data":{"message":"Aborted"}}}`),
+	}
+	ts := OpenCodeTraces(msgs, "ses_a", 7, "")
+	if len(ts) != 2 || ts[0].Key != "opencode:ses_a:msg_1" || ts[0].Input != "list files" || ts[0].Output != "a.go" {
+		t.Fatalf("traces %+v", ts)
+	}
+	obs := ts[0].Observations
+	if len(obs) != 5 || obs[0].End != 1900 || obs[1].Type != "generation" || obs[1].Model != "big-pickle" || obs[1].Usage.Input != float64(90) ||
+		obs[2].Name != "bash" || obs[2].Output != "a.go" || obs[2].Start != 1200 || obs[3].Level != "ERROR" || obs[3].StatusMessage != "no such file" {
+		t.Fatalf("observations %+v %+v %+v %+v", obs[0], obs[1], obs[2], obs[3])
+	}
+	if in, _ := obs[4].Input.([]any); len(in) != 2 { // the next call's input is the tool results
+		t.Errorf("second generation's input %+v", obs[4].Input)
+	}
+	if g := ts[1].Observations[1]; g.Level != "WARNING" || g.StatusMessage != "aborted" {
+		t.Errorf("aborted generation %+v", g)
+	}
+	if again := OpenCodeTraces(msgs, "ses_a", 7, "msg_5"); len(again) != 1 || again[0].Key != "opencode:ses_a:msg_5" {
+		t.Errorf("from the last sent turn: %d traces", len(again))
+	}
+	for _, x := range ts {
+		Bodies(x) // renders without a panic
+	}
 }

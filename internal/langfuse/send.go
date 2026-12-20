@@ -11,12 +11,13 @@ import (
 
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/agy"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/codex"
+	"github.com/Ppvnx/StackBoard_Server/internal/harness/opencode"
 	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
 	"github.com/Ppvnx/StackBoard_Server/internal/oneshot"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
-// Turns is the host-side sender for the harnesses with no Langfuse hook (agy, pi, codex): it reads the
+// Turns is the host-side sender for the harnesses with no Langfuse hook (agy, pi, codex, opencode): it reads the
 // transcript after a turn and sends the turns not sent yet, the last one again (it may have grown;
 // stable keys make that a replace). Watermarks are per conversation, in memory.
 type Turns struct {
@@ -25,6 +26,7 @@ type Turns struct {
 	agySent   map[string]float64
 	piSent    map[string]string
 	codexSent map[string]int
+	ocSent    map[string]string
 }
 
 // TraceTurns is hooks.Seams.TraceTurns (lib/langfuse_agy_send, langfuse_pi_send, codex traceCodexTurns).
@@ -45,6 +47,32 @@ func (t *Turns) TraceTurns(tr hooks.Trace) {
 		t.pi(tr)
 	case "codex":
 		t.codex(tr)
+	case "opencode":
+		t.opencode(tr)
+	}
+}
+
+// opencode reads the session from opencode's database: the plugin sends its id as the transcript path.
+func (t *Turns) opencode(tr hooks.Trace) {
+	sid := strings.TrimSpace(tr.SessionID)
+	msgs := opencode.Messages(sid)
+	if msgs == nil {
+		return
+	}
+	t.mu.Lock()
+	from := t.ocSent[sid]
+	t.mu.Unlock()
+	traces := OpenCodeTraces(msgs, sid, tr.TaskID, from)
+	for _, x := range traces {
+		t.Send(x, tr.TaskID)
+	}
+	if len(traces) > 0 {
+		t.mu.Lock()
+		if t.ocSent == nil {
+			t.ocSent = map[string]string{}
+		}
+		t.ocSent[sid] = traces[len(traces)-1].Observations[0].Metadata[2].Value.(string)
+		t.mu.Unlock()
 	}
 }
 

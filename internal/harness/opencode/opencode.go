@@ -268,16 +268,37 @@ type Part struct {
 	Synthetic bool   `json:"synthetic"`
 	Ignored   bool   `json:"ignored"`
 	Tool      string `json:"tool"`
+	CallID    string `json:"callID"`
 	State     struct {
+		Status string          `json:"status"`
 		Input  json.RawMessage `json:"input"`
 		Output string          `json:"output"`
 		Error  string          `json:"error"`
+		Time   struct{ Start, End float64 }
 	} `json:"state"`
+}
+
+// Info is the message's own record (Langfuse's turns): epoch-ms times, the model, an assistant's usage
+// and error.
+type Info struct {
+	Role    string `json:"role"`
+	ModelID string `json:"modelID"`
+	Time    struct{ Created, Completed float64 }
+	Tokens  struct {
+		Input, Output float64
+		Cache         struct{ Read, Write float64 }
+	}
+	Error *struct {
+		Name string
+		Data struct{ Message string }
+	}
 }
 
 // Msg is one message and its parts, in order.
 type Msg struct {
+	ID    string
 	Role  string
+	Info  Info
 	Parts []Part
 }
 
@@ -316,11 +337,9 @@ func Messages(id string) []Msg {
 				continue
 			}
 			if mid != last {
-				var m struct {
-					Role string `json:"role"`
-				}
-				_ = json.Unmarshal([]byte(mdata), &m)
-				out, last = append(out, Msg{Role: m.Role}), mid
+				var info Info
+				_ = json.Unmarshal([]byte(mdata), &info)
+				out, last = append(out, Msg{ID: mid, Role: info.Role, Info: info}), mid
 			}
 			var p Part
 			if pdata != "" && json.Unmarshal([]byte(pdata), &p) == nil {
