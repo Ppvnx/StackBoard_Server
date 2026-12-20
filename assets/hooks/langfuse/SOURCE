@@ -22,3 +22,7 @@ session re-read and rewrote that whole file under one global lock (~200 MB, ~3 s
 And exit: main() leaves through os._exit after logging.shutdown(), skipping the SDK's
 atexit shutdown — it re-ran the 5s-capped flush uncapped, so a slow Langfuse held a Stop
 for minutes.
+And history images: build_user_history_content(with_media=False) — every generation's input
+repeats the whole conversation, so its images were linked again on every later LLM call
+(~50k observation_media rows an hour on 12-20); history inputs carry the text markers,
+the turn's own root input keeps the images.

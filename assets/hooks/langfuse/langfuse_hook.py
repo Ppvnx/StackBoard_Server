@@ -2174,14 +2174,23 @@ def build_generation_output(assistant_text: str, tool_uses: List[Dict[str, Any]]
 
 
 # ---- Generation input history ----
-def build_user_history_content(user_row: Dict[str, Any]) -> Any:
+def build_user_history_content(user_row: Dict[str, Any], with_media: bool = True) -> Any:
     """The user message for the history: text, plus the images of that turn.
 
     Each image stays at the position where it entered the conversation, so
     the history shows it the way the model received it.
+
+    StackBoard patch: with_media=False keeps only the text, whose
+    describe_image_block markers stand for the images. Every generation's input
+    repeats the whole history, so attaching the images there linked each one again
+    on every later LLM call (12-20: ~50k Langfuse observation_media rows an hour
+    from screenshot-heavy sessions, the database's biggest writer). The images are
+    attached once, on the turn's own input (emit_turn's root_input).
     """
     user_content = get_content_from_row(user_row)
     user_text, _ = truncate_text(extract_text_from_content(user_content))
+    if not with_media:
+        return user_text
     user_media = [
         media for media in (media_from_image_block(block) for block in get_image_blocks(user_content))
         if media is not None
@@ -2197,7 +2206,7 @@ def build_turn_history_messages(turn: Turn) -> List[Dict[str, Any]]:
     its launch step with the final output, not at its arrival time.
     """
     messages: List[Dict[str, Any]] = [
-        {"role": "user", "content": build_user_history_content(turn.user_msg)}
+        {"role": "user", "content": build_user_history_content(turn.user_msg, with_media=False)}
     ]
     for assistant_message in turn.assistant_msgs:
         assistant_text, _ = truncate_text(
@@ -2757,9 +2766,10 @@ def emit_turn_observations(langfuse: Langfuse, parent_otel_span: Any, turn: Turn
     if history_prefix is not None:
         history_messages = list(history_prefix)
         # Same shape as in build_turn_history_messages, so this turn sees its
-        # own images the way later turns see them in the history.
+        # own images the way later turns see them in the history: as markers
+        # (StackBoard patch, see build_user_history_content).
         history_messages.append(
-            {"role": "user", "content": build_user_history_content(turn.user_msg)}
+            {"role": "user", "content": build_user_history_content(turn.user_msg, with_media=False)}
         )
     previous_timestamp = start_timestamp
     previous_tool_results: List[Dict[str, Any]] = []
