@@ -11,13 +11,14 @@ import (
 
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/agy"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/codex"
+	"github.com/Ppvnx/StackBoard_Server/internal/harness/cursor"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/opencode"
 	"github.com/Ppvnx/StackBoard_Server/internal/hooks"
 	"github.com/Ppvnx/StackBoard_Server/internal/oneshot"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
-// Turns is the host-side sender for the harnesses with no Langfuse hook (agy, pi, codex, opencode): it reads the
+// Turns is the host-side sender for the harnesses with no Langfuse hook (agy, pi, codex, opencode, cursor): it reads the
 // transcript after a turn and sends the turns not sent yet, the last one again (it may have grown;
 // stable keys make that a replace). Watermarks are per conversation, in memory.
 type Turns struct {
@@ -27,6 +28,7 @@ type Turns struct {
 	piSent    map[string]string
 	codexSent map[string]int
 	ocSent    map[string]string
+	grokSent  map[string]int
 }
 
 // TraceTurns is hooks.Seams.TraceTurns (lib/langfuse_agy_send, langfuse_pi_send, codex traceCodexTurns).
@@ -49,6 +51,8 @@ func (t *Turns) TraceTurns(tr hooks.Trace) {
 		t.codex(tr)
 	case "opencode":
 		t.opencode(tr)
+	case "cursor":
+		t.grok(tr)
 	}
 }
 
@@ -181,6 +185,32 @@ func (t *Turns) codex(tr hooks.Trace) {
 		t.codexSent = map[string]int{}
 	}
 	t.codexSent[key] = len(traces)
+	t.mu.Unlock()
+	for _, x := range traces[min(from, len(traces)):] {
+		t.Send(x, tr.TaskID)
+	}
+}
+
+// grok reads a Grok Build session's log (what cursor-agent runs now); the old cursor-agent's
+// transcript holds no timings or model, and is not traced.
+func (t *Turns) grok(tr hooks.Trace) {
+	sid := strings.TrimSpace(tr.SessionID)
+	path := cursor.GrokUpdates(tr.TranscriptPath, sid)
+	if sid == "" || path == "" {
+		return
+	}
+	lines, err := readLines(path)
+	if err != nil {
+		log.Printf("[langfuse] grok trace skipped: %v", err)
+		return
+	}
+	traces := GrokTraces(lines, sid, tr.TaskID, tr.Model)
+	t.mu.Lock()
+	from := max(0, t.grokSent[sid]-1) // the last turn again: it may have grown
+	if t.grokSent == nil {
+		t.grokSent = map[string]int{}
+	}
+	t.grokSent[sid] = len(traces)
 	t.mu.Unlock()
 	for _, x := range traces[min(from, len(traces)):] {
 		t.Send(x, tr.TaskID)

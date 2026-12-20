@@ -8,6 +8,7 @@ import (
 	"time"
 	"unicode/utf16"
 
+	"github.com/Ppvnx/StackBoard_Server/internal/harness/cursor"
 	"github.com/Ppvnx/StackBoard_Server/internal/harness/opencode"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
@@ -398,6 +399,46 @@ func anyStrings(xs []any) []string {
 	out := make([]string, len(xs))
 	for i, x := range xs {
 		out[i] = jsStr(x)
+	}
+	return out
+}
+
+// GrokTraces is one trace per user turn of a Grok Build (cursor) session log: the turn, the model's
+// reply as one generation, each tool call an event. Grok's log carries no per-turn token counts.
+func GrokTraces(lines []string, sessionID string, taskID int64, model string) []*Trace {
+	var m any = undef
+	if model != "" {
+		m = model
+	}
+	msgs := cursor.GrokMessages(lines)
+	var out []*Trace
+	for i := 0; i < len(msgs); i++ {
+		if msgs[i].Role != "user" {
+			continue
+		}
+		prompt, start := msgs[i].Text, msgs[i].At
+		end, parts := math.Max(start, msgs[i].End), []string{}
+		var tools []string
+		j := i + 1
+		for ; j < len(msgs) && msgs[j].Role != "user"; j++ {
+			if t := strings.TrimSpace(msgs[j].Text); t != "" {
+				parts = append(parts, t)
+			}
+			tools = append(tools, msgs[j].Tools...)
+			end = math.Max(end, msgs[j].End)
+		}
+		reply := strings.Join(parts, "\n")
+		index := float64(len(out))
+		root := &Obs{Key: "turn", Name: "Grok turn " + jsString(index+1), Type: "agent", Start: start, End: end,
+			Input: prompt, Output: reply, Metadata: []KV{{"turn_index", index}, {"task_id", taskOrUndef(taskID)}}}
+		obs := []*Obs{root, {Key: "gen", ParentKey: "turn", Name: "Grok response", Type: "generation", Start: start, End: end,
+			Input: []any{settings.NewObj("role", "user", "content", prompt)}, Output: reply, Model: m}}
+		for k, t := range tools {
+			obs = append(obs, &Obs{Key: "tool:" + jsString(float64(k)), ParentKey: "turn", Name: t, Type: "event", Start: end, End: end})
+		}
+		out = append(out, &Trace{Key: "grok:" + sessionID + ":" + jsString(index), Name: "Grok turn", SessionID: sessionID,
+			Tags: []string{"cursor", "grok"}, Service: "grok", Input: prompt, Output: reply, Observations: obs})
+		i = j - 1
 	}
 	return out
 }

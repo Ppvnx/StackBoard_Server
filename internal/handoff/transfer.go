@@ -92,7 +92,11 @@ func Read(from Session, cwd, claudePool string) []Message {
 	case "agy":
 		msgs = append(loadCarry(from.RunIDs), AgyMessages(tail(agy.TranscriptPath(from.ID)))...)
 	case "cursor":
-		msgs = append(loadCarry(from.RunIDs), CursorMessages(tail(cursor.TranscriptPath(from.ID)))...)
+		path, read := cursor.TranscriptPath(from.ID), CursorMessages
+		if filepath.Base(path) == "updates.jsonl" { // a Grok Build session
+			read = GrokMessages
+		}
+		msgs = append(loadCarry(from.RunIDs), read(tail(path))...)
 	case "opencode":
 		msgs = append(loadCarry(from.RunIDs), OpencodeMessages(opencode.Messages(from.ID))...)
 	default:

@@ -196,3 +196,15 @@ func TestUnwrapDropsTheImportPreambleAndTheAck(t *testing.T) {
 		t.Fatalf("unwrap %q", got)
 	}
 }
+
+func TestGrokMessages(t *testing.T) {
+	lines := []string{
+		`{"params":{"update":{"sessionUpdate":"user_message_chunk","content":{"type":"text","text":"fix it"}}}}`,
+		`{"params":{"update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Done."}}}}`,
+		`{"params":{"update":{"sessionUpdate":"tool_call","title":"ls","rawInput":{"command":"ls"}}}}`,
+	}
+	got := GrokMessages(lines)
+	if len(got) != 2 || got[0] != (Message{"user", "fix it"}) || got[1] != (Message{"assistant", "Done.\n\n[tool: ls] {\"command\":\"ls\"}"}) {
+		t.Errorf("%+v", got)
+	}
+}

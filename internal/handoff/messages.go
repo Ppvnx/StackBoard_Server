@@ -14,7 +14,7 @@
 //	         new run (SaveCarry): agy's transcript clips every field at ~4 KB, so agy as a later
 //	         SOURCE could never give the earlier legs back on its own.
 //	→cursor  the same: its chat is a content-addressed SQLite store, and the handoff arrives as hook
-//	         context its transcript never records.
+//	         context (Grok Build: `--rules`) its transcript never records.
 //	→opencode the same: the handoff is the run config's `instructions`, which its session never stores.
 //
 // Earlier hops' handoff blocks are unwrapped on read, so a chain of any length carries flat, once each.
@@ -523,6 +523,16 @@ func CursorMessages(lines []string) []Message {
 				msgs = append(msgs, Message{"assistant", strings.Join(parts, "\n\n")})
 			}
 		}
+	}
+	return msgs
+}
+
+// GrokMessages reads a Grok Build session log (what cursor-agent runs now): each message's text, the
+// assistant's tool calls one line each after it.
+func GrokMessages(lines []string) []Message {
+	msgs := []Message{}
+	for _, m := range cursor.GrokMessages(lines) {
+		msgs = push(msgs, m.Role, strings.Join(append([]string{strings.TrimSpace(m.Text)}, m.Tools...), "\n\n"))
 	}
 	return msgs
 }
