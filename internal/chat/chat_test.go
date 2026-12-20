@@ -200,10 +200,9 @@ func TestBBotChatOpensAnotherOnNew(t *testing.T) {
 	}
 }
 
-// BBot runs on any harness, with its prompt and its computer use; BBot Triage, whose tool limits are
-// Claude flags, stays on Claude.
+// BBot runs on any harness, with its prompt and its computer use; so does BBot Triage, with its CLI guard.
 func TestBBotOnAnotherHarness(t *testing.T) {
-	m, _, _ := rigOn(t, "codex", `sh -c 'echo "ARGV $*"; exec cat' x`)
+	m, _, _ := rigOn(t, "codex", `sh -c 'echo "ARGV $* TRIAGE=$STACKBOARD_TRIAGE."; exec cat' x`)
 	m.d.Harness = launch.Unmanaged(nil)
 	c, err := m.Start(nil, Opts{Agent: "bbot", LauncherName: "echo"})
 	if err != nil {
@@ -214,8 +213,31 @@ func TestBBotOnAnotherHarness(t *testing.T) {
 	if !strings.Contains(out(), "developer_instructions=") || !strings.Contains(out(), "open-computer-use@") {
 		t.Fatalf("BBot on Codex without its prompt or computer use:\n%s", out())
 	}
-	if _, err := m.Start(nil, Opts{Agent: "bbot_triage", LauncherName: "echo"}); err == nil || !strings.Contains(err.Error(), "Claude") {
-		t.Fatalf("BBot Triage started off Claude: %v", err)
+	// BBot Triage too: its CLI guard (STACKBOARD_TRIAGE) rides the env, not a Claude flag.
+	tr, err := m.Start(nil, Opts{Agent: "bbot_triage", LauncherName: "echo"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	trOut := func() string { d, _ := tr.local.State(); return d }
+	waitFor(t, "argv", func() bool { return strings.Contains(trOut(), "ARGV") })
+	if !strings.Contains(trOut(), "developer_instructions=") || !strings.Contains(trOut(), "TRIAGE=1.") {
+		t.Fatalf("BBot Triage on Codex without its prompt or its CLI guard:\n%s", trOut())
+	}
+	if got := m.NewConversation(tr.id); got != "/clear" {
+		t.Fatalf("Codex new conversation = %q", got)
+	}
+}
+
+// pi's /clear only clears the screen: BBot Triage's per-row reset there is /new.
+func TestNewConversationOnPi(t *testing.T) {
+	m, _, _ := rigOn(t, "pi", `sh -c 'echo "ARGV $*"; exec cat' x`)
+	m.d.Harness = launch.Unmanaged(nil)
+	c, err := m.Start(nil, Opts{Agent: "bbot_triage", LauncherName: "echo"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := m.NewConversation(c.id); got != "/new" {
+		t.Fatalf("pi new conversation = %q", got)
 	}
 }
 

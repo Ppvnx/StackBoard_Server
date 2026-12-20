@@ -64,6 +64,7 @@ type session struct {
 	cwd             string
 	agent           *string
 	launcherName    string
+	kind            string // the launcher's harness (agents.LauncherKind)
 	taskID          *int64
 	title           *string
 	claudeSessionID *string
@@ -200,11 +201,9 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 		}
 	}
 	kind := agents.LauncherKind(launcher.Type)
-	// An agent's tool limits are Claude flags (BuildSessionRestraintArgs): BBot Triage's are what keep
-	// it proposing, so it stays on Claude. BBot has none, and runs on any harness.
-	if agent != nil && kind != "claude" && (len(agent.Tools) > 0 || len(agent.DisallowedTools) > 0) {
-		return nil, fmt.Errorf("%s's tool limits hold only on Claude — point it at a Claude launcher in /agents", agent.Name)
-	}
+	// An agent's tool limits are Claude flags (BuildSessionRestraintArgs) and drop on any other harness,
+	// as a task session's do. BBot Triage runs on any harness all the same: what keeps it proposing is
+	// STACKBOARD_TRIAGE (the CLI refuses its writes), not its Edit/Write deny — which Bash gets round anyway.
 	fullscreen := (kind == "claude" || kind == "pi") && pty.Bool(s, "terminal", "fullscreen")
 
 	h := m.d.Harness
@@ -330,7 +329,7 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 	if fullscreen {
 		rows = 24
 	}
-	sess := &session{id: id, cwd: cwd, launcherName: launcher.Name, taskID: o.TaskID, title: o.Title,
+	sess := &session{id: id, cwd: cwd, launcherName: launcher.Name, kind: kind, taskID: o.TaskID, title: o.Title,
 		claudeSessionID: claudeSessionID, fullscreen: fullscreen}
 	if repo != nil {
 		sess.repoID, sess.repoName = &repo.ID, &repo.Name
@@ -435,6 +434,15 @@ func (m *Manager) WriteTo(id int64, data string) bool {
 // submitEchoTimeout is how long SubmitTo waits for the pane to echo the text before it presses
 // Enter blind; a var so a test can shorten it.
 var submitEchoTimeout = 10 * time.Second
+
+// NewConversation is the line that starts a fresh conversation in chat id's harness: pi's /clear only
+// clears the screen, its new session is /new; every other harness's is /clear.
+func (m *Manager) NewConversation(id int64) string {
+	if s := m.get(id); s != nil && s.kind == "pi" {
+		return "/new"
+	}
+	return "/clear"
+}
 
 // SubmitTo types text (pty.PasteWrap) and presses Enter once the pane has echoed it (pty.EchoOf),
 // blind after submitEchoTimeout; false when not live. Enter written straight after the text lands

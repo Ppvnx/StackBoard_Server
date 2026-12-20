@@ -97,7 +97,9 @@ type Service struct {
 	Start func() error
 	// Submit types a line into the chat and presses Enter once it has landed (chat.Manager.SubmitTo).
 	Submit func(id int64, text string) bool
-	later  func(d time.Duration, f func()) // nil = time.AfterFunc
+	// NewConversation is the line that clears the chat's conversation in its harness (chat.Manager's); nil = /clear.
+	NewConversation func(id int64) string
+	later           func(d time.Duration, f func()) // nil = time.AfterFunc
 
 	table sync.Once
 
@@ -738,7 +740,11 @@ func (s *Service) Tick(ctx context.Context, now time.Time) {
 	line := "Triage " + ref + " (" + strings.Join(strings.Fields(next.Title), " ") + "): run `stackboard triage show " + ref +
 		"`, then propose or pass on it — this row only."
 	submit := s.Submit
-	submit(id, "/clear")
+	clear := "/clear"
+	if s.NewConversation != nil {
+		clear = s.NewConversation(id)
+	}
+	submit(id, clear)
 	// ponytail: a timer, not "the pane went quiet" — chat has no idle signal for a Claude pane yet.
 	s.after(clearSettle, func() { submit(id, line) })
 }
