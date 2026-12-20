@@ -92,22 +92,41 @@ func TestPRDeny(t *testing.T) {
 	}
 }
 
-// agy's Stop carries Claude's background_tasks: an async run_command with no finished/cancelled line.
+// agy's Stop carries Claude's background_tasks: a step that went async and has not ended.
 func TestAgyBackground(t *testing.T) {
 	tr := filepath.Join(t.TempDir(), "transcript.jsonl")
 	start := func(id, cmd string) string {
 		return `{"type":"GENERIC","status":"RUNNING","created_at":"2026-12-20T08:07:56Z","content":"Created At: x\nTool is running as a background task with task id: c/` + id + `\nTask Description: ` + cmd + `\nTask logs are available at: file:///l"}`
 	}
-	_ = os.WriteFile(tr, []byte(strings.Join([]string{
-		start("task-1", "make deploy"), start("task-2", "npm test"), start("task-3", "sleep 9"),
-		`{"type":"SYSTEM_MESSAGE","content":"[Message] sender=c/task-2 content=Task id \"c/task-2\" finished with result:\nok"}`,
-		`{"type":"GENERIC","content":"Task \"c/task-3\" cancelled."}`,
+	msg := func(id, content string) string {
+		return `{"type":"SYSTEM_MESSAGE","content":"<SYSTEM_MESSAGE>\n[Message] timestamp=t sender=c/` + id + ` priority=MESSAGE_PRIORITY_HIGH content=` + content + `"}`
+	}
+	lines := func(l ...string) { _ = os.WriteFile(tr, []byte(strings.Join(l, "\n")), 0o644) }
+	stop := func() string {
+		srv, got := recorder(t, "{}", 200)
+		runAgy(t, srv.URL, `{"transcriptPath":"`+tr+`"}`, "Stop")
+		r := got()[0]
+		return r[strings.Index(r, `"background_tasks":`):]
+	}
+	lines(
+		start("task-1", "make deploy"), start("task-2", "npm test"), start("task-3", "sleep 9"), start("task-4", "sleep 8"),
+		start("task-5", "Timer: 5m, Prompt: check"), start("task-6", "Timer: 9m, Prompt: later"),
+		msg("task-1", `Background command is still running after 600s: make deploy`), // not an end
+		msg("task-2", `Task id \"c/task-2\" finished with result:\nok`),
+		msg("task-3", `Task id \"c/task-3\" was canceled with result:\nTool`),
+		`{"type":"GENERIC","content":"Task \"c/task-4\" cancelled."}`,
+		msg("task-5", `check`), // a timer fires by sending its prompt
 		`{"type":"PLANNER_RESPONSE","content":"Task id \"c/task-1\" finished"}`, // the model's words end nothing
-	}, "\n")), 0o644)
-	srv, got := recorder(t, "{}", 200)
-	runAgy(t, srv.URL, `{"transcriptPath":"`+tr+`"}`, "Stop")
-	if r := got(); !strings.HasSuffix(r[0], `"background_tasks":[{"id":"c/task-1","type":"shell","status":"running","command":"make deploy","started_at":1797754076}]}`) {
-		t.Errorf("Stop posted %q", r)
+	)
+	want := `"background_tasks":[{"id":"c/task-1","type":"shell","status":"running","command":"make deploy","started_at":1797754076},` +
+		`{"id":"c/task-6","type":"timer","status":"running","command":"Timer: 9m, Prompt: later","started_at":1797754076}]}`
+	if got := stop(); got != want {
+		t.Errorf("Stop posted\n got %s\nwant %s", got, want)
+	}
+	// agy's server restarted: every task it had is gone.
+	lines(start("task-1", "make deploy"), `{"type":"SYSTEM_MESSAGE","content":"content=[Notice] All your subagents and background tasks have been stopped due to server restart."}`)
+	if got := stop(); got != `"background_tasks":[]}` {
+		t.Errorf("after restart %s", got)
 	}
 }
 

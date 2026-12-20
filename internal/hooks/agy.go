@@ -329,14 +329,18 @@ func lastCommandOutput(path string) string {
 
 var (
 	agyBgStart = regexp.MustCompile(`Tool is running as a background task with task id: (\S+)\nTask Description: ([^\n]*)`)
-	agyBgEnd   = regexp.MustCompile(`Task (?:id )?"([^"]+)" (?:finished|cancelled)`)
+	// sender=<task> … content=Task id "<task>" finished with result / was canceled with result
+	agyBgSender = regexp.MustCompile(`sender=(\S+) priority=\S+ content=(Task id "[^"]+" (?:finished|was cancell?ed))?`)
+	agyBgCancel = regexp.MustCompile(`^Task "([^"]+)" cancell?ed\.`) // manage_task kill's own step
 )
 
-// agyBackground is the Stop's background_tasks list, read off agy's transcript.jsonl: every
-// run_command that went async ("running as a background task with task id: …") with no "finished"
-// or "cancelled" line after it. agy wakes the session when one finishes, so the next Stop settles it.
-// started_at lets the host drop a task an agy restart killed (it writes no end). ok false when the
-// transcript is unreadable — absent is no news.
+// agyBackground is the Stop's background_tasks list, read off agy's transcript.jsonl: every step that
+// went async ("running as a background task with task id: …" — a run_command past WaitMsBeforeAsync,
+// or a `schedule` timer) and has not ended. An end is the task's "finished"/"was canceled" message,
+// a kill's "Task … cancelled.", a timer's own prompt arriving from it, or agy's "background tasks have
+// been stopped" notice (its server restarted); "still running after 600s" from the task is not one.
+// agy wakes the session on each, so the next Stop settles it. started_at lets the host drop a task an
+// agy restart killed without a word. ok false when the transcript is unreadable — absent is no news.
 // ponytail: reads the whole transcript (~1 MB) per Stop; remember an offset if that ever shows.
 func agyBackground(path string) ([]any, bool) {
 	if path == "" {
@@ -346,12 +350,18 @@ func agyBackground(path string) ([]any, bool) {
 	if err != nil {
 		return nil, false
 	}
-	type start struct {
-		id, cmd string
-		at      float64
+	type task struct {
+		id, cmd, typ string
+		at           float64
+		ended        bool
 	}
-	var started []start
-	ended := map[string]bool{}
+	var tasks []*task
+	byID := map[string]*task{}
+	end := func(id string) {
+		if t := byID[id]; t != nil {
+			t.ended = true
+		}
+	}
 	for _, line := range bytes.Split(b, []byte("\n")) {
 		var e struct {
 			Type      string `json:"type"`
@@ -364,22 +374,32 @@ func agyBackground(path string) ([]any, bool) {
 		switch e.Type {
 		case "GENERIC":
 			if m := agyBgStart.FindStringSubmatch(e.Content); m != nil {
-				t, _ := time.Parse(time.RFC3339, e.CreatedAt)
-				started = append(started, start{m[1], m[2], float64(t.Unix())})
-				continue
+				at, _ := time.Parse(time.RFC3339, e.CreatedAt)
+				t := &task{id: m[1], cmd: m[2], typ: "shell", at: float64(at.Unix())}
+				if strings.HasPrefix(t.cmd, "Timer: ") {
+					t.typ = "timer"
+				}
+				tasks, byID[t.id] = append(tasks, t), t
+			} else if m := agyBgCancel.FindStringSubmatch(e.Content); m != nil {
+				end(m[1])
 			}
 		case "SYSTEM_MESSAGE":
-		default:
-			continue
-		}
-		for _, m := range agyBgEnd.FindAllStringSubmatch(e.Content, -1) {
-			ended[m[1]] = true
+			if strings.Contains(e.Content, "background tasks have been stopped") {
+				for _, t := range tasks {
+					t.ended = true
+				}
+			}
+			for _, m := range agyBgSender.FindAllStringSubmatch(e.Content, -1) {
+				if t := byID[m[1]]; t != nil && (m[2] != "" || t.typ == "timer") {
+					t.ended = true
+				}
+			}
 		}
 	}
 	live := []any{}
-	for _, s := range started {
-		if !ended[s.id] {
-			live = append(live, settings.NewObj("id", s.id, "type", "shell", "status", "running", "command", s.cmd, "started_at", s.at))
+	for _, t := range tasks {
+		if !t.ended {
+			live = append(live, settings.NewObj("id", t.id, "type", t.typ, "status", "running", "command", t.cmd, "started_at", t.at))
 		}
 	}
 	return live, true
