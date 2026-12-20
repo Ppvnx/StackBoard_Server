@@ -737,7 +737,13 @@ StackBoard blocks reaching Slack directly from agent sessions — any Web API me
 
 selfApproveDenyReason(guarded):   tools = [slack_post if slack] + queue_pr_comment + [email_post if gmail] + [jira_propose if jira] + message_session + pr, each in backticks, ", "-joined
 StackBoard blocks calling its own approval and send routes from an agent session. Those endpoints are the USER's click — approving your own queued message is the one shape that cannot be right. Queue it with the MCP tool (<tools>), say what you queued, and finish your turn; `check_outbound_status` tells you what the user decided.
+
+INJECT_DENY_REASON (Go only, task sessions only — outbound.InjectDenyReasonFor via hooks' InjectDeny; `?guard=1` never asks it):
+StackBoard blocks a task's agent from typing into another session — `stackboard task inject`/`answer`, a task's queue, or a terminal, chat or run's input route. A message to another task's agent goes through the `message_session` MCP tool: the user approves it, then it reaches that session once it is idle (`list_sessions` and `read_session` show who is doing what). Queue it, say what you queued, and finish your turn.
 ```
+
+`hasWriteMethod` (Go) also counts `stackboard api <POST|PUT|PATCH|DELETE>` — the CLI reaches any route
+with no curl flag, so it is a write for the self-approve and inject checks alike.
 
 `pr` tool result messages (templates; `<A>` = action with its first `_` replaced by a space, `<where>` =
 `path[:line]` or `the top-level thread`):

@@ -268,3 +268,45 @@ func TestJiraGuardReadsTheScriptsACommandRuns(t *testing.T) {
 		t.Errorf("guarded Jira with the extension off: %q", r)
 	}
 }
+
+// A task's agent typing into another session is the way around message_session's approval; reading
+// a queue, or any other CLI verb, is not.
+func TestInjectGuard(t *testing.T) {
+	for cmd, deny := range map[string]bool{
+		`stackboard task inject 42 "rebase on main"`:                                    true,
+		`echo hi | ~/.stackboard/bin/stackboard task inject 42 --stdin`:                 true,
+		`stackboard task answer 9 1`:                                                    true,
+		`stackboard task ans 9 1`:                                                       true,
+		`stackboard api POST /api/v2/tasks/42/queue '{"message":"x"}'`:                  true,
+		`stackboard api post /api/v2/tasks/42/queue/flush`:                              true,
+		`curl -s -X POST "$STACKBOARD_URL/api/v2/tasks/$ID/queue" -d '{"message":"x"}'`: true,
+		`curl -s localhost:8442/api/v2/terminals/t1/messages --json '{"text":"y"}'`:     true,
+		`curl -X POST http://127.0.0.1:8442/api/v2/aux-sessions/3/messages -d '{}'`:     true,
+		`curl -X POST http://127.0.0.1:8442/api/v2/chats/c9/messages -d '{}'`:           true,
+		`curl -X POST http://127.0.0.1:8442/api/runs/12/feedback -d '{"data":"1"}'`:     true,
+		`stackboard api POST /api/v2/runs/12/feedback '{"data":"1"}'`:                   true,
+		`stackboard task show 42`:                                                       false,
+		`stackboard task list`:                                                          false,
+		`stackboard api GET /api/v2/tasks/42/queue`:                                     false,
+		`curl -s "$STACKBOARD_URL/api/v2/tasks/42/queue"`:                               false,
+		`curl -s -X POST "$STACKBOARD_URL/api/v2/tasks/42/queued-things" -d '{}'`:       false,
+		`stackboard api POST /api/v2/session-messages '{"to":42,"message":"x"}'`:        false,
+	} {
+		if got := InjectDenyReasonFor(cmd) != ""; got != deny {
+			t.Errorf("InjectDenyReasonFor(%q) denies = %v, want %v", cmd, got, deny)
+		}
+	}
+	// The CLI's `api` verb is a write like curl's -X: approving your own queued message through it
+	// is still self-approval, for every session.
+	for _, cmd := range []string{
+		`stackboard api POST /api/v2/session-messages/5/approve`,
+		`stackboard api post /api/v2/slack/queue/1/approve`,
+	} {
+		if !IsSelfApproveCommand(cmd) {
+			t.Errorf("IsSelfApproveCommand(%q) = false", cmd)
+		}
+	}
+	if IsSelfApproveCommand(`stackboard api GET /api/v2/outbound/pending`) {
+		t.Error("a read through the CLI is not a write")
+	}
+}

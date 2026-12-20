@@ -45,6 +45,12 @@ const (
 		"Reads are fine: conversations.history/replies/list/info, search.messages, users.info and the " +
 		"rest of the read methods all run. To say something, use the `slack_post` MCP tool — it queues " +
 		"the message for the user to approve on the Slack page."
+
+	InjectDenyReason = "StackBoard blocks a task's agent from typing into another session — `stackboard task " +
+		"inject`/`answer`, a task's queue, or a terminal, chat or run's input route. A message to another " +
+		"task's agent goes through the `message_session` MCP tool: the user approves it, then it reaches that " +
+		"session once it is idle (`list_sessions` and `read_session` show who is doing what). Queue it, say " +
+		"what you queued, and finish your turn."
 )
 
 // AllGuarded is every Guards destination — what a caller that does not know passes (fail shut).
@@ -100,6 +106,8 @@ var (
 	// curl's `--json '{…}'` / `--json @f`, never `gh … --json body,title` (a read).
 	reJSONFlag  = regexp.MustCompile(`(?:^|\s)--json[\s=]+["'@{]`)
 	reHTTPieCLI = regexp.MustCompile(`\b(?:http|https|xh)\s+(?:POST|PUT|PATCH|DELETE)\b`)
+	// StackBoard's own CLI: `stackboard api POST /api/v2/…` reaches any route with no curl flag at all.
+	reStackboardAPIWrite = regexp.MustCompile(`(?i)\bstackboard\s+api\s+(?:POST|PUT|PATCH|DELETE)\b`)
 	// reCodeWrite is CODE_WRITE: a write in CODE rather than on a curl line — a quoted method (`'POST'`,
 	// `method: "PUT"`) or an HTTP client's write call (`requests.post(`).
 	reCodeWrite = regexp.MustCompile("[\"'`](?:POST|PUT|PATCH|DELETE)[\"'`]|\\.(?:post|put|patch)\\s*\\(|\\b(?:requests|httpx|axios|session)\\.delete\\s*\\(")
@@ -117,6 +125,14 @@ var (
 		regexp.MustCompile("/api/v2/slack/conversations/[^/\\s\"'`]+/(replies|jira-issue)(?:[^\\w-]|$)"),
 		// The Email page's reply composer.
 		regexp.MustCompile("/api/v2/gmail/threads/[^/\\s\"'`]+/replies(?:[^\\w-]|$)"),
+	}
+
+	// A task's agent typing into ANOTHER session: the CLI verbs, and every input route they reach.
+	reInjectCLI       = regexp.MustCompile(`\bstackboard\s+task\s+(?:inject|answer|ans)\b`)
+	sessionInputPaths = []*regexp.Regexp{
+		regexp.MustCompile("/api/v2/tasks/[^/\\s\"'`]+/queue(?:[^\\w-]|$)"),
+		regexp.MustCompile("/api/v2/(?:terminals|aux-sessions|chats)/[^/\\s\"'`]+/messages(?:[^\\w-]|$)"),
+		regexp.MustCompile("/api(?:/v2)?/runs/[^/\\s\"'`]+/feedback(?:[^\\w-]|$)"),
 	}
 
 	reIssueWrite   = regexp.MustCompile(`\bgh\s+issue\s+(create|edit|close|reopen|delete|transfer|pin|unpin|lock|unlock)\b`)
@@ -168,7 +184,7 @@ func IsDirectJiraWriteCommand(cmd string) bool {
 // changes. Shared by the Jira and self-approve checks.
 func hasWriteMethod(cmd string) bool {
 	return reWriteMethod.MatchString(cmd) || reDataFlag.MatchString(cmd) || reJSONFlag.MatchString(cmd) ||
-		reHTTPieCLI.MatchString(cmd)
+		reHTTPieCLI.MatchString(cmd) || reStackboardAPIWrite.MatchString(cmd)
 }
 
 var (
@@ -331,6 +347,26 @@ func IsSelfApproveCommand(cmd string) bool {
 		}
 	}
 	return false
+}
+
+// InjectDenyReasonFor is the deny for a board task's agent typing into another session — the CLI's
+// `task inject`/`task answer`, or a write to a task's queue or a terminal, chat, aux pane or run's
+// input — or "". Task sessions only (hooks' InjectDeny): BBot and the user's own chats act on the
+// user's word, and a proposal BBot Triage runs is the host's exec, never a session's shell.
+// ponytail: a task queuing into its OWN session is denied too — message_session is the one door.
+func InjectDenyReasonFor(cmd string) string {
+	if reInjectCLI.MatchString(cmd) {
+		return InjectDenyReason
+	}
+	if !hasWriteMethod(cmd) {
+		return ""
+	}
+	for _, re := range sessionInputPaths {
+		if re.MatchString(cmd) {
+			return InjectDenyReason
+		}
+	}
+	return ""
 }
 
 // IsDirectGithubPublishCommand: an issue, release, gist or repo published on GitHub (pull requests are

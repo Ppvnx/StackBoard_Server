@@ -158,6 +158,29 @@ func TestGuardNeverTouchesATask(t *testing.T) {
 	}
 }
 
+// Typing into another session is denied to a TASK session only: BBot and the user's own chats come in
+// on ?guard=1, and their sends are the user's word.
+func TestInjectDenyIsTaskSessionsOnly(t *testing.T) {
+	f := newFixture(t, `{}`)
+	_, run := f.card("in_progress")
+	asked := 0
+	f.sink.d.InjectDeny = func(cmd string) string {
+		asked++
+		if strings.Contains(cmd, "task inject") {
+			return "use message_session"
+		}
+		return ""
+	}
+	body := `{"tool_name":"Bash","cwd":"/","tool_input":{"command":"stackboard task inject 7 hi"}}`
+	if got := f.hook("PreToolUse", run, body); got != string(denyJSON("use message_session")) {
+		t.Errorf("task session inject: %s", got)
+	}
+	asked = 0
+	if got := string(f.sink.Handle(context.Background(), "PreToolUse", url.Values{"guard": {"1"}}, []byte(body))); got != `{"ok":true}` || asked != 0 {
+		t.Errorf("?guard=1 must not ask InjectDeny: %s (asked %d)", got, asked)
+	}
+}
+
 // A task session's PreToolUse checks the Jira MCP deny (before the doc gate) and hands the Bash deny
 // the payload's cwd.
 func TestTaskSessionJiraMCPDenyAndCwd(t *testing.T) {

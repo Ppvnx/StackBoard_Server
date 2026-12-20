@@ -69,6 +69,10 @@ type Seams struct {
 	// the deny reason for a direct PR comment / Slack post / mail send / Jira write — the scripts the
 	// command runs from cwd included — "" to let it run.
 	OutboundDeny func(command, cwd string) string
+	// InjectDeny is outbound.InjectDenyReasonFor: a TASK session typing into another session, the way
+	// around message_session's approval. Task sessions only — `?guard=1` (BBot, chats, aux panes) never
+	// asks it. "" lets it run.
+	InjectDeny func(command string) string
 	// JiraMCPDeny is jiraMcpDenyReason(tool, guardedNow()): a Jira MCP tool that writes is the same door
 	// as a curl to the REST API. "" lets it run.
 	JiraMCPDeny func(toolName string) string
@@ -779,6 +783,11 @@ func (x *hook) run(toolName string, toolInput map[string]json.RawMessage, comman
 		// Agent-authored PR comments, Slack posts and mail go through the review queues.
 		if x.d.OutboundDeny != nil {
 			if reason := x.d.OutboundDeny(command, cwd); reason != "" {
+				return denyJSON(reason)
+			}
+		}
+		if x.d.InjectDeny != nil {
+			if reason := x.d.InjectDeny(command); reason != "" {
 				return denyJSON(reason)
 			}
 		}
