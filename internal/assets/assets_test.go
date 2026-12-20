@@ -15,10 +15,11 @@ import (
 
 // The scripts sessions exec are the TypeScript host's own (its tree at 45165a2e; pi's extension since
 // asks `stackboard hook pr-deny` for the host-down PR deny, and names a /new after the task; the
-// statusline leaves agy's context to its hook). A change here is deliberate, never drift.
+// statusline leaves agy's context to its hook; pi's powershell tool is its bash). A change here is
+// deliberate, never drift.
 var upstream = map[string]string{
 	"hooks/statusline-command.sh": "371a13b53b81d19cb73498f41d96df048a4cf0284e6bb35bc0484f6c64701fb0",
-	"hooks/pi-extension.mjs":      "00aff54fcf35d599ce4a41d7e3368194cc0787381ff0982d7d8306165df2cbe6",
+	"hooks/pi-extension.mjs":      "01536bc933a262e2cb820847a43c3839db0aad0f98aa4e93bdbf2087e4fe5fd1",
 }
 
 func TestFilesAreTheTypeScriptRuntimeTree(t *testing.T) {

@@ -9,6 +9,7 @@
  *   input (typed, not ext.)  → UserPromptSubmit
  *   tool_call  bash / mcp__* → PreToolUse    (awaited; a deny BLOCKS the call)
  *   tool_result bash         → PostToolUse   (stdout + exit code: PR urls)
+ *   (pi's powershell tool, its shell on Windows, is bash to the host)
  *   agent_settled            → Stop, or StopFailure when the run ended on an error
  *   session_before_compact   → PreCompact,  session_compact → PostCompact
  *   session_shutdown         → SessionEnd
@@ -168,6 +169,8 @@ export function statusLines(s, width) {
   return [line1, line2, ...(s.statuses ?? []).map((t) => `${A.dimGray}${t}${A.reset}`)].map((l) => fit(l, width));
 }
 
+const SHELLS = new Set(["bash", "powershell"]);
+
 /** The host-down deny for a bash command that writes a pull request, "" for any
  *  other: `stackboard hook pr-deny` classifies it (the host's own PR table). */
 function prDenyReason(bin, command) {
@@ -302,7 +305,7 @@ export default function stackboard(pi) {
   });
 
   pi.on("tool_call", async (ev, ctx) => {
-    const bash = ev.toolName === "bash";
+    const bash = SHELLS.has(ev.toolName);
     // A guard-only chat sends its MCP calls too (to ?guard=1): the Jira MCP deny is chat-settings' as well.
     if (bash ? !on("pretool-bash") : !String(ev.toolName).startsWith("mcp__")) return;
     const command = bash ? String(ev.input?.command ?? "") : "";
@@ -330,7 +333,7 @@ export default function stackboard(pi) {
       report("PostToolUse", { ...base(ctx), tool_name: ev.toolName, tool_input: ev.input, tool_response: { content: textOf(ev.content) } });
       return;
     }
-    if (ev.toolName !== "bash" || !on("posttool-bash")) return;
+    if (!SHELLS.has(ev.toolName) || !on("posttool-bash")) return;
     const sc = ev.structuredContent;
     report("PostToolUse", {
       ...base(ctx),
