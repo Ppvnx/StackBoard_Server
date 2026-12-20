@@ -370,7 +370,11 @@ func normalizeAgy(p *payload) {
 	case "run_command":
 		cmd, _ := strOf(args["CommandLine"])
 		p.set("tool_name", "Bash")
-		p.set("tool_input", map[string]any{"command": cmd})
+		in := map[string]any{"command": cmd}
+		if bg, _ := strOf(object(p.raw["tool_response"])["backgroundTaskId"]); bg != "" { // the hook saw it go async
+			in["run_in_background"] = true
+		}
+		p.set("tool_input", in)
 	case "ask_question":
 		p.set("tool_name", "AskUserQuestion")
 		in := map[string]any{}

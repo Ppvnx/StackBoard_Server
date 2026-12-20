@@ -27,7 +27,8 @@ import (
 //     /compact); of a self-woken turn, a harness-tagged UserPromptSubmit; a later call, the heartbeat
 //   - PreToolUse: the outbound guard's verdict (an MCP call reshaped as Claude's mcp__<server>__<tool>
 //     for the document gate); with no verdict, a PR write is denied locally (pr), anything else allowed
-//   - PostToolUse: report it, a run_command's output read from the transcript (PR/CI URLs)
+//   - PostToolUse: report it, a run_command's output (PR/CI URLs, a background start) from the payload's
+//     result, else the transcript
 //   - Stop: Stop (aborted on an Escape), or StopFailure when the turn ended on an ERROR; then
 //     PostCompact when it ended on a compaction (a CHECKPOINT step)
 //
@@ -177,12 +178,22 @@ func Agy(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) s
 			out = `{"decision":"allow"}`
 		}
 	case "PostToolUse":
-		if (toolArg == "run_command" || str("toolCall", "name") == "run_command") && transcript != "" {
-			if last := lastCommandOutput(transcript); last != "" {
+		if toolArg == "run_command" || str("toolCall", "name") == "run_command" {
+			// The payload's own result; the transcript's last GENERIC step can still be the call before.
+			last := str("result")
+			if last == "" && transcript != "" {
+				last = lastCommandOutput(transcript)
+			}
+			if last != "" {
 				merged := settings.Clone(input).(*settings.Obj)
 				resp := settings.NewObj("content", last, "stdout", last)
 				if str("error") != "" { // agy's failed command ("exit status 1"): Claude's is_error
 					resp.Set("is_error", true)
+				}
+				// Past WaitMsBeforeAsync the command went async: Claude's run_in_background start, so the
+				// task is tracked (and In Testing holds) from now rather than from the turn's Stop.
+				if m := agyBgStart.FindStringSubmatch(last); m != nil {
+					resp.Set("backgroundTaskId", m[1])
 				}
 				body = settings.Stringify(merged.Set("tool_response", resp), "")
 			}
@@ -197,7 +208,7 @@ func Agy(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) s
 		// A turn that died on an error is Claude's StopFailure, which fires INSTEAD of Stop.
 		name := "Stop"
 		if lookup(input, "terminationReason") == "USER_CANCELED" { // an Escape: idle, nothing to judge
-			body = settings.Stringify(settings.Clone(input).(*settings.Obj).Set("aborted", true), "")
+			body = settings.Stringify(merged.Set("aborted", true), "") // a live background task still holds it
 		}
 		if lookup(input, "terminationReason") == "ERROR" {
 			name = "StopFailure"

@@ -241,3 +241,38 @@ func TestAgyQuestionIsClaudesShape(t *testing.T) {
 		t.Errorf("pending question\n got %v\nwant %s", got, want)
 	}
 }
+
+// PostToolUse reads the call's own result (the transcript's last step can be the call before), and a
+// command that went async is Claude's run_in_background start: the sink tracks it from here, so a
+// backgrounded test holds In Testing instead of reading as a finished foreground one.
+func TestAgyBackgroundStartsAtPostToolUse(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	srv, got := recorder(t, "{}", 200)
+	tr := filepath.Join(t.TempDir(), "t.jsonl")
+	_ = os.WriteFile(tr, []byte(`{"type":"GENERIC","content":"the call before"}`+"\n"), 0o644)
+	result := "Created At: x\nTool is running as a background task with task id: c/task-9\nTask Description: npm test\nTask logs are available at: file:///l"
+	runAgy(t, srv.URL, fmt.Sprintf(`{"transcriptPath":%q,"result":%q}`, tr, result), "PostToolUse", "run_command")
+	r := got()
+	if len(r) != 1 || !strings.Contains(r[0], `"backgroundTaskId":"c/task-9"`) || strings.Contains(r[0], "the call before") {
+		t.Fatalf("posted %q", r)
+	}
+
+	f := newFixture(t, `{"providers":[{"id":"g","label":"Antigravity","type":"agy","env":{}}],"launchers":[{"name":"g","provider":"g"}],"detect":{"testing_command_patterns":["npm test"]}}`)
+	task, run := f.card("in_progress")
+	_, _ = f.db.Exec(`UPDATE task SET last_launched_with = 'g' WHERE id = ?`, task)
+	call := `"toolCall":{"name":"run_command","args":{"CommandLine":"npm test"}}`
+	f.hook("PreToolUse", run, `{`+call+`}`)
+	f.hook("PostToolUse", run, r[0][strings.Index(r[0], " ")+1:len(r[0])-1]+`,`+call+`}`)
+	if c := f.task(task).ColumnID; c != "in_testing" {
+		t.Errorf("a backgrounded test left In Testing: %s", c)
+	}
+	if f.scalar(`SELECT COUNT(*) FROM background_task WHERE task_id = ? AND bg_id = 'c/task-9' AND status = 'running'`, task) != int64(1) {
+		t.Error("the background task is not tracked from its start")
+	}
+	// An Escape keeps the list: a live background task still holds the run working.
+	_ = os.WriteFile(tr, []byte(`{"type":"GENERIC","content":`+fmt.Sprintf("%q", result)+`}`+"\n"), 0o644)
+	runAgy(t, srv.URL, fmt.Sprintf(`{"transcriptPath":%q,"terminationReason":"USER_CANCELED"}`, tr), "Stop")
+	if r := got(); !strings.Contains(r[len(r)-1], `"background_tasks":[{"id":"c/task-9"`) || !strings.Contains(r[len(r)-1], `"aborted":true`) {
+		t.Errorf("an Escape dropped the background list: %q", r[len(r)-1])
+	}
+}
