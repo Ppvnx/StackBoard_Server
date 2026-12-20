@@ -3,7 +3,6 @@ package subagents
 import (
 	"fmt"
 	"net/http"
-	"os"
 
 	"github.com/Ppvnx/StackBoard_Server/internal/api"
 	"github.com/Ppvnx/StackBoard_Server/internal/bgtasks"
@@ -23,11 +22,7 @@ func (s *Store) Register(mux *http.ServeMux) {
 		items := make([]map[string]any, len(as))
 		for i, a := range as {
 			desc, model := Meta(a.TranscriptPath)
-			has := false
-			if a.TranscriptPath != nil {
-				_, err := os.Stat(*a.TranscriptPath)
-				has = err == nil
-			}
+			has := a.TranscriptPath != nil && HasTranscript(*a.TranscriptPath)
 			items[i] = map[string]any{"agent_id": a.AgentID, "agent_type": a.AgentType, "description": desc, "model": model,
 				"status": a.Status, "finished": a.Status != "running", "has_transcript": has,
 				"created_at": a.CreatedAt * 1000, "updated_at": a.UpdatedAt * 1000}

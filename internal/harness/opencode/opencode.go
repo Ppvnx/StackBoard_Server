@@ -65,6 +65,9 @@ func query(fn func(*sql.DB) error) bool {
 // validID keeps a session id a plain token.
 var validID = regexp.MustCompile(`^ses_[A-Za-z0-9]+$`)
 
+// IsSessionID: s is an opencode session id — what the plugin sends where a transcript path goes.
+func IsSessionID(s string) bool { return validID.MatchString(s) }
+
 // SessionExists: opencode has this session, so `--session` can reopen it.
 func SessionExists(_, id string) bool {
 	id = strings.TrimSpace(id)

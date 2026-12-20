@@ -9,6 +9,7 @@
  *   plugin load                       → SessionStart (startup, or resume with its id)
  *   chat.message                      → UserPromptSubmit; in another top-level session first
  *                                       SessionStart (resume: /sessions, /fork) — opencode reports no switch
+ *   chat.message / idle of a child    → SubagentStart / SubagentStop (the task tool's sessions)
  *   tool.execute.before bash / mcp    → PreToolUse (awaited; a deny THROWS, failing the call)
  *   tool.execute.after bash           → PostToolUse (stdout + exit code: PR urls)
  *   the question tool                 → AskUserQuestion's PreToolUse / PostToolUse
@@ -18,7 +19,8 @@
  *   message.updated (assistant)       → /api/runs/model, /api/runs/context (on change)
  *
  * Only the TOP-LEVEL session reports its lifecycle: a subagent (the task tool) is
- * a child session whose idle is not the run's. Every tool call is still gated.
+ * a child session whose idle is not the run's. Every tool call is still gated, a
+ * child's under the parent's session id with its own as `agent_id`, as Claude's.
  * opencode's /new (/clear) creates its session only with the next prompt, so the
  * clear is the PTY's to see typed (pty renameAfterClear); here it is just the new
  * session, named after the task. An aborted turn (Escape) sends Stop marked
@@ -142,7 +144,14 @@ export const StackBoard = async ({ directory, client }) => {
   let current = cfg.resume;
   const loadedAt = Date.now();
   const known = new Map(); // id → opencode's Session info: session.created's, or read back
-  const base = (sessionID) => ({ session_id: sessionID ?? current, transcript_path: sessionID ?? current, cwd: directory });
+  const children = new Set();
+  const base = (sessionID) => {
+    const id = sessionID ?? current;
+    // A subagent's call is the session's, as Claude's are: its own id would become the resume key.
+    return children.has(id)
+      ? { session_id: current, transcript_path: current, cwd: directory, agent_id: id }
+      : { session_id: id, transcript_path: id, cwd: directory };
+  };
 
   /** A session's info; one this process did not create (/sessions' older ones) is read back. */
   async function infoOf(id) {
@@ -201,6 +210,7 @@ export const StackBoard = async ({ directory, client }) => {
     else if (on("session-start-report")) report("SessionStart", { ...base(id), source });
   }
   const fork = (info) => /\(fork #\d+\)$/.test(info.title ?? "");
+  const subagent = (id) => ({ ...base(id), agent_type: known.get(id)?.agent || "task", agent_transcript_path: id });
   // opencode's question tool says `multiple`; Claude's AskUserQuestion (what the board decodes) `multiSelect`.
   const askInput = (args) => ({
     ...args,
@@ -219,7 +229,11 @@ export const StackBoard = async ({ directory, client }) => {
         // A fresh start's first prompt may beat its session.created: it is the session either way.
         const info = current === "" ? { id } : await infoOf(id);
         if (!info) return;
-        if (info.parentID) return; // a subagent's (the task tool's)
+        if (info.parentID) {
+          children.add(id);
+          if (on("subagent-start")) report("SubagentStart", subagent(id));
+          return;
+        }
         adopt(id, current === "" || (info.time?.created >= loadedAt && !fork(info)) ? "" : "resume");
       }
       prompted = true;
@@ -313,6 +327,10 @@ export const StackBoard = async ({ directory, client }) => {
           }
           return;
         case "session.idle": {
+          if (children.has(p.sessionID)) {
+            if (on("subagent-stop")) report("SubagentStop", subagent(p.sessionID));
+            return;
+          }
           // One Stop per turn: an aborted turn goes idle twice.
           if (p.sessionID !== current || !busy) return;
           busy = false;

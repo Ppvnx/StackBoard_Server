@@ -1,7 +1,7 @@
 // Package subagents is every subagent a task's Claude Code session spawned (lib/subagents.ts), fed
 // by the SubagentStart / SubagentStop hooks. The transcript lives beside the parent's —
 // <parent transcript minus .jsonl>/subagents/agent-<id>.jsonl — with a .meta.json carrying the Agent
-// call's description and model.
+// call's description and model. An opencode subagent is a child session, its id in place of the path.
 package subagents
 
 import (
@@ -15,6 +15,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/bgtasks"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
 	"github.com/Ppvnx/StackBoard_Server/internal/daemon"
+	"github.com/Ppvnx/StackBoard_Server/internal/harness/opencode"
 )
 
 // Subagent is one subagent row (created_at / updated_at in stored seconds).
@@ -265,14 +266,63 @@ func jsString(v any) string {
 	return string(b)
 }
 
-// ReadTranscript is the last maxEntries entries of a 4 MiB tail; nil when unreadable.
-func ReadTranscript(path string) ([]Entry, bool, bool) {
-	t := bgtasks.ReadTail(path, tailBytes)
-	if t == nil {
-		return nil, false, false
+// openCodeEntries is an opencode subagent's conversation, the dialog's way.
+func openCodeEntries(msgs []opencode.Msg) []Entry {
+	out := []Entry{}
+	for _, m := range msgs {
+		for _, p := range m.Parts {
+			switch {
+			case p.Type == "text" && !p.Synthetic && !p.Ignored && strings.TrimSpace(p.Text) != "":
+				kind := "text"
+				if m.Role == "user" {
+					kind = "prompt"
+				}
+				out = append(out, Entry{kind, nil, clip(p.Text)})
+			case p.Type == "tool":
+				name, input := p.Tool, []byte("{}")
+				var b bytes.Buffer
+				if json.Compact(&b, p.State.Input) == nil {
+					input = b.Bytes()
+				}
+				out = append(out, Entry{"tool_use", &name, clip(string(input))})
+				if res := p.State.Output + p.State.Error; res != "" {
+					out = append(out, Entry{"tool_result", nil, clip(res)})
+				}
+			}
+		}
 	}
-	all := ParseTranscript(t.Content, t.Truncated)
-	truncated := t.Truncated || len(all) > maxEntries
+	return out
+}
+
+// HasTranscript: the transcript is there to read.
+func HasTranscript(path string) bool {
+	if opencode.IsSessionID(path) {
+		return opencode.SessionExists("", path)
+	}
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+// ReadTranscript is the last maxEntries entries of a 4 MiB tail; nil when unreadable. An opencode
+// subagent's "path" is its child session's id (the plugin's agent_transcript_path): the session lives in
+// opencode's database.
+func ReadTranscript(path string) ([]Entry, bool, bool) {
+	var all []Entry
+	truncated := false
+	if opencode.IsSessionID(path) {
+		msgs := opencode.Messages(path)
+		if msgs == nil {
+			return nil, false, false
+		}
+		all = openCodeEntries(msgs)
+	} else {
+		t := bgtasks.ReadTail(path, tailBytes)
+		if t == nil {
+			return nil, false, false
+		}
+		all, truncated = ParseTranscript(t.Content, t.Truncated), t.Truncated
+	}
+	truncated = truncated || len(all) > maxEntries
 	if len(all) > maxEntries {
 		all = all[len(all)-maxEntries:]
 	}
