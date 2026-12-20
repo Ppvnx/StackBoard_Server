@@ -303,7 +303,8 @@ export default function stackboard(pi) {
 
   pi.on("tool_call", async (ev, ctx) => {
     const bash = ev.toolName === "bash";
-    if (bash ? !on("pretool-bash") : cfg.guardOnly || !String(ev.toolName).startsWith("mcp__")) return;
+    // A guard-only chat sends its MCP calls too (to ?guard=1): the Jira MCP deny is chat-settings' as well.
+    if (bash ? !on("pretool-bash") : !String(ev.toolName).startsWith("mcp__")) return;
     const command = bash ? String(ev.input?.command ?? "") : "";
     const body = { ...base(ctx), tool_name: bash ? "Bash" : ev.toolName, tool_input: bash ? { command } : ev.input };
     try {
@@ -324,6 +325,11 @@ export default function stackboard(pi) {
   });
 
   pi.on("tool_result", (ev, ctx) => {
+    // An MCP call's result: the documents a task changed are recorded off it, as Claude's mcp__.* PostToolUse.
+    if (String(ev.toolName).startsWith("mcp__")) {
+      report("PostToolUse", { ...base(ctx), tool_name: ev.toolName, tool_input: ev.input, tool_response: { content: textOf(ev.content) } });
+      return;
+    }
     if (ev.toolName !== "bash" || !on("posttool-bash")) return;
     const sc = ev.structuredContent;
     report("PostToolUse", {
@@ -352,13 +358,14 @@ export default function stackboard(pi) {
   pi.on("agent_settled", (ev, ctx) => {
     const a = lastAssistant;
     lastAssistant = null;
-    if (!on("stop-report")) return;
     // Guard mode has no StopFailure: an aux pane only needs to read "idle".
     if (!cfg.guardOnly && !ev.aborted && a?.stopReason === "error") {
+      if (!on("stop-failure")) return;
       const msg = String(a.errorMessage || "error");
       report("StopFailure", { ...base(ctx), error: errorClass(msg), error_details: msg });
       return;
     }
+    if (!on("stop-report")) return;
     report("Stop", { ...base(ctx), last_assistant_message: textOf(a?.content), ...(ev.aborted ? { aborted: true } : {}) });
   });
 

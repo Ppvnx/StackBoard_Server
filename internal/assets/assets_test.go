@@ -18,7 +18,7 @@ import (
 // statusline leaves agy's context to its hook). A change here is deliberate, never drift.
 var upstream = map[string]string{
 	"hooks/statusline-command.sh": "371a13b53b81d19cb73498f41d96df048a4cf0284e6bb35bc0484f6c64701fb0",
-	"hooks/pi-extension.mjs":      "25cb35dbaa2565d442145ee6951703a6adcd8b2a5653193f48df6eaefee133e0",
+	"hooks/pi-extension.mjs":      "00aff54fcf35d599ce4a41d7e3368194cc0787381ff0982d7d8306165df2cbe6",
 }
 
 func TestFilesAreTheTypeScriptRuntimeTree(t *testing.T) {
