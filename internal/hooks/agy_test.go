@@ -2,11 +2,14 @@ package hooks
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
 
 func runAgy(t *testing.T, base, stdin string, args ...string) string {
@@ -165,8 +168,60 @@ func TestAgyCompact(t *testing.T) {
 	runAgy(t, srv.URL, `{"prompt":"/compactly explain"}`, "PreInvocation")
 	runAgy(t, srv.URL, `{"transcriptPath":"`+tr+`"}`, "Stop")
 	r := got()[3:]
-	if len(r) != 3 || !strings.HasPrefix(r[0], "/api/agent-hooks/UserPromptSubmit?") ||
-		!strings.HasPrefix(r[1], "/api/runs/context?run=42 ") || !strings.HasPrefix(r[2], "/api/agent-hooks/Stop?") {
+	slices.Sort(r) // the context report races the hook's own post
+	if len(r) != 3 || !strings.HasPrefix(r[0], "/api/agent-hooks/Stop?") ||
+		!strings.HasPrefix(r[1], "/api/agent-hooks/UserPromptSubmit?") || !strings.HasPrefix(r[2], "/api/runs/context?run=42 ") {
 		t.Errorf("plain turn posted %q", r)
+	}
+}
+
+// PreInvocation fires before every model call: only call 0 of a turn the user opened is their
+// prompt; a follow-up call is the heartbeat, a self-woken turn a harness notification (and a stale
+// lastUserInput "/compact" on it is not another compaction).
+func TestAgyInvocations(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	srv, got := recorder(t, "{}", 200)
+	tr := filepath.Join(t.TempDir(), "transcript.jsonl")
+	_ = os.WriteFile(tr, []byte(`{"step_index":0,"type":"USER_INPUT"}`+"\n"+`{"step_index":1,"type":"CHECKPOINT","input_tokens":5}`+"\n"+
+		`{"step_index":2,"type":"SYSTEM_MESSAGE"}`+"\n"), 0o644)
+	call := func(n, initial int) string {
+		runAgy(t, srv.URL, fmt.Sprintf(`{"invocationNum":%d,"initialNumSteps":%d,"lastUserInput":"/compact","transcriptPath":%q}`, n, initial, tr), "PreInvocation")
+		r := got()
+		for i := len(r) - 1; i >= 0; i-- {
+			if strings.HasPrefix(r[i], "/api/agent-hooks/") {
+				return r[i]
+			}
+		}
+		return ""
+	}
+	if r := call(0, 3); !strings.HasPrefix(r, "/api/agent-hooks/UserPromptSubmit?") || !strings.Contains(r, `"prompt":"<agy-wake></agy-wake>"`) {
+		t.Errorf("a wake: %s", r)
+	}
+	if r := call(4, 3); !strings.HasPrefix(r, "/api/agent-hooks/PreInvocation?") {
+		t.Errorf("a follow-up call: %s", r)
+	}
+	if r := call(0, 1); !strings.HasPrefix(r, "/api/agent-hooks/PreCompact?") {
+		t.Errorf("the user's /compact: %s", r)
+	}
+	if r := call(0, 9); !strings.HasPrefix(r, "/api/agent-hooks/PreCompact?") {
+		t.Errorf("an opener not yet written reads as the user's turn: %s", r)
+	}
+}
+
+func TestAgyAbortErrorAndOwnServer(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	srv, got := recorder(t, `{}`, 200)
+	runAgy(t, srv.URL, `{"terminationReason":"USER_CANCELED"}`, "Stop")
+	if r := got(); len(r) != 1 || !strings.Contains(r[0], `"aborted":true`) {
+		t.Errorf("an Escape is an aborted Stop: %q", r)
+	}
+	tr := filepath.Join(t.TempDir(), "t.jsonl")
+	_ = os.WriteFile(tr, []byte(`{"type":"GENERIC","content":"boom"}`+"\n"), 0o644)
+	runAgy(t, srv.URL, `{"transcriptPath":"`+tr+`","error":"exit status 1"}`, "PostToolUse", "run_command")
+	if r := got(); !strings.Contains(r[len(r)-1], `"is_error":true`) {
+		t.Errorf("a failed command: %q", r[len(r)-1])
+	}
+	if s := mcpToolShape(settings.NewObj("ServerName", "stackboard_stackboard", "ToolName", "jira_propose")); s.Get("tool_name") != "mcp__stackboard__jira_propose" {
+		t.Errorf("StackBoard's own server: %v", s.Get("tool_name"))
 	}
 }

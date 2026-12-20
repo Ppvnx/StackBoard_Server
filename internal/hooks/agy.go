@@ -23,12 +23,13 @@ import (
 // (.agents/hooks.json, harness/agy): agy's six events mapped onto the Claude-shaped hook routes.
 //
 //   - SessionStart: report it; inject .agents/system_prompt.txt as a system message
-//   - PreInvocation: report UserPromptSubmit, or PreCompact for a typed /compact
+//   - PreInvocation: call 0 of a turn the user opened is UserPromptSubmit (PreCompact for a typed
+//     /compact); of a self-woken turn, a harness-tagged UserPromptSubmit; a later call, the heartbeat
 //   - PreToolUse: the outbound guard's verdict (an MCP call reshaped as Claude's mcp__<server>__<tool>
 //     for the document gate); with no verdict, a PR write is denied locally (pr), anything else allowed
 //   - PostToolUse: report it, a run_command's output read from the transcript (PR/CI URLs)
-//   - Stop: Stop, or StopFailure when the turn ended on an ERROR; then PostCompact when it ended on
-//     a compaction (a CHECKPOINT step)
+//   - Stop: Stop (aborted on an Escape), or StopFailure when the turn ended on an ERROR; then
+//     PostCompact when it ended on a compaction (a CHECKPOINT step)
 //
 // Every event also reports the model and the context tokens (debounced). Without $STACKBOARD_RUN_ID
 // this is not a StackBoard session — the user's own agy in a checkout StackBoard once configured — and
@@ -115,10 +116,25 @@ func Agy(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) s
 			}
 		}
 	case "PreInvocation":
+		// PreInvocation fires before EVERY model call (invocationNum 0, 1, 2 …), and lastUserInput keeps
+		// the last thing typed across a self-woken turn: only call 0 of a turn the user opened is
+		// Claude's UserPromptSubmit. A follow-up call is the working heartbeat alone.
+		merged := settings.Clone(input).(*settings.Obj)
+		if n, _ := lookup(input, "invocationNum").(float64); n > 0 {
+			_, _, _ = post(hookURL("PreInvocation"), body, 3*time.Second)
+			break
+		}
+		// agy woke itself (a background task finished — a SYSTEM_MESSAGE opens the turn): Claude's
+		// <task-notification>, never counted as the user's prompt.
+		initial, _ := lookup(input, "initialNumSteps").(float64)
+		if turnOpener(transcript, initial) == "SYSTEM_MESSAGE" {
+			body = settings.Stringify(merged.Set("prompt", "<agy-wake></agy-wake>"), "")
+			_, _, _ = post(hookURL("UserPromptSubmit"), body, 3*time.Second)
+			break
+		}
 		// agy compacts on a typed /compact but has no compaction hooks: it is Claude's PreCompact, not a
 		// prompt (a prompt would move the card and clear the compacted mark the auto-compact sweep reads).
 		if instr, ok := compactCommand(firstOf(str("prompt"), str("lastUserInput"))); ok {
-			merged := settings.Clone(input).(*settings.Obj)
 			body = settings.Stringify(merged.Set("trigger", "manual").Set("custom_instructions", instr), "")
 			_, _, _ = post(hookURL("PreCompact"), body, 3*time.Second)
 		} else {
@@ -164,7 +180,11 @@ func Agy(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) s
 		if (toolArg == "run_command" || str("toolCall", "name") == "run_command") && transcript != "" {
 			if last := lastCommandOutput(transcript); last != "" {
 				merged := settings.Clone(input).(*settings.Obj)
-				body = settings.Stringify(merged.Set("tool_response", settings.NewObj("content", last, "stdout", last)), "")
+				resp := settings.NewObj("content", last, "stdout", last)
+				if str("error") != "" { // agy's failed command ("exit status 1"): Claude's is_error
+					resp.Set("is_error", true)
+				}
+				body = settings.Stringify(merged.Set("tool_response", resp), "")
 			}
 		}
 		_, _, _ = post(hookURL("PostToolUse"), body, 4*time.Second)
@@ -176,6 +196,9 @@ func Agy(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) s
 		}
 		// A turn that died on an error is Claude's StopFailure, which fires INSTEAD of Stop.
 		name := "Stop"
+		if lookup(input, "terminationReason") == "USER_CANCELED" { // an Escape: idle, nothing to judge
+			body = settings.Stringify(settings.Clone(input).(*settings.Obj).Set("aborted", true), "")
+		}
 		if lookup(input, "terminationReason") == "ERROR" {
 			name = "StopFailure"
 			details := lookup(input, "error")
@@ -232,6 +255,9 @@ func mcpToolShape(a any) *settings.Obj {
 	if !ok1 || !ok2 {
 		return nil
 	}
+	// agy namespaces a plugin's servers `<plugin>_<server>` (harness/agy.Plugin): StackBoard's own is
+	// `stackboard_stackboard`, which the guards must read as Claude's `stackboard`.
+	server = strings.TrimPrefix(server, "stackboard_")
 	in := pick("Arguments", "arguments")
 	if in == nil {
 		in = settings.NewObj()
@@ -288,6 +314,31 @@ func tailLines(path string, n int64) []string {
 		lines[i], lines[j] = lines[j], lines[i]
 	}
 	return lines
+}
+
+// turnOpener is the type of the step that opened this model call — the one just before
+// initialNumSteps: USER_INPUT (the user typed) or SYSTEM_MESSAGE (agy woke itself on a finished
+// background task). "" when it is anything else or not yet in the transcript, which reads as the
+// user's turn (as every turn did before).
+func turnOpener(path string, initialNumSteps float64) string {
+	if path == "" || initialNumSteps < 1 {
+		return ""
+	}
+	for _, line := range tailLines(path, 256<<10) {
+		v, err := settings.Parse([]byte(strings.TrimFunc(line, jsSpace)))
+		o, ok := v.(*settings.Obj)
+		if err != nil || !ok {
+			continue
+		}
+		if i, _ := o.Get("step_index").(float64); i != initialNumSteps-1 {
+			continue
+		}
+		if t, _ := o.Get("type").(string); t == "USER_INPUT" || t == "SYSTEM_MESSAGE" {
+			return t
+		}
+		return ""
+	}
+	return ""
 }
 
 // compactCommand is a typed `/compact [instructions]`: its instructions, and whether it is one.
