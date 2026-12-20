@@ -79,18 +79,20 @@ func TestCursorLifecycle(t *testing.T) {
 	runCursor(t, env, `{"session_id":"s1","status":"aborted"}`, "stop")
 	runCursor(t, env, `{"session_id":"s1","status":"error"}`, "stop", "no-failure")
 	runCursor(t, env, `{"tool_name":"Shell","tool_input":{"command":"gh pr view"},"tool_output":"{\"output\":\"https://github.com/a/b/pull/1\",\"exitCode\":0}"}`, "postToolUse")
+	runCursor(t, env, `{"tool_name":"MCP:write_page","mcp_server_name":"plugin-stackboard-docs","tool_input":{"p":1},"tool_output":"saved"}`, "postToolUse")
 
 	var routes []string
 	for _, r := range got() {
 		routes = append(routes, strings.SplitN(r, "?", 2)[0])
 	}
 	sort.Strings(routes) // the model and context reports are concurrent
-	want := "/api/agent-hooks/PostToolUse /api/agent-hooks/SessionStart /api/agent-hooks/Stop /api/agent-hooks/StopFailure /api/runs/context /api/runs/model"
+	want := "/api/agent-hooks/PostToolUse /api/agent-hooks/PostToolUse /api/agent-hooks/SessionStart /api/agent-hooks/Stop /api/agent-hooks/StopFailure /api/runs/context /api/runs/model"
 	if strings.Join(routes, " ") != want {
 		t.Errorf("routes %v", routes)
 	}
 	all := strings.Join(got(), "\n")
-	for _, s := range []string{`"hook_event_name":"StopFailure"`, `"error":"server_error"`, `"tool_response":{"content":"https://github.com/a/b/pull/1","stdout":"https://github.com/a/b/pull/1"}`} {
+	for _, s := range []string{`"hook_event_name":"StopFailure"`, `"error":"server_error"`, `"tool_response":{"content":"https://github.com/a/b/pull/1","stdout":"https://github.com/a/b/pull/1","exit_code":0}`,
+		`"tool_name":"mcp__docs__write_page"`, `"hook_event_name":"PostToolUse","tool_response":{"content":"saved"}`} {
 		if !strings.Contains(all, s) {
 			t.Errorf("missing %s in %s", s, all)
 		}
