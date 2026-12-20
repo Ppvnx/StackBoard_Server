@@ -248,4 +248,22 @@ func TestAnswerKeystrokes(t *testing.T) {
 	if got := strings.Join(feedback(), " "); got != `{"data":"4"} {"data":"Crab"} {"data":"\r"} {"data":"\r"}` {
 		t.Errorf("other sent %s", got)
 	}
+
+	// A multi-select's write-in: Claude's is reached by arrows and typed into; OpenCode's is focused by its
+	// digit and committed with Enter.
+	for _, c := range []struct{ harness, want string }{
+		{"claude-code", `{"data":"1"} {"data":"\u001b[B"} {"data":"\u001b[B"} {"data":"Crab"} {"data":"\u001b[A"} {"data":"\u001b[A"} {"data":"\t"} {"data":"\r"}`},
+		{"opencode", `{"data":"1"} {"data":"3"} {"data":"Crab"} {"data":"\r"} {"data":"\t"} {"data":"\r"}`},
+	} {
+		host = newFakeHost(t)
+		host.question = `{"question":{"questions":[{"question":"Which?","multiSelect":true,"options":[{"label":"Apple"},{"label":"Pear"}]}]}}`
+		host.run = `{"id":70,"task_id":7,"status":"running","session":{"pid":4242,"launcher":"oc"}}`
+		host.settings = `{"providers":[{"id":"p","type":"` + c.harness + `"}],"launchers":[{"name":"oc","provider":"p"}]}`
+		if _, se, code := runGo(t, host.URL, []string{"task", "answer", "7", "1,3", "--text", "Crab"}, nil); code != 0 {
+			t.Fatal(se)
+		}
+		if got := strings.Join(feedback(), " "); got != c.want {
+			t.Errorf("%s multi-select other sent %s", c.harness, got)
+		}
+	}
 }

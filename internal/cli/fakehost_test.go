@@ -20,6 +20,8 @@ type fakeHost struct {
 	reqs []string // "METHOD path body"
 	sess []string // each request's x-stackboard-session
 	off  []string // extension ids reported enabled:false
+	// Set after newFakeHost to answer a test's own pending question, run or settings.
+	question, run, settings string
 }
 
 func newFakeHost(t *testing.T, off ...string) *fakeHost {
@@ -94,9 +96,17 @@ func newFakeHost(t *testing.T, off ...string) *fakeHost {
 		}
 		j(200, `{"items":[],"next_cursor":null}`)(w, r)
 	})
-	mux.HandleFunc("GET /api/v2/runs/{id}", j(200, run))
-	mux.HandleFunc("GET /api/v2/runs/{id}/question", j(200, question))
-	mux.HandleFunc("GET /api/v2/settings", j(200, `{"parent_dir":"/tmp","branch_prefix":"dev","terminal":{"prompt_cache_ttl_sec":300},`+
+	override := func(set *string, body string) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if *set != "" {
+				body = *set
+			}
+			j(200, body)(w, r)
+		}
+	}
+	mux.HandleFunc("GET /api/v2/runs/{id}", override(&h.run, run))
+	mux.HandleFunc("GET /api/v2/runs/{id}/question", override(&h.question, question))
+	mux.HandleFunc("GET /api/v2/settings", override(&h.settings, `{"parent_dir":"/tmp","branch_prefix":"dev","terminal":{"prompt_cache_ttl_sec":300},`+
 		`"jira":{"email":"DEV@example.com","enabled":false,"sync_interval_min":5},"slack":{"user_token":""},`+
 		`"providers":[{"id":"claude-api","type":"anthropic-api","env":{"ANTHROPIC_API_KEY":"","ANTHROPIC_BASE_URL":"https://api.example.invalid"}}],`+
 		`"mcp":{"servers":[{"label":"local tool","command":"/Users/someone/bin/tool"}]}}`))

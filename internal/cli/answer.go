@@ -19,6 +19,10 @@ var (
 //   - multi-select: each digit toggles in place (the cursor stays on the first row); for "Other",
 //     arrow down to the write-in row, type, arrow back up; then Tab advances;
 //   - after the last question focus is on Submit: Enter submits.
+//
+// OpenCode's question dialog (its 1.19 TUI) takes the same keys but one: its write-in row is edited only
+// once focused by its digit (typing on it unfocused drives the dialog — j/k/h/l are its arrows), and
+// Enter commits the text, multi-select too.
 const (
 	keyStep = 150 * time.Millisecond // between keystrokes
 	keyBeat = 280 * time.Millisecond // a focused text field's time before/after typing
@@ -52,7 +56,8 @@ func (c *cli) cmdTaskAnswer(id string, rest []string) {
 		return
 	}
 	// v2 drops `running` from the question route as derivable: a run is live while a PTY is bound.
-	running := getU(c.api("GET", "/api/v2/runs/"+rid, nil), "session") != nil
+	session := getU(c.api("GET", "/api/v2/runs/"+rid, nil), "session")
+	running := session != nil
 
 	multiQuestion := len(questions) > 1
 	freeSlot := func(qi int) int { return len(items(get(questions[qi], "options"))) + 1 }
@@ -254,7 +259,11 @@ func (c *cli) cmdTaskAnswer(id string, rest []string) {
 			}
 			key(jsNumberString(n), keyStep) // toggle in place
 		}
-		if other {
+		if other && launcherHarness(c.api("GET", "/api/v2/settings", nil), get(session, "launcher")) == "opencode" {
+			key(jsNumberString(F), keyBeat) // focus the write-in row
+			key(txt, keyBeat)
+			key("\r", keyStep) // commit it, checked
+		} else if other {
 			for d := 0; d < int(F)-1; d++ {
 				key(keyDown, keyStep)
 			}
