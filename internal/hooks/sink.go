@@ -373,9 +373,9 @@ func normalizeAgy(p *payload) {
 		p.set("tool_input", map[string]any{"command": cmd})
 	case "ask_question":
 		p.set("tool_name", "AskUserQuestion")
-		in := map[string]json.RawMessage{}
+		in := map[string]any{}
 		if q, ok := args["questions"]; ok {
-			in["questions"] = q
+			in["questions"] = agyQuestions(q)
 		}
 		p.set("tool_input", in)
 	default:
@@ -386,6 +386,49 @@ func normalizeAgy(p *payload) {
 			}
 		}
 	}
+}
+
+// agyQuestions is agy's ask_question `questions` in Claude's AskUserQuestion shape. agy sends them
+// JSON-encoded once more, each `{question, options: ["text"], is_multi_select}`; Claude's (which the
+// pending question, the client and `task answer` read) is `{question, multiSelect, options:
+// [{label}]}`. Anything that does not parse is passed through as it came.
+func agyQuestions(raw json.RawMessage) any {
+	var s string
+	if json.Unmarshal(raw, &s) == nil {
+		raw = json.RawMessage(s)
+	}
+	var qs []map[string]any
+	if json.Unmarshal(raw, &qs) != nil {
+		return raw
+	}
+	out := make([]map[string]any, 0, len(qs))
+	for _, q := range qs {
+		c := map[string]any{}
+		for k, v := range q {
+			if k != "is_multi_select" && k != "options" {
+				c[k] = v
+			}
+		}
+		multi, _ := q["is_multi_select"].(bool)
+		if m, ok := q["multiSelect"].(bool); ok {
+			multi = m
+		}
+		c["multiSelect"] = multi
+		opts := []map[string]any{}
+		if arr, ok := q["options"].([]any); ok {
+			for _, o := range arr {
+				switch v := o.(type) {
+				case string:
+					opts = append(opts, map[string]any{"label": v})
+				case map[string]any:
+					opts = append(opts, v)
+				}
+			}
+		}
+		c["options"] = opts
+		out = append(out, c)
+	}
+	return out
 }
 
 // bgEntry is one Stop background_tasks[] entry.

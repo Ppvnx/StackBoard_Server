@@ -225,3 +225,18 @@ func TestAgyAbortErrorAndOwnServer(t *testing.T) {
 		t.Errorf("StackBoard's own server: %v", s.Get("tool_name"))
 	}
 }
+
+// agy's ask_question (questions JSON-encoded once more, options as plain strings) is recorded in
+// Claude's shape — the pending question the client, voice and `task answer` decode.
+func TestAgyQuestionIsClaudesShape(t *testing.T) {
+	f := newFixture(t, `{"providers":[{"id":"g","label":"Antigravity","type":"agy","env":{}}],"launchers":[{"name":"g","provider":"g"}]}`)
+	task, run := f.card("in_progress")
+	_, _ = f.db.Exec(`UPDATE task SET last_launched_with = 'g' WHERE id = ?`, task)
+	q := `[{\"is_multi_select\":false,\"options\":[\"Repo setup\",\"Both\"],\"question\":\"How?\"}]`
+	f.hook("PreToolUse", run, `{"toolCall":{"name":"ask_question","args":{"questions":"`+q+`"}}}`)
+	got := f.scalar(`SELECT pending_question FROM agent_run WHERE id = ?`, run)
+	want := `{"questions":[{"multiSelect":false,"options":[{"label":"Repo setup"},{"label":"Both"}],"question":"How?"}]}`
+	if s, _ := got.(string); s != want {
+		t.Errorf("pending question\n got %v\nwant %s", got, want)
+	}
+}
