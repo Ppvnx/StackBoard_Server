@@ -93,3 +93,53 @@ func TestStartBuildsTheClaudeSession(t *testing.T) {
 }
 
 func itoa(n int64) string { b, _ := json.Marshal(n); return string(b) }
+
+// A swap carries the conversation even when last_launched_with names a launcher since removed (it
+// resolves to today's default — here agy, the very harness being started): the previous harness is the
+// one holding the task's latest session on disk, and a newer run with no session yet does not hide it.
+func TestStartCarriesAcrossHarnessesWhenTheLastLauncherIsGone(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("STACKBOARD_DB", filepath.Join(home, "db.sqlite"))
+	r := newRig(t)
+	var raw map[string]any
+	if err := json.Unmarshal(settings.Stringify(r.store.Get().Doc(), ""), &raw); err != nil {
+		t.Fatal(err)
+	}
+	patch, _ := json.Marshal(map[string]any{
+		"providers":        append(raw["providers"].([]any), map[string]any{"id": "fake-agy", "label": "Fake agy", "type": "agy", "env": map[string]any{}}),
+		"launchers":        append(raw["launchers"].([]any), map[string]any{"name": "agy-echo", "provider": "fake-agy", "cmd": `sh -c 'echo STARTED; exec cat'`}),
+		"default_launcher": "agy-echo",
+	})
+	if _, err := r.store.Patch(patch); err != nil {
+		t.Fatal(err)
+	}
+	cwd := t.TempDir()
+	const sid = "11111111-2222-4333-8444-555555555555"
+	for _, q := range []string{
+		`INSERT INTO repo (id, name, path) VALUES (1, 'a', '` + cwd + `')`,
+		`INSERT INTO workspace (task_id, repo_id, use_worktree, is_primary) VALUES (1, 1, 0, 1)`,
+		`UPDATE task SET last_launched_with = 'anthropic-opus', claude_session_id = '` + sid + `' WHERE id = 1`,
+		`INSERT INTO agent_run (task_id, status, claude_session_id) VALUES (1, 'killed', '` + sid + `'), (1, 'killed', NULL)`,
+	} {
+		if _, err := r.db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pool := PoolDirForCwd(cwd)
+	_ = os.MkdirAll(pool, 0o755)
+	_ = os.WriteFile(filepath.Join(pool, sid+".jsonl"), []byte("{}\n"), 0o600)
+	var got *HandoffIn
+	m := r.manager(Deps{Start: StartDeps{
+		Handoff:   func(in HandoffIn) *HandoffOut { got = &in; return &HandoffOut{SystemPrompt: "CARRIED"} },
+		Harnesses: map[string]ManagedHarness{"agy": {Args: func(HarnessRun) ([]string, error) { return nil, nil }}},
+	}})
+	run, err := m.Start(1, StartOpts{ResumeTitle: sid})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { m.Stop(run, StopOpts{Silent: true}); waitUntil(t, "the exit", func() bool { return !m.Alive(run) }) }()
+	if got == nil || got.FromKind != "claude" || got.ToKind != "agy" || got.SessionID != sid {
+		t.Fatalf("handoff %+v, want claude %s → agy", got, sid)
+	}
+}

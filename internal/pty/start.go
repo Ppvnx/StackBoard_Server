@@ -338,6 +338,33 @@ func (m *Manager) taskRuns(taskID int64) []priorRun {
 	return out
 }
 
+// latestSessionID is the newest run's session that has one: a run whose harness has not reported its
+// id yet (agy's first turn) must not hide the conversation before it.
+func latestSessionID(runs []priorRun) string {
+	for _, r := range runs {
+		if r.sid != "" {
+			return r.sid
+		}
+	}
+	return ""
+}
+
+// sessionKind is the harness whose session id is on disk here, or "" (none, or remote).
+func (m *Manager) sessionKind(cwd, id string) string {
+	if id == "" {
+		return ""
+	}
+	if TranscriptExists(cwd, id) {
+		return "claude"
+	}
+	for k, h := range m.d.Start.Harnesses {
+		if h.SessionExists != nil && h.SessionExists(cwd, id) {
+			return k
+		}
+	}
+	return ""
+}
+
 var (
 	transientRoles = map[string]bool{"reviewer": true, "designer": true, "planner": true, "pr_reviewer": true, "verifier": true, "auditor": true}
 	standingRoles  = map[string]bool{"keeper": true, "meeting": true, "pr_review": true, "slack_reply": true, "email_reply": true}
@@ -399,16 +426,23 @@ func (m *Manager) Start(taskID int64, o StartOpts) (int64, error) {
 	var handoffPrompt string
 	var carried any
 	runs := m.taskRuns(taskID)
-	if resume != "" && t.lastLaunchedWith != "" {
-		if prevKind := agents.LauncherKind(as.ResolveLauncher(t.lastLaunchedWith).Type); prevKind != kind {
-			prevID := ""
-			if remoteHost == "" && len(runs) > 0 {
-				prevID = runs[0].sid
-			}
+	if resume != "" {
+		// The previous harness is the one holding the task's latest session ON DISK. last_launched_with is
+		// only the fallback: a launcher since renamed or removed resolves to today's default, so a Claude
+		// task read as "already agy" and its conversation was dropped instead of carried.
+		prevID := ""
+		if remoteHost == "" {
+			prevID = latestSessionID(runs)
+		}
+		prevKind := m.sessionKind(cwd, prevID)
+		if prevKind == "" && t.lastLaunchedWith != "" {
+			prevKind = agents.LauncherKind(as.ResolveLauncher(t.lastLaunchedWith).Type)
+		}
+		if prevKind != "" && prevKind != kind {
 			var out *HandoffOut
 			if prevID != "" && sd.Handoff != nil {
 				in := HandoffIn{FromKind: prevKind, ToKind: kind, SessionID: prevID,
-					Label: fmt.Sprintf("%s (%s)", t.lastLaunchedWith, prevKind), Cwd: cwd, PoolDir: PoolDirForCwd(cwd), Title: auto}
+					Label: strings.TrimSpace(t.lastLaunchedWith + " (" + prevKind + ")"), Cwd: cwd, PoolDir: PoolDirForCwd(cwd), Title: auto}
 				if in.Title == "" {
 					in.Title = m.titleFor(taskID, t)
 				}
@@ -430,7 +464,11 @@ func (m *Manager) Start(taskID int64, o StartOpts) (int64, error) {
 				resume = out.ResumeKey
 				m.setTask(taskID, "claude_session_id", resume) // a restart before the first hook re-resumes THIS import
 			} else {
-				log.Printf("[pty.start] launcher backend changed %s→%s; dropping cross-backend resume key %q — starting fresh", prevKind, kind, resume)
+				if handoffPrompt != "" {
+					log.Printf("[pty.start] launcher backend changed %s→%s; carried %s session %s into the %s system prompt", prevKind, kind, prevKind, prevID, kind)
+				} else {
+					log.Printf("[pty.start] launcher backend changed %s→%s; nothing to carry from %q — starting fresh", prevKind, kind, prevID)
+				}
 				resume = ""
 				if auto == "" {
 					auto = m.titleFor(taskID, t)
