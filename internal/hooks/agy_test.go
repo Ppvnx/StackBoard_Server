@@ -387,3 +387,24 @@ func TestAgyNewConversationIsAClear(t *testing.T) {
 		t.Errorf("one /clear handled twice: %s", c)
 	}
 }
+
+// An agent chat on agy (BBot) has no run: its SessionStart reports the conversation to the chat and
+// injects the prompt; everything else stays silent.
+func TestAgyAgentChat(t *testing.T) {
+	srv, got := recorder(t, "{}", 200)
+	ws := t.TempDir()
+	_ = os.MkdirAll(filepath.Join(ws, ".agents"), 0o755)
+	_ = os.WriteFile(filepath.Join(ws, ".agents", "system_prompt.txt"), []byte("You are BBot."), 0o644)
+	env := envOf(map[string]string{"HOOK_BASE_URL": srv.URL, "STACKBOARD_CHAT_ID": "7"})
+	in := `{"workspacePaths":["` + ws + `"],"session_id":"conv-1"}`
+	var out bytes.Buffer
+	Agy([]string{"SessionStart"}, strings.NewReader(in), &out, env, stubPR)
+	if out.String() != `{"injectSteps":[{"systemMessage":{"systemMessage":"You are BBot."}}]}` {
+		t.Errorf("SessionStart %s", out.String())
+	}
+	out.Reset()
+	Agy([]string{"Stop"}, strings.NewReader(in), &out, env, stubPR)
+	if r := got(); len(r) != 1 || r[0] != "/api/aux-hooks/SessionStart?chat=7 "+in || out.String() != "{}" {
+		t.Errorf("reports %q, Stop answered %s", r, out.String())
+	}
+}

@@ -67,6 +67,22 @@ func Agy(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) s
 		raw, _ = io.ReadAll(stdin)
 	}
 	if run == "" || strings.TrimSpace(string(raw)) == "null" { // JS: `null.cwd` threw into the neutral answer
+		// An agent chat (BBot on agy, harness/launch agentPrompt): its id reported to the chat, its
+		// prompt injected. Nothing else of a run's.
+		if chat := getenv("STACKBOARD_CHAT_ID"); run == "" && chat != "" && event == "SessionStart" && len(raw) > 0 {
+			c := &http.Client{Timeout: 3 * time.Second}
+			if res, err := c.Post(base+"/api/aux-hooks/SessionStart?chat="+url.QueryEscape(chat), "application/json", bytes.NewReader(raw)); err == nil {
+				res.Body.Close()
+			}
+			input, _ := settingsObj(raw)
+			cwd, _ := lookup(input, "cwd").(string)
+			if ws, _ := lookup(input, "workspacePaths").([]any); cwd == "" && len(ws) > 0 {
+				cwd, _ = ws[0].(string)
+			}
+			if out, ok := agyPromptStep(cwd); ok && cwd != "" {
+				neutral = out
+			}
+		}
 		_, _ = io.WriteString(stdout, neutral)
 		return 0
 	}
@@ -128,11 +144,8 @@ func Agy(args []string, stdin io.Reader, stdout io.Writer, getenv func(string) s
 	switch event {
 	case "SessionStart":
 		_, _, _ = post(hookURL("SessionStart"), body, 3*time.Second)
-		if b, err := os.ReadFile(filepath.Join(cwd, ".agents", "system_prompt.txt")); err == nil {
-			if prompt := strings.TrimFunc(string(b), jsSpace); prompt != "" {
-				step := settings.NewObj("systemMessage", settings.NewObj("systemMessage", prompt))
-				out = string(settings.Stringify(settings.NewObj("injectSteps", []any{step}), ""))
-			}
+		if s, ok := agyPromptStep(cwd); ok {
+			out = s
 		}
 	case "PreInvocation":
 		// PreInvocation fires before EVERY model call (invocationNum 0, 1, 2 …), and lastUserInput keeps
@@ -548,4 +561,18 @@ func agyBackground(path string) ([]any, bool) {
 		}
 	}
 	return live, true
+}
+
+// agyPromptStep is SessionStart's answer that injects <cwd>/.agents/system_prompt.txt as a system message.
+func agyPromptStep(cwd string) (string, bool) {
+	b, err := os.ReadFile(filepath.Join(cwd, ".agents", "system_prompt.txt"))
+	if err != nil {
+		return "", false
+	}
+	prompt := strings.TrimFunc(string(b), jsSpace)
+	if prompt == "" {
+		return "", false
+	}
+	step := settings.NewObj("systemMessage", settings.NewObj("systemMessage", prompt))
+	return string(settings.Stringify(settings.NewObj("injectSteps", []any{step}), "")), true
 }

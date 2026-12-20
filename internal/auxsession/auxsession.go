@@ -208,7 +208,7 @@ func (m *Manager) buildLaunch(r *Row) (launch, error) {
 		if h != nil && h.PiGuardConfig != nil {
 			hook, _ := exports.Get("HOOK_BASE_URL")
 			exports.Set("STACKBOARD_PI_CONFIG", h.PiGuardConfig(fmt.Sprintf("aux-%d", r.ID), hook, fmt.Sprintf("aux=%d", r.ID),
-				[]string{"SessionStart", "UserPromptSubmit", "PostToolUse", "Stop"}))
+				[]string{"SessionStart", "UserPromptSubmit", "PostToolUse", "Stop"}, nil))
 		}
 		if h != nil && h.PiLaunchArgs != nil {
 			args = h.PiLaunchArgs(sid)
@@ -237,7 +237,7 @@ func (m *Manager) buildLaunch(r *Row) (launch, error) {
 			}
 			var resumed bool
 			args, resumed = h.OpencodeGuard(fmt.Sprintf("aux-%d", r.ID), fmt.Sprintf("aux=%d", r.ID),
-				[]string{"SessionStart", "UserPromptSubmit", "PostToolUse", "Notification", "Stop"}, resume, exports)
+				[]string{"SessionStart", "UserPromptSubmit", "PostToolUse", "Notification", "Stop"}, resume, pty.AgentChat{}, exports)
 			if resumed {
 				out.claudeSessionID = r.ClaudeSessionID
 			}

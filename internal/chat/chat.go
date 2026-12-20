@@ -1,4 +1,4 @@
-// Package chat is the Terminal page's ad-hoc, unmanaged Claude chats and BBot's chat
+// Package chat is the Terminal page's ad-hoc, unmanaged chats and BBot's chat
 // (lib/chat.ts): in-process PTYs, in memory only — a chat dies with the host and its id is a
 // process-local counter from 1. The client keeps the pinned session uuid and re-opens the pane
 // after a bounce.
@@ -30,7 +30,14 @@ import (
 // Claude's TUI sits on SIGTERM, and the old `claude` kept running beside the restarted one.
 const SigkillAfter = 3 * time.Second
 
-// agentSessionName is the Claude session an agent chat runs under (--name) and resumes by.
+// ocuServer is BBot's computer use on every harness — open-computer-use's MCP server, which drives
+// the host's apps through macOS Accessibility (BBot ▸ Screen mirrors it). It needs Accessibility and
+// Screen Recording granted once: `npx -y open-computer-use@1.1.6 doctor`.
+var ocuServer = pty.McpServer{ID: "open-computer-use", Transport: "stdio", Command: "npx",
+	Args: []string{"-y", "open-computer-use@1.1.6", "mcp"}}
+
+// agentSessionName is the Claude session an agent chat runs under (--name) and resumes by. Another
+// harness has no names: its tabs resume by the id each reports.
 var agentSessionName = map[string]string{"bbot": "BBot-chat", "bbot_triage": "BBot-triage"}
 
 // Deps is what the chat manager reads from the rest of the host.
@@ -193,31 +200,58 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 		}
 	}
 	kind := agents.LauncherKind(launcher.Type)
-	if agent != nil && kind != "claude" {
-		return nil, fmt.Errorf("%s is Claude-only — point it at a Claude launcher in /agents", agent.Name)
+	// An agent's tool limits are Claude flags (BuildSessionRestraintArgs): BBot Triage's are what keep
+	// it proposing, so it stays on Claude. BBot has none, and runs on any harness.
+	if agent != nil && kind != "claude" && (len(agent.Tools) > 0 || len(agent.DisallowedTools) > 0) {
+		return nil, fmt.Errorf("%s's tool limits hold only on Claude — point it at a Claude launcher in /agents", agent.Name)
 	}
 	fullscreen := (kind == "claude" || kind == "pi") && pty.Bool(s, "terminal", "fullscreen")
 
 	h := m.d.Harness
+	// What an agent chat adds, on every harness: its servers, and on a non-Claude one its prompt (Claude's
+	// is --append-system-prompt below). Each harness takes them its own way (opencode's ride its guard).
+	var ac pty.AgentChat
+	if o.Agent == "bbot" {
+		ac.Mcp = []pty.McpServer{ocuServer}
+	}
+	var agentArgs []string
+	if agent != nil && kind != "claude" {
+		ac.Prompt = agent.SystemPrompt
+		if kind != "opencode" {
+			if h == nil || h.AgentArgs == nil {
+				return nil, fmt.Errorf("the %s harness is not available on this host", kind)
+			}
+			var err error
+			if agentArgs, err = h.AgentArgs(kind, fmt.Sprintf("chat-%d", id), cwd, launcher.Cmd, ac, s); err != nil {
+				return nil, err
+			}
+		}
+	}
 	var claudeSessionID *string
 	var args []string
 	switch kind {
-	case "codex": // its chat profile: the guard and the chat's last prompt; no resume (ponytail: nothing reopens one)
+	case "codex": // its chat profile: the guard and the chat's last prompt; the id arrives with its SessionStart
 		if h != nil && h.CodexPaneArgs != nil {
 			args = h.CodexPaneArgs("chat", s)
 		}
-	case "cursor": // ponytail: bare like Codex — no resume (nothing records a chat's id), the trust prompt skipped
-		args = []string{"--trust"}
+		args = append(args, agentArgs...)
+		// ponytail: only an agent chat resumes — the Terminal page's Codex panes start fresh, as before.
+		if agent != nil && o.Resume != "" && h != nil && h.CodexSessionExists != nil && h.CodexSessionExists(o.Resume) {
+			claudeSessionID = &o.Resume
+			args = append(args, "resume", o.Resume) // the subcommand goes last
+		}
+	case "cursor": // ponytail: no resume (nothing records a chat's id), the trust prompt skipped
+		args = append([]string{"--trust"}, agentArgs...)
 	case "opencode": // pi's guard: the bash guard and the chat's last prompt; the id arrives with its hooks
 		if h != nil && h.OpencodeGuard != nil {
 			var resumed bool
 			args, resumed = h.OpencodeGuard(fmt.Sprintf("chat-%d", id), fmt.Sprintf("chat=%d", id),
-				[]string{"SessionStart", "UserPromptSubmit"}, o.Resume, exports)
+				[]string{"SessionStart", "UserPromptSubmit"}, o.Resume, ac, exports)
 			if resumed {
 				claudeSessionID = &o.Resume
 			}
 		}
-	case "agy":
+	case "agy": // an agent chat's id arrives with its SessionStart (hooks.Agy)
 		if h != nil && h.EnsureAgyTrust != nil {
 			h.EnsureAgyTrust([]string{cwd})
 		}
@@ -225,6 +259,7 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 			claudeSessionID = &o.Resume
 			args = []string{"--conversation", o.Resume}
 		}
+		args = append(args, agentArgs...)
 	case "pi":
 		sid := pty.NewUUID()
 		if o.Resume != "" && h != nil && h.PiSessionExists != nil && h.PiSessionExists(cwd, o.Resume) {
@@ -234,13 +269,14 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 		if h != nil && h.PiGuardConfig != nil {
 			hook, _ := exports.Get("HOOK_BASE_URL")
 			exports.Set("STACKBOARD_PI_CONFIG", h.PiGuardConfig(fmt.Sprintf("chat-%d", id), hook, fmt.Sprintf("chat=%d", id),
-				[]string{"SessionStart", "UserPromptSubmit", "Stop"})) // Stop: its Langfuse trace
+				[]string{"SessionStart", "UserPromptSubmit", "Stop"}, ac.Mcp)) // Stop: its Langfuse trace
 		}
 		if h != nil && h.PiLaunchArgs != nil {
 			args = h.PiLaunchArgs(sid)
 		} else {
 			args = []string{"--session-id", sid}
 		}
+		args = append(args, agentArgs...)
 		if !fullscreen {
 			args = append(args, "--tui-mode", "regular")
 		}
@@ -248,8 +284,12 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 		if h != nil && h.HooksConfig != nil {
 			args = append(args, "--settings", h.HooksConfig("chat", launcher, s))
 		}
+		servers := ac.Mcp
 		if pty.Bool(s, "mcp", "stackboard") {
-			args = append(args, "--mcp-config", pty.McpServersToJSON([]pty.McpServer{pty.StackboardMcpServer()}, "", ""))
+			servers = append([]pty.McpServer{pty.StackboardMcpServer()}, servers...)
+		}
+		if len(servers) > 0 {
+			args = append(args, "--mcp-config", pty.McpServersToJSON(servers, "", ""))
 		}
 		sessionName := ""
 		if agent != nil && !o.New {
@@ -270,13 +310,8 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 			}
 		}
 		if agent != nil {
-			// A fresh fallback cwd has never been trusted, and the dialog defaults to "No, exit". BBot drives
-			// the host's screen (BBot ▸ Screen mirrors it) through Claude's built-in computer-use server.
-			var builtinMcp []string
-			if o.Agent == "bbot" {
-				builtinMcp = []string{"computer-use"}
-			}
-			pty.EnsureClaudeFolderTrust([]string{cwd}, pty.Bool(s, "token_saving", "claude_diff_panel"), builtinMcp...)
+			// A fresh fallback cwd has never been trusted, and the dialog defaults to "No, exit".
+			pty.EnsureClaudeFolderTrust([]string{cwd}, pty.Bool(s, "token_saving", "claude_diff_panel"))
 			var resolve func(string) (pty.McpServer, bool)
 			if h != nil {
 				resolve = h.ResolveMcp

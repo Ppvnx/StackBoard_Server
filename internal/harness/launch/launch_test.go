@@ -167,7 +167,7 @@ func TestUnmanagedPieces(t *testing.T) {
 	if h.ResolveLocalResume == nil {
 		t.Fatal("a seam it does not own was dropped")
 	}
-	p := h.PiGuardConfig("chat-3", "http://h", "chat=3", []string{"SessionStart"})
+	p := h.PiGuardConfig("chat-3", "http://h", "chat=3", []string{"SessionStart"}, nil)
 	if p != filepath.Join(home, "db", "pi-runs", "chat-3.json") {
 		t.Fatalf("guard config %s", p)
 	}
@@ -226,5 +226,51 @@ func TestCursorRunsUnderGrokWriteTheGrokWorkspace(t *testing.T) {
 	}
 	if side, _ := os.ReadFile(filepath.Join(home, "db", "handoffs", "5.json")); string(side) != `[{"role":"user","text":"before"}]` {
 		t.Fatalf("sidecar %q", side)
+	}
+}
+
+// An agent chat (BBot) takes its prompt and servers on every harness, each its own way.
+func TestAgentArgs(t *testing.T) {
+	homes(t)
+	s := testSettings(t, "")
+	ocu := pty.McpServer{ID: "ocu", Transport: "stdio", Command: "npx", Args: []string{"ocu", "mcp"}}
+	a := pty.AgentChat{Prompt: "You are BBot.", Mcp: []pty.McpServer{ocu}}
+	h := Unmanaged(nil)
+
+	args, err := h.AgentArgs("codex", "chat-1", t.TempDir(), "codex", a, s)
+	if j := strings.Join(args, " "); err != nil || !strings.Contains(j, "mcp_servers.ocu=") || !strings.Contains(j, `developer_instructions="You are BBot."`) {
+		t.Errorf("codex %v %q", err, args)
+	}
+
+	args, err = h.AgentArgs("pi", "chat-1", t.TempDir(), "pi", a, s)
+	if err != nil || len(args) != 2 || args[0] != "--append-system-prompt" {
+		t.Fatalf("pi %v %q", err, args)
+	}
+	if b, _ := os.ReadFile(args[1]); string(b) != "You are BBot." {
+		t.Errorf("pi prompt file %q", b)
+	}
+	if b, _ := os.ReadFile(h.PiGuardConfig("chat-1", "http://h", "chat=1", nil, a.Mcp)); !strings.Contains(string(b), `"ocu"`) {
+		t.Errorf("pi guard config without the server: %s", b)
+	}
+
+	cwd := t.TempDir()
+	args, err = h.AgentArgs("agy", "chat-1", cwd, "agy", a, s)
+	if err != nil || strings.Join(args, " ") != "--settings "+filepath.Join(cwd, ".agents", "settings.json") {
+		t.Errorf("agy %v %q", err, args)
+	}
+	if b, _ := os.ReadFile(filepath.Join(cwd, ".agents", "system_prompt.txt")); string(b) != "You are BBot." {
+		t.Errorf("agy prompt %q", b)
+	}
+
+	// Not Grok Build (a cmd not on PATH reads as the old cursor-agent): no way in, said so.
+	if _, err := h.AgentArgs("cursor", "chat-1", t.TempDir(), "sb-no-such-cursor-agent", a, s); err == nil {
+		t.Error("cursor-agent has no way to take a chat's prompt, and said nothing")
+	}
+
+	env := exports()
+	h.OpencodeGuard("chat-1", "chat=1", nil, "", a, env)
+	cfg, _ := env.Get("OPENCODE_CONFIG")
+	if b, _ := os.ReadFile(cfg); !strings.Contains(string(b), `"ocu"`) || !strings.Contains(string(b), `"instructions"`) {
+		t.Errorf("opencode config %s", b)
 	}
 }

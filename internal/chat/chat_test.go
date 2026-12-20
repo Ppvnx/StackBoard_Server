@@ -12,6 +12,7 @@ import (
 
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
 	"github.com/Ppvnx/StackBoard_Server/internal/db"
+	"github.com/Ppvnx/StackBoard_Server/internal/harness/launch"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
 )
@@ -20,6 +21,12 @@ import (
 // re-expressed against a real PTY whose launcher prints what it was handed.
 
 func rig(t *testing.T, cmd string) (*Manager, *bus.Bus, int64) {
+	t.Helper()
+	return rigOn(t, "claude-sub", cmd)
+}
+
+// rigOn is rig with the launcher on provider (its harness).
+func rigOn(t *testing.T, provider, cmd string) (*Manager, *bus.Bus, int64) {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -40,7 +47,7 @@ func rig(t *testing.T, cmd string) (*Manager, *bus.Bus, int64) {
 	var raw map[string]any
 	_ = json.Unmarshal(settings.Stringify(store.Get().Doc(), ""), &raw)
 	patch, _ := json.Marshal(map[string]any{"default_launcher": "echo", "launchers": append(raw["launchers"].([]any),
-		map[string]any{"name": "echo", "provider": "claude-sub", "cmd": cmd})})
+		map[string]any{"name": "echo", "provider": provider, "cmd": cmd})})
 	if _, err := store.Patch(patch); err != nil {
 		t.Fatal(err)
 	}
@@ -190,5 +197,38 @@ func TestBBotChatOpensAnotherOnNew(t *testing.T) {
 	tr1, _ := m.Start(nil, Opts{Agent: "bbot_triage"})
 	if tr2, _ := m.Start(nil, Opts{Agent: "bbot_triage", New: true}); tr1 != tr2 {
 		t.Fatal("triage opened a second chat on new")
+	}
+}
+
+// BBot runs on any harness, with its prompt and its computer use; BBot Triage, whose tool limits are
+// Claude flags, stays on Claude.
+func TestBBotOnAnotherHarness(t *testing.T) {
+	m, _, _ := rigOn(t, "codex", `sh -c 'echo "ARGV $*"; exec cat' x`)
+	m.d.Harness = launch.Unmanaged(nil)
+	c, err := m.Start(nil, Opts{Agent: "bbot", LauncherName: "echo"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := func() string { d, _ := c.local.State(); return d }
+	waitFor(t, "argv", func() bool { return strings.Contains(out(), "ARGV") })
+	if !strings.Contains(out(), "developer_instructions=") || !strings.Contains(out(), "open-computer-use@") {
+		t.Fatalf("BBot on Codex without its prompt or computer use:\n%s", out())
+	}
+	if _, err := m.Start(nil, Opts{Agent: "bbot_triage", LauncherName: "echo"}); err == nil || !strings.Contains(err.Error(), "Claude") {
+		t.Fatalf("BBot Triage started off Claude: %v", err)
+	}
+}
+
+// On Claude, BBot's computer use is the same server, beside the stackboard one.
+func TestBBotOnClaudeHasComputerUse(t *testing.T) {
+	m, _, _ := rig(t, `sh -c 'echo "ARGV $*"; exec cat' x`)
+	c, err := m.Start(nil, Opts{Agent: "bbot", LauncherName: "echo"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := func() string { d, _ := c.local.State(); return d }
+	waitFor(t, "argv", func() bool { return strings.Contains(out(), "ARGV") })
+	if !strings.Contains(out(), "open-computer-use") || !strings.Contains(out(), "--append-system-prompt") {
+		t.Fatalf("argv:\n%s", out())
 	}
 }

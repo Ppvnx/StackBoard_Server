@@ -5,7 +5,10 @@
 package launch
 
 import (
+	"errors"
+	"fmt"
 	"log"
+	"os"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -233,8 +236,9 @@ func Unmanaged(h *pty.Harness) *pty.Harness {
 	h.EnsureAgyTrust = agy.EnsureWorkspaceTrust
 	h.PiSessionExists = pi.SessionExists
 	h.CodexPaneArgs = codex.PaneArgs
-	h.PiGuardConfig = func(name, hookBaseURL, scope string, events []string) string {
-		p, err := pi.WriteGuardConfig(name, pi.GuardConfig{HookBaseURL: hookBaseURL, ActivityScope: scope + "&harness=pi", ActivityEvents: events})
+	h.PiGuardConfig = func(name, hookBaseURL, scope string, events []string, mcp []pty.McpServer) string {
+		p, err := pi.WriteGuardConfig(name, pi.GuardConfig{HookBaseURL: hookBaseURL, ActivityScope: scope + "&harness=pi",
+			ActivityEvents: events, McpServers: mcp})
 		if err != nil {
 			log.Printf("[pi] guard config for %s not written: %v", name, err)
 		}
@@ -243,12 +247,14 @@ func Unmanaged(h *pty.Harness) *pty.Harness {
 	h.PiLaunchArgs = func(sessionID string) []string {
 		return pi.LaunchArgs(sessionID, pi.ExtensionPath(hooksDir(nil)), "", nil)
 	}
-	h.OpencodeGuard = func(key, scope string, events []string, resume string, exports *pty.Env) ([]string, bool) {
+	h.CodexSessionExists = codex.SessionExists
+	h.AgentArgs = agentArgs
+	h.OpencodeGuard = func(key, scope string, events []string, resume string, a pty.AgentChat, exports *pty.Env) ([]string, bool) {
 		if !opencode.SessionExists("", resume) {
 			resume = ""
 		}
 		cfg, plugin, err := opencode.WriteRun(opencode.Run{Key: key, Resume: resume, HookBaseURL: hookBaseURL(exports),
-			PluginFile: opencode.PluginPath(hooksDir(exports)), ActivityScope: scope, ActivityEvents: events})
+			PluginFile: opencode.PluginPath(hooksDir(exports)), SystemPrompt: a.Prompt, McpServers: a.Mcp, ActivityScope: scope, ActivityEvents: events})
 		if err != nil {
 			log.Printf("[opencode] guard config for %s not written: %v", key, err)
 		} else {
@@ -258,4 +264,46 @@ func Unmanaged(h *pty.Harness) *pty.Harness {
 		return opencode.LaunchArgs(resume), resume != ""
 	}
 	return h
+}
+
+// agentArgs is pty.Harness.AgentArgs: an agent chat's prompt and servers on each harness's own channel.
+// cwd is the agent's own folder (chat.agentChatCwd), never a repo, so a workspace file there is its alone.
+func agentArgs(kind, key, cwd, cmd string, a pty.AgentChat, s settings.Settings) ([]string, error) {
+	switch kind {
+	case "codex":
+		base, _ := os.ReadFile(filepath.Join(codex.Home(), "config.toml"))
+		args := codex.McpOverrides(a.Mcp, string(base), false)
+		if a.Prompt != "" {
+			args = append(args, "-c", "developer_instructions="+codex.TomlStr(a.Prompt))
+		}
+		return args, nil
+	case "pi": // its servers ride PiGuardConfig
+		if a.Prompt == "" {
+			return nil, nil
+		}
+		f, err := pi.WritePromptFile(key, a.Prompt)
+		if err != nil {
+			return nil, err
+		}
+		return []string{"--append-system-prompt", f}, nil
+	case "cursor":
+		// cursor-agent hands a prompt over only through a run's hooks; Grok Build takes it as --rules,
+		// its servers from the folder's .grok/.
+		if !cursor.IsGrok(cmd) {
+			return nil, errors.New("cursor-agent takes a system prompt only in a task — point the launcher at Grok Build")
+		}
+		if err := cursor.WriteGrokWorkspace(cwd, cursor.Run{McpServers: a.Mcp}, DisabledHooks(s)); err != nil {
+			return nil, err
+		}
+		if a.Prompt == "" {
+			return nil, nil
+		}
+		return []string{"--rules", a.Prompt}, nil
+	case "agy":
+		// Its SessionStart hook injects .agents/system_prompt.txt (hooks.Agy); the servers are the folder's plugin.
+		agy.WriteWorkspaceConfig(cwd, agy.Config{SystemPrompt: a.Prompt, McpServers: a.Mcp, DisabledHooks: DisabledHooks(s),
+			Fullscreen: pty.Bool(s, "agy", "fullscreen"), TerminalSandbox: pty.Bool(s, "agy", "terminal_sandbox")})
+		return []string{"--settings", filepath.Join(cwd, ".agents", "settings.json")}, nil
+	}
+	return nil, fmt.Errorf("the %s harness cannot take an agent's prompt", kind)
 }

@@ -25,15 +25,30 @@ type Harness struct {
 	AgySessionExists func(id string) bool
 	EnsureAgyTrust   func(dirs []string)
 	PiSessionExists  func(cwd, id string) bool
-	// PiGuardConfig writes the guard-only pi extension config for a pane and returns its path.
-	PiGuardConfig func(name, hookBaseURL, activityScope string, events []string) string
+	// PiGuardConfig writes the guard-only pi extension config for a pane and returns its path, with
+	// an agent chat's MCP servers registered for that session.
+	PiGuardConfig func(name, hookBaseURL, activityScope string, events []string, mcp []McpServer) string
 	// PiLaunchArgs is pi's argv for a session id (lib/pi.ts piLaunchArgs with the extension path).
 	PiLaunchArgs func(sessionID string) []string
 	// CodexPaneArgs writes a Codex pane's profile for its family ("chat" | "aux") and returns the argv.
 	CodexPaneArgs func(pane string, s settings.Settings) []string
 	// OpencodeGuard writes a pane's guard-only opencode config (key: chat-3, aux-12), exports its
 	// paths, and returns the argv — reopening resume when opencode still has it, and whether it did.
-	OpencodeGuard func(key, activityScope string, events []string, resume string, exports *Env) ([]string, bool)
+	// a is an agent chat's prompt and servers, in the same config.
+	OpencodeGuard func(key, activityScope string, events []string, resume string, a AgentChat, exports *Env) ([]string, bool)
+	// AgentArgs hands an agent chat's prompt and servers to a codex, cursor or agy chat — each its
+	// own way — and returns the argv it adds (pi's prompt too; its servers ride PiGuardConfig). An
+	// error is a harness that cannot take them there.
+	AgentArgs func(kind, key, cwd, cmd string, a AgentChat, s settings.Settings) ([]string, error)
+	// CodexSessionExists: an agent chat resumes only a rollout on disk (an unknown id exits non-zero).
+	CodexSessionExists func(id string) bool
+}
+
+// AgentChat is what an agent chat (BBot) adds to a harness's bare chat: its system prompt and its
+// MCP servers.
+type AgentChat struct {
+	Prompt string
+	Mcp    []McpServer
 }
 
 // LocalResume answers "resume" | "fresh" for title in cwd's pool.
