@@ -2762,7 +2762,6 @@
   "by {author}": "由{author}",
   "cancelled": "取消",
   "card": "卡片",
-  "cards BBot Chat claimed": "BBot Chat 已领取的卡",
   "cards branch from here and PR back into it; the epic merges to the default branch once, at the end": "卡片从此处分支并 PR 返回；史诗在最后合并到默认分支一次",
   "cards, nested fields": "卡片、嵌套字段",
   "case-insensitive regex — the flow fires on a message (or thread reply) whose text matches. Blank = every message.": "不区分大小写的正则表达式 — 流程在文本匹配的消息（或线程回复）上触发。空白=每条消息。",

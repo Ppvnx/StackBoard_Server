@@ -210,7 +210,7 @@ type rowWire struct {
 	RankedAt    *int64  `json:"ranked_at"`
 	Deferred    bool    `json:"deferred"`
 	Urgent      bool    `json:"urgent,omitempty"`  // a tag; absent when false
-	Claimed     bool    `json:"claimed,omitempty"` // a BBot Chat has its card: BBot's row, not the badge's
+	Claimed     bool    `json:"claimed,omitempty"` // a BBot Chat has its card: it is told this row too
 }
 
 func (s *Service) answer(r *http.Request) (any, error) {

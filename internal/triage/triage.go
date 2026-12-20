@@ -330,8 +330,8 @@ func (s *Service) changed() {
 	b.Emit(bus.PriorityChanged, bus.PriorityChangedPayload{})
 }
 
-// Pending is the client's `sectionOf(row) == pending` (priority_queue.dart): what the Action Items
-// badge counts — a row waiting on someone whose card no BBot Chat has claimed (that chat has it).
+// Pending is what Triage works: a row waiting on the user (priority.Waiting, the badge's count) whose
+// card no BBot Chat has claimed — that chat is told it instead.
 func Pending(r priority.Row) bool { return priority.Waiting(r) && !r.Claimed }
 
 // RefOf is the row's queue ref: `task:42`, `action_item:17`, `extension:<ext>:5`.

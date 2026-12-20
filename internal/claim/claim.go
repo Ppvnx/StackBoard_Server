@@ -1,7 +1,7 @@
 // Package claim is a BBot Chat taking a card on: while it holds the claim, every Action Items row of
-// that card is the chat's and not the user's. The row stays on the queue, marked `claimed`, so the user
-// still sees it, but it no longer counts on their badge, and BBot Triage leaves it alone. The host types
-// each new row into the chat that claimed the card, resuming that conversation when it is not running.
+// that card is ALSO that chat's to settle. The row stays the user's too — on their queue and their badge,
+// marked `claimed` — and whichever of them acts first settles it; BBot Triage leaves it alone. The host
+// types each new row into the chat that claimed the card, resuming that conversation when it is not running.
 //
 // A claim belongs to a CONVERSATION — the Claude session of the chat tab that made it — not to a chat
 // id, which is a process-local counter that starts again at 1 after a host bounce. The chat it is
@@ -323,7 +323,7 @@ func Line(rows []priority.Row) string {
 		parts[i] = fmt.Sprintf("%s%s (%s) — %s", priority.RefOf(r.Kind, r.Extension, r.RefID), card,
 			strings.Join(strings.Fields(r.Title), " "), r.Reason)
 	}
-	return "[StackBoard] Action Items on cards you claimed — yours to settle, not the user's: " +
+	return "[StackBoard] Action Items on cards you claimed — settle them; the user sees them too and may get there first: " +
 		strings.Join(parts, "; ") +
-		". `stackboard api GET /api/v2/triage/rows/<ref>` shows each with its usual moves."
+		". `stackboard api GET /api/v2/triage/rows/<ref>` shows each with its usual moves (a 404: it is settled already)."
 }
