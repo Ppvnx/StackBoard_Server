@@ -294,8 +294,9 @@ func TestComposerRenameAfterStartAndClear(t *testing.T) {
 	r := newRig(t)
 	m := r.manager(Deps{TitleFor: func(int64) string { return "sb-1-again" }})
 	// A fake agy: its idle composer, its rename confirmation, and a /clear that repaints the composer.
-	spec := shSpec(`printf '? for shortcuts\n'; while read l; do case "$l" in ` +
-		`"/rename "*) printf 'Conversation renamed to: %s\n' "${l#/rename }";; /clear) printf '? for shortcuts\n';; esac; done`)
+	// Auto and Plan mode paint their own hint in place of "? for shortcuts", cut short on a narrow pane.
+	spec := shSpec(`printf 'Auto mode: edits & safe commands auto-approved (shift...\n'; while read l; do case "$l" in ` +
+		`"/rename "*) printf 'Conversation renamed to: %s\n' "${l#/rename }";; /clear) printf 'Plan mode: research & plan only\n';; esac; done`)
 	spec.Kind, spec.AutoTitle = "agy", "sb-1-title"
 	run, err := m.Launch(spec)
 	if err != nil {
