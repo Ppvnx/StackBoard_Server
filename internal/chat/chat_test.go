@@ -165,3 +165,30 @@ func TestAnAgentHasOneLiveChat(t *testing.T) {
 		t.Fatalf("a second start of a live agent spawned another chat: %d live", len(m.List()))
 	}
 }
+
+// BBot Chat has tabs: `new` opens another chat beside the live one, and a resume of a live
+// conversation is answered by the chat already on it. Triage stays one.
+func TestBBotChatOpensAnotherOnNew(t *testing.T) {
+	m, _, _ := rig(t, `sh -c 'echo UP; exec cat' x`)
+	a, err := m.Start(nil, Opts{Agent: "bbot"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := m.Start(nil, Opts{Agent: "bbot", New: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a == b || len(m.List()) != 2 {
+		t.Fatalf("new did not open a second BBot chat: %d live", len(m.List()))
+	}
+	if again, _ := m.Start(nil, Opts{Agent: "bbot", Resume: *b.claudeSessionID}); again != b {
+		t.Fatal("a resume of a live conversation spawned another chat")
+	}
+	if again, _ := m.Start(nil, Opts{Agent: "bbot"}); again != a && again != b {
+		t.Fatal("a plain start beside live chats spawned another")
+	}
+	tr1, _ := m.Start(nil, Opts{Agent: "bbot_triage"})
+	if tr2, _ := m.Start(nil, Opts{Agent: "bbot_triage", New: true}); tr1 != tr2 {
+		t.Fatal("triage opened a second chat on new")
+	}
+}

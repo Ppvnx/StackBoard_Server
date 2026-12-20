@@ -81,6 +81,7 @@ type Opts struct {
 	Resume       string
 	Agent        string // "bbot", "bbot_triage" or ""
 	LauncherName string
+	New          bool // "bbot" only: another chat beside the live one, a fresh unnamed session
 }
 
 // agentChatCwd is where an agent chat runs: a folder of its own under ~/.stackboard, never a checkout —
@@ -160,13 +161,21 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	// One live chat per agent. The Triage tab and the host's triage loop each start BBot Triage when
+	// One live chat per CONVERSATION. The Triage tab and the host's triage loop each start BBot Triage when
 	// they see none, and a second `--resume` of the same conversation takes its Remote Control from
 	// the first ("another connection took over this session", 4090). Checked under the lock the
-	// spawn below holds, so two starts landing together get the same chat.
-	if agent != nil {
+	// spawn below holds, so two starts landing together get the same chat. BBot Chat alone has tabs:
+	// `new` opens another, and a `resume` is answered by the chat already on that conversation.
+	multi := o.Agent == "bbot"
+	if !multi {
+		o.New = false
+	}
+	if agent != nil && !o.New {
 		for _, s := range m.sessions {
-			if s.agent != nil && *s.agent == o.Agent {
+			if s.agent == nil || *s.agent != o.Agent {
+				continue
+			}
+			if !multi || o.Resume == "" || (s.claudeSessionID != nil && *s.claudeSessionID == o.Resume) {
 				return s, nil
 			}
 		}
@@ -243,7 +252,7 @@ func (m *Manager) Start(repoID *int64, o Opts) (*session, error) {
 			args = append(args, "--mcp-config", pty.McpServersToJSON([]pty.McpServer{pty.StackboardMcpServer()}, "", ""))
 		}
 		sessionName := ""
-		if agent != nil {
+		if agent != nil && !o.New {
 			sessionName = agentSessionName[o.Agent]
 		}
 		switch {

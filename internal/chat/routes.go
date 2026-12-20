@@ -31,12 +31,13 @@ func (m *Manager) Register(mux *http.ServeMux) {
 			LauncherName string  `json:"launcher_name"`
 			Agent        string  `json:"agent"`
 			Resume       string  `json:"resume"`
+			New          bool    `json:"new"`
 		}
 		if err := api.ReadJSON(r, &body); err != nil {
 			return nil, err
 		}
 		repoID := body.RepoID
-		o := Opts{Title: body.Title, Resume: body.Resume, Agent: body.Agent, LauncherName: body.LauncherName}
+		o := Opts{Title: body.Title, Resume: body.Resume, Agent: body.Agent, LauncherName: body.LauncherName, New: body.New}
 		if body.TaskID != nil {
 			repo, dir, ok, err := terminal.TaskCwd(m.d.DB, *body.TaskID)
 			if err != nil {
