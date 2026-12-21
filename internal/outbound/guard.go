@@ -51,6 +51,10 @@ const (
 		"task's agent goes through the `message_session` MCP tool: the user approves it, then it reaches that " +
 		"session once it is idle (`list_sessions` and `read_session` show who is doing what). Queue it, say " +
 		"what you queued, and finish your turn."
+
+	ChatSpawnDenyReason = "StackBoard blocks an agent from opening a chat (`POST /api/v2/chats`) — a BBot Chat or any " +
+		"other. Chats are the user's own panes, opened from the Terminal page. Hand work to a running session with " +
+		"`message_session`, or file it with `propose_action_items`."
 )
 
 // AllGuarded is every Guards destination — what a caller that does not know passes (fail shut).
@@ -438,8 +442,17 @@ func DirectPostDenyReason(cmd string, guarded map[string]bool, cwd ...string) st
 	if IsSelfApproveCommand(cmd) {
 		return SelfApproveDenyReason(guarded)
 	}
+	if IsChatSpawnCommand(cmd) {
+		return ChatSpawnDenyReason
+	}
 	return ""
 }
+
+// reChatCreate is the chat-opening route itself, never a chat's own `/chats/{id}/…` routes.
+var reChatCreate = regexp.MustCompile("/api/v2/chats(?:[^\\w/-]|$)")
+
+// IsChatSpawnCommand: an agent's shell opening a chat — a BBot Chat starting more BBot Chats.
+func IsChatSpawnCommand(cmd string) bool { return hasWriteMethod(cmd) && reChatCreate.MatchString(cmd) }
 
 // PreToolUseDeny is Claude Code's PreToolUse deny shape. NO top-level `decision`: Claude Code only
 // takes approve|block there, rejects "deny", drops the WHOLE reply as a non-blocking error and the

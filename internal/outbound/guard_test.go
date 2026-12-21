@@ -325,4 +325,18 @@ func TestInjectGuard(t *testing.T) {
 			t.Errorf("Except(%q) denies = %v, want %v", cmd, got, deny)
 		}
 	}
+
+	// No agent opens a chat — a BBot Chat starting more BBot Chats; reading and a chat's own routes stay open.
+	for cmd, deny := range map[string]bool{
+		`stackboard api POST /api/v2/chats '{"agent":"bbot"}'`:                               true,
+		`curl -s -X POST "$HOOK_BASE_URL/api/v2/chats" -d '{"agent":"bbot"}'`:                true,
+		`curl -s localhost:8442/api/v2/chats -H 'content-type: application/json' -d @b.json`: true,
+		`stackboard api GET /api/v2/chats`:                                                   false,
+		`curl -s "$HOOK_BASE_URL/api/v2/chats?task_id=3"`:                                    false,
+		`stackboard api POST /api/v2/chats/5/resize '{"cols":80,"rows":24}'`:                 false,
+	} {
+		if got := DirectPostDenyReason(cmd, nil) == ChatSpawnDenyReason; got != deny {
+			t.Errorf("DirectPostDenyReason(%q) chat-spawn = %v, want %v", cmd, got, deny)
+		}
+	}
 }
