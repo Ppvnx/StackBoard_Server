@@ -16,6 +16,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/bgtasks"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
 	"github.com/Ppvnx/StackBoard_Server/internal/db"
+	"github.com/Ppvnx/StackBoard_Server/internal/outbound"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 	"github.com/Ppvnx/StackBoard_Server/internal/runs"
 	"github.com/Ppvnx/StackBoard_Server/internal/settings"
@@ -155,6 +156,29 @@ func TestGuardNeverTouchesATask(t *testing.T) {
 	}
 	if got := string(f.sink.Handle(context.Background(), "PostToolUse", q, []byte(`{"tool_name":"mcp__jira__jira_create_issue"}`))); got != `{"ok":true}` {
 		t.Errorf("only PreToolUse is guarded: %s", got)
+	}
+}
+
+// A BBot Chat's shell (?guard=1) may make the moves on the rows of the cards it claimed — approve
+// included — judged by its Claude session id; any other session meets the guard as before.
+func TestGuardOpensClaimedMoves(t *testing.T) {
+	f := newFixture(t, `{}`)
+	f.sink.d.OutboundDeny = func(cmd, _ string) string { return outbound.DirectPostDenyReason(cmd, nil) }
+	f.sink.d.ClaimedMoves = func(_ context.Context, session string) []string {
+		if session == "bbot-1" {
+			return []string{"/api/v2/session-messages/10/approve"}
+		}
+		return nil
+	}
+	q := url.Values{"guard": {"1"}}
+	body := func(session string) []byte {
+		return []byte(`{"session_id":"` + session + `","tool_name":"Bash","tool_input":{"command":"stackboard api POST /api/v2/session-messages/10/approve"}}`)
+	}
+	if got := string(f.sink.Handle(context.Background(), "PreToolUse", q, body("bbot-1"))); got != `{"ok":true}` {
+		t.Errorf("the claiming chat was refused its own row: %s", got)
+	}
+	if got := string(f.sink.Handle(context.Background(), "PreToolUse", q, body("other"))); !strings.Contains(got, "deny") {
+		t.Errorf("another session approved a send: %s", got)
 	}
 }
 

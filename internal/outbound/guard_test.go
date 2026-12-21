@@ -309,4 +309,20 @@ func TestInjectGuard(t *testing.T) {
 	if IsSelfApproveCommand(`stackboard api GET /api/v2/outbound/pending`) {
 		t.Error("a read through the CLI is not a write")
 	}
+
+	// Except opens exactly the paths handed to it (a BBot Chat's claimed rows), matched whole.
+	mine := []string{"/api/v2/session-messages/1/approve", "/api/v2/tasks/7/pr-act", "/api/v2/priority/defer"}
+	for cmd, deny := range map[string]bool{
+		`stackboard api POST /api/v2/session-messages/1/approve`:                                                    false,
+		`curl -X POST "http://127.0.0.1:3000/api/v2/session-messages/1/approve"`:                                    false,
+		`stackboard api POST /api/v2/tasks/7/pr-act '{"action":"merge"}'`:                                           false,
+		`stackboard api POST /api/v2/session-messages/10/approve`:                                                   true, // not mine
+		`stackboard api POST /api/v2/session-messages/1/approve-all`:                                                true, // a bulk form
+		`stackboard api POST /api/v2/session-messages/1/approve/x`:                                                  true,
+		`stackboard api POST /api/v2/session-messages/1/approve; stackboard api POST /api/v2/slack/queue/2/approve`: true,
+	} {
+		if got := IsSelfApproveCommand(Except(cmd, mine)); got != deny {
+			t.Errorf("Except(%q) denies = %v, want %v", cmd, got, deny)
+		}
+	}
 }

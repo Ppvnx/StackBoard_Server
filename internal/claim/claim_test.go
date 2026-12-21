@@ -59,6 +59,14 @@ func TestClaim(t *testing.T) {
 	if got := s.Claimed(ctx); !got[7] || got[8] {
 		t.Fatalf("claimed %v", got)
 	}
+	// The claiming chat may make its card's moves — the session message's approve too — and no other's.
+	moves := strings.Join(s.Moves(ctx, "s1"), " ")
+	if !strings.Contains(moves, "/api/v2/session-messages/4/approve") || strings.Contains(moves, "/tasks/8") {
+		t.Fatalf("moves for s1: %s", moves)
+	}
+	if m := s.Moves(ctx, "x"); len(m) != 0 {
+		t.Fatalf("a chat that holds nothing has moves: %v", m)
+	}
 
 	now := time.UnixMilli(0).Add(time.Hour)
 	s.Tick(ctx, now)
@@ -109,5 +117,8 @@ func TestClaim(t *testing.T) {
 	}
 	if ok, _ := s.Release(ctx, 7); !ok || len(s.Claimed(ctx)) != 0 {
 		t.Fatal("not released")
+	}
+	if m := s.Moves(ctx, "s3"); len(m) != 0 {
+		t.Fatalf("a released card's moves stayed open: %v", m)
 	}
 }

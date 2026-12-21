@@ -1,7 +1,8 @@
 // Package claim is a BBot Chat taking a card on: while it holds the claim, every Action Items row of
 // that card is ALSO that chat's to settle. The row stays the user's too — on their queue and their badge,
 // marked `claimed` — and whichever of them acts first settles it; BBot Triage leaves it alone. The host
-// types each new row into the chat that claimed the card, resuming that conversation when it is not running.
+// types each new row into the chat that claimed the card, resuming that conversation when it is not running,
+// and the outbound guard lets that chat make the row's moves itself — approve and merge too (Moves).
 //
 // A claim belongs to a CONVERSATION — the Claude session of the chat tab that made it — not to a chat
 // id, which is a process-local counter that starts again at 1 after a host bounce. The chat it is
@@ -22,6 +23,7 @@ import (
 
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
 	"github.com/Ppvnx/StackBoard_Server/internal/priority"
+	"github.com/Ppvnx/StackBoard_Server/internal/triage"
 )
 
 // Agent is the builtin agent whose chats may claim a card (chat.Opts.Agent).
@@ -148,6 +150,43 @@ func holder(r row, live []Chat) *Chat {
 		}
 	}
 	return nil
+}
+
+// Moves are the API paths of the usual moves (triage.Actions) on every row of the cards the live BBot
+// Chat on `session` holds — the user's own buttons there, approve and merge included. The outbound guard
+// lets that chat's shell write exactly these (outbound.Except): claiming a card hands its rows over.
+func (s *Service) Moves(ctx context.Context, session string) []string {
+	if session == "" {
+		return nil
+	}
+	live := s.Chats()
+	mine := map[int64]bool{}
+	for _, r := range s.rows(ctx) {
+		if ch := holder(r, live); ch != nil && ch.Session == session {
+			mine[r.TaskID] = true
+		}
+	}
+	if len(mine) == 0 {
+		return nil
+	}
+	queue, err := s.Queue(ctx)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, r := range queue {
+		if r.TaskID == nil || !mine[*r.TaskID] {
+			continue
+		}
+		for _, a := range triage.Actions(r, nil) {
+			if len(a.Command) > 2 && a.Command[0] == "api" {
+				if p, ok := a.Command[2].(string); ok {
+					out = append(out, p)
+				}
+			}
+		}
+	}
+	return out
 }
 
 var errNotBBot = errors.New("only a BBot Chat claims a card: send its own chat id, `{\"chat\": $STACKBOARD_CHAT_ID}`")

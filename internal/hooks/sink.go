@@ -21,6 +21,7 @@ import (
 	"github.com/Ppvnx/StackBoard_Server/internal/autocompact"
 	"github.com/Ppvnx/StackBoard_Server/internal/bgtasks"
 	"github.com/Ppvnx/StackBoard_Server/internal/bus"
+	"github.com/Ppvnx/StackBoard_Server/internal/outbound"
 	"github.com/Ppvnx/StackBoard_Server/internal/paths"
 	"github.com/Ppvnx/StackBoard_Server/internal/pty"
 	"github.com/Ppvnx/StackBoard_Server/internal/repos"
@@ -76,6 +77,10 @@ type Seams struct {
 	// around message_session's approval. Task sessions only — `?guard=1` (BBot, chats, aux panes) never
 	// asks it. "" lets it run.
 	InjectDeny func(command string) string
+	// ClaimedMoves is claim.Service.Moves: the API paths the BBot Chat on a Claude session may write on
+	// the rows of the cards it claimed — approve and merge included, which the guard otherwise refuses
+	// every agent. `?guard=1` only (where chats come in); nil = none.
+	ClaimedMoves func(ctx context.Context, session string) []string
 	// JiraMCPDeny is jiraMcpDenyReason(tool, guardedNow()): a Jira MCP tool that writes is the same door
 	// as a curl to the REST API. "" lets it run.
 	JiraMCPDeny func(toolName string) string
@@ -293,7 +298,11 @@ func (h *Sink) Handle(ctx context.Context, event string, q url.Values, body []by
 		case event != "PreToolUse":
 		case toolName == "Bash":
 			if h.d.OutboundDeny != nil {
-				reason = h.d.OutboundDeny(command, p.str("cwd"))
+				cmd := command
+				if h.d.ClaimedMoves != nil {
+					cmd = outbound.Except(cmd, h.d.ClaimedMoves(ctx, p.str("session_id")))
+				}
+				reason = h.d.OutboundDeny(cmd, p.str("cwd"))
 			}
 		case h.d.JiraMCPDeny != nil:
 			reason = h.d.JiraMCPDeny(toolName)

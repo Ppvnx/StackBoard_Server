@@ -349,6 +349,22 @@ func IsSelfApproveCommand(cmd string) bool {
 	return false
 }
 
+// Except is cmd with each of paths that is a host write route blanked out — moves that are the caller's
+// own to make (a BBot Chat's claimed rows, claim.Service.Moves) — so the guard judges only the rest.
+// A path matches whole: `/session-messages/1/approve` never blanks `/1/approve-all` or `/1/approve/x`.
+func Except(cmd string, paths []string) string {
+	for _, p := range paths {
+		guarded := false
+		for _, re := range hostWritePaths {
+			guarded = guarded || re.MatchString(p)
+		}
+		if guarded {
+			cmd = regexp.MustCompile(regexp.QuoteMeta(p)+`([^\w/.-]|$)`).ReplaceAllString(cmd, " ${1}")
+		}
+	}
+	return cmd
+}
+
 // InjectDenyReasonFor is the deny for a board task's agent typing into another session — the CLI's
 // `task inject`/`task answer`, or a write to a task's queue or a terminal, chat, aux pane or run's
 // input — or "". Task sessions only (hooks' InjectDeny): BBot and the user's own chats act on the
