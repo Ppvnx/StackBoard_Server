@@ -63,7 +63,7 @@ type Service struct {
 	Chats func() []Chat
 	// Resume starts BBot Chat on a conversation again (or answers the chat already on it).
 	Resume func(session string) error
-	// Submit types a line into a chat and presses Enter once it has landed (chat.Manager.SubmitTo).
+	// Submit queues a line for a chat, submitted once it is idle (chat.Manager.Send).
 	Submit func(id int64, text string) bool
 
 	table sync.Once

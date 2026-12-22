@@ -56,10 +56,6 @@ const (
 	kept       = 50 // settled proposals GET /api/v2/triage carries
 )
 
-// clearSettle: /clear is typed, then the row once its Enter has surely landed — longer than chat's
-// submitEchoTimeout, so the row's text can never join /clear in the composer.
-const clearSettle = 12 * time.Second
-
 // Proposal is one bbot_proposal row. Timestamps are epoch MS on the wire.
 type Proposal struct {
 	ID         int64      `json:"id"`
@@ -95,11 +91,10 @@ type Service struct {
 	// Chat is the live triage chat: its id and when it started (ms).
 	Chat  func() (id, startedAt int64, ok bool)
 	Start func() error
-	// Submit types a line into the chat and presses Enter once it has landed (chat.Manager.SubmitTo).
+	// Submit queues a line for the chat, submitted once it is idle (chat.Manager.Send).
 	Submit func(id int64, text string) bool
 	// NewConversation is the line that clears the chat's conversation in its harness (chat.Manager's); nil = /clear.
 	NewConversation func(id int64) string
-	later           func(d time.Duration, f func()) // nil = time.AfterFunc
 
 	table sync.Once
 
@@ -739,23 +734,12 @@ func (s *Service) Tick(ctx context.Context, now time.Time) {
 	s.nudged[s.current] = now
 	line := "Triage " + ref + " (" + strings.Join(strings.Fields(next.Title), " ") + "): run `stackboard triage show " + ref +
 		"`, then propose or pass on it — this row only."
-	submit := s.Submit
 	clear := "/clear"
 	if s.NewConversation != nil {
 		clear = s.NewConversation(id)
 	}
-	submit(id, clear)
-	// ponytail: a timer, not "the pane went quiet" — chat has no idle signal for a Claude pane yet.
-	s.after(clearSettle, func() { submit(id, line) })
-}
-
-// after runs f once d has passed (time.AfterFunc; a test runs it at once).
-func (s *Service) after(d time.Duration, f func()) {
-	if s.later != nil {
-		s.later(d, f)
-		return
-	}
-	time.AfterFunc(d, f)
+	s.Submit(id, clear)
+	s.Submit(id, line) // sent once the /clear has settled: Submit waits for the pane to go idle
 }
 
 // expire settles the waiting proposals whose row left the queue or changed its signal: what they

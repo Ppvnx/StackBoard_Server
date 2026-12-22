@@ -157,6 +157,35 @@ func TestSubmitToWaitsForTheEcho(t *testing.T) {
 	}
 }
 
+// BBot Chat's claimed Action Items were typed in mid-turn. Send waits for the pane to go quiet, and
+// for the user's unsent text to go.
+func TestSendWaitsForIdle(t *testing.T) {
+	m, _, repo := rig(t, `sh -c 'for i in 1 2 3 4 5 6 7 8; do echo tick$i; sleep 0.2; done; exec cat'`)
+	s, err := m.Start(&repo, Opts{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := func() string { d, _ := m.get(s.id).local.State(); return d }
+	defer func(q, p time.Duration) { quietFor, pumpEvery = q, p }(quietFor, pumpEvery)
+	quietFor, pumpEvery = 700*time.Millisecond, 50*time.Millisecond
+
+	m.Send(s.id, "first")
+	waitFor(t, "the busy pane to finish", func() bool { return strings.Contains(out(), "tick8") })
+	if strings.Contains(out(), "first") {
+		t.Fatal("sent while the pane was still printing")
+	}
+	waitFor(t, "the line once quiet", func() bool { return strings.Count(out(), "first") == 2 }) // cat's echo + its copy
+
+	m.WriteTo(s.id, "dra")
+	m.Send(s.id, "second")
+	time.Sleep(3 * quietFor)
+	if strings.Contains(out(), "second") {
+		t.Fatal("sent over the user's unsent text")
+	}
+	m.WriteTo(s.id, "\x15") // ^U: the draft is gone
+	waitFor(t, "the line once the draft is gone", func() bool { return strings.Contains(out(), "second") })
+}
+
 // Two BBot Triage chats resumed one conversation, and the second took the first's Remote Control.
 func TestAnAgentHasOneLiveChat(t *testing.T) {
 	m, _, _ := rig(t, `sh -c 'echo UP; exec cat' x`)

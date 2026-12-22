@@ -57,7 +57,6 @@ func newFake(t *testing.T) *fake {
 			f.typed = append(f.typed, text)
 			return true
 		},
-		later: func(_ time.Duration, run func()) { run() },
 	}
 	// Every kind handed to BBot — what the one switch used to mean; a test about kinds takes them back.
 	if err := f.SetKinds(context.Background(), all(true)); err != nil {

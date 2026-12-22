@@ -701,6 +701,24 @@ func (m *Manager) updateComposer(runID, taskID int64, data string) (submitted st
 	m.mu.Lock()
 	prev := m.composers[runID]
 	m.mu.Unlock()
+	next, submitted := Composer(prev, data)
+	if next == prev {
+		return submitted
+	}
+	m.mu.Lock()
+	m.composers[runID] = next
+	_, live := m.sessions[runID]
+	m.mu.Unlock()
+	before, after := strings.TrimSpace(prev) != "", strings.TrimSpace(next) != ""
+	if before != after && live {
+		m.d.Bus.Emit(bus.RunComposerChanged, bus.RunComposerChangedPayload{RunID: runID, TaskID: taskID, HasText: after})
+	}
+	return submitted
+}
+
+// Composer is the composer line after the user's raw keystrokes data land on prev, and the last
+// line an Enter in data submitted.
+func Composer(prev, data string) (next, submitted string) {
 	seq := bracketedPaste.ReplaceAllStringFunc(data, func(p string) string {
 		inner := p[len("\x1b[200~") : len(p)-len("\x1b[201~")]
 		return strings.NewReplacer("\r", "\x00", "\n", "\x00").Replace(inner)
@@ -728,19 +746,7 @@ func (m *Manager) updateComposer(runID, taskID int64, data string) (submitted st
 			line = append(line, ch)
 		}
 	}
-	next := string(line)
-	if next == prev {
-		return submitted
-	}
-	m.mu.Lock()
-	m.composers[runID] = next
-	_, live := m.sessions[runID]
-	m.mu.Unlock()
-	before, after := strings.TrimSpace(prev) != "", strings.TrimSpace(next) != ""
-	if before != after && live {
-		m.d.Bus.Emit(bus.RunComposerChanged, bus.RunComposerChangedPayload{RunID: runID, TaskID: taskID, HasText: after})
-	}
-	return submitted
+	return string(line), submitted
 }
 
 // HasPendingInput: the user has text typed but not sent.

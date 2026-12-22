@@ -90,6 +90,9 @@ type session struct {
 	fullscreen      bool
 	startedAt       time.Time
 	local           term
+	draft           string   // the composer as the user's keystrokes left it (pty.Composer)
+	outbox          []string // Send's lines not yet submitted
+	pumping         bool
 }
 
 // New returns an empty manager.
@@ -629,14 +632,72 @@ func (m *Manager) SetClaudeSessionID(id int64, uuid string) {
 	m.d.Bus.Emit(bus.ChatChanged, bus.ChatChangedPayload{ID: id})
 }
 
-// WriteTo types data raw; false when not live.
+// WriteTo types data raw — the user's keystrokes; false when not live.
 func (m *Manager) WriteTo(id int64, data string) bool {
 	s := m.get(id)
 	if s == nil {
 		return false
 	}
+	m.mu.Lock()
+	s.draft, _ = pty.Composer(s.draft, data)
+	m.mu.Unlock()
 	s.local.Write(data)
 	return true
+}
+
+// quietFor and pumpEvery pace Send; vars so a test can shorten them.
+var (
+	quietFor  = 5 * time.Second
+	pumpEvery = 500 * time.Millisecond
+)
+
+// Send is the scheduled send for a chat — a task session's queue, which a chat has none of: text is
+// submitted once the pane is idle, one line per idle, never over what the user has typed unsent.
+// Idle is the pane printing nothing for quietFor: every harness streams while it works (a spinner, a
+// timer, through a long tool call too) and goes silent at its prompt, and that holds for all of them,
+// where a Stop hook does not (cursor has none for a chat; Codex runs a new hook only once trusted).
+// False when not live; a line still queued when the chat ends goes with it.
+//
+// ponytail: a question the agent waits on (AskUserQuestion, a permission prompt) is quiet too, so a
+// line can land in it; add the Notification hook to the chat family if that bites.
+func (m *Manager) Send(id int64, text string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s := m.sessions[id]
+	if s == nil {
+		return false
+	}
+	s.outbox = append(s.outbox, text)
+	if !s.pumping {
+		s.pumping = true
+		go m.pump(s)
+	}
+	return true
+}
+
+func (m *Manager) pump(s *session) {
+	last, changed := int64(-1), time.Now()
+	for {
+		time.Sleep(pumpEvery)
+		if _, total := s.local.State(); total != last {
+			last, changed = total, time.Now()
+		}
+		m.mu.Lock()
+		if m.sessions[s.id] != s || len(s.outbox) == 0 {
+			s.pumping = false
+			m.mu.Unlock()
+			return
+		}
+		if time.Since(changed) < quietFor || strings.TrimSpace(s.draft) != "" {
+			m.mu.Unlock()
+			continue
+		}
+		text := s.outbox[0]
+		s.outbox = s.outbox[1:]
+		m.mu.Unlock()
+		m.SubmitTo(s.id, text)
+		changed = time.Now() // the next line waits for the turn this one starts to end
+	}
 }
 
 // submitEchoTimeout is how long SubmitTo waits for the pane to echo the text before it presses
