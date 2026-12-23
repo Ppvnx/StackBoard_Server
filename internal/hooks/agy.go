@@ -492,6 +492,8 @@ var (
 // "finished"/"was canceled" message, any message from a subagent,
 // a kill's "Task … cancelled." or "… is not running", a timer's own prompt arriving from it, or agy's
 // "background tasks have been stopped" notice (its server restarted); "still running after 600s" from the task is not one.
+// A timer scheduled with a TimerCondition (fire only while that task runs) ends with its task: agy
+// drops it without a word when the task finishes first.
 // agy wakes the session on each, so the next Stop settles it. started_at lets the host drop a task an
 // agy restart killed without a word. ok false when the transcript is unreadable — absent is no news.
 // ponytail: reads the whole transcript (~1 MB) per Stop; remember an offset if that ever shows.
@@ -504,12 +506,13 @@ func agyBackground(path string) ([]any, bool) {
 		return nil, false
 	}
 	type task struct {
-		id, cmd, typ string
-		at           float64
-		ended        bool
+		id, cmd, typ, cond string
+		at                 float64
+		ended              bool
 	}
 	var tasks []*task
 	byID := map[string]*task{}
+	var conds []string // each schedule call's TimerCondition, in order, for the Timer starts that follow
 	end := func(id string) {
 		if t := byID[id]; t != nil {
 			t.ended = true
@@ -520,11 +523,21 @@ func agyBackground(path string) ([]any, bool) {
 			Type      string `json:"type"`
 			Content   string `json:"content"`
 			CreatedAt string `json:"created_at"`
+			ToolCalls []struct {
+				Name string            `json:"name"`
+				Args map[string]string `json:"args"`
+			} `json:"tool_calls"`
 		}
 		if json.Unmarshal(line, &e) != nil {
 			continue
 		}
 		switch e.Type {
+		case "PLANNER_RESPONSE":
+			for _, c := range e.ToolCalls {
+				if c.Name == "schedule" {
+					conds = append(conds, strings.Trim(c.Args["TimerCondition"], `"`)) // args are JSON-encoded once more
+				}
+			}
 		case "GENERIC":
 			if m := agySubagentCreated.FindStringSubmatch(e.Content); m != nil {
 				at, _ := time.Parse(time.RFC3339, e.CreatedAt)
@@ -535,6 +548,9 @@ func agyBackground(path string) ([]any, bool) {
 				t := &task{id: m[1], cmd: m[2], typ: "shell", at: float64(at.Unix())}
 				if strings.HasPrefix(t.cmd, "Timer: ") {
 					t.typ = "timer"
+					if len(conds) > 0 {
+						t.cond, conds = conds[0], conds[1:]
+					}
 				}
 				tasks, byID[t.id] = append(tasks, t), t
 			} else if m := agyBgCancel.FindStringSubmatch(e.Content); m != nil {
@@ -556,6 +572,9 @@ func agyBackground(path string) ([]any, bool) {
 	}
 	live := []any{}
 	for _, t := range tasks {
+		if c := byID[t.cond]; c != nil && c.ended {
+			t.ended = true
+		}
 		if !t.ended {
 			live = append(live, settings.NewObj("id", t.id, "type", t.typ, "status", "running", "command", t.cmd, "started_at", t.at))
 		}

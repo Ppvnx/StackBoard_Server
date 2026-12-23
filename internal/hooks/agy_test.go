@@ -128,6 +128,19 @@ func TestAgyBackground(t *testing.T) {
 	if got := stop(); got != want {
 		t.Errorf("Stop posted\n got %s\nwant %s", got, want)
 	}
+	// A conditional timer (fire only while task-2 runs) ends with task-2; one on a live task stays.
+	sched := func(cond string) string {
+		return `{"type":"PLANNER_RESPONSE","tool_calls":[{"name":"run_command","args":{}},{"name":"schedule","args":{"DurationSeconds":"45","TimerCondition":"\"c/` + cond + `\""}}]}`
+	}
+	lines(
+		start("task-1", "make deploy"), start("task-2", "npm test"),
+		sched("task-2"), start("task-3", "Timer: 45s, Prompt: read task-2"),
+		sched("task-1"), start("task-4", "Timer: 45s, Prompt: read task-1"),
+		msg("task-2", `Task id \"c/task-2\" finished with result:\nok`),
+	)
+	if got := stop(); !strings.Contains(got, `"c/task-4"`) || strings.Contains(got, `"c/task-3"`) {
+		t.Errorf("conditional timers %s", got)
+	}
 	// agy's server restarted: every task it had is gone.
 	lines(start("task-1", "make deploy"), `{"type":"SYSTEM_MESSAGE","content":"content=[Notice] All your subagents and background tasks have been stopped due to server restart."}`)
 	if got := stop(); got != `"background_tasks":[]}` {
