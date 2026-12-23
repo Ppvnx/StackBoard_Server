@@ -524,8 +524,8 @@ func agyBackground(path string) ([]any, bool) {
 			Content   string `json:"content"`
 			CreatedAt string `json:"created_at"`
 			ToolCalls []struct {
-				Name string            `json:"name"`
-				Args map[string]string `json:"args"`
+				Name string         `json:"name"`
+				Args map[string]any `json:"args"` // JSON-encoded once more in transcript.jsonl, raw in transcript_full.jsonl
 			} `json:"tool_calls"`
 		}
 		if json.Unmarshal(line, &e) != nil {
@@ -535,7 +535,8 @@ func agyBackground(path string) ([]any, bool) {
 		case "PLANNER_RESPONSE":
 			for _, c := range e.ToolCalls {
 				if c.Name == "schedule" {
-					conds = append(conds, strings.Trim(c.Args["TimerCondition"], `"`)) // args are JSON-encoded once more
+					cond, _ := agyArg(c.Args["TimerCondition"]).(string)
+					conds = append(conds, cond)
 				}
 			}
 		case "GENERIC":

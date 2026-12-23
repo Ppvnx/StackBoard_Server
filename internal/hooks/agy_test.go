@@ -141,6 +141,16 @@ func TestAgyBackground(t *testing.T) {
 	if got := stop(); !strings.Contains(got, `"c/task-4"`) || strings.Contains(got, `"c/task-3"`) {
 		t.Errorf("conditional timers %s", got)
 	}
+	// transcript_full.jsonl writes the args raw (a number among them), not JSON-encoded once more.
+	lines(
+		start("task-2", "npm test"),
+		`{"type":"PLANNER_RESPONSE","tool_calls":[{"name":"schedule","args":{"DurationSeconds":90,"TimerCondition":"c/task-2"}}]}`,
+		start("task-3", "Timer: 1m 30s, Prompt: read task-2"),
+		msg("task-2", `Task id \"c/task-2\" finished with result:\nok`),
+	)
+	if got := stop(); got != `"background_tasks":[]}` {
+		t.Errorf("raw-args conditional timer %s", got)
+	}
 	// agy's server restarted: every task it had is gone.
 	lines(start("task-1", "make deploy"), `{"type":"SYSTEM_MESSAGE","content":"content=[Notice] All your subagents and background tasks have been stopped due to server restart."}`)
 	if got := stop(); got != `"background_tasks":[]}` {
